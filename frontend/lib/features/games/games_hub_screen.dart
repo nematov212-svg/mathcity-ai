@@ -8,6 +8,7 @@ import '../../core/theme/games_pro_theme.dart';
 import '../../shared/providers/student_provider.dart';
 import 'components/game_card.dart';
 import 'components/game_hero.dart';
+import 'components/house_building_card.dart';
 import 'models/game_config.dart';
 import 'screens/game_setup_sheet.dart';
 
@@ -36,6 +37,7 @@ class _GamesHubScreenState extends ConsumerState<GamesHubScreen>
 
   late final AnimationController _staggerController;
 
+  // 8 Grid Games matching exact Figma screenshots order and assets
   final List<Map<String, dynamic>> _catalog = [
     {
       'id': 'tenglama_tarozisi',
@@ -45,8 +47,9 @@ class _GamesHubScreenState extends ConsumerState<GamesHubScreen>
       'icon': Icons.balance_rounded,
       'gradient': GamesProTheme.tenglamaTarozisiGradient,
       'imageAsset': GamesProTheme.tenglamaTarozisiAsset,
+      'bannerAsset': GamesProTheme.tenglamaTarozisiBannerAsset,
       'route': '/kids/games/equation-scale',
-      'categories': ['Mantiq', 'Yangi'],
+      'categories': ['Mantiq'],
       'players': '1 o‘yinchi',
       'duration': '1 daqiqa',
       'stars': 2,
@@ -60,7 +63,7 @@ class _GamesHubScreenState extends ConsumerState<GamesHubScreen>
       'gradient': GamesProTheme.kasrPitsaGradient,
       'imageAsset': GamesProTheme.kasrPitsaAsset,
       'route': '/kids/games/fraction-pizza',
-      'categories': ['Tezkorlik', 'Yangi'],
+      'categories': ['Tezkorlik', 'Mantiq'],
       'players': '1 o‘yinchi',
       'duration': '1 daqiqa',
       'stars': 2,
@@ -74,7 +77,7 @@ class _GamesHubScreenState extends ConsumerState<GamesHubScreen>
       'gradient': GamesProTheme.qonuniyatDetektiviGradient,
       'imageAsset': GamesProTheme.qonuniyatDetektiviAsset,
       'route': '/kids/games/pattern-detective',
-      'categories': ['Mantiq', 'Yangi'],
+      'categories': ['Mantiq'],
       'players': '1 o‘yinchi',
       'duration': '1 daqiqa',
       'stars': 3,
@@ -100,12 +103,12 @@ class _GamesHubScreenState extends ConsumerState<GamesHubScreen>
       'rewardBadge': '+20 coin',
       'icon': Icons.timer_rounded,
       'gradient': GamesProTheme.tezkorHisobGradient,
-      'imageAsset': 'assets/games/banner_rocket.png',
+      'imageAsset': GamesProTheme.tezkorHisobAsset,
       'route': '/kids/games/speed-math',
       'categories': ['Tezkorlik'],
       'players': '1 o‘yinchi',
       'duration': '1 daqiqa',
-      'stars': 2,
+      'stars': 3,
     },
     {
       'id': 'xotira_kartalari',
@@ -114,12 +117,12 @@ class _GamesHubScreenState extends ConsumerState<GamesHubScreen>
       'rewardBadge': '+20 coin',
       'icon': Icons.style_rounded,
       'gradient': GamesProTheme.xotiraKartalariGradient,
-      'imageAsset': 'assets/games/fraction_island.png',
+      'imageAsset': GamesProTheme.xotiraKartalariAsset,
       'route': '/kids/games/memory-cards',
       'categories': ['Mantiq'],
       'players': '1 o‘yinchi',
       'duration': '2 daqiqa',
-      'stars': 1,
+      'stars': 2,
     },
     {
       'id': 'raqamlar_labirinti',
@@ -128,7 +131,7 @@ class _GamesHubScreenState extends ConsumerState<GamesHubScreen>
       'rewardBadge': '+20 coin',
       'icon': Icons.explore_rounded,
       'gradient': GamesProTheme.raqamlarLabirintiGradient,
-      'imageAsset': 'assets/games/kosmik_rocket.png',
+      'imageAsset': GamesProTheme.raqamlarLabirintiAsset,
       'route': '/kids/games/number-maze',
       'categories': ['Mantiq'],
       'players': '1 o‘yinchi',
@@ -142,29 +145,31 @@ class _GamesHubScreenState extends ConsumerState<GamesHubScreen>
       'rewardBadge': '+20 coin',
       'icon': Icons.flash_on_rounded,
       'gradient': GamesProTheme.matematikDuelGradient,
-      'imageAsset': 'assets/games/result_celebration.png',
+      'imageAsset': GamesProTheme.matematikDuelAsset,
       'route': '/kids/games/math-duel',
       'categories': ['Jamoaviy'],
       'players': '2 o‘yinchi',
       'duration': '2 daqiqa',
       'stars': 3,
     },
-    {
-      'id': 'uy_qurish',
-      'title': 'Uy qurish',
-      'description': '6 bosqichli 3D orzu uyi',
-      'rewardBadge': '+680 XP',
-      'icon': Icons.home_work_rounded,
-      'gradient': GamesProTheme.uyQurishGradient,
-      'imageAsset': 'assets/games/fraction_icon.png',
-      'route': '/kids/house-building',
-      'categories': ['Mantiq'],
-      'players': '1 o‘yinchi',
-      'duration': '5 daqiqa',
-      'stars': 1,
-      'unlimitedAlways': true,
-    },
   ];
+
+  // Full-width "Uy qurish" game definition
+  final Map<String, dynamic> _houseGame = {
+    'id': 'uy_qurish',
+    'title': 'Uy qurish',
+    'description': '6 bosqichli 3D orzu uyi',
+    'rewardBadge': '+680 XP',
+    'icon': Icons.home_work_rounded,
+    'gradient': GamesProTheme.uyQurishGradient,
+    'imageAsset': GamesProTheme.uyQurishAsset,
+    'route': '/kids/house-building',
+    'categories': ['Mantiq'],
+    'players': '1 o‘yinchi',
+    'duration': '5 daqiqa',
+    'stars': 1,
+    'unlimitedAlways': true,
+  };
 
   @override
   void initState() {
@@ -384,6 +389,12 @@ class _GamesHubScreenState extends ConsumerState<GamesHubScreen>
     }).toList();
   }
 
+  bool get _shouldShowHouseGame {
+    if (_selectedCategory == 'Hammasi') return true;
+    final cats = _houseGame['categories'] as List<dynamic>? ?? [];
+    return cats.contains(_selectedCategory);
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = AppThemeColors.of(context);
@@ -396,17 +407,39 @@ class _GamesHubScreenState extends ConsumerState<GamesHubScreen>
     final heroGame = _catalog[0]; // Tenglama tarozisi as featured daily hero game
 
     return Scaffold(
-      backgroundColor: colors.bg,
+      backgroundColor: GamesProTheme.pageBg(isDark),
       appBar: AppBar(
-        backgroundColor: GamesProTheme.cardBg(isDark),
+        backgroundColor: Colors.transparent,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
-        shadowColor: isDark
-            ? Colors.black.withValues(alpha: 0.4)
-            : Colors.black.withValues(alpha: 0.05),
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: GamesProTheme.textInk(isDark)),
-          onPressed: () => context.pop(),
+        leadingWidth: 62,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 20),
+          child: Center(
+            child: ScaleTap(
+              onTap: () => context.pop(),
+              child: Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF1E1F2B) : Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: isDark
+                        ? Colors.white.withValues(alpha: 0.08)
+                        : const Color(0xFFEEEEF8),
+                    width: 1.0,
+                  ),
+                  boxShadow: GamesProTheme.softShadow(isDark),
+                ),
+                child: Icon(
+                  Icons.arrow_back_rounded,
+                  size: 20,
+                  color: GamesProTheme.textInk(isDark),
+                ),
+              ),
+            ),
+          ),
         ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -415,7 +448,7 @@ class _GamesHubScreenState extends ConsumerState<GamesHubScreen>
             Text(
               'Math Games',
               style: TextStyle(
-                fontSize: 18,
+                fontSize: 19,
                 fontWeight: FontWeight.w900,
                 color: GamesProTheme.textInk(isDark),
                 letterSpacing: -0.3,
@@ -425,7 +458,7 @@ class _GamesHubScreenState extends ConsumerState<GamesHubScreen>
             Text(
               'O‘yna • Coin yig‘',
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: GamesProTheme.textMuted(isDark),
                 fontFamily: 'Nunito',
@@ -434,15 +467,15 @@ class _GamesHubScreenState extends ConsumerState<GamesHubScreen>
           ],
         ),
         actions: [
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.only(right: 16),
+          Padding(
+            padding: const EdgeInsets.only(right: 20),
+            child: Center(
               child: Container(
-                height: 36,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
+                height: 38,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF2E2614) : const Color(0xFFFEF3C7),
-                  borderRadius: BorderRadius.circular(18),
+                  color: isDark ? const Color(0xFF2E2614) : const Color(0xFFFFF1C9),
+                  borderRadius: BorderRadius.circular(20),
                   border: Border.all(
                     color: isDark ? const Color(0xFF785B12) : const Color(0xFFFDE68A),
                     width: 1,
@@ -453,21 +486,21 @@ class _GamesHubScreenState extends ConsumerState<GamesHubScreen>
                   children: [
                     Image.asset(
                       'assets/coins/coin.png',
-                      width: 18,
-                      height: 18,
+                      width: 19,
+                      height: 19,
                       errorBuilder: (_, __, ___) => const Icon(
                         Icons.monetization_on_rounded,
                         color: Color(0xFFD97706),
-                        size: 18,
+                        size: 19,
                       ),
                     ),
-                    const SizedBox(width: 5),
+                    const SizedBox(width: 6),
                     Text(
                       '$coinBalance',
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 14.5,
                         fontWeight: FontWeight.w900,
-                        color: isDark ? const Color(0xFFFBBF24) : const Color(0xFF92400E),
+                        color: isDark ? const Color(0xFFFBBF24) : GamesProTheme.textDarkNavy,
                         fontFamily: 'Nunito',
                       ),
                     ),
@@ -481,101 +514,163 @@ class _GamesHubScreenState extends ConsumerState<GamesHubScreen>
       body: SafeArea(
         child: _isLoading
             ? const Center(child: CircularProgressIndicator())
-            : RefreshIndicator(
-                onRefresh: _loadStatus,
-                child: CustomScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(
-                    parent: BouncingScrollPhysics(),
-                  ),
-                  slivers: [
-                    // 1. Featured Daily Hero Banner
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
-                        child: GameHero(
-                          game: heroGame,
-                          onPlay: () => _onGameTap(heroGame),
-                        ),
-                      ),
-                    ),
+            : LayoutBuilder(
+                builder: (context, constraints) {
+                  final screenWidth = constraints.maxWidth;
+                  final bool isSmall = screenWidth < 340;
+                  final double horizontalPadding = isSmall ? 16.0 : 20.0;
+                  final double cardExtent = isSmall ? 275.0 : 290.0;
 
-                    // 2. Category Chips Bar (Horizontal Scroll)
-                    SliverToBoxAdapter(
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        physics: const BouncingScrollPhysics(),
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                        child: Row(
-                          children: _categories.map((cat) {
-                            final isSelected = _selectedCategory == cat;
-                            return Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: ScaleTap(
-                                onTap: () {
-                                  if (_selectedCategory != cat) {
-                                    setState(() {
-                                      _selectedCategory = cat;
-                                    });
-                                    _staggerController.forward(from: 0.0);
-                                  }
-                                },
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                  decoration: BoxDecoration(
-                                    color: isSelected
-                                        ? const Color(0xFF6366F1)
-                                        : (isDark ? const Color(0xFF1E1F2B) : Colors.white),
-                                    borderRadius: BorderRadius.circular(16),
-                                    border: Border.all(
-                                      color: isSelected
-                                          ? const Color(0xFF6366F1)
-                                          : (isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFE2E5EF)),
-                                      width: 1.2,
-                                    ),
-                                    boxShadow: isSelected
-                                        ? GamesProTheme.glowShadow(const Color(0xFF6366F1), opacity: 0.25, blur: 8)
-                                        : null,
+                  return RefreshIndicator(
+                    onRefresh: _loadStatus,
+                    child: CustomScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(
+                        parent: BouncingScrollPhysics(),
+                      ),
+                      slivers: [
+                        // 1. Salomlashuv Greeting
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(horizontalPadding, 16, horizontalPadding, 14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'O‘ynab, bilimni oshir!',
+                                  style: TextStyle(
+                                    fontSize: isSmall ? 22 : 26,
+                                    fontWeight: FontWeight.w900,
+                                    color: GamesProTheme.textInk(isDark),
+                                    letterSpacing: -0.5,
+                                    fontFamily: 'Nunito',
                                   ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  'Har bir o‘yin — yangi bilim va yangi yutuq.',
+                                  style: TextStyle(
+                                    fontSize: isSmall ? 12 : 13.5,
+                                    fontWeight: FontWeight.w500,
+                                    color: GamesProTheme.textMuted(isDark),
+                                    fontFamily: 'Nunito',
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+
+                        // 2. Featured Daily Hero Banner
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(horizontalPadding, 0, horizontalPadding, 22),
+                            child: GameHero(
+                              game: heroGame,
+                              onPlay: () => _onGameTap(heroGame),
+                            ),
+                          ),
+                        ),
+
+                        // 3. "Barcha o'yinlar" Section Header + "9 ta o'yin"
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(horizontalPadding, 0, horizontalPadding, 12),
+                            child: Row(
+                              children: [
+                                Expanded(
                                   child: Text(
-                                    cat,
+                                    'Barcha o‘yinlar',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w800,
-                                      color: isSelected
-                                          ? Colors.white
-                                          : GamesProTheme.textMuted(isDark),
+                                      fontSize: isSmall ? 18 : 20,
+                                      fontWeight: FontWeight.w900,
+                                      color: GamesProTheme.textInk(isDark),
+                                      letterSpacing: -0.3,
                                       fontFamily: 'Nunito',
                                     ),
                                   ),
                                 ),
-                              ),
-                            );
-                          }).toList(),
+                                const SizedBox(width: 8),
+                                Text(
+                                  '9 ta o‘yin',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: GamesProTheme.textMuted(isDark),
+                                    fontFamily: 'Nunito',
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
 
-                    const SliverToBoxAdapter(
-                      child: SizedBox(height: 10),
-                    ),
+                        // 4. Category Chips Bar (Horizontal Scroll)
+                        SliverToBoxAdapter(
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            physics: const BouncingScrollPhysics(),
+                            padding: EdgeInsets.fromLTRB(horizontalPadding, 0, horizontalPadding, 16),
+                            child: Row(
+                              children: _categories.map((cat) {
+                                final isSelected = _selectedCategory == cat;
+                                return Padding(
+                                  padding: const EdgeInsets.only(right: 8),
+                                  child: ScaleTap(
+                                    onTap: () {
+                                      if (_selectedCategory != cat) {
+                                        setState(() {
+                                          _selectedCategory = cat;
+                                        });
+                                        _staggerController.forward(from: 0.0);
+                                      }
+                                    },
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                                      decoration: BoxDecoration(
+                                        color: isSelected
+                                            ? GamesProTheme.primaryPurple
+                                            : (isDark ? const Color(0xFF1E1F2B) : Colors.white),
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(
+                                          color: isSelected
+                                              ? GamesProTheme.primaryPurple
+                                              : (isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFEEEEF8)),
+                                          width: 1.0,
+                                        ),
+                                        boxShadow: isSelected
+                                            ? GamesProTheme.glowShadow(GamesProTheme.primaryPurple, opacity: 0.28, blur: 8)
+                                            : null,
+                                      ),
+                                      child: Text(
+                                        cat,
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w800,
+                                          color: isSelected
+                                              ? Colors.white
+                                              : (isDark ? const Color(0xFFA09DB8) : const Color(0xFF5F5B7A)),
+                                          fontFamily: 'Nunito',
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                          ),
+                        ),
 
-                    // 3. 2-Column Staggered Games Grid with AnimatedSwitcher
-                    SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
-                      sliver: SliverLayoutBuilder(
-                        builder: (context, constraints) {
-                          // Adaptive aspect ratio to prevent ANY overflow even on 320px
-                          final screenWidth = constraints.crossAxisExtent;
-                          final double aspectRatio = screenWidth <= 340
-                              ? 0.62
-                              : (screenWidth <= 380 ? 0.70 : 0.76);
-
-                          return SliverGrid(
+                        // 5. 2-Column Staggered Games Grid (8 Cards) with Fixed Extent
+                        SliverPadding(
+                          padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+                          sliver: SliverGrid(
                             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                               crossAxisCount: 2,
-                              crossAxisSpacing: 8,
-                              mainAxisSpacing: 10,
-                              childAspectRatio: aspectRatio,
+                              crossAxisSpacing: 12,
+                              mainAxisSpacing: 14,
+                              mainAxisExtent: cardExtent,
                             ),
                             delegate: SliverChildBuilderDelegate(
                               (context, index) {
@@ -584,12 +679,55 @@ class _GamesHubScreenState extends ConsumerState<GamesHubScreen>
                               },
                               childCount: displayedGames.length,
                             ),
-                          );
-                        },
-                      ),
+                          ),
+                        ),
+
+                        // 6. Full-Width "Uy qurish" Card (Below Grid)
+                        if (_shouldShowHouseGame)
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: EdgeInsets.fromLTRB(horizontalPadding, 16, horizontalPadding, 0),
+                              child: HouseBuildingCard(
+                                game: _houseGame,
+                                onTap: () => _onGameTap(_houseGame),
+                              ),
+                            ),
+                          ),
+
+                        // 7. Footer: "Har kuni o'yna. Har kuni o's."
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 28, 20, 44),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  'Har kuni o‘yna. Har kuni o‘s.',
+                                  style: TextStyle(
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: isDark ? Colors.white70 : const Color(0xFF5F5B7A),
+                                    fontFamily: 'Nunito',
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Kunlik limitlar har kuni yangilanadi',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                    color: GamesProTheme.textMuted(isDark),
+                                    fontFamily: 'Nunito',
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  );
+                },
               ),
       ),
     );
