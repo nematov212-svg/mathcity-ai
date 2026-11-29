@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/games_pro_theme.dart';
 
-/// Professional 3D-styled Game Card for Math Games Hub
-class GameCard extends StatefulWidget {
+/// Professional Game Card for Math Games Hub (2-column grid)
+class GameCard extends StatelessWidget {
   final Map<String, dynamic> game;
   final bool isPro;
   final int remainingPlays;
@@ -18,23 +18,15 @@ class GameCard extends StatefulWidget {
     this.highScore = 0,
     required this.onTap,
   });
-  
-  @override
-  State<GameCard> createState() => _GameCardState();
-}
-
-class _GameCardState extends State<GameCard> {
-  bool _isPressed = false;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppThemeColors.of(context);
     final isDark = colors.isDark;
 
-    final game = widget.game;
     final isAlwaysUnlimited = game['unlimitedAlways'] == true;
-    final isUnlimited = widget.isPro || isAlwaysUnlimited;
-    final isLimitReached = !isUnlimited && widget.remainingPlays <= 0;
+    final isUnlimited = isPro || isAlwaysUnlimited;
+    final isLimitReached = !isUnlimited && remainingPlays <= 0;
 
     final title = game['title'] as String? ?? '';
     final desc = game['description'] as String? ?? '';
@@ -43,374 +35,401 @@ class _GameCardState extends State<GameCard> {
     final duration = game['duration'] as String? ?? '1 daqiqa';
     final stars = game['stars'] as int? ?? 1;
     final iconData = game['icon'] as IconData? ?? Icons.sports_esports_rounded;
+    final String? imageAsset = game['imageAsset'] as String?;
     final List<Color> gradient = game['gradient'] as List<Color>? ??
-        [const Color(0xFF6366F1), const Color(0xFF4F46E5)];
+        GamesProTheme.tenglamaTarozisiGradient;
 
-    return GestureDetector(
-      onTapDown: (_) => setState(() => _isPressed = true),
-      onTapUp: (_) {
-        setState(() => _isPressed = false);
-        HapticFeedback.lightImpact();
-        widget.onTap();
-      },
-      onTapCancel: () => setState(() => _isPressed = false),
-      child: AnimatedScale(
-        scale: _isPressed ? 0.97 : 1.0,
-        duration: const Duration(milliseconds: 150),
-        curve: Curves.easeInOut,
-        child: Container(
-          decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF160E36) : colors.card,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(
-              color: isLimitReached
-                  ? colors.border.withValues(alpha: 0.5)
-                  : (isDark ? gradient.first.withValues(alpha: 0.35) : colors.border),
-              width: 1.2,
+    final cardColor = isDark ? const Color(0xFF1E1F2B) : Colors.white;
+    final borderColor = isDark
+        ? Colors.white.withValues(alpha: 0.08)
+        : const Color(0xFFE2E5EF);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final bool hasFiniteHeight = constraints.maxHeight.isFinite;
+        final double topHeight = hasFiniteHeight
+            ? (constraints.maxHeight * 0.44).clamp(70.0, 120.0)
+            : 90.0;
+
+        return ScaleTap(
+          onTap: onTap,
+          scaleDown: 0.97,
+          child: AnimatedOpacity(
+            duration: const Duration(milliseconds: 250),
+            opacity: isLimitReached ? 0.88 : 1.0,
+            child: Container(
+              decoration: BoxDecoration(
+                color: cardColor,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(
+                  color: isLimitReached
+                      ? borderColor.withValues(alpha: 0.6)
+                      : borderColor,
+                  width: 1.0,
+                ),
+                boxShadow: GamesProTheme.softShadow(isDark),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(22),
+                child: Column(
+                  mainAxisSize: hasFiniteHeight ? MainAxisSize.max : MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // 1. Top Section (~48% height) with Image/Illustration & Gradient Overlay
+                    SizedBox(
+                      height: topHeight,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          // Full image or fallback gradient with icon
+                          SafeGameAssetImage(
+                            assetPath: imageAsset,
+                            gradient: isLimitReached
+                                ? [Colors.grey.shade600, Colors.grey.shade700]
+                                : gradient,
+                            fallbackIcon: iconData,
+                            fit: BoxFit.cover,
+                          ),
+
+                          // Soft Bottom Gradient Overlay
+                          Positioned(
+                            bottom: 0,
+                            left: 0,
+                            right: 0,
+                            height: 34,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Colors.transparent,
+                                    Colors.black.withValues(alpha: 0.45),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+
+                          // Top Left: Glassmorphic Reward Pill
+                          Positioned(
+                            top: 6,
+                            left: 6,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.35),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.3),
+                                  width: 0.8,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    rewardBadge.contains('XP')
+                                        ? Icons.bolt_rounded
+                                        : Icons.monetization_on_rounded,
+                                    color: const Color(0xFFFFD700),
+                                    size: 10,
+                                  ),
+                                  const SizedBox(width: 3),
+                                  Text(
+                                    rewardBadge,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.w900,
+                                      fontFamily: 'Nunito',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+
+                          // Top Right: Difficulty Rating Stars
+                          Positioned(
+                            top: 6,
+                            right: 6,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.35),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: List.generate(
+                                  3,
+                                  (i) => Icon(
+                                    Icons.star_rounded,
+                                    size: 9.5,
+                                    color: i < stars ? const Color(0xFFFFD700) : Colors.white30,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    // 2. Bottom Content Section (~52% height, dense and clean)
+                    hasFiniteHeight
+                        ? Expanded(
+                            child: _buildBottomContent(
+                              isDark: isDark,
+                              title: title,
+                              desc: desc,
+                              players: players,
+                              duration: duration,
+                              highScore: highScore,
+                              isUnlimited: isUnlimited,
+                              isLimitReached: isLimitReached,
+                              gradient: gradient,
+                            ),
+                          )
+                        : _buildBottomContent(
+                            isDark: isDark,
+                            title: title,
+                            desc: desc,
+                            players: players,
+                            duration: duration,
+                            highScore: highScore,
+                            isUnlimited: isUnlimited,
+                            isLimitReached: isLimitReached,
+                            gradient: gradient,
+                          ),
+                  ],
+                ),
+              ),
             ),
-            boxShadow: [
-              BoxShadow(
-                color: isDark
-                    ? Colors.black.withValues(alpha: 0.3)
-                    : gradient.first.withValues(alpha: 0.06),
-                blurRadius: 14,
-                offset: const Offset(0, 5),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildBottomContent({
+    required bool isDark,
+    required String title,
+    required String desc,
+    required String players,
+    required String duration,
+    required int highScore,
+    required bool isUnlimited,
+    required bool isLimitReached,
+    required List<Color> gradient,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          // Title & Description
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w900,
+                  color: GamesProTheme.textInk(isDark),
+                  letterSpacing: -0.2,
+                  fontFamily: 'Nunito',
+                ),
+              ),
+              Text(
+                desc,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w500,
+                  color: GamesProTheme.textMuted(isDark),
+                  fontFamily: 'Nunito',
+                ),
               ),
             ],
           ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(22),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+
+          // Meta Row: Players & Duration
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Row(
               children: [
-                // 1. Top Illustration Header (Flat-3D with floating math symbols)
-                Container(
-                  height: 104,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: isLimitReached
-                          ? [Colors.grey.shade600, Colors.grey.shade700]
-                          : gradient,
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                  ),
-                  child: Stack(
-                    children: [
-                      // Floating decorative symbols
-                      Positioned.fill(
-                        child: CustomPaint(
-                          painter: _CardSymbolsPainter(),
-                        ),
-                      ),
-
-                      // Glassmorphic Reward Pill (Top Left)
-                      Positioned(
-                        top: 8,
-                        left: 8,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.25),
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.25),
-                              width: 0.8,
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                rewardBadge.contains('XP')
-                                    ? Icons.bolt_rounded
-                                    : Icons.monetization_on_rounded,
-                                color: const Color(0xFFFFD700),
-                                size: 12,
-                              ),
-                              const SizedBox(width: 3),
-                              Text(
-                                rewardBadge,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-
-                      // Difficulty Rating Stars (Top Right)
-                      Positioned(
-                        top: 8,
-                        right: 8,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.25),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: List.generate(
-                              3,
-                              (i) => Icon(
-                                Icons.star_rounded,
-                                size: 11,
-                                color: i < stars ? const Color(0xFFFFD700) : Colors.white30,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-
-                      // Center 3D-styled Icon with soft glow
-                      Center(
-                        child: Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.2),
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.4),
-                              width: 1.5,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.15),
-                                blurRadius: 10,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
-                          ),
-                          child: Icon(
-                            iconData,
-                            color: Colors.white,
-                            size: 26,
-                          ),
-                        ),
-                      ),
-                    ],
+                Icon(Icons.people_alt_rounded, size: 10, color: GamesProTheme.textMuted(isDark)),
+                const SizedBox(width: 2.5),
+                Text(
+                  players,
+                  style: TextStyle(
+                    fontSize: 9,
+                    fontWeight: FontWeight.w600,
+                    color: GamesProTheme.textMuted(isDark),
+                    fontFamily: 'Nunito',
                   ),
                 ),
-
-                // 2. Card Content Body
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Title
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w900,
-                          color: colors.ink,
-                          letterSpacing: -0.2,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-
-                      // Short Description
-                      Text(
-                        desc,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                          color: colors.muted,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-
-                      // Players & Duration Meta Line
-                      Row(
-                        children: [
-                          Icon(Icons.people_alt_rounded, size: 12, color: colors.muted),
-                          const SizedBox(width: 3),
-                          Text(
-                            players,
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                              color: colors.muted,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Text('•', style: TextStyle(color: colors.muted, fontSize: 10)),
-                          const SizedBox(width: 6),
-                          Icon(Icons.schedule_rounded, size: 12, color: colors.muted),
-                          const SizedBox(width: 3),
-                          Text(
-                            duration,
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                              color: colors.muted,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-
-                      // High Score Line
-                      Row(
-                        children: [
-                          const Icon(Icons.emoji_events_rounded,
-                              size: 13, color: Color(0xFFF59E0B)),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              widget.highScore > 0
-                                  ? 'Eng yaxshi: ${widget.highScore}'
-                                  : 'Hali o‘ynalmagan',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
-                                color: widget.highScore > 0
-                                    ? const Color(0xFFD97706)
-                                    : colors.muted,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-
-                      // Daily Limit Linear Progress Bar
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                isUnlimited
-                                    ? 'Kunlik limit: Cheksiz ∞'
-                                    : (isLimitReached ? 'Kunlik limit: 0/1 (tugadi)' : 'Kunlik limit: 1/1'),
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
-                                  color: isUnlimited
-                                      ? const Color(0xFF8B5CF6)
-                                      : (isLimitReached ? const Color(0xFFDC2626) : const Color(0xFF059669)),
-                                ),
-                              ),
-                              if (isLimitReached)
-                                const Icon(Icons.lock_rounded, size: 12, color: Color(0xFFDC2626)),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(4),
-                            child: LinearProgressIndicator(
-                              value: isUnlimited ? 1.0 : (isLimitReached ? 0.0 : 1.0),
-                              minHeight: 4,
-                              backgroundColor: colors.border.withValues(alpha: 0.5),
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                isUnlimited
-                                    ? const Color(0xFF8B5CF6)
-                                    : (isLimitReached ? Colors.grey : const Color(0xFF10B981)),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-
-                      // Action Button ("Boshlash" or "Ertaga qaytib keling")
-                      SizedBox(
-                        width: double.infinity,
-                        height: 34,
-                        child: ElevatedButton(
-                          onPressed: widget.onTap,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: isLimitReached
-                                ? (isDark ? const Color(0xFF262040) : const Color(0xFFE2E8F0))
-                                : gradient.first,
-                            foregroundColor: isLimitReached ? colors.muted : Colors.white,
-                            elevation: 0,
-                            padding: EdgeInsets.zero,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  isLimitReached
-                                      ? Icons.lock_outline_rounded
-                                      : Icons.play_arrow_rounded,
-                                  size: 16,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  isLimitReached
-                                      ? 'Ertaga qaytib keling'
-                                      : 'Boshlash',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w800,
-                                    color: isLimitReached ? colors.muted : Colors.white,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                const SizedBox(width: 3),
+                Text('•', style: TextStyle(color: GamesProTheme.textMuted(isDark), fontSize: 8.5)),
+                const SizedBox(width: 3),
+                Icon(Icons.schedule_rounded, size: 10, color: GamesProTheme.textMuted(isDark)),
+                const SizedBox(width: 2.5),
+                Text(
+                  duration,
+                  style: TextStyle(
+                    fontSize: 9,
+                    fontWeight: FontWeight.w600,
+                    color: GamesProTheme.textMuted(isDark),
+                    fontFamily: 'Nunito',
                   ),
                 ),
               ],
             ),
           ),
-        ),
+
+          // High Score
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Row(
+              children: [
+                const Icon(Icons.emoji_events_rounded,
+                    size: 11, color: Color(0xFFF59E0B)),
+                const SizedBox(width: 3),
+                Text(
+                  highScore > 0 ? 'Eng yaxshi: $highScore' : 'Hali o‘ynalmagan',
+                  style: TextStyle(
+                    fontSize: 9,
+                    fontWeight: FontWeight.w700,
+                    color: highScore > 0 ? const Color(0xFFD97706) : GamesProTheme.textMuted(isDark),
+                    fontFamily: 'Nunito',
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Daily Limit Linear Progress Bar
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Row(
+                  children: [
+                    Text(
+                      isUnlimited
+                          ? 'Kunlik limit: Cheksiz ∞'
+                          : (isLimitReached ? 'Kunlik limit: 0/1 (tugadi)' : 'Kunlik limit: 1/1'),
+                      style: TextStyle(
+                        fontSize: 8.5,
+                        fontWeight: FontWeight.w800,
+                        fontFamily: 'Nunito',
+                        color: isUnlimited
+                            ? const Color(0xFF8B5CF6)
+                            : (isLimitReached ? const Color(0xFFDC2626) : const Color(0xFF059669)),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    if (isLimitReached)
+                      const Icon(Icons.lock_rounded, size: 9, color: Color(0xFFDC2626))
+                    else if (isUnlimited)
+                      const Icon(Icons.all_inclusive_rounded, size: 10, color: Color(0xFF8B5CF6)),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 2),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(3),
+                child: LinearProgressIndicator(
+                  value: isUnlimited ? 1.0 : (isLimitReached ? 0.0 : 1.0),
+                  minHeight: 3,
+                  backgroundColor: isDark
+                      ? Colors.white.withValues(alpha: 0.1)
+                      : const Color(0xFFE2E5EF),
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    isUnlimited
+                        ? const Color(0xFF8B5CF6)
+                        : (isLimitReached ? Colors.grey : const Color(0xFF10B981)),
+                  ),
+                ),
+              ),
+            ],
+          ),
+
+          // Button ("Boshlash" or "Ertaga qaytib keling")
+          Container(
+            width: double.infinity,
+            height: 28,
+            decoration: BoxDecoration(
+              gradient: isLimitReached
+                  ? null
+                  : LinearGradient(
+                      colors: gradient,
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                    ),
+              color: isLimitReached
+                  ? (isDark ? const Color(0xFF262038) : const Color(0xFFE2E8F0))
+                  : null,
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: isLimitReached
+                  ? null
+                  : [
+                      BoxShadow(
+                        color: gradient.first.withValues(alpha: 0.25),
+                        blurRadius: 5,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+            ),
+            alignment: Alignment.center,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      isLimitReached
+                          ? Icons.lock_outline_rounded
+                          : Icons.play_arrow_rounded,
+                      size: 13,
+                      color: isLimitReached
+                          ? GamesProTheme.textMuted(isDark)
+                          : Colors.white,
+                    ),
+                    const SizedBox(width: 3),
+                    Text(
+                      isLimitReached
+                          ? 'Ertaga qaytib keling'
+                          : 'Boshlash',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        fontFamily: 'Nunito',
+                        color: isLimitReached
+                          ? GamesProTheme.textMuted(isDark)
+                          : Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
-}
-
-class _CardSymbolsPainter extends CustomPainter {
-  static const List<String> symbols = ['+', '−', '×', '÷', '√', 'π'];
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final tp = TextPainter(textDirection: TextDirection.ltr);
-
-    final positions = [
-      Offset(12, 14),
-      Offset(size.width - 24, 20),
-      Offset(24, size.height - 30),
-      Offset(size.width - 36, size.height - 24),
-    ];
-
-    for (int i = 0; i < positions.length; i++) {
-      tp.text = TextSpan(
-        text: symbols[i % symbols.length],
-        style: TextStyle(
-          color: Colors.white.withValues(alpha: 0.14),
-          fontSize: 18.0,
-          fontWeight: FontWeight.w900,
-        ),
-      );
-      tp.layout();
-      tp.paint(canvas, positions[i]);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _CardSymbolsPainter oldDelegate) => false;
 }

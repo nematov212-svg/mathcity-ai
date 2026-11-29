@@ -17,13 +17,14 @@ void main() {
   group('MathCity AI — Pro Lessons & Math Games V2 UI Tests', () {
     testWidgets('1. ProLessonsCard renders title, badge and Free/Pro states cleanly', (tester) async {
       await tester.pumpWidget(
+        
         const MaterialApp(
           home: Scaffold(
             body: ProLessonsCard(isPro: false, progress: 0.0),
           ),
         ),
       );
-
+      
       expect(find.text('PRO DARSLAR'), findsOneWidget);
       expect(find.text('Pro darslar'), findsOneWidget);
       expect(find.text('SAT tayyorlov · Mental arifmetika'), findsOneWidget);
@@ -55,7 +56,7 @@ void main() {
         ),
       );
 
-      expect(find.text('Pro darslardan foydalanish uchun Pro sotib oling'), findsOneWidget);
+      expect(find.text('Pro darslarni oching'), findsOneWidget);
       await tester.tap(find.text('Pro olish'));
       expect(bannerClicked, true);
 

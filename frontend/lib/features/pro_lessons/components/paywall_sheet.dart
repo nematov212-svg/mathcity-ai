@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/games_pro_theme.dart';
 
-/// Modal Paywall Bottom Sheet when tapping a locked Pro Lesson
+/// Modal Paywall Bottom Sheet ("Pro kerak") when tapping a locked Pro Lesson
 class PaywallSheet extends StatefulWidget {
   final String? lessonTitle;
 
@@ -34,217 +34,227 @@ class _PaywallSheetState extends State<PaywallSheet> {
     final isDark = colors.isDark;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF130E26) : Colors.white,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+        color: isDark ? const Color(0xFF1E1F2B) : Colors.white,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         border: Border.all(
           color: const Color(0xFFFFD700).withValues(alpha: 0.35),
           width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.4),
-            blurRadius: 24,
-            offset: const Offset(0, -6),
+            color: Colors.black.withValues(alpha: 0.35),
+            blurRadius: 20,
+            offset: const Offset(0, -4),
           ),
         ],
       ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-          // Drag handle
-          Center(
-            child: Container(
-              width: 44,
-              height: 5,
-              decoration: BoxDecoration(
-                color: colors.border,
-                borderRadius: BorderRadius.circular(99),
-              ),
-            ),
-          ),
-          const SizedBox(height: 18),
-
-          // Crown Header & Badge
-          Center(
-            child: Container(
-              width: 60,
-              height: 60,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFFFFD700), Color(0xFFFFA500)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Drag handle
+              Center(
+                child: Container(
+                  width: 44,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: isDark ? Colors.white24 : const Color(0xFFCBD5E1),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
                 ),
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFFFFD700).withValues(alpha: 0.4),
-                    blurRadius: 16,
-                    offset: const Offset(0, 4),
+              ),
+              const SizedBox(height: 16),
+
+              // Crown Header & Icon
+              Center(
+                child: Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFFFD700), Color(0xFFFFA500)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    shape: BoxShape.circle,
+                    boxShadow: GamesProTheme.glowShadow(const Color(0xFFFFD700), opacity: 0.4, blur: 14),
+                  ),
+                  child: const Center(
+                    child: Text('👑', style: TextStyle(fontSize: 26)),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              // Title & Subtitle
+              Text(
+                'MathCity Pro ga ulaning',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900,
+                  color: GamesProTheme.textInk(isDark),
+                  letterSpacing: -0.3,
+                  fontFamily: 'Nunito',
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                widget.lessonTitle != null
+                    ? '«${widget.lessonTitle}» va barcha Pro darslarni to‘liq ochish uchun obunani faollashtiring.'
+                    : 'Barcha maxsus darslar, SAT testlari va cheksiz o‘yinlar siz uchun ochiladi.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: GamesProTheme.textMuted(isDark),
+                  height: 1.35,
+                  fontFamily: 'Nunito',
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // Benefits List
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.04)
+                      : const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: isDark
+                        ? Colors.white.withValues(alpha: 0.08)
+                        : const Color(0xFFE2E8F0),
+                  ),
+                ),
+                child: Column(
+                  children: [
+                    _buildBenefitItem('🎓 SAT Tayyorlov: 4 ta to‘liq modul va mock testlar', isDark),
+                    _buildBenefitItem('🧠 Mental Arifmetika: Soroban & Flash Anzan formulalari', isDark),
+                    _buildBenefitItem('⚡ Cheksiz o‘yinlar: 1/1 kunlik cheklov olib tashlanadi', isDark),
+                    _buildBenefitItem('💎 +500 boshlang‘ich coin bonusi', isDark),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // Tariff Cards (Monthly & Yearly)
+              Row(
+                children: [
+                  // Oylik
+                  Expanded(
+                    child: _buildPlanCard(
+                      index: 0,
+                      title: 'Oylik',
+                      price: '29 000 so‘m',
+                      period: '/oy',
+                      isDark: isDark,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+
+                  // Yillik
+                  Expanded(
+                    child: _buildPlanCard(
+                      index: 1,
+                      title: 'Yillik',
+                      price: '250 000 so‘m',
+                      period: '/yil',
+                      badge: 'Eng foydali -30%',
+                      isDark: isDark,
+                    ),
                   ),
                 ],
               ),
-              child: const Center(
-                child: Text('👑', style: TextStyle(fontSize: 28)),
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
+              const SizedBox(height: 18),
 
-          // Title & Subtitle
-          Text(
-            'MathCity Pro ga ulaning',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w900,
-              color: colors.ink,
-              letterSpacing: -0.3,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            widget.lessonTitle != null
-                ? '«${widget.lessonTitle}» darsini va barcha Pro imtiyozlarni oching'
-                : 'SAT tayyorlov, Mental arifmetika va barcha premium imkoniyatlar',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-              color: colors.muted,
-              height: 1.35,
-            ),
-          ),
-          const SizedBox(height: 18),
-
-          // Benefits List
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF1F183D) : const Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: colors.border),
-            ),
-            child: Column(
-              children: [
-                _buildBenefitRow('🎓', 'SAT Math to‘liq kursi va adaptiv mock testlar', colors),
-                const SizedBox(height: 10),
-                _buildBenefitRow('🧠', 'Mental arifmetika: Flash Anzan va ko‘paytirish triklari', colors),
-                const SizedBox(height: 10),
-                _buildBenefitRow('♾️', 'Barcha matematik o‘yinlarda cheksiz urinishlar', colors),
-                const SizedBox(height: 10),
-                _buildBenefitRow('🏆', 'Pro sertifikatlar va 2x ko‘proq XP hamda coin', colors),
-              ],
-            ),
-          ),
-          const SizedBox(height: 18),
-
-          // Plans Selection (Monthly vs Yearly)
-          Row(
-            children: [
-              // Monthly Plan
-              Expanded(
-                child: _buildPlanCard(
-                  index: 0,
-                  title: 'Oylik',
-                  price: '29 000 so‘m',
-                  subtext: '/oyiga',
-                  isBadge: false,
-                  colors: colors,
-                  isDark: isDark,
+              // "Pro sotib olish" CTA Button
+              ScaleTap(
+                onTap: () {
+                  Navigator.of(context).pop();
+                  context.push('/kids/pro');
+                },
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFFFD700), Color(0xFFFFA500)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: GamesProTheme.glowShadow(const Color(0xFFFFD700), opacity: 0.4, blur: 14),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.bolt_rounded, color: Color(0xFF4C1D95), size: 20),
+                      SizedBox(width: 6),
+                      Text(
+                        'Pro sotib olish',
+                        style: TextStyle(
+                          color: Color(0xFF4C1D95),
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900,
+                          fontFamily: 'Nunito',
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(height: 8),
 
-              // Yearly Plan (Best Value)
-              Expanded(
-                child: _buildPlanCard(
-                  index: 1,
-                  title: 'Yillik',
-                  price: '250 000 so‘m',
-                  subtext: '20 800 so‘m/oy',
-                  isBadge: true,
-                  badgeText: 'Eng foydali -30%',
-                  colors: colors,
-                  isDark: isDark,
+              Center(
+                child: TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(
+                    'Keyinroq',
+                    style: TextStyle(
+                      color: GamesProTheme.textMuted(isDark),
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      fontFamily: 'Nunito',
+                    ),
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 20),
+        ),
+      ),
+    );
+  }
 
-          // CTA Button
-          ElevatedButton(
-            onPressed: () {
-              HapticFeedback.mediumImpact();
-              Navigator.of(context).pop();
-              context.push('/kids/pro');
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF7C3AED),
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              elevation: 4,
-              shadowColor: const Color(0xFF7C3AED).withValues(alpha: 0.5),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-            ),
-            child: const Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.stars_rounded, color: Color(0xFFFFD700), size: 22),
-                SizedBox(width: 8),
-                Text(
-                  'Pro sotib olish',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-
-          // Close button
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
+  Widget _buildBenefitItem(String text, bool isDark) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.check_circle_rounded, color: Color(0xFF10B981), size: 15),
+          const SizedBox(width: 7),
+          Expanded(
             child: Text(
-              'Keyinroq',
+              text,
               style: TextStyle(
-                color: colors.muted,
+                fontSize: 11,
                 fontWeight: FontWeight.w700,
+                color: GamesProTheme.textInk(isDark),
+                fontFamily: 'Nunito',
               ),
             ),
           ),
         ],
       ),
-    ),
-  );
-  }
-
-  Widget _buildBenefitRow(String emoji, String text, AppThemeColors colors) {
-    return Row(
-      children: [
-        Text(emoji, style: const TextStyle(fontSize: 16)),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            text,
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-              color: colors.ink,
-              height: 1.25,
-            ),
-          ),
-        ),
-      ],
     );
   }
 
@@ -252,83 +262,96 @@ class _PaywallSheetState extends State<PaywallSheet> {
     required int index,
     required String title,
     required String price,
-    required String subtext,
-    required bool isBadge,
-    String? badgeText,
-    required AppThemeColors colors,
+    required String period,
+    String? badge,
     required bool isDark,
   }) {
     final isSelected = _selectedPlanIndex == index;
 
-    return GestureDetector(
-      onTap: () {
-        HapticFeedback.selectionClick();
-        setState(() => _selectedPlanIndex = index);
-      },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? (isDark ? const Color(0xFF281E4E) : const Color(0xFFF3E8FF))
-              : (isDark ? const Color(0xFF1A1433) : colors.card),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: isSelected ? const Color(0xFF8B5CF6) : colors.border,
-            width: isSelected ? 2.0 : 1.2,
+    return ScaleTap(
+      onTap: () => setState(() => _selectedPlanIndex = index),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? (isDark ? const Color(0xFF321A63) : const Color(0xFFF5F3FF))
+                  : (isDark ? const Color(0xFF1E1F2B) : Colors.white),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: isSelected
+                    ? const Color(0xFF7C3AED)
+                    : (isDark ? Colors.white.withValues(alpha: 0.1) : const Color(0xFFE2E5EF)),
+                width: isSelected ? 2 : 1,
+              ),
+              boxShadow: isSelected
+                  ? GamesProTheme.glowShadow(const Color(0xFF7C3AED), opacity: 0.25, blur: 8)
+                  : null,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: GamesProTheme.textMuted(isDark),
+                    fontFamily: 'Nunito',
+                  ),
+                ),
+                const SizedBox(height: 4),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    price,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w900,
+                      color: isSelected ? const Color(0xFF7C3AED) : GamesProTheme.textInk(isDark),
+                      fontFamily: 'Nunito',
+                    ),
+                  ),
+                ),
+                Text(
+                  period,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: GamesProTheme.textMuted(isDark),
+                    fontFamily: 'Nunito',
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (isBadge)
-              Container(
-                margin: const EdgeInsets.only(bottom: 6),
+
+          if (badge != null)
+            Positioned(
+              top: -8,
+              right: 6,
+              child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFFFFD700), Color(0xFFF59E0B)],
+                    colors: [Color(0xFFFFD700), Color(0xFFFF8A00)],
                   ),
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  badgeText ?? '',
+                  badge,
                   style: const TextStyle(
-                    fontSize: 9.5,
+                    fontSize: 8.5,
                     fontWeight: FontWeight.w900,
                     color: Color(0xFF4C1D95),
+                    fontFamily: 'Nunito',
                   ),
                 ),
-              )
-            else
-              const SizedBox(height: 19),
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-                color: colors.ink,
               ),
             ),
-            const SizedBox(height: 4),
-            Text(
-              price,
-              style: const TextStyle(
-                fontSize: 14.5,
-                fontWeight: FontWeight.w900,
-                color: Color(0xFF7C3AED),
-              ),
-            ),
-            Text(
-              subtext,
-              style: TextStyle(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w600,
-                color: colors.muted,
-              ),
-            ),
-          ],
-        ),
+        ],
       ),
     );
   }

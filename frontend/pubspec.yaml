@@ -69,6 +69,12 @@ flutter:
     - assets/icons/
     - assets/coins/
     - assets/games/
+    - assets/games/tenglama_tarozisi.png
+    - assets/games/kasr_pitsa.png
+    - assets/games/qonuniyat_detektivi.png
+    - assets/games/arqon_tortish.png
+    - assets/pro/
+    - assets/pro/sat_cap.png
     - assets/city/
     - assets/animations/
     - assets/fonts/

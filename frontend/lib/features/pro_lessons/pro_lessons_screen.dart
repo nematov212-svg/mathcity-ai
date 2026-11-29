@@ -4,8 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/coin_badge.dart';
-import '../../core/widgets/xp_coin.dart';
+import '../../core/theme/games_pro_theme.dart';
 import '../../shared/providers/student_provider.dart';
 import 'components/module_card.dart';
 import 'components/paywall_sheet.dart';
@@ -19,9 +18,8 @@ class ProLessonsScreen extends ConsumerStatefulWidget {
   ConsumerState<ProLessonsScreen> createState() => _ProLessonsScreenState();
 }
 
-class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen>
-    with SingleTickerProviderStateMixin {
-  late final TabController _tabController;
+class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
+  int _selectedTabIndex = 0; // 0: SAT Tayyorlov, 1: Mental Arifmetika
   bool _isLoading = true;
   bool _isPro = false;
   Map<String, dynamic>? _overviewData;
@@ -29,14 +27,7 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
     _loadOverview();
-  }
-
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
   }
 
   Future<void> _loadOverview() async {
@@ -82,7 +73,7 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen>
         {
           'id': 'sat',
           'title': 'SAT Tayyorlov',
-          'subtitle': 'SAT Math: Algebra · Analiz · Geometriya · Mock testlar',
+          'subtitle': 'Algebra · Analiz · Geometriya · Mock testlar',
           'icon': 'school',
           'gradient': ['#4F46E5', '#7C3AED'],
           'badge': '🎓 Xalqaro imtihon',
@@ -102,28 +93,28 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen>
                   'orderNumber': '01',
                   'title': 'Chiziqli tenglamalar va burchak koeffitsiyenti',
                   'duration': '20 daqiqa',
-                  'status': isPro ? 'Boshlanmagan' : 'Qulflangan',
+                  'status': isPro ? 'Ochiq' : 'Qulflangan',
                 },
                 {
                   'id': 'sat_alg_02',
                   'orderNumber': '02',
                   'title': 'Tenglamalar sistemasi va kesishish nuqtalari',
                   'duration': '22 daqiqa',
-                  'status': isPro ? 'Boshlanmagan' : 'Qulflangan',
+                  'status': isPro ? 'Ochiq' : 'Qulflangan',
                 },
                 {
                   'id': 'sat_alg_03',
                   'orderNumber': '03',
                   'title': 'Chiziqli tengsizliklar va oraliqlar tahlili',
                   'duration': '18 daqiqa',
-                  'status': isPro ? 'Boshlanmagan' : 'Qulflangan',
+                  'status': isPro ? 'Ochiq' : 'Qulflangan',
                 },
                 {
                   'id': 'sat_alg_04',
                   'orderNumber': '04',
                   'title': 'Absolyut qiymatli tenglamalar',
                   'duration': '25 daqiqa',
-                  'status': isPro ? 'Boshlanmagan' : 'Qulflangan',
+                  'status': isPro ? 'Ochiq' : 'Qulflangan',
                 },
               ],
             },
@@ -141,21 +132,53 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen>
                   'orderNumber': '01',
                   'title': 'Nisbatlar va birliklar konversiyasi',
                   'duration': '18 daqiqa',
-                  'status': isPro ? 'Boshlanmagan' : 'Qulflangan',
+                  'status': isPro ? 'Ochiq' : 'Qulflangan',
                 },
                 {
                   'id': 'sat_ps_02',
                   'orderNumber': '02',
                   'title': 'Murakkab foizlar va eksponensial o‘sish',
                   'duration': '24 daqiqa',
-                  'status': isPro ? 'Boshlanmagan' : 'Qulflangan',
+                  'status': isPro ? 'Ochiq' : 'Qulflangan',
                 },
                 {
                   'id': 'sat_ps_03',
                   'orderNumber': '03',
                   'title': 'Gistogrammalar, o‘rtacha qiymat va mediana',
                   'duration': '20 daqiqa',
-                  'status': isPro ? 'Boshlanmagan' : 'Qulflangan',
+                  'status': isPro ? 'Ochiq' : 'Qulflangan',
+                },
+              ],
+            },
+            {
+              'id': 'sat_advanced_math',
+              'title': 'Passport to Advanced Math',
+              'description': 'Kvadrat tenglamalar, ko‘phadlar va funksiyalar',
+              'lessonsCount': 3,
+              'durationMinutes': 68,
+              'difficulty': 'Ilg‘or',
+              'progressPercent': 0,
+              'lessons': [
+                {
+                  'id': 'sat_adv_01',
+                  'orderNumber': '01',
+                  'title': 'Kvadratik tenglamalar va parabola grafigi',
+                  'duration': '22 daqiqa',
+                  'status': isPro ? 'Ochiq' : 'Qulflangan',
+                },
+                {
+                  'id': 'sat_adv_02',
+                  'orderNumber': '02',
+                  'title': 'Ko‘phadlarni ko‘paytuvchilarga ajratish',
+                  'duration': '24 daqiqa',
+                  'status': isPro ? 'Ochiq' : 'Qulflangan',
+                },
+                {
+                  'id': 'sat_adv_03',
+                  'orderNumber': '03',
+                  'title': 'Ratsional va irratsional ifodalar',
+                  'duration': '22 daqiqa',
+                  'status': isPro ? 'Ochiq' : 'Qulflangan',
                 },
               ],
             },
@@ -173,14 +196,14 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen>
                   'orderNumber': '01',
                   'title': 'SAT Math Module 1 — Asosiy qism (22 ta savol)',
                   'duration': '35 daqiqa',
-                  'status': isPro ? 'Boshlanmagan' : 'Qulflangan',
+                  'status': isPro ? 'Ochiq' : 'Qulflangan',
                 },
                 {
                   'id': 'sat_mock_02',
                   'orderNumber': '02',
                   'title': 'SAT Math Module 2 — Qiyin adaptiv qism (22 ta savol)',
                   'duration': '35 daqiqa',
-                  'status': isPro ? 'Boshlanmagan' : 'Qulflangan',
+                  'status': isPro ? 'Ochiq' : 'Qulflangan',
                 },
               ],
             },
@@ -209,14 +232,14 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen>
                   'orderNumber': '01',
                   'title': 'Soroban abakusi va "5 do‘sti" qoidalari',
                   'duration': '15 daqiqa',
-                  'status': isPro ? 'Tugatilgan' : 'Qulflangan',
+                  'status': isPro ? 'Ochiq' : 'Qulflangan',
                 },
                 {
                   'id': 'men_bas_02',
                   'orderNumber': '02',
                   'title': '10 do‘sti va o‘tishli qo‘shish formulalari',
                   'duration': '18 daqiqa',
-                  'status': isPro ? 'Boshlanmagan' : 'Qulflangan',
+                  'status': isPro ? 'Ochiq' : 'Qulflangan',
                 },
               ],
             },
@@ -234,14 +257,14 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen>
                   'orderNumber': '01',
                   'title': 'Ikki xonali sonlarni chapdan o‘ngga qo‘shish',
                   'duration': '16 daqiqa',
-                  'status': isPro ? 'Boshlanmagan' : 'Qulflangan',
+                  'status': isPro ? 'Ochiq' : 'Qulflangan',
                 },
                 {
                   'id': 'men_spd_02',
                   'orderNumber': '02',
                   'title': 'Ketma-ket 10 ta sonni yig‘ish (Flash Anzan)',
                   'duration': '20 daqiqa',
-                  'status': isPro ? 'Boshlanmagan' : 'Qulflangan',
+                  'status': isPro ? 'Ochiq' : 'Qulflangan',
                 },
               ],
             },
@@ -259,21 +282,21 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen>
                   'orderNumber': '01',
                   'title': '11 ga ko‘paytirishning sehrli usuli',
                   'duration': '14 daqiqa',
-                  'status': isPro ? 'Boshlanmagan' : 'Qulflangan',
+                  'status': isPro ? 'Ochiq' : 'Qulflangan',
                 },
                 {
                   'id': 'men_mul_02',
                   'orderNumber': '02',
                   'title': 'Oxiri 5 bilan tugagan sonlarni kvadratga oshirish',
                   'duration': '16 daqiqa',
-                  'status': isPro ? 'Boshlanmagan' : 'Qulflangan',
+                  'status': isPro ? 'Ochiq' : 'Qulflangan',
                 },
                 {
                   'id': 'men_mul_03',
                   'orderNumber': '03',
                   'title': '100 ga yaqin sonlarni o‘zaro ko‘paytirish',
                   'duration': '18 daqiqa',
-                  'status': isPro ? 'Boshlanmagan' : 'Qulflangan',
+                  'status': isPro ? 'Ochiq' : 'Qulflangan',
                 },
               ],
             },
@@ -291,19 +314,19 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen>
       return;
     }
 
-    // For Pro users, show lesson summary and interactive dialog
     _showProLessonModal(lesson);
   }
 
   void _showProLessonModal(Map<String, dynamic> lesson) {
     final colors = AppThemeColors.of(context);
+    final isDark = colors.isDark;
     final title = lesson['title'] as String? ?? 'Pro Dars';
     final duration = lesson['duration'] as String? ?? '20 daqiqa';
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: colors.card,
+      backgroundColor: GamesProTheme.cardBg(isDark),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -319,7 +342,7 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen>
                   width: 44,
                   height: 5,
                   decoration: BoxDecoration(
-                    color: colors.border,
+                    color: isDark ? Colors.white24 : const Color(0xFFCBD5E1),
                     borderRadius: BorderRadius.circular(99),
                   ),
                 ),
@@ -343,18 +366,20 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen>
                         Text(
                           title,
                           style: TextStyle(
-                            fontSize: 16,
+                            fontSize: 15,
                             fontWeight: FontWeight.w900,
-                            color: colors.ink,
+                            color: GamesProTheme.textInk(isDark),
+                            fontFamily: 'Nunito',
                           ),
                         ),
                         const SizedBox(height: 3),
                         Text(
                           'Davomiyligi: $duration • Pro a’zosi uchun ochiq',
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 11.5,
                             fontWeight: FontWeight.w600,
-                            color: colors.muted,
+                            color: GamesProTheme.textMuted(isDark),
+                            fontFamily: 'Nunito',
                           ),
                         ),
                       ],
@@ -362,35 +387,38 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen>
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 18),
               Container(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: colors.bg,
+                  color: isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: colors.border),
+                  border: Border.all(
+                    color: isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFE2E8F0),
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Dars mundarijasi:',
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 12.5,
                         fontWeight: FontWeight.w800,
+                        color: GamesProTheme.textInk(isDark),
+                        fontFamily: 'Nunito',
                       ),
                     ),
                     const SizedBox(height: 8),
-                    _buildLessonBullet('1. Nazariy qoidalar va video tahlil (Full HD)'),
-                    _buildLessonBullet('2. SAT va olimpiada darajasidagi namunaviy misollar'),
-                    _buildLessonBullet('3. Interaktiv mashqlar va vaqtli sinov testi'),
-                    _buildLessonBullet('4. Xatolarni tuzatish va qadam-baqadam yechimlar'),
+                    _buildLessonBullet('1. Nazariy qoidalar va video tahlil (Full HD)', isDark),
+                    _buildLessonBullet('2. Namunaviy savollar va bosqichma-bosqich yechimlar', isDark),
+                    _buildLessonBullet('3. Interaktiv mashqlar va vaqtli test', isDark),
                   ],
                 ),
               ),
-              const SizedBox(height: 22),
-              ElevatedButton(
-                onPressed: () {
+              const SizedBox(height: 20),
+              ScaleTap(
+                onTap: () {
                   Navigator.of(ctx).pop();
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
@@ -399,27 +427,33 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen>
                     ),
                   );
                 },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF7C3AED),
-                  foregroundColor: Colors.white,
+                child: Container(
+                  width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.play_circle_fill_rounded, size: 20),
-                    SizedBox(width: 8),
-                    Text(
-                      'Darsni boshlash',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w900,
-                      ),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF7C3AED), Color(0xFF9333EA)],
                     ),
-                  ],
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: GamesProTheme.glowShadow(const Color(0xFF7C3AED), opacity: 0.35, blur: 12),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.play_circle_fill_rounded, size: 20, color: Colors.white),
+                      SizedBox(width: 8),
+                      Text(
+                        'Darsni boshlash',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900,
+                          fontFamily: 'Nunito',
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -429,14 +463,16 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen>
     );
   }
 
-  Widget _buildLessonBullet(String text) {
+  Widget _buildLessonBullet(String text, bool isDark) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(vertical: 2.5),
       child: Text(
         text,
-        style: const TextStyle(
-          fontSize: 12,
+        style: TextStyle(
+          fontSize: 11.5,
           fontWeight: FontWeight.w600,
+          color: GamesProTheme.textMuted(isDark),
+          fontFamily: 'Nunito',
           height: 1.3,
         ),
       ),
@@ -446,6 +482,7 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen>
   @override
   Widget build(BuildContext context) {
     final colors = AppThemeColors.of(context);
+    final isDark = colors.isDark;
     final studentState = ref.watch(studentProvider);
     final coinBalance = studentState.student?.coinBalance ?? 0;
     final xpBalance = studentState.student?.totalXP ?? 0;
@@ -454,110 +491,278 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen>
     final satCategory = categories.isNotEmpty ? categories[0] as Map<String, dynamic>? : null;
     final mentalCategory = categories.length > 1 ? categories[1] as Map<String, dynamic>? : null;
 
+    final activeCategory = _selectedTabIndex == 0 ? satCategory : mentalCategory;
+
     return Scaffold(
       backgroundColor: colors.bg,
-      appBar: AppBar(
-        backgroundColor: colors.card,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: colors.ink),
-          onPressed: () => context.pop(),
-        ),
-        title: Row(
-          children: [
-            Text(
-              'Pro darslar',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-                color: colors.ink,
-                letterSpacing: -0.3,
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(64),
+        child: Container(
+          decoration: BoxDecoration(
+            color: GamesProTheme.cardBg(isDark),
+            boxShadow: GamesProTheme.softShadow(isDark),
+          ),
+          child: SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              child: Row(
+                children: [
+                  // Chapda orqaga tugma
+                  IconButton(
+                    icon: Icon(Icons.arrow_back_rounded, color: GamesProTheme.textInk(isDark), size: 22),
+                    onPressed: () => context.pop(),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                  ),
+                  const SizedBox(width: 2),
+
+                  // "Pro darslar" sarlavha va oltin "PRO" yorlig'i
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Pro darslar',
+                            style: TextStyle(
+                              fontSize: 16.5,
+                              fontWeight: FontWeight.w900,
+                              color: GamesProTheme.textInk(isDark),
+                              letterSpacing: -0.3,
+                              fontFamily: 'Nunito',
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFFFFD700), Color(0xFFFF8A00)],
+                              ),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: const Text(
+                              'PRO',
+                              style: TextStyle(
+                                fontSize: 9,
+                                fontWeight: FontWeight.w900,
+                                color: Color(0xFF4C1D95),
+                                fontFamily: 'Nunito',
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+
+                  // O'ngda XP pill (binafsha) va Coin pill (sariq), ikkalasi bir xil balandlikda (36)
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // XP Pill
+                        Container(
+                          height: 34,
+                          padding: const EdgeInsets.symmetric(horizontal: 7),
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF2E1A47) : const Color(0xFFF3E8FF),
+                            borderRadius: BorderRadius.circular(17),
+                            border: Border.all(
+                              color: isDark ? const Color(0xFF7E22CE) : const Color(0xFFE9D5FF),
+                              width: 1,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.bolt_rounded, color: Color(0xFF9333EA), size: 15),
+                              const SizedBox(width: 2.5),
+                              Text(
+                                '$xpBalance',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w900,
+                                  color: isDark ? const Color(0xFFD8B4FE) : const Color(0xFF6B21A8),
+                                  fontFamily: 'Nunito',
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+
+                        // Coin Pill
+                        Container(
+                          height: 34,
+                          padding: const EdgeInsets.symmetric(horizontal: 7),
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF2E2614) : const Color(0xFFFEF3C7),
+                            borderRadius: BorderRadius.circular(17),
+                            border: Border.all(
+                              color: isDark ? const Color(0xFF785B12) : const Color(0xFFFDE68A),
+                              width: 1,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Image.asset(
+                                'assets/coins/coin.png',
+                                width: 15,
+                                height: 15,
+                                errorBuilder: (_, __, ___) => const Icon(
+                                  Icons.monetization_on_rounded,
+                                  color: Color(0xFFD97706),
+                                  size: 15,
+                                ),
+                              ),
+                              const SizedBox(width: 2.5),
+                              Text(
+                                '$coinBalance',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w900,
+                                  color: isDark ? const Color(0xFFFBBF24) : const Color(0xFF92400E),
+                                  fontFamily: 'Nunito',
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFFFFD700), Color(0xFFFF8A00)],
-                ),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Text(
-                'PRO',
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w900,
-                  color: Colors.white,
-                  letterSpacing: 0.5,
-                ),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 14),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                XpBadge(count: xpBalance, size: 20),
-                const SizedBox(width: 6),
-                CoinBadge(count: coinBalance, size: 20),
-              ],
-            ),
           ),
-        ],
-        bottom: TabBar(
-          controller: _tabController,
-          labelColor: const Color(0xFF7C3AED),
-          unselectedLabelColor: colors.muted,
-          indicatorColor: const Color(0xFF7C3AED),
-          indicatorWeight: 3,
-          labelStyle: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w900,
-            fontFamily: 'Nunito',
-          ),
-          unselectedLabelStyle: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-            fontFamily: 'Nunito',
-          ),
-          tabs: const [
-            Tab(
-              icon: Icon(Icons.school_rounded, size: 18),
-              text: 'SAT Tayyorlov',
-            ),
-            Tab(
-              icon: Icon(Icons.psychology_rounded, size: 18),
-              text: 'Mental Arifmetika',
-            ),
-          ],
         ),
       ),
       body: SafeArea(
         child: Column(
           children: [
-            // Sticky Banner for Free Users
+            // Pill ko'rinishidagi segmented tab (SAT Tayyorlov / Mental Arifmetika)
+            Container(
+              margin: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF1E1F2B) : const Color(0xFFF1F5F9),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: isDark ? Colors.white.withValues(alpha: 0.06) : const Color(0xFFE2E8F0),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: ScaleTap(
+                      onTap: () => setState(() => _selectedTabIndex = 0),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 240),
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        decoration: BoxDecoration(
+                          gradient: _selectedTabIndex == 0
+                              ? const LinearGradient(
+                                  colors: [Color(0xFF4F46E5), Color(0xFF7C3AED)],
+                                )
+                              : null,
+                          borderRadius: BorderRadius.circular(14),
+                          boxShadow: _selectedTabIndex == 0
+                              ? GamesProTheme.glowShadow(const Color(0xFF7C3AED), opacity: 0.3, blur: 8)
+                              : null,
+                        ),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.school_rounded,
+                                size: 15,
+                                color: _selectedTabIndex == 0 ? Colors.white : GamesProTheme.textMuted(isDark),
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                'SAT Tayyorlov',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                  color: _selectedTabIndex == 0 ? Colors.white : GamesProTheme.textMuted(isDark),
+                                  fontFamily: 'Nunito',
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: ScaleTap(
+                      onTap: () => setState(() => _selectedTabIndex = 1),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 240),
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        decoration: BoxDecoration(
+                          gradient: _selectedTabIndex == 1
+                              ? const LinearGradient(
+                                  colors: [Color(0xFF059669), Color(0xFF0D9488)],
+                                )
+                              : null,
+                          borderRadius: BorderRadius.circular(14),
+                          boxShadow: _selectedTabIndex == 1
+                              ? GamesProTheme.glowShadow(const Color(0xFF059669), opacity: 0.3, blur: 8)
+                              : null,
+                        ),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.psychology_rounded,
+                                size: 15,
+                                color: _selectedTabIndex == 1 ? Colors.white : GamesProTheme.textMuted(isDark),
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                'Mental Arifmetika',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                  color: _selectedTabIndex == 1 ? Colors.white : GamesProTheme.textMuted(isDark),
+                                  fontFamily: 'Nunito',
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // Pro Banner (faqat qulflangan holatda chiqadi)
             if (!_isPro)
               ProBanner(
                 onGetPro: () => PaywallSheet.show(context),
               ),
 
-            // Tab Views for SAT & Mental Math
+            // Modullar ro'yxati yoki Skeleton Shimmer
             Expanded(
               child: _isLoading
-                  ? const Center(child: CircularProgressIndicator())
-                  : TabBarView(
-                      controller: _tabController,
-                      children: [
-                        // Tab 1: SAT Tayyorlov
-                        _buildCategoryTab(satCategory, colors, isSat: true),
-
-                        // Tab 2: Mental Arifmetika
-                        _buildCategoryTab(mentalCategory, colors, isSat: false),
-                      ],
+                  ? _buildSkeletonLoading(isDark)
+                  : RefreshIndicator(
+                      onRefresh: _loadOverview,
+                      child: _buildCategoryContent(activeCategory, isDark, isSat: _selectedTabIndex == 0),
                     ),
             ),
           ],
@@ -566,97 +771,54 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen>
     );
   }
 
-  Widget _buildCategoryTab(Map<String, dynamic>? category, AppThemeColors colors, {required bool isSat}) {
-    if (category == null) {
-      return const Center(child: Text('Ma’lumot yuklanmadi'));
-    }
-
-    final title = category['title'] as String? ?? '';
-    final subtitle = category['subtitle'] as String? ?? '';
-    final badge = category['badge'] as String? ?? '';
-    final List<dynamic> modules = category['modules'] as List<dynamic>? ?? [];
-
-    return RefreshIndicator(
-      onRefresh: _loadOverview,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-        children: [
-          // Category Banner Header
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: isSat
-                    ? [const Color(0xFF4F46E5), const Color(0xFF7C3AED)]
-                    : [const Color(0xFF059669), const Color(0xFF0D9488)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(22),
-              boxShadow: [
-                BoxShadow(
-                  color: (isSat ? const Color(0xFF4F46E5) : const Color(0xFF059669))
-                      .withValues(alpha: 0.3),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
-                ),
-              ],
+  Widget _buildSkeletonLoading(bool isDark) {
+    return ListView.builder(
+      padding: const EdgeInsets.all(16),
+      itemCount: 3,
+      itemBuilder: (_, __) {
+        return Container(
+          margin: const EdgeInsets.only(bottom: 14),
+          height: 85,
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF1E1F2B) : Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: isDark ? Colors.white.withValues(alpha: 0.06) : const Color(0xFFE2E5EF),
             ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
             child: Row(
               children: [
                 Container(
-                  width: 52,
-                  height: 52,
+                  width: 42,
+                  height: 42,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
+                    color: isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFF1F5F9),
                     shape: BoxShape.circle,
                   ),
-                  child: Center(
-                    child: Text(
-                      isSat ? '🎓' : '🧠',
-                      style: const TextStyle(fontSize: 26),
-                    ),
-                  ),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        height: 13,
+                        width: 150,
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          badge,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w800,
-                          ),
+                          color: isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFF1F5F9),
+                          borderRadius: BorderRadius.circular(6),
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: -0.2,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.9),
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w500,
+                      const SizedBox(height: 7),
+                      Container(
+                        height: 10,
+                        width: 90,
+                        decoration: BoxDecoration(
+                          color: isDark ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(6),
                         ),
                       ),
                     ],
@@ -665,43 +827,173 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen>
               ],
             ),
           ),
-          const SizedBox(height: 18),
+        );
+      },
+    );
+  }
 
-          // Modules Title
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Modullar va Darslar',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w900,
-                  color: colors.ink,
-                ),
-              ),
-              Text(
-                '${modules.length} ta modul',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: colors.muted,
-                ),
-              ),
-            ],
+  Widget _buildCategoryContent(
+    Map<String, dynamic>? category,
+    bool isDark, {
+    required bool isSat,
+  }) {
+    if (category == null) {
+      return const Center(child: Text('Ma’lumot yuklanmadi'));
+    }
+
+    final title = category['title'] as String? ?? (isSat ? 'SAT Tayyorlov' : 'Mental Arifmetika');
+    final subtitle = category['subtitle'] as String? ??
+        (isSat ? 'Algebra · Analiz · Geometriya · Mock testlar' : 'Soroban · Do‘st sonlar · Flash Anzan');
+    final List<dynamic> modules = category['modules'] as List<dynamic>? ?? [];
+
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+      children: [
+        // SAT Tayyorlov / Mental Arifmetika Katta Gradient Kartasi
+        Container(
+          constraints: const BoxConstraints(minHeight: 110),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: isSat
+                  ? GamesProTheme.satBannerGradient
+                  : GamesProTheme.mentalBannerGradient,
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(22),
+            boxShadow: GamesProTheme.glowShadow(
+              isSat ? GamesProTheme.satBannerGradient.first : GamesProTheme.mentalBannerGradient.first,
+              opacity: 0.35,
+              blur: 16,
+            ),
           ),
-          const SizedBox(height: 12),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(22),
+            child: Stack(
+              children: [
+                // Right side 3D Illustration / sat_cap.png
+                Positioned(
+                  right: -4,
+                  bottom: -4,
+                  child: SizedBox(
+                    width: 90,
+                    height: 90,
+                    child: isSat
+                        ? const SafeGameAssetImage(
+                            assetPath: GamesProTheme.satCapAsset,
+                            gradient: GamesProTheme.satBannerGradient,
+                            fallbackIcon: Icons.school_rounded,
+                            fit: BoxFit.contain,
+                          )
+                        : const Center(
+                            child: Text('🧠', style: TextStyle(fontSize: 48)),
+                          ),
+                  ),
+                ),
 
-          // Modules List
-          ...modules.map((m) {
-            final modMap = Map<String, dynamic>.from(m as Map);
-            return ModuleCard(
-              module: modMap,
-              isLocked: !_isPro,
-              onLessonTap: _onLessonTap,
-            );
-          }),
-        ],
-      ),
+                // Left side information
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 90, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.22),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.35),
+                            width: 0.8,
+                          ),
+                        ),
+                        child: Text(
+                          isSat ? '🎓 Xalqaro imtihon' : '🧠 Xotira & Tezlik',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w800,
+                            fontFamily: 'Nunito',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -0.3,
+                          fontFamily: 'Nunito',
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.92),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          height: 1.25,
+                          fontFamily: 'Nunito',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        // "Modullar va Darslar" sarlavha, o'ngda "4 ta modul"
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Text(
+                'Modullar va Darslar',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w900,
+                  color: GamesProTheme.textInk(isDark),
+                  letterSpacing: -0.2,
+                  fontFamily: 'Nunito',
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              '${modules.length} ta modul',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: GamesProTheme.textMuted(isDark),
+                fontFamily: 'Nunito',
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+
+        // Modullar ro'yxati
+        ...modules.map((m) {
+          final modMap = Map<String, dynamic>.from(m as Map);
+          return ModuleCard(
+            module: modMap,
+            isLocked: !_isPro,
+            onLessonTap: _onLessonTap,
+          );
+        }),
+      ],
     );
   }
 }
