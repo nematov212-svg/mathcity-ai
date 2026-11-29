@@ -20,6 +20,7 @@ import '../../core/widgets/xp_coin.dart';
 import '../../shared/providers/student_provider.dart';
 import '../../shared/providers/weekly_activity_provider.dart';
 import '../games/screens/games_section.dart';
+import '../pro_lessons/components/pro_lessons_card.dart';
 import 'kids_desktop_screen.dart';
 import 'kids_tablet_screen.dart';
 import 'widgets/weekly_streak_card.dart';
@@ -959,7 +960,14 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                     ),
                   ),
 
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 16),
+
+                  // ==============================================================
+                  // 8. PRO DARSLAR (SAT & Mental Arifmetika Hero Card)
+                  // ==============================================================
+                  ProLessonsCard(isPro: studentState.isPro),
+
+                  const SizedBox(height: 16),
 
                   // Games Section ("O‘yinlar" & "Arqon tortish")
                   const GamesSection(),

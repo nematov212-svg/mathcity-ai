@@ -30,6 +30,10 @@ import '../features/games/speed_math/speed_math_screen.dart';
 import '../features/games/memory_cards/memory_cards_screen.dart';
 import '../features/games/number_maze/number_maze_screen.dart';
 import '../features/games/math_duel/math_duel_screen.dart';
+import '../features/games/equation_scale/equation_scale_screen.dart';
+import '../features/games/fraction_pizza/fraction_pizza_screen.dart';
+import '../features/games/pattern_detective/pattern_detective_screen.dart';
+import '../features/pro_lessons/pro_lessons_screen.dart';
 import '../features/games/models/game_config.dart';
 import '../features/ai_teacher/ziyo_tutor_screen.dart';
 import '../features/ai_teacher/teen_ziyo_tutor_screen.dart';
@@ -198,6 +202,22 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/kids/games/math-duel',
       builder: (context, state) => const MathDuelScreen(),
+    ),
+    GoRoute(
+      path: '/kids/games/equation-scale',
+      builder: (context, state) => const EquationScaleScreen(),
+    ),
+    GoRoute(
+      path: '/kids/games/fraction-pizza',
+      builder: (context, state) => const FractionPizzaScreen(),
+    ),
+    GoRoute(
+      path: '/kids/games/pattern-detective',
+      builder: (context, state) => const PatternDetectiveScreen(),
+    ),
+    GoRoute(
+      path: '/kids/pro-lessons',
+      builder: (context, state) => const ProLessonsScreen(),
     ),
     GoRoute(
       path: '/kids/games/result',

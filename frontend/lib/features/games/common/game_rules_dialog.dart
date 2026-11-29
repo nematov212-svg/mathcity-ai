@@ -68,9 +68,10 @@ class GameRulesDialog extends StatelessWidget {
                 ),
               ],
             ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
               // Header with gradient banner
               Container(
                 padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
@@ -280,6 +281,7 @@ class GameRulesDialog extends StatelessWidget {
         ),
       ),
     ),
-  );
+  ),
+);
 }
 }

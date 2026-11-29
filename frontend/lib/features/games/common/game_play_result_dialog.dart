@@ -17,7 +17,7 @@ class GamePlayResultDialog extends StatefulWidget {
   final List<Map<String, String>> stats;
   final VoidCallback onPlayAgain;
   final VoidCallback onGoHome;
-
+  
   const GamePlayResultDialog({
     super.key,
     required this.gameTitle,

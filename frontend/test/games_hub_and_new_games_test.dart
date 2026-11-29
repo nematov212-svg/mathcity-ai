@@ -31,7 +31,7 @@ void main() {
     });
 
     testWidgets('2. GamesHubScreen renders 2-column grid with 5 Math games, limits and coin badge', (tester) async {
-      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.physicalSize = const Size(800, 2800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);

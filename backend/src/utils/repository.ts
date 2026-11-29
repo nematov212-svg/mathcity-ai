@@ -3440,6 +3440,9 @@ class DataRepository {
       xotira_kartalari: 'Xotira kartalari',
       raqamlar_labirinti: 'Raqamlar labirinti',
       matematik_duel: 'Matematik duel',
+      tenglama_tarozisi: 'Tenglama tarozisi',
+      kasr_pitsa: 'Kasr pitsa',
+      qonuniyat_detektivi: 'Qonuniyat detektivi',
       uy_qurish: 'Uy qurish',
       kasrlar_jangi: 'Kasrlar jangi',
       mathcity_drift: 'MathCity Drift',
@@ -3469,6 +3472,9 @@ class DataRepository {
       'xotira_kartalari',
       'raqamlar_labirinti',
       'matematik_duel',
+      'tenglama_tarozisi',
+      'kasr_pitsa',
+      'qonuniyat_detektivi',
     ];
 
     const gamesStatus: Record<string, { used: number; limit: number; remaining: number; unlimited: boolean }> = {};
