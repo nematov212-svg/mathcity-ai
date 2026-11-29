@@ -61,6 +61,28 @@ class PricingPlan {
     savings: 0,
     billingCycle: 'year',
   );
+
+  static const maxMonthlyDefault = PricingPlan(
+    id: 'max_monthly',
+    name: 'Max 1 oylik',
+    basePrice: 56000,
+    finalPrice: 56000,
+    discountPercent: 0,
+    isDiscounted: false,
+    savings: 0,
+    billingCycle: 'month',
+  );
+
+  static const maxYearlyDefault = PricingPlan(
+    id: 'max_yearly',
+    name: 'Max 1 yillik',
+    basePrice: 672000,
+    finalPrice: 672000,
+    discountPercent: 0,
+    isDiscounted: false,
+    savings: 0,
+    billingCycle: 'year',
+  );
 }
 
 class PricingData {
@@ -71,6 +93,8 @@ class PricingData {
   final String eligibilityReason;
   final PricingPlan monthlyPlan;
   final PricingPlan yearlyPlan;
+  final PricingPlan maxMonthlyPlan;
+  final PricingPlan maxYearlyPlan;
 
   const PricingData({
     required this.serverNow,
@@ -80,6 +104,8 @@ class PricingData {
     required this.eligibilityReason,
     required this.monthlyPlan,
     required this.yearlyPlan,
+    this.maxMonthlyPlan = PricingPlan.maxMonthlyDefault,
+    this.maxYearlyPlan = PricingPlan.maxYearlyDefault,
   });
 
   /// Authoritative server-synced time on this device, immune to phone clock tampering
@@ -95,7 +121,10 @@ class PricingData {
   bool get hasActiveDiscount =>
       isEligible &&
       remainingDiscountDuration.inSeconds > 0 &&
-      (monthlyPlan.isDiscounted || yearlyPlan.isDiscounted);
+      (monthlyPlan.isDiscounted ||
+          yearlyPlan.isDiscounted ||
+          maxMonthlyPlan.isDiscounted ||
+          maxYearlyPlan.isDiscounted);
 
   factory PricingData.initial() {
     final now = DateTime.now();
@@ -107,6 +136,8 @@ class PricingData {
       eligibilityReason: 'INITIAL',
       monthlyPlan: PricingPlan.monthlyDefault,
       yearlyPlan: PricingPlan.yearlyDefault,
+      maxMonthlyPlan: PricingPlan.maxMonthlyDefault,
+      maxYearlyPlan: PricingPlan.maxYearlyDefault,
     );
   }
 
@@ -148,6 +179,8 @@ class PricingData {
 
     PricingPlan monthly = PricingPlan.monthlyDefault;
     PricingPlan yearly = PricingPlan.yearlyDefault;
+    PricingPlan maxMonthly = PricingPlan.maxMonthlyDefault;
+    PricingPlan maxYearly = PricingPlan.maxYearlyDefault;
 
     if (plansSource is List) {
       for (final p in plansSource) {
@@ -157,6 +190,10 @@ class PricingData {
             monthly = PricingPlan.fromJson(p);
           } else if (id == 'yearly') {
             yearly = PricingPlan.fromJson(p);
+          } else if (id == 'max_monthly') {
+            maxMonthly = PricingPlan.fromJson(p);
+          } else if (id == 'max_yearly') {
+            maxYearly = PricingPlan.fromJson(p);
           }
         }
       }
@@ -168,6 +205,14 @@ class PricingData {
       }
       if (plans['yearly'] != null) {
         yearly = PricingPlan.fromJson(plans['yearly'] as Map<String, dynamic>);
+      }
+      if (plans['max_monthly'] != null) {
+        maxMonthly =
+            PricingPlan.fromJson(plans['max_monthly'] as Map<String, dynamic>);
+      }
+      if (plans['max_yearly'] != null) {
+        maxYearly =
+            PricingPlan.fromJson(plans['max_yearly'] as Map<String, dynamic>);
       }
     } else {
       final mBase = (dataMap['baseMonthlyPrice'] as num?)?.toInt() ?? 29000;
@@ -199,6 +244,43 @@ class PricingData {
       );
     }
 
+    // Check nested max object if present
+    if (dataMap['max'] is Map) {
+      final maxMap = dataMap['max'] as Map<String, dynamic>;
+      if (maxMap['monthly'] is Map) {
+        maxMonthly = PricingPlan.fromJson(maxMap['monthly'] as Map<String, dynamic>);
+      }
+      if (maxMap['yearly'] is Map) {
+        maxYearly = PricingPlan.fromJson(maxMap['yearly'] as Map<String, dynamic>);
+      }
+    } else if (maxMonthly == PricingPlan.maxMonthlyDefault) {
+      final mmBase = 56000;
+      final mmFinal = isEligible ? 39200 : mmBase;
+      final myBase = 672000;
+      final myFinal = isEligible ? 470400 : myBase;
+
+      maxMonthly = PricingPlan(
+        id: 'max_monthly',
+        name: 'Max 1 oylik',
+        basePrice: mmBase,
+        finalPrice: isEligible ? mmFinal : mmBase,
+        discountPercent: isEligible ? 30 : 0,
+        isDiscounted: isEligible && mmFinal < mmBase,
+        savings: isEligible && mmFinal < mmBase ? (mmBase - mmFinal) : 0,
+        billingCycle: 'month',
+      );
+      maxYearly = PricingPlan(
+        id: 'max_yearly',
+        name: 'Max 1 yillik',
+        basePrice: myBase,
+        finalPrice: isEligible ? myFinal : myBase,
+        discountPercent: isEligible ? 30 : 0,
+        isDiscounted: isEligible && myFinal < myBase,
+        savings: isEligible && myFinal < myBase ? (myBase - myFinal) : 0,
+        billingCycle: 'year',
+      );
+    }
+
     // Force non-discounted if not eligible
     if (!isEligible) {
       monthly = PricingPlan(
@@ -221,6 +303,26 @@ class PricingData {
         savings: 0,
         billingCycle: yearly.billingCycle,
       );
+      maxMonthly = PricingPlan(
+        id: maxMonthly.id,
+        name: maxMonthly.name,
+        basePrice: maxMonthly.basePrice,
+        finalPrice: maxMonthly.basePrice,
+        discountPercent: 0,
+        isDiscounted: false,
+        savings: 0,
+        billingCycle: maxMonthly.billingCycle,
+      );
+      maxYearly = PricingPlan(
+        id: maxYearly.id,
+        name: maxYearly.name,
+        basePrice: maxYearly.basePrice,
+        finalPrice: maxYearly.basePrice,
+        discountPercent: 0,
+        isDiscounted: false,
+        savings: 0,
+        billingCycle: maxYearly.billingCycle,
+      );
     }
 
     return PricingData(
@@ -231,6 +333,8 @@ class PricingData {
       eligibilityReason: reason,
       monthlyPlan: monthly,
       yearlyPlan: yearly,
+      maxMonthlyPlan: maxMonthly,
+      maxYearlyPlan: maxYearly,
     );
   }
 }

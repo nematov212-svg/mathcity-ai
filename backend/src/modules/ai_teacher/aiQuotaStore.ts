@@ -5,66 +5,110 @@ export interface AiRequestLog {
   type: 'TEXT' | 'IMAGE' | 'VOICE';
 }
 
+export type AiUserPlan = 'FREE' | 'PRO' | 'MAX';
+
+export function getTashkentTodayStartMs(nowMs: number = Date.now()): number {
+  const tashkentOffsetMs = 5 * 60 * 60 * 1000;
+  const tashkentDate = new Date(nowMs + tashkentOffsetMs);
+  tashkentDate.setUTCHours(0, 0, 0, 0);
+  return tashkentDate.getTime() - tashkentOffsetMs;
+}
+
+export function getTashkentNextMidnightIso(nowMs: number = Date.now()): string {
+  const startMs = getTashkentTodayStartMs(nowMs);
+  return new Date(startMs + 24 * 60 * 60 * 1000).toISOString();
+}
+
 class AiQuotaStore {
   private requestLogs: AiRequestLog[] = [];
   public readonly FREE_DAILY_LIMIT = 5;
-  public readonly ROLLING_WINDOW_MS = 24 * 60 * 60 * 1000; // 24 hours
+  public readonly PRO_DAILY_LIMIT = 50;
 
   /**
-   * Check remaining quota for a user within the last 24 hours
+   * Check remaining quota for a user for today (resets at Tashkent 00:00 UTC+5)
    */
-  public checkQuota(userId: string, isPro: boolean): {
+  public checkQuota(userId: string, planOrIsPro: AiUserPlan | boolean): {
     allowed: boolean;
     remaining: number;
     used: number;
     limit: number;
-    resetAt?: string;
+    resetAt: string;
+    plan: AiUserPlan;
     isPro: boolean;
+    isMax: boolean;
+    upgradeMessage?: string;
+    upgradeToMax?: boolean;
+    upgradeToPro?: boolean;
   } {
-    if (isPro) {
-      return {
-        allowed: true,
-        remaining: 999999, // Unlimited
-        used: 0,
-        limit: 999999,
-        isPro: true,
-      };
+    let plan: AiUserPlan = 'FREE';
+    if (typeof planOrIsPro === 'boolean') {
+      plan = planOrIsPro ? 'PRO' : 'FREE';
+    } else {
+      plan = planOrIsPro;
     }
 
     const now = Date.now();
-    const windowStart = now - this.ROLLING_WINDOW_MS;
+    const todayStart = getTashkentTodayStartMs(now);
+    const resetAt = getTashkentNextMidnightIso(now);
 
-    // Filter requests for this user within rolling 24 hours
-    const userRequests = this.requestLogs.filter(
-      (log) => log.userId === userId && log.timestamp >= windowStart
+    // Requests logged today since Tashkent 00:00
+    const todayRequests = this.requestLogs.filter(
+      (log) => log.userId === userId && log.timestamp >= todayStart
     );
+    const used = todayRequests.length;
 
-    const used = userRequests.length;
-    const remaining = Math.max(0, this.FREE_DAILY_LIMIT - used);
-    const allowed = used < this.FREE_DAILY_LIMIT;
-
-    let resetAt: string | undefined;
-    if (used > 0) {
-      // Oldest request in the window + 24 hours is when quota starts freeing up
-      const oldest = Math.min(...userRequests.map((l) => l.timestamp));
-      resetAt = new Date(oldest + this.ROLLING_WINDOW_MS).toISOString();
+    if (plan === 'MAX') {
+      return {
+        allowed: true,
+        remaining: 999999,
+        used,
+        limit: 999999,
+        resetAt,
+        plan: 'MAX',
+        isPro: true,
+        isMax: true,
+      };
     }
 
+    if (plan === 'PRO') {
+      const allowed = used < this.PRO_DAILY_LIMIT;
+      const remaining = Math.max(0, this.PRO_DAILY_LIMIT - used);
+      return {
+        allowed,
+        remaining,
+        used,
+        limit: this.PRO_DAILY_LIMIT,
+        resetAt,
+        plan: 'PRO',
+        isPro: true,
+        isMax: false,
+        upgradeMessage: allowed ? undefined : 'Bugungi limit tugadi, Max ga o‘ting',
+        upgradeToMax: !allowed,
+      };
+    }
+
+    // Free plan
+    const allowed = used < this.FREE_DAILY_LIMIT;
+    const remaining = Math.max(0, this.FREE_DAILY_LIMIT - used);
     return {
       allowed,
       remaining,
       used,
       limit: this.FREE_DAILY_LIMIT,
       resetAt,
+      plan: 'FREE',
       isPro: false,
+      isMax: false,
+      upgradeMessage: allowed ? undefined : 'Bugungi 5 ta bepul AI so‘rovingiz tugadi. MathCity Pro yoki Max tarifiga o‘ting.',
+      upgradeToPro: !allowed,
     };
   }
 
   /**
    * Consumes one quota unit if allowed
    */
-  public consumeQuota(userId: string, isPro: boolean, type: 'TEXT' | 'IMAGE' | 'VOICE' = 'TEXT'): boolean {
-    const status = this.checkQuota(userId, isPro);
+  public consumeQuota(userId: string, planOrIsPro: AiUserPlan | boolean, type: 'TEXT' | 'IMAGE' | 'VOICE' = 'TEXT'): boolean {
+    const status = this.checkQuota(userId, planOrIsPro);
     if (!status.allowed) return false;
 
     this.requestLogs.push({
@@ -74,9 +118,11 @@ class AiQuotaStore {
       type,
     });
 
-    // Prune logs older than 48 hours to conserve memory
-    const purgeThreshold = Date.now() - 48 * 60 * 60 * 1000;
-    this.requestLogs = this.requestLogs.filter((l) => l.timestamp >= purgeThreshold);
+    // Prune logs older than 7 days
+    const purgeThreshold = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    if (this.requestLogs.length > 5000) {
+      this.requestLogs = this.requestLogs.filter((l) => l.timestamp >= purgeThreshold);
+    }
 
     return true;
   }
@@ -99,7 +145,7 @@ class AiQuotaStore {
     imageCount: number;
     voiceCount: number;
   } {
-    const windowStart = Date.now() - this.ROLLING_WINDOW_MS;
+    const windowStart = getTashkentTodayStartMs();
     const recent = this.requestLogs.filter((l) => l.timestamp >= windowStart);
 
     let textCount = 0;
@@ -114,7 +160,7 @@ class AiQuotaStore {
 
     return {
       totalRequests24h: recent.length,
-      freeRequests24h: recent.length, // conservative active cohort
+      freeRequests24h: recent.length,
       proRequests24h: 0,
       textCount,
       imageCount,

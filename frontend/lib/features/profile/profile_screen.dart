@@ -1511,6 +1511,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                                 colors: colors,
                                 onTap: () => context.push('/settings'),
                               ),
+                              _buildDivider(colors),
+                              _buildMenuItem(
+                                icon: Icons.support_agent_rounded,
+                                tileColor: isDark
+                                    ? const Color(0xFF2A2452)
+                                    : const Color(0xFFECEBF3),
+                                iconColor: const Color(0xFF6C47FF),
+                                title: 'Qo‘llab-quvvatlash (Support)',
+                                subtitle: 'Admin bilan real vaqtda jonli chat',
+                                colors: colors,
+                                onTap: () => context.push('/support'),
+                              ),
                             ],
                           ),
                         ),
@@ -2276,6 +2288,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
             subtitle: 'Mavzu, tovush va xavfsizlik',
             colors: colors,
             onTap: () => context.push('/settings'),
+          ),
+          _buildDivider(colors),
+          _buildMenuItem(
+            icon: Icons.support_agent_rounded,
+            tileColor:
+                isDark ? const Color(0xFF2A2452) : const Color(0xFFECEBF3),
+            iconColor: const Color(0xFF6C47FF),
+            title: 'Qo‘llab-quvvatlash (Support)',
+            subtitle: 'Admin bilan real vaqtda jonli chat',
+            colors: colors,
+            onTap: () => context.push('/support'),
           ),
         ],
       ),

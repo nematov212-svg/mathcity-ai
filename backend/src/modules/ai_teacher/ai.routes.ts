@@ -173,25 +173,70 @@ O‘quvchining savoli / topshirig‘i: "${options.promptText || 'Ushbu matematik
   return null;
 }
 
+// Helper: Verify AI Quota for user with plan differences (Free: 5, Pro: 50, Max: Unlimited)
+function checkAiQuotaAndRespond(res: Response, user: any): { allowed: boolean; userPlan: 'FREE' | 'PRO' | 'MAX'; remaining: number } {
+  const userPlan = repository.getUserPlan(user);
+  const quotaStatus = aiQuotaStore.checkQuota(user.id, userPlan);
+  if (!quotaStatus.allowed) {
+    if (userPlan === 'PRO') {
+      res.status(429).json({
+        success: false,
+        code: 'AI_PRO_LIMIT_EXCEEDED',
+        error: 'Bugungi limit tugadi, Max ga o‘ting',
+        upgradeToMax: true,
+        data: {
+          remaining: 0,
+          limit: quotaStatus.limit,
+          resetAt: quotaStatus.resetAt,
+          upgradeMessage: 'Bugungi limit tugadi, Max ga o‘ting',
+        },
+      });
+    } else {
+      res.status(429).json({
+        success: false,
+        code: 'AI_QUOTA_EXCEEDED',
+        error: 'Bugungi 5 ta bepul AI so‘rovingiz tugadi. MathCity Pro yoki Max tarifiga o‘ting.',
+        upgradeToPro: true,
+        data: {
+          remaining: 0,
+          limit: 5,
+          resetAt: quotaStatus.resetAt,
+          upgradeMessage: 'Cheksiz savollar berish uchun MathCity Pro yoki Max tarifiga obuna bo‘ling.',
+        },
+      });
+    }
+    return { allowed: false, userPlan, remaining: 0 };
+  }
+  const remaining = userPlan === 'MAX' ? 999999 : Math.max(0, quotaStatus.remaining - 1);
+  return { allowed: true, userPlan, remaining };
+}
+
 // ============================================================================
 // 1. Quota Status Check Endpoint
 // ============================================================================
 aiRouter.get('/quota', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
   const user = req.user!;
-  const isPaidPro = user.subscription.status === 'PRO_ACTIVE';
-  const quota = aiQuotaStore.checkQuota(user.id, isPaidPro);
+  const userPlan = repository.getUserPlan(user);
+  const quota = aiQuotaStore.checkQuota(user.id, userPlan);
+
+  let quotaBadgeText = `Qolgan bepul so‘rovlar: ${quota.remaining}/5`;
+  if (userPlan === 'MAX') {
+    quotaBadgeText = 'AI Ustoz Max — Cheksiz savollar (∞)';
+  } else if (userPlan === 'PRO') {
+    quotaBadgeText = `AI Ustoz Pro — ${quota.remaining}/50 ta savol qoldi`;
+  }
 
   return res.json({
     success: true,
     data: {
-      isPro: isPaidPro,
+      isPro: userPlan === 'PRO' || userPlan === 'MAX',
+      isMax: userPlan === 'MAX',
+      plan: userPlan,
       limit: quota.limit,
       remaining: quota.remaining,
       used: quota.used,
       resetAt: quota.resetAt,
-      quotaBadgeText: isPaidPro
-        ? 'AI Ustoz Pro — Cheksiz savollar'
-        : `Qolgan bepul so‘rovlar: ${quota.remaining}/5`,
+      quotaBadgeText,
     },
   });
 });
@@ -304,29 +349,19 @@ aiRouter.post('/chat', authMiddleware, aiRateLimiter, async (req: AuthenticatedR
   const { message, action, step, contextFormula, conversationId } = parse.data;
   const queryStartTime = Date.now();
   const user = req.user!;
-  const isPaidPro = user.subscription.status === 'PRO_ACTIVE';
-
+  
   // Check RAG knowledge repository first
   const ragMatches = ragKnowledgeStore.search(message, 1);
 
-  // Check rolling 24-hour quota for Free users
-  const quotaStatus = aiQuotaStore.checkQuota(user.id, isPaidPro);
-  if (!quotaStatus.allowed) {
-    return res.status(429).json({
-      success: false,
-      code: 'AI_QUOTA_EXCEEDED',
-      error: 'Bugungi 5 ta bepul AI so‘rovingiz tugadi. Limit 24 soatlik muddat asosida yangilanadi.',
-      data: {
-        remaining: 0,
-        limit: 5,
-        resetAt: quotaStatus.resetAt,
-        upgradeMessage: 'Cheksiz savollar berish uchun MathCity Pro tarifiga obuna bo‘ling.',
-      },
-    });
+  // Check quota with plan limits (Free: 5, Pro: 50, Max: Unlimited)
+  const quotaCheck = checkAiQuotaAndRespond(res, user);
+  if (!quotaCheck.allowed) {
+    return;
   }
+  const remainingQuota = quotaCheck.remaining;
 
   // Consume 1 quota unit
-  aiQuotaStore.consumeQuota(user.id, isPaidPro, 'TEXT');
+  aiQuotaStore.consumeQuota(user.id, quotaCheck.userPlan, 'TEXT');
 
   // Mark daily task
   if (user.dailyTaskProgress['task_ai_consult']) {
@@ -371,7 +406,7 @@ aiRouter.post('/chat', authMiddleware, aiRateLimiter, async (req: AuthenticatedR
         steps: [],
         finalAnswer: null,
         step: step + 1,
-        remainingQuota: isPaidPro ? 999999 : quotaStatus.remaining - 1,
+        remainingQuota,
         suggestedActions: ['2x + 6 = 16', '15 ning 20 foizi', '4 × 5 nechchi'],
       },
     });
@@ -400,7 +435,7 @@ aiRouter.post('/chat', authMiddleware, aiRateLimiter, async (req: AuthenticatedR
         steps: [],
         finalAnswer: null,
         step: step + 1,
-        remainingQuota: isPaidPro ? 999999 : quotaStatus.remaining - 1,
+        remainingQuota,
         suggestedActions: [
           '2x + 6 = 16',
           '15 ning 20 foizi',
@@ -433,7 +468,7 @@ aiRouter.post('/chat', authMiddleware, aiRateLimiter, async (req: AuthenticatedR
         steps: [],
         finalAnswer: similar.answer,
         step: step + 1,
-        remainingQuota: isPaidPro ? 999999 : quotaStatus.remaining - 1,
+        remainingQuota,
         suggestedActions: ['Batafsil tushuntir', 'Keyingi qadam', 'Javobni tekshirish'],
       },
     });
@@ -474,7 +509,7 @@ aiRouter.post('/chat', authMiddleware, aiRateLimiter, async (req: AuthenticatedR
         ],
         finalAnswer: lastAssistant?.finalAnswer || undefined,
         step: step + 1,
-        remainingQuota: isPaidPro ? 999999 : quotaStatus.remaining - 1,
+        remainingQuota,
         suggestedActions: ['Tushundim, rahmat!', 'O‘xshash misol ber', 'Yangi savol berish'],
       },
     });
@@ -517,7 +552,7 @@ aiRouter.post('/chat', authMiddleware, aiRateLimiter, async (req: AuthenticatedR
         similarExample: mathSolution.similarExample,
         clarificationNeeded: mathSolution.clarificationNeeded,
         step: step + 1,
-        remainingQuota: isPaidPro ? 999999 : quotaStatus.remaining - 1,
+        remainingQuota,
         suggestedActions: [
           'Keyingi qadam',
           'Batafsil tushuntir',
@@ -554,7 +589,7 @@ aiRouter.post('/chat', authMiddleware, aiRateLimiter, async (req: AuthenticatedR
         finalAnswer: underRes.shortAnswer,
         problemType: 'UNDERSTANDING_ENGINE',
         step: step + 1,
-        remainingQuota: isPaidPro ? 999999 : quotaStatus.remaining - 1,
+        remainingQuota,
         suggestedActions: [
           'Keyingi qadam',
           'Batafsil tushuntir',
@@ -585,7 +620,7 @@ aiRouter.post('/chat', authMiddleware, aiRateLimiter, async (req: AuthenticatedR
         finalAnswer: underRes.shortAnswer,
         problemType: 'CLOSEST_GUESS',
         step: step + 1,
-        remainingQuota: isPaidPro ? 999999 : quotaStatus.remaining - 1,
+        remainingQuota,
         suggestedActions: underRes.suggestedActions || ['Ha, hisobla', 'Yo‘q, boshqa amal'],
       },
     });
@@ -639,7 +674,7 @@ aiRouter.post('/chat', authMiddleware, aiRateLimiter, async (req: AuthenticatedR
       finalAnswer: 'Bajarildi',
       problemType: geminiReply ? 'GEMINI_AI' : 'CONVERSATIONAL_ASSISTANT',
       step: step + 1,
-      remainingQuota: isPaidPro ? 999999 : quotaStatus.remaining - 1,
+      remainingQuota,
       suggestedActions: [
         '2 × 5 nechchi bo‘ladi?',
         '5 ga 6 ni qo‘shib ber',
@@ -693,24 +728,13 @@ const handleImageSolve = async (req: AuthenticatedRequest, res: Response) => {
   }
 
   const user = req.user!;
-  const isPaidPro = user.subscription.status === 'PRO_ACTIVE';
-
-  const quotaStatus = aiQuotaStore.checkQuota(user.id, isPaidPro);
-  if (!quotaStatus.allowed) {
-    return res.status(429).json({
-      success: false,
-      code: 'AI_QUOTA_EXCEEDED',
-      error: 'Bugungi 5 ta bepul AI so‘rovingiz tugadi.',
-      data: {
-        remaining: 0,
-        limit: 5,
-        resetAt: quotaStatus.resetAt,
-        upgradeMessage: 'Cheksiz rasm yechish uchun MathCity Pro tarifiga obuna bo‘ling.',
-      },
-    });
+  const quotaCheck = checkAiQuotaAndRespond(res, user);
+  if (!quotaCheck.allowed) {
+    return;
   }
+  const remainingQuota = quotaCheck.remaining;
 
-  aiQuotaStore.consumeQuota(user.id, isPaidPro, 'IMAGE');
+  aiQuotaStore.consumeQuota(user.id, quotaCheck.userPlan, 'IMAGE');
 
   // Save message with attachment metadata only (do NOT persist raw base64 data)
   const approxSize = imageBase64 ? Math.round((imageBase64.length * 3) / 4) : 1024;
@@ -862,24 +886,13 @@ const handleVoiceSolve = async (req: AuthenticatedRequest, res: Response) => {
   }
 
   const user = req.user!;
-  const isPaidPro = user.subscription.status === 'PRO_ACTIVE';
-
-  const quotaStatus = aiQuotaStore.checkQuota(user.id, isPaidPro);
-  if (!quotaStatus.allowed) {
-    return res.status(429).json({
-      success: false,
-      code: 'AI_QUOTA_EXCEEDED',
-      error: 'Bugungi 5 ta bepul AI so‘rovingiz tugadi.',
-      data: {
-        remaining: 0,
-        limit: 5,
-        resetAt: quotaStatus.resetAt,
-        upgradeMessage: 'Cheksiz ovozli savollar berish uchun MathCity Pro tarifiga obuna bo‘ling.',
-      },
-    });
+  const quotaCheck = checkAiQuotaAndRespond(res, user);
+  if (!quotaCheck.allowed) {
+    return;
   }
+  const remainingQuota = quotaCheck.remaining;
 
-  aiQuotaStore.consumeQuota(user.id, isPaidPro, 'VOICE');
+  aiQuotaStore.consumeQuota(user.id, quotaCheck.userPlan, 'VOICE');
 
   // Determine speech text or normalize speech
   const rawSpeech = (current_question || transcribedText || message || (req.body.prompt as string) || '').trim();
@@ -1060,23 +1073,13 @@ aiRouter.post('/solve', authMiddleware, aiRateLimiter, async (req: Authenticated
   }
 
   const user = req.user!;
-  const isPaidPro = user.subscription.status === 'PRO_ACTIVE';
-
-  const quotaStatus = aiQuotaStore.checkQuota(user.id, isPaidPro);
-  if (!quotaStatus.allowed) {
-    return res.status(429).json({
-      success: false,
-      code: 'AI_QUOTA_EXCEEDED',
-      error: 'Bugungi 5 ta bepul AI so‘rovingiz tugadi.',
-      data: {
-        remaining: 0,
-        limit: 5,
-        resetAt: quotaStatus.resetAt,
-      },
-    });
+  const quotaCheck = checkAiQuotaAndRespond(res, user);
+  if (!quotaCheck.allowed) {
+    return;
   }
+  const remainingQuota = quotaCheck.remaining;
 
-  aiQuotaStore.consumeQuota(user.id, isPaidPro, 'TEXT');
+  aiQuotaStore.consumeQuota(user.id, quotaCheck.userPlan, 'TEXT');
 
   const solution = MathSolver.solve(rawProblem, {
     mode: parse.data.mode,
@@ -1091,7 +1094,7 @@ aiRouter.post('/solve', authMiddleware, aiRateLimiter, async (req: Authenticated
         problem: rawProblem,
         solved: false,
         message: 'Savolni to‘liq tushunmadim. Iltimos, aniqroq yozing (masalan: 12 + 7 yoki 2x + 6 = 16).',
-        remainingQuota: isPaidPro ? 999999 : quotaStatus.remaining - 1,
+        remainingQuota,
       },
     });
   }
@@ -1107,7 +1110,7 @@ aiRouter.post('/solve', authMiddleware, aiRateLimiter, async (req: Authenticated
       formulaLatex: solution.formulaLatex,
       steps: solution.steps,
       verification: solution.verification,
-      remainingQuota: isPaidPro ? 999999 : quotaStatus.remaining - 1,
+      remainingQuota,
     },
   });
 });
@@ -1134,23 +1137,13 @@ aiRouter.post('/explain', authMiddleware, aiRateLimiter, async (req: Authenticat
   }
 
   const user = req.user!;
-  const isPaidPro = user.subscription.status === 'PRO_ACTIVE';
-
-  const quotaStatus = aiQuotaStore.checkQuota(user.id, isPaidPro);
-  if (!quotaStatus.allowed) {
-    return res.status(429).json({
-      success: false,
-      code: 'AI_QUOTA_EXCEEDED',
-      error: 'Bugungi 5 ta bepul AI so‘rovingiz tugadi.',
-      data: {
-        remaining: 0,
-        limit: 5,
-        resetAt: quotaStatus.resetAt,
-      },
-    });
+  const quotaCheck = checkAiQuotaAndRespond(res, user);
+  if (!quotaCheck.allowed) {
+    return;
   }
+  const remainingQuota = quotaCheck.remaining;
 
-  aiQuotaStore.consumeQuota(user.id, isPaidPro, 'TEXT');
+  aiQuotaStore.consumeQuota(user.id, quotaCheck.userPlan, 'TEXT');
 
   const solution = MathSolver.explainTopic(topicQuery, parse.data.gradeLevel);
 
@@ -1161,7 +1154,7 @@ aiRouter.post('/explain', authMiddleware, aiRateLimiter, async (req: Authenticat
         topic: topicQuery,
         explained: false,
         message: 'Mavzu bo‘yicha tushuntirish topilmadi. Mavjud mavzular: kasrlar, foizlar, tenglamalar, ko‘paytirish jadvali, geometriya, EKUB/EKUK.',
-        remainingQuota: isPaidPro ? 999999 : quotaStatus.remaining - 1,
+        remainingQuota,
       },
     });
   }
@@ -1177,7 +1170,7 @@ aiRouter.post('/explain', authMiddleware, aiRateLimiter, async (req: Authenticat
       formulaLatex: solution.formulaLatex,
       steps: solution.steps,
       verification: solution.verification,
-      remainingQuota: isPaidPro ? 999999 : quotaStatus.remaining - 1,
+      remainingQuota,
     },
   });
 });
@@ -1223,21 +1216,11 @@ aiRouter.post('/ask', authMiddleware, aiRateLimiter, async (req: AuthenticatedRe
   }
 
   const user = req.user!;
-  const isPaidPro = user.subscription.status === 'PRO_ACTIVE';
-  const quotaStatus = aiQuotaStore.checkQuota(user.id, isPaidPro);
-  if (!quotaStatus.allowed) {
-    return res.status(429).json({
-      success: false,
-      code: 'AI_QUOTA_EXCEEDED',
-      error: 'Bugungi 5 ta bepul AI so‘rovingiz tugadi.',
-      data: {
-        remaining: 0,
-        limit: 5,
-        resetAt: quotaStatus.resetAt,
-        upgradeMessage: 'Cheksiz savollar berish uchun MathCity Pro tarifiga obuna bo‘ling.',
-      },
-    });
+  const quotaCheck = checkAiQuotaAndRespond(res, user);
+  if (!quotaCheck.allowed) {
+    return;
   }
+  const remainingQuota = quotaCheck.remaining;
 
   const {
     message,
@@ -1263,7 +1246,7 @@ aiRouter.post('/ask', authMiddleware, aiRateLimiter, async (req: AuthenticatedRe
     });
   }
 
-  aiQuotaStore.consumeQuota(user.id, isPaidPro, rawImage ? 'IMAGE' : rawAudio ? 'VOICE' : 'TEXT');
+  aiQuotaStore.consumeQuota(user.id, quotaCheck.userPlan, rawImage ? 'IMAGE' : rawAudio ? 'VOICE' : 'TEXT');
 
   let activeConvId = conversationId;
   if (!activeConvId) {

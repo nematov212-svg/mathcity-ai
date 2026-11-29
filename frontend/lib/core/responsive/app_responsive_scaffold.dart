@@ -59,7 +59,8 @@ class AppResponsiveScaffold extends ConsumerWidget {
         }
 
         final student = ref.watch(studentProvider).student;
-        final isPro = ref.watch(studentProvider).isPro;
+        final isMax = student?.isMax == true;
+        final isPro = student?.isPro == true;
         final coins = student?.coinBalance ?? 0;
         final xp = student?.totalXP ?? 0;
         final level = student?.level ?? 1;
@@ -95,7 +96,7 @@ class AppResponsiveScaffold extends ConsumerWidget {
                   child: Column(
                     children: [
                       _buildTopBar(context, name, coins, xp, level, isPro,
-                          isCompact: true),
+                          isMax, isCompact: true),
                       Expanded(
                         child: Center(
                           child: ConstrainedBox(
@@ -119,12 +120,12 @@ class AppResponsiveScaffold extends ConsumerWidget {
           body: Row(
             children: [
               _buildDesktopSidebar(
-                  context, student, name, coins, xp, level, isPro),
+                  context, student, name, coins, xp, level, isPro, isMax),
               Expanded(
                 child: Column(
                   children: [
                     _buildTopBar(context, name, coins, xp, level, isPro,
-                        isCompact: false),
+                        isMax, isCompact: false),
                     Expanded(
                       child: Center(
                         child: ConstrainedBox(
@@ -150,7 +151,8 @@ class AppResponsiveScaffold extends ConsumerWidget {
     int coins,
     int xp,
     int level,
-    bool isPro, {
+    bool isPro,
+    bool isMax, {
     required bool isCompact,
   }) {
     return Container(
@@ -193,7 +195,7 @@ class AppResponsiveScaffold extends ConsumerWidget {
           ],
           CoinBadge(count: coins, size: 24),
           const SizedBox(width: 10),
-          if (isPro)
+          if (isMax)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
@@ -201,11 +203,45 @@ class AppResponsiveScaffold extends ConsumerWidget {
                   colors: [Color(0xFFFFB800), Color(0xFFFF8A00)],
                 ),
                 borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFFFF8A00).withValues(alpha: 0.35),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(Icons.workspace_premium_rounded,
+                      color: Colors.white, size: 14),
+                  SizedBox(width: 4),
+                  Text(
+                    'MAX',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else if (isPro)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFFFFA000), Color(0xFFFF6F00)],
+                ),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.star_rounded,
                       color: Colors.white, size: 14),
                   SizedBox(width: 4),
                   Text(
@@ -224,7 +260,7 @@ class AppResponsiveScaffold extends ConsumerWidget {
             MouseRegion(
               cursor: SystemMouseCursors.click,
               child: GestureDetector(
-                onTap: () => context.push('/pro'),
+                onTap: () => context.push('/tariflar'),
                 child: Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -374,6 +410,7 @@ class AppResponsiveScaffold extends ConsumerWidget {
     int xp,
     int level,
     bool isPro,
+    bool isMax,
   ) {
     return Container(
       width: 260,
@@ -567,12 +604,33 @@ class AppResponsiveScaffold extends ConsumerWidget {
                         ],
                       ),
                     ),
-                    if (isPro)
+                    if (isMax)
                       Container(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFFB800),
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFFFFB800), Color(0xFFFF8A00)],
+                          ),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Text(
+                          'MAX',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.white,
+                          ),
+                        ),
+                      )
+                    else if (isPro)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFFFFA000), Color(0xFFFF6F00)],
+                          ),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: const Text(

@@ -21,6 +21,7 @@ import { aiAnalyticsStore } from './aiAnalyticsStore.js';
 import { ragKnowledgeStore } from './ragKnowledgeStore.js';
 import { securityStore } from './securityStore.js';
 import { discountStore } from '../pricing/discountStore.js';
+import { supportSocketManager } from '../support/support.socket.js';
 
 export const adminRouter = Router();
 
@@ -567,6 +568,255 @@ adminRouter.post('/students/:id/bonus', adminAuth, (req: AuthenticatedAdminReque
   });
 });
 
+// 1. Grant Plan (Pro / Max: 1 month / 1 year)
+adminRouter.post('/students/:id/grant-plan', adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
+  const studentId = String(req.params.id);
+  const user = repository.getUserById(studentId);
+  if (!user) {
+    return res.status(404).json({ success: false, error: 'O‘quvchi hisobi topilmadi.' });
+  }
+
+  const { plan, duration, customDays, reason } = req.body;
+  const targetPlan: 'PRO' | 'MAX' = plan === 'MAX' ? 'MAX' : 'PRO';
+  const isYearly = duration === '1_YEAR' || duration === 'YEARLY';
+  const durationType = isYearly ? 'YEARLY' : 'MONTHLY';
+  const effectiveReason = (reason || `Admin tomonidan berilgan ${targetPlan} obunasi`).trim();
+
+  const days = customDays ? Number(customDays) : (isYearly ? 365 : 30);
+  const result = repository.upgradeUserPlan(user.id, targetPlan, durationType, {
+    customDays: days,
+    adminGranted: true,
+  });
+
+  bonusStore.recordBonus({
+    userId: user.id,
+    studentName: user.displayName,
+    studentUsername: user.username || '—',
+    adminId: req.adminUser?.id || 'admin',
+    adminUsername: req.adminUser?.username || 'mirzobek',
+    coinsGranted: 0,
+    xpGranted: 0,
+    proDaysGranted: days,
+    reason: `[ADMIN_GRANT_${targetPlan}] ${effectiveReason}`,
+  });
+
+  adminStore.logAction({
+    adminId: req.adminUser?.id || 'admin',
+    adminUsername: req.adminUser?.username || 'mirzobek',
+    action: targetPlan === 'MAX' ? 'GRANT_MAX_PLAN' : 'GRANT_PRO_PLAN',
+    targetType: 'USER',
+    targetId: user.id,
+    details: { plan: targetPlan, duration: durationType, days, reason: effectiveReason },
+  });
+
+  // Real-time WebSocket emission to user's app
+  supportSocketManager.sendToUser(user.id, {
+    type: 'plan_granted',
+    plan: targetPlan,
+    planExpiresAt: result.planExpiresAt,
+    daysRemaining: result.daysRemaining,
+    badgeText: targetPlan,
+    message: `Tabriklaymiz! Sizga admin tomonidan MathCity ${targetPlan === 'MAX' ? 'Max' : 'Pro'} tarifi taqdim etildi! 🎉`,
+  });
+
+  return res.json({
+    success: true,
+    message: `O‘quvchiga ${targetPlan} tarifi muvaffaqiyatli berildi.`,
+    data: {
+      userId: user.id,
+      plan: targetPlan,
+      planExpiresAt: result.planExpiresAt,
+      daysRemaining: result.daysRemaining,
+      proratedDaysAdded: result.proratedDaysAdded,
+    },
+  });
+});
+
+// 2. Grant Coins to single user
+adminRouter.post('/students/:id/grant-coins', adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
+  const studentId = String(req.params.id);
+  const user = repository.getUserById(studentId);
+  if (!user) {
+    return res.status(404).json({ success: false, error: 'O‘quvchi hisobi topilmadi.' });
+  }
+
+  const { coins, reason } = req.body;
+  const coinsNum = Number(coins);
+  if (isNaN(coinsNum) || coinsNum <= 0) {
+    return res.status(400).json({ success: false, error: 'Coin miqdori musbat son bo‘lishi lozim.' });
+  }
+
+  const effectiveReason = (reason || 'Admin tomonidan taqdim etilgan coin').trim();
+  repository.creditCoins(user.id, coinsNum, effectiveReason);
+
+  bonusStore.recordBonus({
+    userId: user.id,
+    studentName: user.displayName,
+    studentUsername: user.username || '—',
+    adminId: req.adminUser?.id || 'admin',
+    adminUsername: req.adminUser?.username || 'mirzobek',
+    coinsGranted: coinsNum,
+    xpGranted: 0,
+    proDaysGranted: 0,
+    reason: `[ADMIN_COINS] ${effectiveReason}`,
+  });
+
+  adminStore.logAction({
+    adminId: req.adminUser?.id || 'admin',
+    adminUsername: req.adminUser?.username || 'mirzobek',
+    action: 'GRANT_COINS',
+    targetType: 'USER',
+    targetId: user.id,
+    details: { coins: coinsNum, reason: effectiveReason },
+  });
+
+  // Real-time WebSocket emission to user's app
+  supportSocketManager.sendToUser(user.id, {
+    type: 'coins_granted',
+    coins: coinsNum,
+    newBalance: user.coinBalance,
+    message: `Sizga ${coinsNum} coin taqdim etildi! 🪙`,
+  });
+
+  return res.json({
+    success: true,
+    message: `O‘quvchiga ${coinsNum} coin muvaffaqiyatli berildi.`,
+    data: {
+      userId: user.id,
+      coinsAdded: coinsNum,
+      newBalance: user.coinBalance,
+    },
+  });
+});
+
+// 3. Bulk Grant Coins to all users
+adminRouter.post('/students/bulk-grant-coins', adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
+  const { coins, reason } = req.body;
+  const coinsNum = Number(coins);
+  if (isNaN(coinsNum) || coinsNum <= 0) {
+    return res.status(400).json({ success: false, error: 'Coin miqdori musbat son bo‘lishi lozim.' });
+  }
+
+  const effectiveReason = (reason || 'Barcha foydalanuvchilar uchun ommaviy bonus coin').trim();
+  const allUsers = repository.getAllUsers();
+
+  for (const u of allUsers) {
+    repository.creditCoins(u.id, coinsNum, effectiveReason);
+    bonusStore.recordBonus({
+      userId: u.id,
+      studentName: u.displayName,
+      studentUsername: u.username || '—',
+      adminId: req.adminUser?.id || 'admin',
+      adminUsername: req.adminUser?.username || 'mirzobek',
+      coinsGranted: coinsNum,
+      xpGranted: 0,
+      proDaysGranted: 0,
+      reason: `[BULK_COINS] ${effectiveReason}`,
+    });
+  }
+
+  adminStore.logAction({
+    adminId: req.adminUser?.id || 'admin',
+    adminUsername: req.adminUser?.username || 'mirzobek',
+    action: 'BULK_GRANT_COINS',
+    targetType: 'ALL_USERS',
+    details: { usersCount: allUsers.length, coins: coinsNum, reason: effectiveReason },
+  });
+
+  // Broadcast to all connected clients
+  supportSocketManager.broadcastAll({
+    type: 'bulk_coins_granted',
+    coins: coinsNum,
+    message: `Barcha o‘quvchilarga ${coinsNum} tadan coin berildi! 🪙`,
+  });
+
+  return res.json({
+    success: true,
+    message: `Barcha (${allUsers.length} ta) foydalanuvchilarga ${coinsNum} coin muvaffaqiyatli berildi.`,
+    data: {
+      affectedUsersCount: allUsers.length,
+      coinsAddedPerUser: coinsNum,
+    },
+  });
+});
+
+// 4. Admin Support Threads Endpoints
+adminRouter.get('/support/threads', adminAuth, async (_req: Request, res: Response) => {
+  try {
+    const threads = await repository.getAllSupportThreads();
+    return res.json({ success: true, data: threads });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+adminRouter.get('/support/threads/:userId', adminAuth, async (req: Request, res: Response) => {
+  const userId = String(req.params.userId);
+  try {
+    const messages = await repository.getSupportMessages(userId);
+    const user = repository.getUserById(userId);
+    await repository.markSupportMessagesRead(userId, 'USER');
+    return res.json({
+      success: true,
+      data: {
+        user: user ? {
+          id: user.id,
+          username: user.username,
+          displayName: user.displayName,
+          plan: repository.getUserPlan(user),
+          coinBalance: user.coinBalance,
+          phone: user.phone,
+        } : null,
+        messages,
+      },
+    });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+adminRouter.post('/support/threads/:userId/reply', adminAuth, async (req: AuthenticatedAdminRequest, res: Response) => {
+  const userId = String(req.params.userId);
+  const { message } = req.body;
+  if (!message || !message.trim()) {
+    return res.status(400).json({ success: false, error: 'Xabar matni bo‘sh bo‘lishi mumkin emas.' });
+  }
+
+  try {
+    const sanitized = supportSocketManager.sanitizeText(message.trim());
+    const msg = await repository.createSupportMessage(userId, 'ADMIN', sanitized);
+
+    // Real-time dispatch to user over WebSocket
+    supportSocketManager.sendToUser(userId, {
+      type: 'support_reply',
+      data: msg,
+    });
+
+    return res.json({ success: true, data: msg });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+adminRouter.post('/support/threads/:userId/read', adminAuth, async (req: Request, res: Response) => {
+  const userId = String(req.params.userId);
+  try {
+    await repository.markSupportMessagesRead(userId, 'USER');
+    return res.json({ success: true });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+adminRouter.get('/sms-logs', adminAuth, async (_req: Request, res: Response) => {
+  try {
+    const logs = await repository.getSmsLogs(100);
+    return res.json({ success: true, data: logs });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 adminRouter.post('/students/:id/reset-password', adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
   const studentId = String(req.params.id);
   const user = repository.getUserById(studentId);
@@ -679,15 +929,21 @@ adminRouter.patch('/students/:id/unblock', adminAuth, (req: AuthenticatedAdminRe
 // ---------------------------------------------------------------------------
 adminRouter.get('/finance/overview', adminAuth, (req: Request, res: Response) => {
   const users = repository.getAllUsers();
-  const proSubscribers = users.filter((u) => u.subscription.status === 'PRO_ACTIVE').length;
+  const proSubscribers = users.filter((u) => repository.isUserPro(u) && !repository.isUserMax(u)).length;
+  const maxSubscribers = users.filter((u) => repository.isUserMax(u)).length;
   const transactions = paymentDataStore.getAllTransactions();
   const successfulTx = transactions.filter((t) => t.status === 'SUCCESS');
   const failedTx = transactions.filter((t) => t.status === 'FAILED');
 
   const totalCardRevenue = successfulTx.reduce((sum, t) => sum + t.amountUzs, 0);
-  const verifiedRevenueUzs = Math.max(proSubscribers * 29000, totalCardRevenue);
+  const verifiedRevenueUzs = totalCardRevenue;
   const totalFeesUzs = Math.round(verifiedRevenueUzs * 0.02);
   const netProceedsUzs = verifiedRevenueUzs - totalFeesUzs;
+
+  // Admin-granted statistics (distinct from organic customer payments)
+  const bonuses = bonusStore.getAllRecords();
+  const adminGrantedPlans = bonuses.filter((b: any) => (b.proDaysGranted && b.proDaysGranted > 0) || b.reason?.includes('ADMIN_GRANT'));
+  const adminGrantedCoinsTotal = bonuses.reduce((sum: number, b: any) => sum + (b.coinsGranted || 0), 0);
 
   return res.json({
     success: true,
@@ -696,10 +952,18 @@ adminRouter.get('/finance/overview', adminAuth, (req: Request, res: Response) =>
       totalFeesUzs,
       netProceedsUzs,
       proSubscribers,
+      maxSubscribers,
+      totalSubscribers: proSubscribers + maxSubscribers,
       successfulTransactionsCount: successfulTx.length,
       failedTransactionsCount: failedTx.length,
       ownerMaskedCard: paymentDataStore.ownerMaskedCard,
       planPriceUzs: 29000,
+      adminGranted: {
+        label: 'Admin tomonidan berilgan',
+        plansCount: adminGrantedPlans.length,
+        totalCoinsGranted: adminGrantedCoinsTotal,
+        recentBonusesCount: bonuses.length,
+      },
     },
   });
 });

@@ -3,6 +3,8 @@ import { config } from './config/env.js';
 import { checkDatabaseConnection, disconnectDatabase, onDatabaseConnected } from './db/client.js';
 import { repository } from './utils/repository.js';
 import { backupPostgresDatabase } from './db/backupPostgres.js';
+import { supportSocketManager } from './modules/support/support.socket.js';
+import { initSmsReminderScheduler } from './modules/reminders/smsScheduler.js';
 import { exec } from 'child_process';
 import util from 'util';
 
@@ -66,17 +68,29 @@ const server = app.listen(port, host, async () => {
     console.error(`❌ PostgreSQL connection check error: ${err?.message}`);
   }
 
-  // Background subscription scheduler: automatically transitions expired Pro to FREE
+  // Initialize Real-time Support WebSockets (/ws)
+  supportSocketManager.init(server);
+
+  // Initialize background SMS Reminder scheduler (quiet hours 23:00-08:00, 5-hour inactivity)
+  initSmsReminderScheduler();
+
+  // Background subscription scheduler: automatically transitions expired Pro and Max to FREE
   setInterval(() => {
     try {
       const allUsers = repository.getAllUsers();
       const now = new Date();
       for (const u of allUsers) {
-        if (u.subscription.status === 'PRO_ACTIVE' && u.subscription.proExpiresAt) {
-          if (new Date(u.subscription.proExpiresAt) < now) {
-            u.subscription.status = 'PRO_EXPIRED';
+        const expiryStr = u.planExpiresAt || u.subscription?.proExpiresAt;
+        if ((u.plan === 'PRO' || u.plan === 'MAX' || u.subscription?.status === 'PRO_ACTIVE') && expiryStr) {
+          if (new Date(expiryStr) < now) {
+            u.plan = 'FREE';
+            u.planExpiresAt = undefined;
+            if (u.subscription) {
+              u.subscription.status = 'PRO_EXPIRED';
+            }
             repository.updateUser(u.id, u);
-            console.log(`⏱️ Foydalanuvchi ${u.id} Pro obunasi muddati tugadi, avtomatik bepul tarifga o‘tkazildi.`);
+            repository.persistUserToDatabase(u).catch(() => {});
+            console.log(`⏱️ Foydalanuvchi ${u.id} (${u.username || 'user'}) tarifi muddati tugadi, avtomatik bepul (FREE) tarifiga o‘tkazildi.`);
           }
         }
       }

@@ -26,7 +26,9 @@ class StudentState {
     this.lastCoinsAwarded = 0,
   });
 
-  bool get isPro => student?.subscription.isProActive == true;
+  bool get isPro => student?.isProOrMax == true;
+  bool get isMax => student?.isMax == true;
+  bool get isProOnly => student?.isPro == true;
 
   StudentState copyWith({
     StudentModel? student,
@@ -203,36 +205,52 @@ class StudentNotifier extends StateNotifier<StudentState> {
     }
   }
 
-  Future<bool> activatePro(
-      {String planType = 'MONTHLY', String provider = 'CLICK'}) async {
+  Future<bool> activatePro({
+    String planType = 'MONTHLY',
+    String provider = 'CLICK',
+    String targetPlan = 'PRO',
+  }) async {
     state = state.copyWith(isLoading: true);
+    final isMax = targetPlan.toUpperCase() == 'MAX';
     try {
       final res = await ApiClient().dio.post('/subscriptions/purchase', data: {
         'platform': 'web',
-        'productId': planType == 'YEARLY'
-            ? 'mathcity_pro_yearly'
-            : 'mathcity_pro_monthly',
+        'productId': isMax
+            ? (planType == 'YEARLY' ? 'mathcity_max_yearly' : 'mathcity_max_monthly')
+            : (planType == 'YEARLY' ? 'mathcity_pro_yearly' : 'mathcity_pro_monthly'),
         'planType': planType,
+        'plan': targetPlan,
       });
       if (res.data['success'] == true && res.data['data'] != null) {
         final data = res.data['data'];
-        final proExpiresAt = data['proExpiresAt'] as String?;
+        final proExpiresAt = (data['proExpiresAt'] ?? data['planExpiresAt']) as String?;
         final price = (data['priceMonthlyUzs'] as num?)?.toInt() ??
-            (planType == 'YEARLY' ? 250000 : 29000);
+            (isMax
+                ? (planType == 'YEARLY' ? 672000 : 56000)
+                : (planType == 'YEARLY' ? 250000 : 29000));
         if (state.student != null) {
           final updated = state.student!.copyWith(
+            plan: isMax ? 'MAX' : 'PRO',
+            planExpiresAt: proExpiresAt,
             subscription: SubscriptionModel(
               status: 'PRO_ACTIVE',
               isProActive: true,
-              planName: planType == 'YEARLY'
-                  ? 'MathCity Pro 1 Yillik'
-                  : 'MathCity Pro 1 Oylik',
+              isMaxActive: isMax,
+              plan: isMax ? 'MAX' : 'PRO',
+              planName: isMax
+                  ? (planType == 'YEARLY'
+                      ? 'MathCity Max 1 Yillik'
+                      : 'MathCity Max 1 Oylik')
+                  : (planType == 'YEARLY'
+                      ? 'MathCity Pro 1 Yillik'
+                      : 'MathCity Pro 1 Oylik'),
               priceMonthlyUzs: price,
               trialDaysRemaining: 0,
               proExpiresAt: proExpiresAt ??
                   DateTime.now()
                       .add(Duration(days: planType == 'YEARLY' ? 365 : 30))
                       .toIso8601String(),
+              coinMultiplier: isMax ? 5 : 2,
             ),
           );
           state = state.copyWith(
@@ -241,6 +259,7 @@ class StudentNotifier extends StateNotifier<StudentState> {
           );
           unawaited(_persistToCache(updated));
         }
+        unawaited(refreshProfile());
         return true;
       }
     } catch (_) {
@@ -248,15 +267,26 @@ class StudentNotifier extends StateNotifier<StudentState> {
         final durationDays = planType == 'YEARLY' ? 365 : 30;
         final expiry = DateTime.now().add(Duration(days: durationDays));
         final updated = state.student!.copyWith(
+          plan: isMax ? 'MAX' : 'PRO',
+          planExpiresAt: expiry.toIso8601String(),
           subscription: SubscriptionModel(
             status: 'PRO_ACTIVE',
             isProActive: true,
-            planName: planType == 'YEARLY'
-                ? 'MathCity Pro 1 Yillik'
-                : 'MathCity Pro 1 Oylik',
-            priceMonthlyUzs: planType == 'YEARLY' ? 250000 : 29000,
+            isMaxActive: isMax,
+            plan: isMax ? 'MAX' : 'PRO',
+            planName: isMax
+                ? (planType == 'YEARLY'
+                    ? 'MathCity Max 1 Yillik'
+                    : 'MathCity Max 1 Oylik')
+                : (planType == 'YEARLY'
+                    ? 'MathCity Pro 1 Yillik'
+                    : 'MathCity Pro 1 Oylik'),
+            priceMonthlyUzs: isMax
+                ? (planType == 'YEARLY' ? 672000 : 56000)
+                : (planType == 'YEARLY' ? 250000 : 29000),
             trialDaysRemaining: 0,
             proExpiresAt: expiry.toIso8601String(),
+            coinMultiplier: isMax ? 5 : 2,
           ),
         );
         state = state.copyWith(

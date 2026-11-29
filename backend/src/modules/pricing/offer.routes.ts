@@ -21,10 +21,15 @@ offerRouter.get('/', optionalAuthMiddleware, (req: AuthenticatedRequest, res: Re
 
   const baseMonthlyPrice = 29000;
   const baseYearlyPrice = 250000;
+  const baseMaxMonthlyPrice = 56000;
+  const baseMaxYearlyPrice = 672000;
   const discountPercent = settings.enabled ? (settings.discountPercent || 30) : 0;
 
   const discountedMonthlyPrice = Math.round(baseMonthlyPrice * (1 - discountPercent / 100)); // 20300
   const discountedYearlyPrice = Math.round(baseYearlyPrice * (1 - discountPercent / 100)); // 175000
+
+  const discountedMaxMonthlyPrice = Math.round(baseMaxMonthlyPrice * (1 - discountPercent / 100)); // 39200
+  const discountedMaxYearlyPrice = Math.round(baseMaxYearlyPrice * (1 - discountPercent / 100)); // 470400
 
   const elig = repository.isNewUserDiscountEligible(user, nowMs);
   const eligible = elig.eligible && settings.enabled;
@@ -32,6 +37,9 @@ offerRouter.get('/', optionalAuthMiddleware, (req: AuthenticatedRequest, res: Re
 
   const monthlyPrice = eligible ? discountedMonthlyPrice : baseMonthlyPrice;
   const yearlyPrice = eligible ? discountedYearlyPrice : baseYearlyPrice;
+
+  const maxMonthlyPrice = eligible ? discountedMaxMonthlyPrice : baseMaxMonthlyPrice;
+  const maxYearlyPrice = eligible ? discountedMaxYearlyPrice : baseMaxYearlyPrice;
 
   const responsePayload = {
     eligible,
@@ -43,6 +51,28 @@ offerRouter.get('/', optionalAuthMiddleware, (req: AuthenticatedRequest, res: Re
     discountedMonthlyPrice,
     baseYearlyPrice,
     discountedYearlyPrice,
+    maxMonthlyPrice,
+    maxYearlyPrice,
+    baseMaxMonthlyPrice,
+    baseMaxYearlyPrice,
+    discountedMaxMonthlyPrice,
+    discountedMaxYearlyPrice,
+    pro: {
+      monthlyPrice,
+      yearlyPrice,
+      baseMonthlyPrice,
+      baseYearlyPrice,
+      discountedMonthlyPrice,
+      discountedYearlyPrice,
+    },
+    max: {
+      monthlyPrice: maxMonthlyPrice,
+      yearlyPrice: maxYearlyPrice,
+      baseMonthlyPrice: baseMaxMonthlyPrice,
+      baseYearlyPrice: baseMaxYearlyPrice,
+      discountedMonthlyPrice: discountedMaxMonthlyPrice,
+      discountedYearlyPrice: discountedMaxYearlyPrice,
+    },
     serverNow: new Date(nowMs).toISOString(),
     serverTimestampMs: nowMs,
     reason: elig.reason,
@@ -57,13 +87,36 @@ offerRouter.get('/', optionalAuthMiddleware, (req: AuthenticatedRequest, res: Re
       discountedMonthlyPrice,
       baseYearlyPrice,
       discountedYearlyPrice,
+      maxMonthlyPrice,
+      maxYearlyPrice,
+      baseMaxMonthlyPrice,
+      baseMaxYearlyPrice,
+      discountedMaxMonthlyPrice,
+      discountedMaxYearlyPrice,
+      pro: {
+        monthlyPrice,
+        yearlyPrice,
+        baseMonthlyPrice,
+        baseYearlyPrice,
+        discountedMonthlyPrice,
+        discountedYearlyPrice,
+      },
+      max: {
+        monthlyPrice: maxMonthlyPrice,
+        yearlyPrice: maxYearlyPrice,
+        baseMonthlyPrice: baseMaxMonthlyPrice,
+        baseYearlyPrice: baseMaxYearlyPrice,
+        discountedMonthlyPrice: discountedMaxMonthlyPrice,
+        discountedYearlyPrice: discountedMaxYearlyPrice,
+      },
       serverNow: new Date(nowMs).toISOString(),
       serverTimestampMs: nowMs,
       reason: elig.reason,
       plans: [
         {
           planId: 'monthly',
-          name: '1 oylik',
+          tier: 'PRO',
+          name: 'Pro 1 oylik',
           basePrice: baseMonthlyPrice,
           finalPrice: monthlyPrice,
           discountPercent: eligible ? discountPercent : 0,
@@ -73,12 +126,35 @@ offerRouter.get('/', optionalAuthMiddleware, (req: AuthenticatedRequest, res: Re
         },
         {
           planId: 'yearly',
-          name: '1 yillik',
+          tier: 'PRO',
+          name: 'Pro 1 yillik',
           basePrice: baseYearlyPrice,
           finalPrice: yearlyPrice,
           discountPercent: eligible ? discountPercent : 0,
           isDiscounted: eligible,
           savings: eligible ? (baseYearlyPrice - discountedYearlyPrice) : 0,
+          billingCycle: 'year',
+        },
+        {
+          planId: 'max_monthly',
+          tier: 'MAX',
+          name: 'Max 1 oylik',
+          basePrice: baseMaxMonthlyPrice,
+          finalPrice: maxMonthlyPrice,
+          discountPercent: eligible ? discountPercent : 0,
+          isDiscounted: eligible,
+          savings: eligible ? (baseMaxMonthlyPrice - discountedMaxMonthlyPrice) : 0,
+          billingCycle: 'month',
+        },
+        {
+          planId: 'max_yearly',
+          tier: 'MAX',
+          name: 'Max 1 yillik',
+          basePrice: baseMaxYearlyPrice,
+          finalPrice: maxYearlyPrice,
+          discountPercent: eligible ? discountPercent : 0,
+          isDiscounted: eligible,
+          savings: eligible ? (baseMaxYearlyPrice - discountedMaxYearlyPrice) : 0,
           billingCycle: 'year',
         },
       ],

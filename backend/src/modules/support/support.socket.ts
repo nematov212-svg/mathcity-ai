@@ -1,0 +1,324 @@
+import { Server as HttpServer } from 'http';
+import { WebSocketServer, WebSocket } from 'ws';
+import jwt from 'jsonwebtoken';
+import { config } from '../../config/env.js';
+import { repository } from '../../utils/repository.js';
+
+interface ClientMeta {
+  ws: WebSocket;
+  userId?: string;
+  isAdmin?: boolean;
+  username?: string;
+  displayName?: string;
+  lastMessageTime?: number;
+  messageCountLastMin?: number;
+  minuteWindowStart?: number;
+}
+
+export class SupportSocketManager {
+  private static instance: SupportSocketManager;
+  private wss: WebSocketServer | null = null;
+  private userSockets = new Map<string, Set<WebSocket>>();
+  private adminSockets = new Set<WebSocket>();
+  private clientMetaMap = new WeakMap<WebSocket, ClientMeta>();
+
+  private constructor() {}
+
+  public static getInstance(): SupportSocketManager {
+    if (!SupportSocketManager.instance) {
+      SupportSocketManager.instance = new SupportSocketManager();
+    }
+    return SupportSocketManager.instance;
+  }
+
+  /**
+   * Escape potential HTML/XSS characters
+   */
+  public sanitizeText(str: string): string {
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  public init(server: HttpServer): void {
+    this.wss = new WebSocketServer({ server, path: '/ws' });
+
+    // Expose global helper for instant plan/coin updates
+    (global as any).broadcastUserUpdate = (userId: string, data: any) => {
+      this.sendToUser(userId, { type: 'user_update', data });
+    };
+
+    this.wss.on('connection', (ws: WebSocket, req) => {
+      const meta: ClientMeta = { ws };
+      this.clientMetaMap.set(ws, meta);
+
+      // Authenticate via query string token if present (e.g. /ws?token=...)
+      try {
+        const url = new URL(req.url || '', `http://${req.headers.host || 'localhost'}`);
+        const token = url.searchParams.get('token');
+        if (token) {
+          this.authenticateClient(ws, token);
+        }
+      } catch (_) {}
+
+      // Heartbeat ping-pong
+      (ws as any).isAlive = true;
+      ws.on('pong', () => {
+        (ws as any).isAlive = true;
+      });
+
+      ws.on('message', async (data) => {
+        try {
+          const raw = data.toString();
+          const parsed = JSON.parse(raw);
+          await this.handleClientMessage(ws, parsed);
+        } catch (err: any) {
+          ws.send(JSON.stringify({ type: 'error', message: 'Noto‘g‘ri formatdagi ma’lumot' }));
+        }
+      });
+
+      ws.on('close', () => {
+        this.removeSocket(ws);
+      });
+
+      ws.on('error', () => {
+        this.removeSocket(ws);
+      });
+    });
+
+    // Connection health monitor ping every 30s
+    setInterval(() => {
+      if (!this.wss) return;
+      for (const client of this.wss.clients) {
+        if ((client as any).isAlive === false) {
+          client.terminate();
+          continue;
+        }
+        (client as any).isAlive = false;
+        client.ping();
+      }
+    }, 30000);
+
+    console.log('🔌 [WebSocket] Real-time Support va bildirishnomalar serveri ishga tushdi (/ws).');
+  }
+
+  private authenticateClient(ws: WebSocket, token: string): boolean {
+    const meta = this.clientMetaMap.get(ws);
+    if (!meta) return false;
+
+    try {
+      const decoded = jwt.verify(token, config.jwtSecret) as any;
+      if (decoded.role === 'ADMIN' || decoded.isAdmin === true || decoded.sub === 'admin') {
+        meta.isAdmin = true;
+        meta.userId = decoded.sub || 'admin';
+        this.adminSockets.add(ws);
+        ws.send(JSON.stringify({ type: 'authenticated', role: 'ADMIN' }));
+        return true;
+      } else if (decoded.sub || decoded.userId) {
+        const uid = decoded.sub || decoded.userId;
+        const user = repository.getUserById(uid);
+        if (user) {
+          meta.userId = uid;
+          meta.username = user.username;
+          meta.displayName = user.displayName;
+          meta.isAdmin = false;
+
+          let set = this.userSockets.get(uid);
+          if (!set) {
+            set = new Set();
+            this.userSockets.set(uid, set);
+          }
+          set.add(ws);
+
+          ws.send(JSON.stringify({
+            type: 'authenticated',
+            role: 'USER',
+            userId: uid,
+            plan: repository.getUserPlan(user),
+          }));
+          return true;
+        }
+      }
+    } catch (_) {
+      ws.send(JSON.stringify({ type: 'auth_error', message: 'Token yaroqsiz yoki muddati tugagan' }));
+    }
+    return false;
+  }
+
+  private async handleClientMessage(ws: WebSocket, payload: any): Promise<void> {
+    const meta = this.clientMetaMap.get(ws);
+    if (!meta) return;
+
+    // 1. Explicit Auth payload
+    if (payload.type === 'auth') {
+      if (payload.token) {
+        this.authenticateClient(ws, payload.token);
+      }
+      return;
+    }
+
+    // 2. User sending a message to Support
+    if (payload.type === 'user_message') {
+      if (!meta.userId || meta.isAdmin) {
+        ws.send(JSON.stringify({ type: 'error', message: 'Avtorizatsiyadan o‘tish talab qilinadi' }));
+        return;
+      }
+
+      const rawText = String(payload.text || payload.message || '').trim();
+      if (!rawText) {
+        ws.send(JSON.stringify({ type: 'error', message: 'Xabar bo‘sh bo‘lishi mumkin emas' }));
+        return;
+      }
+
+      if (rawText.length > 1000) {
+        ws.send(JSON.stringify({ type: 'error', message: 'Xabar uzunligi 1000 belgidan oshmasligi kerak' }));
+        return;
+      }
+
+      // Rate limit check: min 2s between messages, max 10 msgs per minute
+      const now = Date.now();
+      if (meta.lastMessageTime && now - meta.lastMessageTime < 1500) {
+        ws.send(JSON.stringify({ type: 'error', message: 'Iltimos, biroz kuting (rate limit)' }));
+        return;
+      }
+
+      if (!meta.minuteWindowStart || now - meta.minuteWindowStart > 60000) {
+        meta.minuteWindowStart = now;
+        meta.messageCountLastMin = 1;
+      } else {
+        meta.messageCountLastMin = (meta.messageCountLastMin || 0) + 1;
+        if (meta.messageCountLastMin > 10) {
+          ws.send(JSON.stringify({ type: 'error', message: 'Bir daqiqada ko‘pi bilan 10 ta xabar yuborish mumkin' }));
+          return;
+        }
+      }
+
+      meta.lastMessageTime = now;
+      const sanitized = this.sanitizeText(rawText);
+
+      // Persist in DB
+      const user = repository.getUserById(meta.userId);
+      const msg = await repository.createSupportMessage(meta.userId, 'USER', sanitized);
+
+      // Confirm back to user
+      ws.send(JSON.stringify({ type: 'message_sent', data: msg }));
+
+      // Broadcast real-time to all connected Admins
+      this.sendToAdmins({
+        type: 'new_support_message',
+        data: msg,
+        user: {
+          id: meta.userId,
+          username: user?.username || meta.username || 'user',
+          displayName: user?.displayName || meta.displayName || 'O‘quvchi',
+          avatarUrl: user?.avatarUrl,
+          plan: repository.getUserPlan(user),
+        },
+      });
+
+      return;
+    }
+
+    // 3. Admin replying to a User
+    if (payload.type === 'admin_reply') {
+      if (!meta.isAdmin) {
+        ws.send(JSON.stringify({ type: 'error', message: 'Faqat admin roli javob yoza oladi' }));
+        return;
+      }
+
+      const targetUserId = String(payload.targetUserId || payload.userId || '').trim();
+      const rawText = String(payload.text || payload.message || '').trim();
+
+      if (!targetUserId || !rawText) {
+        ws.send(JSON.stringify({ type: 'error', message: 'Foydalanuvchi va xabar matni kiritilishi shart' }));
+        return;
+      }
+
+      const sanitized = this.sanitizeText(rawText);
+      const msg = await repository.createSupportMessage(targetUserId, 'ADMIN', sanitized);
+
+      // Send to Admin confirmation
+      ws.send(JSON.stringify({ type: 'admin_reply_sent', data: msg, targetUserId }));
+
+      // Broadcast to User's active sockets in REAL TIME!
+      this.sendToUser(targetUserId, {
+        type: 'support_reply',
+        data: msg,
+      });
+
+      // Broadcast to all other Admins so their view updates
+      this.sendToAdmins({
+        type: 'support_thread_updated',
+        data: msg,
+        targetUserId,
+      });
+
+      return;
+    }
+
+    // 4. Mark read
+    if (payload.type === 'mark_read') {
+      if (meta.isAdmin && payload.targetUserId) {
+        await repository.markSupportMessagesRead(payload.targetUserId, 'USER');
+        this.sendToAdmins({ type: 'thread_read', userId: payload.targetUserId });
+      } else if (meta.userId) {
+        await repository.markSupportMessagesRead(meta.userId, 'ADMIN');
+        this.sendToUser(meta.userId, { type: 'messages_read' });
+      }
+      return;
+    }
+  }
+
+  public sendToUser(userId: string, data: any): void {
+    const sockets = this.userSockets.get(userId);
+    if (!sockets) return;
+    const msgStr = JSON.stringify(data);
+    for (const ws of sockets) {
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.send(msgStr);
+      }
+    }
+  }
+
+  public sendToAdmins(data: any): void {
+    const msgStr = JSON.stringify(data);
+    for (const ws of this.adminSockets) {
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.send(msgStr);
+      }
+    }
+  }
+
+  public broadcastAll(data: any): void {
+    const msgStr = JSON.stringify(data);
+    if (!this.wss) return;
+    for (const ws of this.wss.clients) {
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.send(msgStr);
+      }
+    }
+  }
+
+  private removeSocket(ws: WebSocket): void {
+    const meta = this.clientMetaMap.get(ws);
+    if (meta) {
+      if (meta.isAdmin) {
+        this.adminSockets.delete(ws);
+      }
+      if (meta.userId) {
+        const set = this.userSockets.get(meta.userId);
+        if (set) {
+          set.delete(ws);
+          if (set.size === 0) {
+            this.userSockets.delete(meta.userId);
+          }
+        }
+      }
+    }
+  }
+}
+
+export const supportSocketManager = SupportSocketManager.getInstance();

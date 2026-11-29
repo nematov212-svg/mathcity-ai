@@ -21,7 +21,10 @@ profileRouter.get('/summary', authMiddleware, (req: AuthenticatedRequest, res: R
   const user = req.user!;
   const studyMinutesToday = repository.getTodayStudyMinutes(user.id);
   const streak = repository.calculateStreak(user.id);
-  const isPro = user.subscription?.status === 'PRO_ACTIVE';
+  const userPlan = repository.getUserPlan(user);
+  const isPro = repository.isUserPro(user);
+  const isMax = repository.isUserMax(user);
+  const coinMultiplier = repository.getCoinMultiplier(user);
 
   const allLessons = repository.getLessons();
   const completedLessons = user.completedLessons || [];
@@ -67,6 +70,14 @@ profileRouter.get('/summary', authMiddleware, (req: AuthenticatedRequest, res: R
       currentStreak: streak.currentStreak,
       longestStreak: streak.longestStreak,
       isPro,
+      isMax,
+      plan: userPlan,
+      planExpiresAt: user.planExpiresAt || user.subscription?.proExpiresAt,
+      coinMultiplier,
+      badgeText: isMax ? 'MAX' : (isPro ? 'PRO' : ''),
+      phone: user.phone,
+      reminderSmsEnabled: user.reminderSmsEnabled ?? false,
+      reminderSmsTime: user.reminderSmsTime || '19:00',
       unlockedAchievementsCount: (user.unlockedAchievements || []).length,
     },
   });
@@ -112,9 +123,86 @@ profileRouter.post('/heartbeat', authMiddleware, (req: AuthenticatedRequest, res
   const parse = heartbeatSchema.safeParse(req.body);
   const seconds = parse.success ? parse.data.seconds : 15;
 
+  repository.updateUserActive(user.id);
   const result = repository.recordHeartbeat(user.id, seconds);
   return res.json({
     success: true,
     data: result,
+  });
+});
+
+const updateSettingsSchema = z.object({
+  soundEnabled: z.boolean().optional(),
+  animationsEnabled: z.boolean().optional(),
+  dailyReminderEnabled: z.boolean().optional(),
+  reminderSmsEnabled: z.boolean().optional(),
+  reminderTime: z.string().optional(),
+  reminderSmsTime: z.string().optional(),
+  phone: z.string().optional(),
+});
+
+/**
+ * POST /api/profile/settings & PUT /api/profile/settings
+ * Updates user settings, reminder preferences, and phone number
+ */
+profileRouter.all(['/settings', '/reminders'], authMiddleware, (req: AuthenticatedRequest, res: Response) => {
+  const user = req.user!;
+  const parse = updateSettingsSchema.safeParse(req.body);
+  if (!parse.success) {
+    return res.status(400).json({ success: false, error: 'Sozlamalar ma’lumotlari noto‘g‘ri' });
+  }
+
+  const {
+    soundEnabled,
+    animationsEnabled,
+    dailyReminderEnabled,
+    reminderSmsEnabled,
+    reminderTime,
+    reminderSmsTime,
+    phone,
+  } = parse.data;
+
+  user.settings = user.settings || {
+    soundEnabled: true,
+    animationsEnabled: true,
+    dailyReminderEnabled: true,
+    reminderTime: '19:00',
+    mode: user.mode || 'KIDS',
+    theme: 'light',
+  };
+
+  if (soundEnabled !== undefined) user.settings.soundEnabled = soundEnabled;
+  if (animationsEnabled !== undefined) user.settings.animationsEnabled = animationsEnabled;
+  if (dailyReminderEnabled !== undefined) user.settings.dailyReminderEnabled = dailyReminderEnabled;
+  if (reminderTime !== undefined) user.settings.reminderTime = reminderTime;
+
+  if (reminderSmsEnabled !== undefined) {
+    user.reminderSmsEnabled = reminderSmsEnabled;
+  } else if (dailyReminderEnabled !== undefined) {
+    user.reminderSmsEnabled = dailyReminderEnabled;
+  }
+
+  if (reminderSmsTime !== undefined) {
+    user.reminderSmsTime = reminderSmsTime;
+  } else if (reminderTime !== undefined) {
+    user.reminderSmsTime = reminderTime;
+  }
+
+  if (phone !== undefined) {
+    user.phone = phone.trim();
+  }
+
+  repository.updateUser(user.id, user);
+  repository.persistUserToDatabase(user).catch(() => {});
+
+  return res.json({
+    success: true,
+    message: 'Sozlamalar muvaffaqiyatli saqlandi',
+    data: {
+      settings: user.settings,
+      phone: user.phone,
+      reminderSmsEnabled: user.reminderSmsEnabled,
+      reminderSmsTime: user.reminderSmsTime,
+    },
   });
 });

@@ -104,6 +104,10 @@ export function calculatePricing(user?: UserAccount, nowMs: number = Date.now())
   const basePrices = {
     monthly: 29000,
     yearly: 250000,
+    proMonthly: 29000,
+    proYearly: 250000,
+    maxMonthly: 56000,
+    maxYearly: 672000,
   };
 
   const isMonthlyDiscounted = isEligible && settings.applicablePlans.includes('monthly');
@@ -117,11 +121,20 @@ export function calculatePricing(user?: UserAccount, nowMs: number = Date.now())
     ? Math.round(basePrices.yearly * (1 - settings.discountPercent / 100))
     : basePrices.yearly;
 
+  const maxMonthlyFinalPrice = isMonthlyDiscounted
+    ? Math.round(basePrices.maxMonthly * (1 - settings.discountPercent / 100)) // 39 200
+    : basePrices.maxMonthly; // 56 000
+
+  const maxYearlyFinalPrice = isYearlyDiscounted
+    ? Math.round(basePrices.maxYearly * (1 - settings.discountPercent / 100)) // 470 400
+    : basePrices.maxYearly; // 672 000
+
   return {
     plans: [
       {
         planId: 'monthly',
-        name: 'Oylik',
+        tier: 'PRO',
+        name: 'Pro 1 Oylik',
         period: 'month',
         basePrice: basePrices.monthly,
         finalPrice: monthlyFinalPrice,
@@ -132,7 +145,8 @@ export function calculatePricing(user?: UserAccount, nowMs: number = Date.now())
       },
       {
         planId: 'yearly',
-        name: 'Yillik',
+        tier: 'PRO',
+        name: 'Pro 1 Yillik',
         period: 'year',
         basePrice: basePrices.yearly,
         finalPrice: yearlyFinalPrice,
@@ -141,7 +155,47 @@ export function calculatePricing(user?: UserAccount, nowMs: number = Date.now())
         formattedBasePrice: `${basePrices.yearly.toLocaleString('uz-UZ')} so‘m`,
         formattedFinalPrice: `${yearlyFinalPrice.toLocaleString('uz-UZ')} so‘m`,
       },
+      {
+        planId: 'max_monthly',
+        tier: 'MAX',
+        name: 'Max 1 Oylik',
+        period: 'month',
+        basePrice: basePrices.maxMonthly,
+        finalPrice: maxMonthlyFinalPrice,
+        discountPercent: isMonthlyDiscounted ? settings.discountPercent : 0,
+        isDiscounted: isMonthlyDiscounted,
+        formattedBasePrice: `${basePrices.maxMonthly.toLocaleString('uz-UZ')} so‘m`,
+        formattedFinalPrice: `${maxMonthlyFinalPrice.toLocaleString('uz-UZ')} so‘m`,
+      },
+      {
+        planId: 'max_yearly',
+        tier: 'MAX',
+        name: 'Max 1 Yillik',
+        period: 'year',
+        basePrice: basePrices.maxYearly,
+        finalPrice: maxYearlyFinalPrice,
+        discountPercent: isYearlyDiscounted ? settings.discountPercent : 0,
+        isDiscounted: isYearlyDiscounted,
+        formattedBasePrice: `${basePrices.maxYearly.toLocaleString('uz-UZ')} so‘m`,
+        formattedFinalPrice: `${maxYearlyFinalPrice.toLocaleString('uz-UZ')} so‘m`,
+      },
     ],
+    pro: {
+      monthlyPrice: monthlyFinalPrice,
+      yearlyPrice: yearlyFinalPrice,
+      baseMonthlyPrice: basePrices.proMonthly,
+      baseYearlyPrice: basePrices.proYearly,
+      discountedMonthlyPrice: Math.round(basePrices.proMonthly * (1 - settings.discountPercent / 100)),
+      discountedYearlyPrice: Math.round(basePrices.proYearly * (1 - settings.discountPercent / 100)),
+    },
+    max: {
+      monthlyPrice: maxMonthlyFinalPrice,
+      yearlyPrice: maxYearlyFinalPrice,
+      baseMonthlyPrice: basePrices.maxMonthly,
+      baseYearlyPrice: basePrices.maxYearly,
+      discountedMonthlyPrice: Math.round(basePrices.maxMonthly * (1 - settings.discountPercent / 100)),
+      discountedYearlyPrice: Math.round(basePrices.maxYearly * (1 - settings.discountPercent / 100)),
+    },
     hasDiscount: isEligible,
     discountPercent: isEligible ? settings.discountPercent : 0,
     discountEndsAt,

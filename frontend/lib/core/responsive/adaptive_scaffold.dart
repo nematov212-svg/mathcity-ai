@@ -53,7 +53,8 @@ class AdaptiveScaffold extends ConsumerWidget {
     final colors = AppThemeColors.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final student = ref.watch(studentProvider).student;
-    final isPro = ref.watch(studentProvider).isPro;
+    final isMax = student?.isMax == true;
+    final isPro = student?.isPro == true;
     final coins = student?.coinBalance ?? 0;
     final xp = student?.totalXP ?? 0;
     final level = student?.level ?? 1;
@@ -92,6 +93,7 @@ class AdaptiveScaffold extends ConsumerWidget {
                     xp,
                     level,
                     isPro,
+                    isMax,
                     isCompact: true,
                   ),
                   Expanded(
@@ -138,6 +140,7 @@ class AdaptiveScaffold extends ConsumerWidget {
                   xp,
                   level,
                   isPro,
+                  isMax,
                   isCompact: false,
                 ),
                 Expanded(
@@ -164,7 +167,8 @@ class AdaptiveScaffold extends ConsumerWidget {
     int coins,
     int xp,
     int level,
-    bool isPro, {
+    bool isPro,
+    bool isMax, {
     required bool isCompact,
   }) {
     final barBg = isDark ? const Color(0xFF151A2B) : Colors.white;
@@ -212,7 +216,7 @@ class AdaptiveScaffold extends ConsumerWidget {
           ],
           CoinBadge(count: coins, size: 24),
           const SizedBox(width: 12),
-          if (isPro)
+          if (isMax)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
@@ -220,11 +224,46 @@ class AdaptiveScaffold extends ConsumerWidget {
                   colors: [Color(0xFFFFB800), Color(0xFFFF8A00)],
                 ),
                 borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFFFF8A00).withValues(alpha: 0.35),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(Icons.workspace_premium_rounded,
+                      color: Colors.white, size: 14),
+                  SizedBox(width: 4),
+                  Text(
+                    'MAX',
+                    style: TextStyle(
+                      fontFamily: 'Nunito',
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else if (isPro)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFFFFA000), Color(0xFFFF6F00)],
+                ),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.star_rounded,
                       color: Colors.white, size: 14),
                   SizedBox(width: 4),
                   Text(
@@ -244,7 +283,7 @@ class AdaptiveScaffold extends ConsumerWidget {
             MouseRegion(
               cursor: SystemMouseCursors.click,
               child: GestureDetector(
-                onTap: () => context.push('/pro'),
+                onTap: () => context.push('/tariflar'),
                 child: Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 6),

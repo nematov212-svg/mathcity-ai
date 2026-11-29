@@ -32,7 +32,8 @@ function generateClickSignature(params: (string | number)[]): string {
 // 1. Create Payment Order & Generate Certified Click or Payme Checkout
 const createOrderSchema = z.object({
   provider: z.enum(['CLICK', 'PAYME', 'CLICK_BUSINESS', 'UZCARD_HUMO_CLICK', 'VISA_MASTERCARD_CLICK', 'CLICK_APP']).default('CLICK'),
-  planType: z.enum(['MONTHLY', 'YEARLY']).default('MONTHLY'),
+  planType: z.string().default('MONTHLY'),
+  tier: z.enum(['PRO', 'MAX']).optional(),
   paymentMethod: z.string().optional(),
   applyDiscount: z.boolean().optional(),
   amount: z.number().optional(),
@@ -42,14 +43,33 @@ const createOrderSchema = z.object({
 paymentsRouter.post('/create-order', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
   const parse = createOrderSchema.safeParse(req.body);
   const user = req.user!;
-  const planType = parse.success ? parse.data.planType : 'MONTHLY';
+  const rawPlanType = parse.success ? parse.data.planType.toUpperCase() : 'MONTHLY';
+  const explicitTier = parse.success ? parse.data.tier : undefined;
+  const isMaxPlan = explicitTier === 'MAX' || rawPlanType.includes('MAX');
+  const isYearly = rawPlanType.includes('YEAR');
+  const targetTier = isMaxPlan ? 'MAX' : 'PRO';
+
+  // Prevent downgrade if user is already MAX
+  if (!isMaxPlan && repository.isUserMax(user)) {
+    return res.status(400).json({
+      success: false,
+      error: 'Siz allaqachon eng yuqori MAX tarifidasiz. Tarifni pasaytirish mumkin emas.',
+    });
+  }
+
   const providerReq = parse.success ? parse.data.provider : 'CLICK';
   const isPayme = providerReq === 'PAYME';
   const provider = isPayme ? 'PAYME' : 'CLICK_BUSINESS';
 
   // Calculate authoritative pricing for user
   const pricing = calculatePricing(user);
-  const targetPlan = pricing.plans.find((p) => p.planId.toUpperCase() === planType.toUpperCase()) || pricing.plans[0];
+  let targetPlan = pricing.plans.find((p) => {
+    if (isMaxPlan) {
+      return isYearly ? p.planId === 'max_yearly' : p.planId === 'max_monthly';
+    } else {
+      return isYearly ? p.planId === 'yearly' : p.planId === 'monthly';
+    }
+  }) || pricing.plans[0];
 
   const requestedDiscount = parse.success ? parse.data.applyDiscount : undefined;
   const rawRequestedPrice = parse.success ? (parse.data.requestedPrice || parse.data.amount) : undefined;
@@ -93,7 +113,12 @@ paymentsRouter.post('/create-order', authMiddleware, (req: AuthenticatedRequest,
     checkoutUrl = `https://my.click.uz/services/pay?service_id=${serviceId}&merchant_id=${merchantId}&amount=${amountUzs}&transaction_param=${orderId}&return_url=${encodeURIComponent(returnUrl)}`;
   }
 
-  const order = paymentDataStore.createOrder(user.id, amountUzs, checkoutUrl, provider, planType, isDiscountApplied);
+  const orderPlanType = isMaxPlan ? (isYearly ? 'MAX_YEARLY' : 'MAX_MONTHLY') : (isYearly ? 'YEARLY' : 'MONTHLY');
+  const order = paymentDataStore.createOrder(user.id, amountUzs, checkoutUrl, provider, orderPlanType, isDiscountApplied);
+
+  const planDisplayName = isMaxPlan
+    ? (isYearly ? 'MathCity Max 1 Yillik' : 'MathCity Max 1 Oylik')
+    : (isYearly ? 'MathCity Pro 1 Yillik' : 'MathCity Pro 1 Oylik');
 
   return res.json({
     success: true,
@@ -103,8 +128,8 @@ paymentsRouter.post('/create-order', authMiddleware, (req: AuthenticatedRequest,
       currency: 'UZS',
       checkoutUrl: order.checkoutUrl,
       provider: order.provider,
-      planType,
-      planName: planType === 'YEARLY' ? 'MathCity Pro 1 Yillik' : 'MathCity Pro 1 Oylik',
+      planType: orderPlanType,
+      planName: planDisplayName,
       isSandbox: !isMerchantLive(),
       instructions: isPayme
         ? 'To‘lov Payme rasmiy xavfsiz sahifasi orqali yakunlanadi.'
@@ -304,9 +329,18 @@ paymentsRouter.post('/click/complete', (req: Request, res: Response) => {
     settled: false,
   });
 
-  // Authoritatively activate Pro subscription for 30 days
-  repository.activatePro(user.id, 'web', click_trans_id?.toString());
-  if (repository.isNewUserDiscountEligible(user).eligible || amountUzs < 29000) {
+  // Authoritatively activate Pro or Max subscription
+  const isMaxTier = amountUzs >= 39000 && amountUzs !== 175000 && amountUzs !== 250000;
+  const isYearly = amountUzs >= 170000;
+  const targetTier = isMaxTier ? 'MAX' : 'PRO';
+  const planType = isYearly ? 'YEARLY' : 'MONTHLY';
+
+  repository.upgradeUserPlan(user.id, targetTier, planType, {
+    provider: 'CLICK',
+    orderId: click_trans_id?.toString(),
+  });
+
+  if (repository.isNewUserDiscountEligible(user).eligible || amountUzs < 29000 || (isMaxTier && amountUzs < 56000)) {
     repository.markNewUserDiscountUsed(user.id);
   }
 
@@ -352,14 +386,19 @@ paymentsRouter.post('/confirm-order', authMiddleware, (req: AuthenticatedRequest
   }
 
   // Strict check on confirmation: re-verify eligibility if discounted amount was used
-  const basePrice = (order.planType === 'YEARLY') ? 250000 : 29000;
+  const isMaxOrder = order.planType?.includes('MAX') || false;
+  const isYearlyOrder = order.planType?.includes('YEAR') || false;
+  const targetTier = isMaxOrder ? 'MAX' : 'PRO';
+  const billingCycle = isYearlyOrder ? 'YEARLY' : 'MONTHLY';
+  const basePrice = isMaxOrder ? (isYearlyOrder ? 672000 : 56000) : (isYearlyOrder ? 250000 : 29000);
+
   if (order.isDiscountApplied || order.amountUzs < basePrice) {
     const createdAtMs = new Date(user.createdAt).getTime();
     const orderCreatedAtMs = new Date(order.createdAt).getTime();
     const isOrderWithin7Days = (orderCreatedAtMs - createdAtMs) <= 7 * 24 * 3600 * 1000;
     const isNowWithin7Days = (Date.now() - createdAtMs) <= (7 * 24 * 3600 * 1000 + 3600 * 1000); // 1h grace for active checkout
 
-    if (!isOrderWithin7Days || !isNowWithin7Days || user.newUserDiscountUsedAt || (user.subscription && user.subscription.status === 'PRO_ACTIVE')) {
+    if (!isOrderWithin7Days || !isNowWithin7Days || user.newUserDiscountUsedAt || (user.subscription && user.subscription.status === 'PRO_ACTIVE' && !isMaxOrder)) {
       return res.status(400).json({
         success: false,
         error: 'Chegirma muddati tugagan yoki ushbu hisob uchun amal qilmaydi. Chegirmali narx bilan tasdiqlab bo‘lmaydi.',
@@ -384,8 +423,11 @@ paymentsRouter.post('/confirm-order', authMiddleware, (req: AuthenticatedRequest
     settled: true,
   });
 
-  // Activate Pro on user account
-  const result = repository.activatePro(user.id, 'web', order.id, undefined, order.planType || 'MONTHLY');
+  // Activate Plan on user account
+  const result = repository.upgradeUserPlan(user.id, targetTier, billingCycle, {
+    provider: chosenProvider,
+    orderId: order.id,
+  });
   if (order.isDiscountApplied || repository.isNewUserDiscountEligible(user).eligible) {
     repository.markNewUserDiscountUsed(user.id);
   }
@@ -396,10 +438,14 @@ paymentsRouter.post('/confirm-order', authMiddleware, (req: AuthenticatedRequest
       orderId: order.id,
       status: 'PAID',
       isProActive: true,
-      planName: order.planType === 'YEARLY' ? 'MathCity Pro 1 Yillik' : 'MathCity Pro 1 Oylik',
-      proExpiresAt: result.proExpiresAt,
-      proDaysRemaining: result.proDaysRemaining,
-      message: 'To‘lov muvaffaqiyatli yakunlandi va MathCity Pro faollashtirildi!',
+      plan: targetTier,
+      planName: targetTier === 'MAX'
+        ? (billingCycle === 'YEARLY' ? 'MathCity Max 1 Yillik' : 'MathCity Max 1 Oylik')
+        : (billingCycle === 'YEARLY' ? 'MathCity Pro 1 Yillik' : 'MathCity Pro 1 Oylik'),
+      proExpiresAt: result.planExpiresAt,
+      proDaysRemaining: result.daysRemaining,
+      proratedDaysAdded: result.proratedDaysAdded,
+      message: `To‘lov muvaffaqiyatli yakunlandi va MathCity ${targetTier === 'MAX' ? 'Max' : 'Pro'} faollashtirildi!`,
     },
   });
 });

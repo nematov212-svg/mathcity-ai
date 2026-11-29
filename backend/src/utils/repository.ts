@@ -97,6 +97,29 @@ export interface UserSubscription {
   priceMonthlyUzs: number;
 }
 
+export type UserPlan = 'FREE' | 'PRO' | 'MAX';
+
+export interface SupportMessageModel {
+  id: string;
+  userId: string;
+  senderRole: 'USER' | 'ADMIN';
+  message: string;
+  status: 'SENT' | 'READ';
+  createdAt: string;
+  readAt?: string;
+}
+
+export interface SupportThreadSummary {
+  userId: string;
+  username: string;
+  displayName: string;
+  avatarUrl?: string;
+  plan: 'FREE' | 'PRO' | 'MAX';
+  unreadCount: number;
+  lastMessage: string;
+  lastMessageAt: string;
+}
+
 export interface UserAccount {
   id: string;
   email: string;
@@ -128,6 +151,12 @@ export interface UserAccount {
   };
   resetToken?: string;
   resetTokenExpiresAt?: string;
+  plan?: 'FREE' | 'PRO' | 'MAX';
+  planExpiresAt?: string;
+  lastActiveAt?: string;
+  reminderSmsEnabled?: boolean;
+  reminderSmsTime?: string;
+  phone?: string;
   subscription: UserSubscription;
   placedBuildings: {
     buildingKey: string;
@@ -477,8 +506,354 @@ class DataRepository {
 
   private houseCatalog: HouseCatalogItem[] = [...INITIAL_HOUSE_CATALOG];
   public activeGameSessions = new Map<string, { sessionId: string; userId: string; gameId: string; startedAt: number; completed: boolean }>();
+  private supportMessages: SupportMessageModel[] = [];
+  private smsLogs: Array<{
+    id: string;
+    userId: string;
+    phone: string;
+    message: string;
+    status: 'SENT' | 'FAILED';
+    providerResponse?: string;
+    createdAt: string;
+  }> = [];
 
   constructor() { }
+
+  // --- Plan & Subscription Helpers ---
+  getUserPlan(user: UserAccount | null | undefined): 'FREE' | 'PRO' | 'MAX' {
+    if (!user) return 'FREE';
+    const now = Date.now();
+
+    // Check expiration
+    const expiryStr = user.planExpiresAt || user.subscription?.proExpiresAt;
+    if (expiryStr && new Date(expiryStr).getTime() < now) {
+      if (user.plan && user.plan !== 'FREE') {
+        user.plan = 'FREE';
+        user.planExpiresAt = undefined;
+        if (user.subscription) {
+          user.subscription.status = 'PRO_EXPIRED';
+        }
+        this.persistUserToDatabase(user).catch(() => {});
+      }
+      return 'FREE';
+    }
+
+    if (user.plan === 'MAX') return 'MAX';
+    if (user.plan === 'PRO') return 'PRO';
+
+    if (user.subscription && user.subscription.status === 'PRO_ACTIVE') {
+      return 'PRO';
+    }
+
+    return 'FREE';
+  }
+
+  isUserPro(user: UserAccount | null | undefined): boolean {
+    const plan = this.getUserPlan(user);
+    return plan === 'PRO' || plan === 'MAX';
+  }
+
+  isUserMax(user: UserAccount | null | undefined): boolean {
+    return this.getUserPlan(user) === 'MAX';
+  }
+
+  getCoinMultiplier(user: UserAccount | null | undefined): number {
+    const plan = this.getUserPlan(user);
+    if (plan === 'MAX') return 5;
+    if (plan === 'PRO') return 2;
+    return 1;
+  }
+
+  upgradeUserPlan(
+    userId: string,
+    targetPlan: 'PRO' | 'MAX',
+    planType: 'MONTHLY' | 'YEARLY' = 'MONTHLY',
+    options?: {
+      provider?: string;
+      orderId?: string;
+      customDays?: number;
+      adminGranted?: boolean;
+    }
+  ): {
+    success: boolean;
+    plan: 'PRO' | 'MAX';
+    planExpiresAt: string;
+    daysRemaining: number;
+    proratedDaysAdded: number;
+    message: string;
+  } {
+    const user = this.getUserById(userId);
+    if (!user) throw new Error('Foydalanuvchi topilmadi');
+
+    const currentPlan = this.getUserPlan(user);
+
+    // Downgrade protection: Max user cannot downgrade to Pro
+    if (currentPlan === 'MAX' && targetPlan === 'PRO' && !options?.adminGranted) {
+      throw new Error('Siz allaqachon eng yuqori MAX tarifidasiz. Tarifni pasaytirish mumkin emas.');
+    }
+
+    const now = Date.now();
+    const purchaseDays = options?.customDays || (planType === 'YEARLY' ? 365 : 30);
+    let proratedDaysAdded = 0;
+    let baseTime = now;
+
+    if (currentPlan === 'PRO' && targetPlan === 'MAX') {
+      // Pro -> Max upgrade with fair monetary carry-over
+      // Monthly Pro = 29,000 UZS, Monthly Max = 56,000 UZS. Ratio: 29000/56000 ≈ 0.517857
+      const currentExpiry = new Date(user.planExpiresAt || user.subscription.proExpiresAt || now).getTime();
+      const remainingMs = Math.max(0, currentExpiry - now);
+      const remainingProDays = Math.ceil(remainingMs / (1000 * 60 * 60 * 24));
+      proratedDaysAdded = Math.round(remainingProDays * (29000 / 56000));
+      baseTime = now + (proratedDaysAdded * 24 * 60 * 60 * 1000);
+    } else if (currentPlan === targetPlan) {
+      // Same tier renewal: extend from existing expiry if in future
+      const currentExpiry = new Date(user.planExpiresAt || user.subscription.proExpiresAt || now).getTime();
+      if (currentExpiry > now) {
+        baseTime = currentExpiry;
+      }
+    }
+
+    const newExpiryMs = baseTime + (purchaseDays * 24 * 60 * 60 * 1000);
+    const newExpiresAt = new Date(newExpiryMs).toISOString();
+    const daysRemaining = Math.max(0, Math.ceil((newExpiryMs - now) / (1000 * 60 * 60 * 24)));
+
+    user.plan = targetPlan;
+    user.planExpiresAt = newExpiresAt;
+    user.subscription.status = 'PRO_ACTIVE';
+    user.subscription.planName = targetPlan === 'MAX'
+      ? (planType === 'YEARLY' ? 'MathCity Max 1 Yillik' : 'MathCity Max 1 Oylik')
+      : (planType === 'YEARLY' ? 'MathCity Pro 1 Yillik' : 'MathCity Pro 1 Oylik');
+    user.subscription.proExpiresAt = newExpiresAt;
+    user.subscription.proStartedAt = user.subscription.proStartedAt || new Date(now).toISOString();
+    user.subscription.priceMonthlyUzs = targetPlan === 'MAX' ? 56000 : 29000;
+
+    this.updateUser(user.id, user);
+    this.persistUserToDatabase(user).catch(() => {});
+
+    // Broadcast real-time update to connected user sockets
+    try {
+      if ((global as any).broadcastUserUpdate) {
+        (global as any).broadcastUserUpdate(user.id, {
+          type: 'plan_updated',
+          plan: targetPlan,
+          planExpiresAt: newExpiresAt,
+          daysRemaining,
+          coinBalance: user.coinBalance,
+          badgeText: targetPlan,
+        });
+      }
+    } catch (_) {}
+
+    return {
+      success: true,
+      plan: targetPlan,
+      planExpiresAt: newExpiresAt,
+      daysRemaining,
+      proratedDaysAdded,
+      message: `MathCity ${targetPlan === 'MAX' ? 'Max' : 'Pro'} muvaffaqiyatli faollashtirildi!`,
+    };
+  }
+
+  // --- Support Messages ---
+  async createSupportMessage(userId: string, senderRole: 'USER' | 'ADMIN', message: string): Promise<SupportMessageModel> {
+    const user = this.getUserById(userId);
+    if (!user) throw new Error('Foydalanuvchi topilmadi');
+
+    const msg: SupportMessageModel = {
+      id: `sm_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
+      userId,
+      senderRole,
+      message: message.trim(),
+      status: 'SENT',
+      createdAt: new Date().toISOString(),
+    };
+
+    this.supportMessages.push(msg);
+
+    if (isDatabaseHealthy()) {
+      try {
+        const dbMsg = await prisma.supportMessage.create({
+          data: {
+            id: msg.id,
+            userId,
+            senderRole,
+            message: msg.message,
+            status: 'SENT',
+          },
+        });
+        msg.id = dbMsg.id;
+        msg.createdAt = dbMsg.createdAt.toISOString();
+      } catch (e: any) {
+        console.warn('Prisma createSupportMessage fallback:', e?.message);
+      }
+    }
+
+    return msg;
+  }
+
+  async getSupportMessages(userId: string): Promise<SupportMessageModel[]> {
+    if (isDatabaseHealthy()) {
+      try {
+        const dbMsgs = await prisma.supportMessage.findMany({
+          where: { userId },
+          orderBy: { createdAt: 'asc' },
+        });
+        if (dbMsgs.length > 0) {
+          return dbMsgs.map((m) => ({
+            id: m.id,
+            userId: m.userId,
+            senderRole: m.senderRole as any,
+            message: m.message,
+            status: m.status as any,
+            createdAt: m.createdAt.toISOString(),
+            readAt: m.readAt ? m.readAt.toISOString() : undefined,
+          }));
+        }
+      } catch (_) {}
+    }
+
+    return this.supportMessages
+      .filter((m) => m.userId === userId)
+      .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+  }
+
+  async markSupportMessagesRead(userId: string, senderRoleToMark: 'USER' | 'ADMIN'): Promise<void> {
+    const now = new Date();
+    for (const m of this.supportMessages) {
+      if (m.userId === userId && m.senderRole === senderRoleToMark && m.status === 'SENT') {
+        m.status = 'READ';
+        m.readAt = now.toISOString();
+      }
+    }
+
+    if (isDatabaseHealthy()) {
+      try {
+        await prisma.supportMessage.updateMany({
+          where: {
+            userId,
+            senderRole: senderRoleToMark,
+            status: 'SENT',
+          },
+          data: {
+            status: 'READ',
+            readAt: now,
+          },
+        });
+      } catch (_) {}
+    }
+  }
+
+  async getAllSupportThreads(): Promise<SupportThreadSummary[]> {
+    const threadMap = new Map<string, SupportMessageModel[]>();
+
+    if (isDatabaseHealthy()) {
+      try {
+        const allDb = await prisma.supportMessage.findMany({
+          orderBy: { createdAt: 'asc' },
+        });
+        for (const m of allDb) {
+          const list = threadMap.get(m.userId) || [];
+          list.push({
+            id: m.id,
+            userId: m.userId,
+            senderRole: m.senderRole as any,
+            message: m.message,
+            status: m.status as any,
+            createdAt: m.createdAt.toISOString(),
+            readAt: m.readAt ? m.readAt.toISOString() : undefined,
+          });
+          threadMap.set(m.userId, list);
+        }
+      } catch (_) {}
+    }
+
+    for (const m of this.supportMessages) {
+      const list = threadMap.get(m.userId) || [];
+      if (!list.some((existing) => existing.id === m.id)) {
+        list.push(m);
+        threadMap.set(m.userId, list);
+      }
+    }
+
+    const threads: SupportThreadSummary[] = [];
+    for (const [userId, msgs] of threadMap.entries()) {
+      const user = this.getUserById(userId);
+      const unreadCount = msgs.filter((m) => m.senderRole === 'USER' && m.status === 'SENT').length;
+      const lastMsg = msgs[msgs.length - 1];
+
+      threads.push({
+        userId,
+        username: user?.username || 'user',
+        displayName: user?.displayName || 'O‘quvchi',
+        avatarUrl: user?.avatarUrl,
+        plan: this.getUserPlan(user),
+        unreadCount,
+        lastMessage: lastMsg ? lastMsg.message : '',
+        lastMessageAt: lastMsg ? lastMsg.createdAt : new Date().toISOString(),
+      });
+    }
+
+    return threads.sort((a, b) => new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime());
+  }
+
+  // --- SMS Logging ---
+  async createSmsLog(
+    userId: string,
+    phone: string,
+    message: string,
+    status: 'SENT' | 'FAILED',
+    providerResponse?: string
+  ): Promise<any> {
+    const item = {
+      id: `sms_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+      userId,
+      phone,
+      message,
+      status,
+      providerResponse,
+      createdAt: new Date().toISOString(),
+    };
+    this.smsLogs.unshift(item);
+    if (this.smsLogs.length > 500) this.smsLogs = this.smsLogs.slice(0, 500);
+
+    if (isDatabaseHealthy()) {
+      try {
+        await prisma.smsLog.create({
+          data: {
+            id: item.id,
+            userId,
+            phone,
+            message,
+            status,
+            providerResponse: providerResponse || null,
+          },
+        });
+      } catch (_) {}
+    }
+
+    return item;
+  }
+
+  async getSmsLogs(limit = 100): Promise<any[]> {
+    if (isDatabaseHealthy()) {
+      try {
+        const dbLogs = await prisma.smsLog.findMany({
+          orderBy: { createdAt: 'desc' },
+          take: limit,
+          include: { user: { select: { username: true, email: true, phone: true } } },
+        });
+        if (dbLogs.length > 0) return dbLogs;
+      } catch (_) {}
+    }
+    return this.smsLogs.slice(0, limit);
+  }
+
+  updateUserActive(userId: string): void {
+    const user = this.getUserById(userId);
+    if (user) {
+      user.lastActiveAt = new Date().toISOString();
+    }
+  }
 
   // --- User Accounts ---
   getUserById(id: string): UserAccount | undefined {
@@ -683,6 +1058,12 @@ class DataRepository {
           passwordHash: user.passwordHash || null,
           googleId: user.googleId || null,
           appleId: user.appleId || null,
+          plan: ((user.plan || 'FREE') as any),
+          planExpiresAt: user.planExpiresAt ? new Date(user.planExpiresAt) : null,
+          lastActiveAt: user.lastActiveAt ? new Date(user.lastActiveAt) : new Date(),
+          reminderSmsEnabled: user.reminderSmsEnabled ?? false,
+          reminderSmsTime: user.reminderSmsTime || null,
+          phone: user.phone || null,
         },
         create: {
           id: user.id,
@@ -692,6 +1073,12 @@ class DataRepository {
           passwordHash: user.passwordHash || null,
           googleId: user.googleId || null,
           appleId: user.appleId || null,
+          plan: ((user.plan || 'FREE') as any),
+          planExpiresAt: user.planExpiresAt ? new Date(user.planExpiresAt) : null,
+          lastActiveAt: user.lastActiveAt ? new Date(user.lastActiveAt) : new Date(),
+          reminderSmsEnabled: user.reminderSmsEnabled ?? false,
+          reminderSmsTime: user.reminderSmsTime || null,
+          phone: user.phone || null,
         },
       });
 
@@ -878,6 +1265,12 @@ class DataRepository {
           totalXP: xp?.totalXP ?? 0,
           level: xp?.level ?? 1,
           cityLevel: prof?.cityLevel ?? 1,
+          plan: ((u as any).plan || (sub?.status === 'PRO_ACTIVE' ? 'PRO' : 'FREE')) as any,
+          planExpiresAt: (u as any).planExpiresAt ? (u as any).planExpiresAt.toISOString() : (sub?.proExpiresAt ? sub.proExpiresAt.toISOString() : undefined),
+          lastActiveAt: (u as any).lastActiveAt ? (u as any).lastActiveAt.toISOString() : new Date().toISOString(),
+          reminderSmsEnabled: (u as any).reminderSmsEnabled ?? false,
+          reminderSmsTime: (u as any).reminderSmsTime || undefined,
+          phone: (u as any).phone || undefined,
           subscription: {
             status: (sub?.status as any) || 'FREE_TRIAL_ACTIVE',
             trialStartedAt: sub?.trialStartedAt ? sub.trialStartedAt.toISOString() : new Date().toISOString(),
@@ -1665,9 +2058,9 @@ class DataRepository {
         user.solvedQuestions.push(questionId);
       }
 
-      // Practice /answer enforces strictly 1 coin; Paid Pro on other submit endpoints gets 3
-      const isPaidPro = user.subscription.status === 'PRO_ACTIVE';
-      const eligibleCoinReward = forceSingleCoin ? 1 : (isPaidPro ? 3 : 1);
+      // Coin multiplier based on user plan: Free = 1x, Pro = 2x, Max = 5x
+      const multiplier = this.getCoinMultiplier(user);
+      const eligibleCoinReward = 1 * multiplier;
 
       // STRICT RULE: Award coins ONLY if this question has NOT previously awarded coins
       if (!user.rewardedQuestionIds.includes(questionId)) {
@@ -2303,39 +2696,12 @@ class DataRepository {
       this.usedPurchaseTokens.add(purchaseToken);
     }
 
-    const now = new Date();
-    const durationDays = planType === 'YEARLY' ? 365 : 30;
-    const durationMs = durationDays * 24 * 60 * 60 * 1000;
-
-    let baseTime = now.getTime();
-    // Pro davrida qayta sotib olsa, muddat mavjud muddatga QO'SHILSIN!
-    if (
-      user.subscription.status === 'PRO_ACTIVE' &&
-      user.subscription.proExpiresAt &&
-      new Date(user.subscription.proExpiresAt).getTime() > baseTime
-    ) {
-      baseTime = new Date(user.subscription.proExpiresAt).getTime();
-    }
-
-    const proExpiry = new Date(baseTime + durationMs);
-    const msDiff = proExpiry.getTime() - now.getTime();
-    const proDaysRemaining = Math.max(0, Math.ceil(msDiff / (1000 * 60 * 60 * 24)));
-
-    user.subscription = {
-      status: 'PRO_ACTIVE',
-      planName: planType === 'YEARLY' ? 'MathCity Pro 1 Yillik' : 'MathCity Pro 1 Oylik',
-      trialStartedAt: user.subscription.trialStartedAt,
-      trialExpiresAt: user.subscription.trialExpiresAt,
-      proStartedAt: user.subscription.proStartedAt || now.toISOString(),
-      proExpiresAt: proExpiry.toISOString(),
-      priceMonthlyUzs: planType === 'YEARLY' ? 250000 : 29000,
-    };
-
+    const result = this.upgradeUserPlan(userId, 'PRO', planType, { provider: platform, orderId });
     return {
       status: 'PRO_ACTIVE',
-      message: 'MathCity Pro muvaffaqiyatli faollashtirildi!',
-      proExpiresAt: proExpiry.toISOString(),
-      proDaysRemaining,
+      message: result.message,
+      proExpiresAt: result.planExpiresAt,
+      proDaysRemaining: result.daysRemaining,
     };
   }
 
@@ -3580,6 +3946,8 @@ class DataRepository {
     }
 
     // Coin award: win: +20, draw: +10, loss/participated: +5
+    // Multiplied by user plan: Free = 1x, Pro = 2x, Max = 5x
+    const multiplier = this.getCoinMultiplier(user);
     const resType = params.result || (params.score >= 10 ? 'win' : params.score >= 5 ? 'draw' : 'participated');
     let baseCoins = 5;
     let baseXP = 15;
@@ -3591,9 +3959,11 @@ class DataRepository {
       baseXP = 25;
     }
 
-    // Daily coin cap check (max 100 coins per day from games to prevent bot farming)
+    const calculatedCoins = baseCoins * multiplier;
+    // Daily coin cap check scaled with multiplier (Free 100, Pro 250, Max 500)
+    const maxDailyCoins = multiplier >= 5 ? 500 : (multiplier >= 2 ? 250 : 100);
     const currentDailyCoins = user.dailyGamePlays!.dailyCoinsEarned || 0;
-    const coinsEarned = Math.max(0, Math.min(baseCoins, 100 - currentDailyCoins));
+    const coinsEarned = Math.max(0, Math.min(calculatedCoins, maxDailyCoins - currentDailyCoins));
 
     if (coinsEarned > 0) {
       this.creditCoins(

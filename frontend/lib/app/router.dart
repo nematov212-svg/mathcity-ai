@@ -43,6 +43,7 @@ import '../features/achievements/achievements_screen.dart';
 import '../features/analytics/analytics_screen.dart';
 import '../features/analytics/teen_analytics_screen.dart';
 import '../features/profile/profile_screen.dart';
+import '../features/support/support_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/settings/certificate_screen.dart';
 import '../features/settings/mathcity_pro_screen.dart';
@@ -269,6 +270,10 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/settings',
       builder: (context, state) => const SettingsScreen(),
+    ),
+    GoRoute(
+      path: '/support',
+      builder: (context, state) => const SupportScreen(),
     ),
     GoRoute(
       path: '/settings/certificate',

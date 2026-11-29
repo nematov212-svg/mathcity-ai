@@ -3,14 +3,14 @@ import { randomUUID } from 'crypto';
 export type PaymentOrderStatus = 'PENDING' | 'PAID' | 'FAILED' | 'CANCELED' | 'REFUNDED';
 export type PaymentMethod = 'UZCARD' | 'HUMO' | 'VISA' | 'MASTERCARD' | 'CLICK' | 'PAYME';
 export type PaymentProvider = 'CLICK' | 'PAYME' | 'CLICK_BUSINESS' | 'CARD_ACQUIRER';
-export type PlanType = 'MONTHLY' | 'YEARLY';
+export type PlanType = 'MONTHLY' | 'YEARLY' | 'MAX_MONTHLY' | 'MAX_YEARLY';
 
 export interface PaymentOrder {
   id: string;
   userId: string;
   amountUzs: number;
   currency: 'UZS';
-  plan: 'MATHCITY_PRO_MONTHLY' | 'MATHCITY_PRO_YEARLY';
+  plan: 'MATHCITY_PRO_MONTHLY' | 'MATHCITY_PRO_YEARLY' | 'MATHCITY_MAX_MONTHLY' | 'MATHCITY_MAX_YEARLY';
   planType: PlanType;
   provider: PaymentProvider;
   status: PaymentOrderStatus;
@@ -106,7 +106,11 @@ class PaymentDataStore {
       userId,
       amountUzs,
       currency: 'UZS',
-      plan: planType === 'YEARLY' ? 'MATHCITY_PRO_YEARLY' : 'MATHCITY_PRO_MONTHLY',
+      plan: planType === 'MAX_YEARLY'
+        ? 'MATHCITY_MAX_YEARLY'
+        : (planType === 'MAX_MONTHLY'
+            ? 'MATHCITY_MAX_MONTHLY'
+            : (planType === 'YEARLY' ? 'MATHCITY_PRO_YEARLY' : 'MATHCITY_PRO_MONTHLY')),
       planType,
       provider,
       status: 'PENDING',

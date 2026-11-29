@@ -16,6 +16,12 @@ enum Role {
   STUDENT
 }
 
+enum Plan {
+  FREE
+  PRO
+  MAX
+}
+
 enum SubscriptionStatus {
   FREE_TRIAL_ACTIVE
   FREE_TRIAL_EXPIRED
@@ -60,6 +66,12 @@ model User {
   googleId      String?         @unique
   appleId       String?         @unique
   role          Role            @default(STUDENT)
+  plan          Plan            @default(FREE)
+  planExpiresAt DateTime?       @map("plan_expires_at")
+  lastActiveAt  DateTime        @default(now()) @map("last_active_at")
+  reminderSmsEnabled Boolean    @default(false) @map("reminder_sms_enabled")
+  reminderSmsTime    String?    @map("reminder_sms_time")
+  phone              String?
   isActive      Boolean         @default(true)
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @updatedAt
@@ -88,6 +100,8 @@ model User {
   dailyActivities    DailyActivity[]
   newUserDiscountUsedAt DateTime? @map("new_user_discount_used_at")
   announcementDismissals UserAnnouncementDismissal[]
+  supportMessages    SupportMessage[]
+  smsLogs            SmsLog[]
 
   @@map("users")
 }
@@ -652,3 +666,32 @@ model UserAnnouncementDismissal {
   @@index([userId])
   @@map("user_announcement_dismissals")
 }
+
+model SupportMessage {
+  id         String    @id @default(uuid())
+  userId     String    @map("user_id")
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  senderRole String    @map("sender_role") // "USER" | "ADMIN"
+  message    String
+  status     String    @default("SENT") // "SENT" | "READ"
+  createdAt  DateTime  @default(now()) @map("created_at")
+  readAt     DateTime? @map("read_at")
+
+  @@index([userId])
+  @@map("support_messages")
+}
+
+model SmsLog {
+  id               String   @id @default(uuid())
+  userId           String   @map("user_id")
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  phone            String
+  message          String
+  status           String   // "SENT" | "FAILED"
+  providerResponse String?  @map("provider_response")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@map("sms_logs")
+}
+
