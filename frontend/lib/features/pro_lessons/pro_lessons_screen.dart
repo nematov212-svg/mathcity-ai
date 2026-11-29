@@ -613,7 +613,7 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Image.asset(
-                                'assets/coins/coin.png',
+                                'assets/coins/gold_coin.png',
                                 width: 15,
                                 height: 15,
                                 errorBuilder: (_, __, ___) => const Icon(

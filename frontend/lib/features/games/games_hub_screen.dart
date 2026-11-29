@@ -485,7 +485,7 @@ class _GamesHubScreenState extends ConsumerState<GamesHubScreen>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Image.asset(
-                      'assets/coins/coin.png',
+                      'assets/coins/gold_coin.png',
                       width: 19,
                       height: 19,
                       errorBuilder: (_, __, ___) => const Icon(

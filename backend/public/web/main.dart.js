@@ -136670,7 +136670,7 @@ o=A.J(A.a([o,A.k("O\u2018yna \u2022 Coin yig\u2018",h,h,h,h,A.A(h,h,f?B.bd:B.bg,
 m=f?B.JT:B.aGa
 l=A.l(20)
 k=A.a2(f?B.IP:B.jm,1)
-j=A.hs("assets/coins/coin.png",h,new A.b8c(),B.bH,h,19,19)
+j=A.hs("assets/coins/gold_coin.png",h,new A.b8c(),B.bH,h,19,19)
 p=A.hC(A.a([new A.a9(B.aLy,A.aR(A.n(h,A.G(A.a([j,B.ai,A.k(""+c,h,h,h,h,A.A(h,h,f?B.cs:B.cI,h,h,h,h,h,g,h,h,14.5,h,h,B.p,h,h,!0,h,h,h,h,h,h,h,h),h,h,h)],n),B.j,B.h,B.y,0,h,h),B.c,h,h,new A.p(m,h,k,l,h,h,h,B.l),h,38,h,h,B.ta,h,h,h),h,h),h)],n),B.z,h,h,0,new A.a9(B.aMb,p,h),62,B.z,o)
 return A.cx(p,d,A.cw(!0,i.w?B.er:A.hM(new A.b8d(i,f,q,r,s)),B.Z,!0),h,!1)},
 awW(a,b,c){var s,r,q,p,o,n,m=this,l=B.k.b0(b*0.06,0,0.6),k=B.k.b0(l+0.4,0,1),j=m.at
@@ -144787,7 +144787,7 @@ k=A.n(d,A.G(A.a([B.aTC,B.ZN,A.k(""+s,d,d,d,d,A.A(d,d,a?B.Ik:B.Ka,d,d,d,d,d,c,d,d
 j=a?B.JT:B.m8
 i=A.l(17)
 h=A.a2(a?B.IP:B.jm,1)
-g=A.hs("assets/coins/coin.png",d,new A.bhL(),B.bH,d,15,15)
+g=A.hs("assets/coins/gold_coin.png",d,new A.bhL(),B.bH,d,15,15)
 a0=A.n(d,A.cw(!1,new A.a9(B.z1,A.G(A.a([n,B.ZJ,l,B.aL,A.cm(B.w,A.G(A.a([k,B.aL,A.n(d,A.G(A.a([g,B.ZN,A.k(""+a2,d,d,d,d,A.A(d,d,a?B.cs:B.ev,d,d,d,d,d,c,d,d,11,d,d,B.p,d,d,!0,d,d,d,d,d,d,d,d),d,d,d)],m),B.j,B.h,B.y,0,d,d),B.c,d,d,new A.p(j,d,h,i,d,d,d,B.l),d,34,d,d,B.Lm,d,d,d)],m),B.j,B.h,B.y,0,d,d),B.c,B.a6)],m),B.j,B.h,B.i,0,d,d),d),B.Z,!0),B.c,d,d,new A.p(a0,d,d,d,a1,d,d,B.l),d,d,d,d,d,d,d,d)
 a1=a?B.dP:B.cW
 n=A.l(18)
