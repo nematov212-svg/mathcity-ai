@@ -36,9 +36,9 @@ services:
       - key: ADMIN_PASSWORD
         value: MathCity@Admin2026!Secure
       - key: ADMIN_ORIGIN
-        value: https://mathcity-admin.netlify.app
+        value: https://mathcityais.netlify.app
       - key: ALLOWED_ORIGINS
-        value: https://mathcity-ai-web.onrender.com,https://mathcity-ai-admin.onrender.com,https://mathcity-admin.netlify.app,http://localhost:8085
+        value: https://mathcity-ai-web.onrender.com,https://mathcity-ai-admin.onrender.com,https://mathcity-admin.netlify.app,https://mathcityais.netlify.app,http://localhost:8085
       - key: ALLOW_LOCALHOST_ORIGINS
         value: "true"
       - key: GOOGLE_CLIENT_ID
