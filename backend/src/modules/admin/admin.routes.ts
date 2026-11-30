@@ -1362,7 +1362,7 @@ adminRouter.post(['/users/:id/subscription', '/students/:id/grant-plan'], adminA
       `Sizga administrator tomonidan MathCity ${plan} (${period === 'YEARLY' ? '1 Yillik' : '1 Oylik'}) tarifi taqdim etildi 🎉`,
       { type: 'system' }
     );
-  } catch (_) {}
+  } catch (_) { }
 
   return res.json({
     success: true,

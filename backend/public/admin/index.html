@@ -146,8 +146,18 @@
        2. MANDATORY PASSWORD CHANGE MODAL (First Login Security)
        ========================================================================= -->
   <div id="changePasswordModal"
-    class="fixed inset-0 z-50 bg-slate-900/80 hidden items-center justify-center p-4 backdrop-blur-sm">
-    <div class="bg-white max-w-md w-full p-8 rounded-3xl shadow-2xl border border-amber-200 text-center">
+    class="fixed inset-0 z-50 bg-slate-900/80 hidden items-center justify-center p-4 backdrop-blur-sm"
+    onclick="if(event.target === this) closeChangePasswordModal()">
+    <div class="bg-white max-w-md w-full p-8 rounded-3xl shadow-2xl border border-amber-200 text-center relative animate-scaleIn">
+      <!-- Close Button (X) -->
+      <button type="button" onclick="closeChangePasswordModal()"
+        class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 p-2 rounded-xl hover:bg-slate-100 transition"
+        title="Yopish">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+
       <div class="w-14 h-14 rounded-2xl bg-amber-100 text-amber-600 mx-auto mb-4 flex items-center justify-center">
         <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -155,13 +165,13 @@
         </svg>
       </div>
       <h3 class="text-xl font-extrabold text-slate-900 mb-1">Xavfsizlik talabi</h3>
-      <p class="text-slate-500 text-xs mb-5">Vaqtinchalik "mirzobek" parolini yangi, kuchli shaxsiy parolga
-        almashtiring.</p>
+      <p class="text-slate-500 text-xs mb-5">Vaqtinchalik parolni yangi, kuchli shaxsiy parolga almashtirishingiz tavsiya etiladi.</p>
 
       <div class="space-y-3.5 text-left">
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Eski parol</label>
-          <input id="cpOldPassword" type="password" value="mirzobek"
+          <input id="cpOldPassword" type="password" value="mirzobek507230475"
+            placeholder="Eski parolingiz"
             class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
         </div>
         <div>
@@ -177,9 +187,14 @@
 
         <p id="cpError" class="text-red-500 text-xs font-semibold hidden"></p>
 
-        <button onclick="handlePasswordChangeSubmit()"
+        <button type="button" onclick="handlePasswordChangeSubmit()"
           class="w-full brand-purple hover:opacity-95 text-white font-bold py-3 rounded-xl transition shadow-md shadow-indigo-500/20">
           Parolni yangilash va davom etish
+        </button>
+
+        <button type="button" onclick="closeChangePasswordModal()"
+          class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl transition text-sm">
+          Keyinroq almashtirish (O‘tkazib yuborish)
         </button>
       </div>
     </div>
@@ -2973,7 +2988,7 @@
           document.getElementById('adminUserDisplayName').textContent = currentAdminUser.name || currentAdminUser.username;
           showAdminApp();
 
-          if (currentAdminUser.mustChangePassword) {
+          if (currentAdminUser.mustChangePassword && !sessionStorage.getItem('mathcity_skip_change_pwd')) {
             const cpModal = document.getElementById('changePasswordModal');
             cpModal.classList.remove('hidden');
             cpModal.classList.add('flex');
@@ -3045,7 +3060,7 @@
           document.getElementById('adminUserDisplayName').textContent = currentAdminUser.name || currentAdminUser.username;
           showAdminApp();
 
-          if (currentAdminUser.mustChangePassword) {
+          if (currentAdminUser.mustChangePassword && !sessionStorage.getItem('mathcity_skip_change_pwd')) {
             const cpModal = document.getElementById('changePasswordModal');
             cpModal.classList.remove('hidden');
             cpModal.classList.add('flex');
@@ -3069,6 +3084,16 @@
           btn.innerHTML = origText;
         }
       }
+    }
+
+    function closeChangePasswordModal() {
+      const cpModal = document.getElementById('changePasswordModal');
+      if (cpModal) {
+        cpModal.classList.add('hidden');
+        cpModal.classList.remove('flex');
+        cpModal.style.display = 'none';
+      }
+      sessionStorage.setItem('mathcity_skip_change_pwd', 'true');
     }
 
     async function handlePasswordChangeSubmit() {
@@ -3104,8 +3129,9 @@
             currentToken = json.data.token;
             localStorage.setItem('mathcity_admin_token', currentToken);
           }
-          document.getElementById('changePasswordModal').classList.add('hidden');
-          document.getElementById('changePasswordModal').classList.remove('flex');
+          currentAdminUser.mustChangePassword = false;
+          sessionStorage.setItem('mathcity_skip_change_pwd', 'true');
+          closeChangePasswordModal();
           alert('Parol muvaffaqiyatli yangilandi!');
         } else {
           errElem.textContent = json.error || 'Xatolik yuz berdi';
