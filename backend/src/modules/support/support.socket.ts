@@ -111,9 +111,9 @@ export class SupportSocketManager {
 
     try {
       const decoded = jwt.verify(token, config.jwtSecret) as any;
-      if (decoded.role === 'ADMIN' || decoded.isAdmin === true || decoded.sub === 'admin') {
+      if (decoded.role === 'ADMIN' || decoded.role === 'SUPER_ADMIN' || decoded.isAdmin === true || decoded.id === 'admin-01' || decoded.sub === 'admin') {
         meta.isAdmin = true;
-        meta.userId = decoded.sub || 'admin';
+        meta.userId = decoded.id || decoded.sub || 'admin';
         this.adminSockets.add(ws);
         ws.send(JSON.stringify({ type: 'authenticated', role: 'ADMIN' }));
         return true;
