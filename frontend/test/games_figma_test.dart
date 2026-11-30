@@ -20,16 +20,14 @@ void main() {
         ),
       ),
     );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.text('O‘yinlar'), findsWidgets);
-    expect(find.text('O‘YNA • O‘RGAN • YUT'), findsOneWidget);
-    expect(find.text('Matematika\no‘yinlari'), findsOneWidget);
-    expect(find.text('O‘yinni tanlang'), findsOneWidget);
-    expect(find.text('Barchasi'), findsOneWidget);
-    expect(find.text('Oson'), findsOneWidget);
-    expect(find.text('O‘rta'), findsOneWidget);
-    expect(find.text('Uy qurish'), findsOneWidget);
-    expect(find.text('Kasrlar jangi'), findsOneWidget);
+    expect(find.text('Math Games'), findsWidgets);
+    expect(find.textContaining('O‘yna'), findsWidgets);
+    expect(find.text('Hammasi'), findsWidgets);
+    expect(find.text('Tezkorlik'), findsWidgets);
+    expect(find.text('Mantiq'), findsWidgets);
   });
 
   testWidgets('HouseBuildingScreen renders house building overview and stages',

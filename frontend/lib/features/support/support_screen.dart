@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,8 +31,8 @@ class SupportMessageItem {
     return SupportMessageItem(
       id: json['id']?.toString() ?? '',
       senderType: json['senderType']?.toString() ?? 'USER',
-      senderName: json['senderName']?.toString() ?? 'Foydalanuvchi',
-      text: json['text']?.toString() ?? '',
+      senderName: json['senderName']?.toString() ?? json['senderRole']?.toString() ?? 'Foydalanuvchi',
+      text: json['message']?.toString() ?? json['text']?.toString() ?? '',
       createdAt: json['createdAt'] != null
           ? DateTime.tryParse(json['createdAt'].toString()) ?? DateTime.now()
           : DateTime.now(),
@@ -196,7 +197,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
     try {
       final res = await ApiClient().dio.post(
         '/support/messages',
-        data: {'text': text},
+        data: {'message': text}, // 'message' — backend Zod sxemasi talab qiladi
       );
 
       if (res.data != null && res.data['success'] == true) {
@@ -222,7 +223,26 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
           );
         }
       }
+    } on DioException catch (e) {
+      // 400/401/5xx xatolarini batafsil log qil
+      debugPrint(
+          '❌ [Support] HTTP ${e.response?.statusCode} | body: ${e.response?.data}');
+      final serverMsg = e.response?.data is Map
+          ? (e.response!.data as Map)['error']?.toString()
+          : null;
+      final displayMsg =
+          serverMsg ?? ApiClient.getErrorMessage(e);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(displayMsg),
+            backgroundColor: Colors.redAccent,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
     } catch (e) {
+      debugPrint('❌ [Support] Kutilmagan xato: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(

@@ -277,14 +277,14 @@ class ApiClient {
               return;
             }
           } catch (_) {
-            // Local server offline or still starting up:
-            // Keep local URL so requests route to localhost:4000 once started.
-            // Do NOT fall back to Render unless explicitly requested (?api=render).
-            AppConfig.setBaseUrl('http://localhost:4000/api');
-            dio.options.baseUrl = 'http://localhost:4000/api';
+            // Mahalliy server offline — Render production URL ishlatamiz
+            AppConfig.setBaseUrl(AppConfig.productionApiUrl);
+            final productionUrl = AppConfig.baseUrl; // _formatApiUrl ishlatadi → /api qo'shadi
+            dio.options.baseUrl = productionUrl;
+            _hasWarmedUp = true;
             if (kDebugMode) {
               debugPrint(
-                  'ℹ️ [API Client] Mahalliy server (http://localhost:4000) hali ulanmadi. Serverni ishga tushiring ("npm start" yoki "node backend/dist/server.js").');
+                  'ℹ️ [API Client] Mahalliy server topilmadi. Render URL ishlatilmoqda: $productionUrl');
             }
             return;
           }

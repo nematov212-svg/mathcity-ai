@@ -170,3 +170,60 @@ The production database is managed with an automated backup utility in `backend/
 - **RPO (Recovery Point Objective)**: $\le 1$ hour (hourly WAL archiving and automated snapshots).
 - **RTO (Recovery Time Objective)**: $\le 15$ minutes via automated restore procedures.
 - See full recovery drills in `docs/disaster-recovery.md` and incident response playbooks in `docs/incident-response.md`.
+
+
+---
+
+## 🚀 Production Build Commands
+
+Production API: `https://mathcity-ai-api.onrender.com`
+
+### Flutter Web (Release)
+```bash
+cd frontend
+flutter build web --release --dart-define=API_BASE_URL=https://mathcity-ai-api.onrender.com
+# Build output: frontend/build/web/
+```
+
+### Android APK (Release)
+```bash
+cd frontend
+flutter build apk --release --dart-define=API_BASE_URL=https://mathcity-ai-api.onrender.com
+# Output: frontend/build/app/outputs/flutter-apk/app-release.apk
+```
+
+### Android App Bundle (Play Store)
+```bash
+cd frontend
+flutter build appbundle --release --dart-define=API_BASE_URL=https://mathcity-ai-api.onrender.com
+```
+
+### iOS (Release)
+```bash
+cd frontend
+flutter build ios --release --dart-define=API_BASE_URL=https://mathcity-ai-api.onrender.com
+```
+
+### Local Development
+```bash
+# Backend (port 4000)
+cd backend && npm run build && npm start
+
+# Flutter (Chrome, mahalliy server bilan)
+cd frontend && flutter run -d chrome --web-port=8085
+# API_BASE_URL berilmasa, ilovaмахalliy serverga (http://localhost:4000) urinadi;
+# muvaffaqiyatsiz bo'lsa avtomatik Render URL ishlatiladi.
+
+# Mahalliy serverni o'chirib Render'ga ulash (brauzerda):
+# http://localhost:8085?api=render
+
+# Render URL ni aniq ko'rsatish:
+flutter run -d chrome --dart-define=API_BASE_URL=https://mathcity-ai-api.onrender.com
+```
+
+### Web Static Deploy (Render Static Site)
+Render `build_web.sh` skripti `API_BASE_URL` environment variable'ni o'qiydi:
+```bash
+# Render dashboard'da Environment → API_URL=https://mathcity-ai-api.onrender.com qo'ying
+# Build command (render.yaml da): bash build_web.sh
+```

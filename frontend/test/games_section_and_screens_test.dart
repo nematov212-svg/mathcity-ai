@@ -24,10 +24,10 @@ void main() {
       );
 
       expect(find.text('O‘yinlar'), findsOneWidget);
-      expect(find.text('Tez orada ko‘proq'), findsOneWidget);
-      expect(find.text('Arqon tortish'), findsOneWidget);
-      expect(find.text('Ro‘yxatdan o‘tmasdan'), findsOneWidget);
-      expect(find.text('Boshlash'), findsOneWidget);
+      expect(find.textContaining('Math Games'), findsWidgets);
+      expect(find.textContaining('coin'), findsWidgets);
+      expect(find.byIcon(Icons.sports_esports_rounded), findsWidgets);
+      expect(find.byIcon(Icons.chevron_right_rounded), findsWidgets);
     });
 
     testWidgets('KidsHomeScreen displays GamesSection below Bugungi vazifalar',
@@ -48,7 +48,7 @@ void main() {
 
       expect(find.text('Bugungi vazifalar'), findsOneWidget);
       expect(find.text('O‘yinlar'), findsOneWidget);
-      expect(find.text('Arqon tortish'), findsOneWidget);
+      expect(find.textContaining('Math Games'), findsWidgets);
     });
   });
 

@@ -41,7 +41,9 @@ supportRouter.post(['/send', '/messages'], authMiddleware, async (req: Authentic
   if (!parse.success) {
     return res.status(400).json({
       success: false,
-      error: 'Xabar 1 dan 1000 belgigaacha bo‘lishi lozim.',
+      error: "Xabar 'message' maydoni majburiy, uzunligi 1-1000 belgi bo'lishi kerak.",
+      details: parse.error.flatten().fieldErrors,
+      received: Object.keys(req.body),
     });
   }
 

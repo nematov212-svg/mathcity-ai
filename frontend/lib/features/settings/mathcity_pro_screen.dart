@@ -20,7 +20,7 @@ class MathCityProScreen extends ConsumerStatefulWidget {
 }
 
 class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
-    with TickerProviderStateMixin {
+  with TickerProviderStateMixin {
   late AnimationController _mascotController;
   late AnimationController _starController;
   late AnimationController _pulseController;
@@ -1826,12 +1826,15 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
-                              'Max 1 oy',
-                              style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w800),
+                            const Flexible(
+                              child: Text(
+                                'Max 1 oy',
+                                style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w800),
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                             if (_selectedPlanIndex == 2)
                               const Icon(Icons.check_circle_rounded,
@@ -1952,12 +1955,15 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
-                              'Max 1 yil',
-                              style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w800),
+                            const Flexible(
+                              child: Text(
+                                'Max 1 yil',
+                                style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w800),
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                             if (_selectedPlanIndex == 3)
                               const Icon(Icons.check_circle_rounded,
