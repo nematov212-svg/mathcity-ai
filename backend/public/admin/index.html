@@ -5,6 +5,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="api-base-url" content="https://mathcity-ai-api.onrender.com">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
   <title>MathCity AI — Boshqaruv Paneli (Admin Portal)</title>
   <link rel="icon" type="image/png" href="/assets/logos/mathcity_logo.png">
   <script src="https://cdn.tailwindcss.com"></script>
@@ -94,7 +97,7 @@
 
         <div>
           <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Parol</label>
-          <input id="loginPassword" type="password" placeholder="••••••••" value="mirzobek507230475"
+          <input id="loginPassword" type="password" placeholder="••••••••" value="MathCity@Admin2026!Secure"
             onkeydown="if(event.key === 'Enter') handleAdminLogin()"
             class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
         </div>
@@ -102,7 +105,7 @@
         <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-3.5 text-xs text-indigo-900">
           <div class="font-bold text-slate-800 mb-1.5 flex items-center justify-between">
             <span>Administrator hisobi:</span>
-            <button type="button" onclick="quickLogin('mirzobek@gmail.com', 'mirzobek507230475')"
+            <button type="button" onclick="quickLogin('mirzobek@gmail.com', 'MathCity@Admin2026!Secure')"
               class="text-indigo-600 hover:text-indigo-800 font-bold underline cursor-pointer">
               Bir bosishda kirish ⚡
             </button>
@@ -116,13 +119,13 @@
             <div class="flex items-center justify-between">
               <span>Parol:</span>
               <code
-                class="font-bold text-indigo-700 bg-white px-1.5 py-0.5 rounded border border-indigo-100">mirzobek507230475</code>
+                class="font-bold text-indigo-700 bg-white px-1.5 py-0.5 rounded border border-indigo-100">MathCity@Admin2026!Secure</code>
             </div>
             <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1.5 border-t border-indigo-100">
               <span>Qo‘shimcha login:</span>
-              <button type="button" onclick="quickLogin('admin', 'mirzobek507230475')"
+              <button type="button" onclick="quickLogin('admin', 'MathCity@Admin2026!Secure')"
                 class="font-mono text-indigo-700 hover:underline font-bold cursor-pointer">
-                admin / mirzobek507230475 (Kirish ⚡)
+                admin / MathCity@Admin2026!Secure (Kirish ⚡)
               </button>
             </div>
           </div>
@@ -170,7 +173,7 @@
       <div class="space-y-3.5 text-left">
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Eski parol</label>
-          <input id="cpOldPassword" type="password" value="mirzobek507230475"
+          <input id="cpOldPassword" type="password" value="MathCity@Admin2026!Secure"
             placeholder="Eski parolingiz"
             class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
         </div>
@@ -2993,9 +2996,7 @@
             cpModal.classList.remove('hidden');
             cpModal.classList.add('flex');
             cpModal.style.display = 'flex';
-          }
-
-          loadDashboardData();
+          }          loadDashboardData();
           startRealtimePolling();
           initAdminSupportWebSocket();
           loadSupportThreads(true);
@@ -3065,9 +3066,7 @@
             cpModal.classList.remove('hidden');
             cpModal.classList.add('flex');
             cpModal.style.display = 'flex';
-          }
-
-          loadDashboardData();
+          }          loadDashboardData();
           startRealtimePolling();
           initAdminSupportWebSocket();
           loadSupportThreads(true);
