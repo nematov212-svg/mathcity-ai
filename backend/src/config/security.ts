@@ -42,6 +42,7 @@ export const corsOptions: cors.CorsOptions = {
     const allowed = [
       ...config.corsOrigins,
       ...config.allowedOrigins,
+      ...(process.env.ADMIN_ORIGIN || '').split(',').map((o) => o.trim()).filter(Boolean),
       ...(process.env.CORS_ORIGINS || '').split(',').map((o) => o.trim()).filter(Boolean),
       ...(process.env.ALLOWED_ORIGINS || '').split(',').map((o) => o.trim()).filter(Boolean),
     ];

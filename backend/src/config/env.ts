@@ -10,6 +10,7 @@ const envSchema = z
     DATABASE_URL: z.string().optional(),
     JWT_SECRET: z.string().optional(),
     ADMIN_API_KEY: z.string().optional(),
+    ADMIN_ORIGIN: z.string().optional(),
     JWT_EXPIRES_IN: z.string().default('7d'),
     CORS_ORIGINS: z.string().optional(),
     ALLOWED_ORIGINS: z
@@ -75,12 +76,19 @@ export const config = {
     (env.NODE_ENV === 'production'
       ? 'mathcity_admin_master_secret_2026'
       : 'mathcity_admin_master_secret_2026'),
+  adminOrigin: process.env.ADMIN_ORIGIN || env.ADMIN_ORIGIN || '',
   jwtExpiresIn: env.JWT_EXPIRES_IN,
-  corsOrigins: (process.env.CORS_ORIGINS || env.CORS_ORIGINS || env.ALLOWED_ORIGINS)
-    .split(',')
-    .map((o) => o.trim())
-    .filter(Boolean),
-  allowedOrigins: env.ALLOWED_ORIGINS.split(',').map((o) => o.trim()),
+  corsOrigins: [
+    ...(process.env.ADMIN_ORIGIN || env.ADMIN_ORIGIN || '').split(',').map((o) => o.trim()).filter(Boolean),
+    ...(process.env.CORS_ORIGINS || env.CORS_ORIGINS || env.ALLOWED_ORIGINS)
+      .split(',')
+      .map((o) => o.trim())
+      .filter(Boolean),
+  ],
+  allowedOrigins: [
+    ...env.ALLOWED_ORIGINS.split(',').map((o) => o.trim()),
+    ...(process.env.ADMIN_ORIGIN || env.ADMIN_ORIGIN || '').split(',').map((o) => o.trim()).filter(Boolean),
+  ],
   allowLocalhostOrigins: env.ALLOW_LOCALHOST_ORIGINS,
   googleClientId: env.GOOGLE_CLIENT_ID,
   googleWebClientId: process.env.GOOGLE_WEB_CLIENT_ID || env.GOOGLE_WEB_CLIENT_ID || env.GOOGLE_CLIENT_ID || '',
