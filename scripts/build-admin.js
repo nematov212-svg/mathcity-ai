@@ -38,7 +38,13 @@ if (!fs.existsSync(redirectsPath)) {
 }
 
 // 4. Inject runtime API_URL into index.html if specified in environment
-const apiUrl = process.env.API_URL || process.env.VITE_API_URL || process.env.NEXT_PUBLIC_API_URL;
+const apiUrl = process.env.API_URL 
+  || process.env.VITE_API_URL 
+  || process.env.NEXT_PUBLIC_API_URL 
+  || process.env.MATHCITY_API_URL
+  || process.env.mathcityaiapi
+  || process.env.MATHCITYAIAPI
+  || 'https://mathcity-ai-api.onrender.com';
 const indexPath = path.join(adminDir, 'index.html');
 
 if (fs.existsSync(indexPath)) {
