@@ -1420,7 +1420,10 @@ class DataRepository {
 
       return {
         id: l.id,
+        courseId: l.courseId || `course-g${l.grade || 1}-math`,
         moduleId: l.moduleId || moduleId,
+        grade: l.grade ?? (moduleId.includes('g2') ? 2 : 1),
+        mode: l.mode || 'KIDS',
         order: l.orderIndex,
         orderIndex: l.orderIndex,
         bookNumber: moduleId === 'module-g2-p1'
@@ -1428,6 +1431,7 @@ class DataRepository {
           : (l.bookNumber || (moduleId === 'module-g1-p4' ? (l.orderIndex + 111) : moduleId === 'module-g1-p2' ? (l.orderIndex + 41) : l.orderIndex)),
         isReview: l.isReview || false,
         title: l.title,
+        topicKey: l.topicKey || l.id,
         chapterTitle: l.chapterTitle,
         shortDesc: l.description,
         description: l.description,
@@ -1940,6 +1944,12 @@ class DataRepository {
   // --- Admin Curriculum & Question Management ---
   addLesson(lesson: LessonModel): void {
     this.lessons.push(lesson);
+    if (lesson.moduleId) {
+      const mod = this.modules.find((m) => m.id === lesson.moduleId);
+      if (mod) {
+        mod.comingSoon = false;
+      }
+    }
   }
 
   updateLesson(id: string, updates: Partial<LessonModel>): boolean {

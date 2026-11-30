@@ -8,6 +8,7 @@ import { repository, UserAccount } from '../../utils/repository.js';
 import { checkAgeEligibility } from '../../utils/age.js';
 import { authMiddleware, AuthenticatedRequest } from '../../middleware/auth.js';
 import { authRateLimiter, createRateLimiter } from '../../middleware/rateLimit.js';
+import { supportSocketManager } from '../support/support.socket.js';
 
 export const authRouter = Router();
 
@@ -562,6 +563,17 @@ authRouter.post('/register', authRateLimiter, (req: Request, res: Response) => {
 
   try {
     repository.createUser(newUser);
+    try {
+      supportSocketManager.sendToAdmins({
+        type: 'user.created',
+        data: {
+          id: newUser.id,
+          username: newUser.username,
+          displayName: newUser.displayName,
+          createdAt: newUser.createdAt,
+        },
+      });
+    } catch (_) {}
   } catch (err: any) {
     if (err?.code === 'P2002' || err?.message?.includes('USERNAME_TAKEN') || err?.message?.includes('band')) {
       return res.status(409).json({
@@ -915,6 +927,17 @@ authRouter.post('/google', authRateLimiter, async (req: Request, res: Response) 
     };
 
     repository.createUser(user);
+    try {
+      supportSocketManager.sendToAdmins({
+        type: 'user.created',
+        data: {
+          id: user.id,
+          username: user.username,
+          displayName: user.displayName,
+          createdAt: user.createdAt,
+        },
+      });
+    } catch (_) {}
   } else {
     // If existing user didn't have googleId linked, link it securely
     const updates: Partial<UserAccount> = {};
@@ -1085,6 +1108,17 @@ authRouter.post('/apple', authRateLimiter, async (req: Request, res: Response) =
     };
 
     repository.createUser(user);
+    try {
+      supportSocketManager.sendToAdmins({
+        type: 'user.created',
+        data: {
+          id: user.id,
+          username: user.username,
+          displayName: user.displayName,
+          createdAt: user.createdAt,
+        },
+      });
+    } catch (_) {}
   } else {
     // If existing user didn't have appleId linked, link it securely
     if (!user.appleId) {
@@ -1208,6 +1242,17 @@ authRouter.post('/apple/callback', async (req: Request, res: Response) => {
         createdAt: now.toISOString(),
       };
       repository.createUser(user);
+    try {
+      supportSocketManager.sendToAdmins({
+        type: 'user.created',
+        data: {
+          id: user.id,
+          username: user.username,
+          displayName: user.displayName,
+          createdAt: user.createdAt,
+        },
+      });
+    } catch (_) {}
     }
 
     const token = jwt.sign({ userId: user.id }, config.jwtSecret, {

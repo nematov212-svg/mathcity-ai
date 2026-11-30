@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import fs from 'fs';
 import path from 'path';
+import { mathQuestionBank } from '../../utils/questionBank.js';
 
 export const exercisesRouter = Router();
 
@@ -65,18 +66,51 @@ exercisesRouter.get('/', (req: Request, res: Response) => {
   const levelParam = parseInt(req.query.level as string, 10) || 2;
   const countParam = Math.min(100, Math.max(1, parseInt(req.query.count as string, 10) || 20));
 
-  let matching = exercises.filter((e) => e.level === levelParam);
-  if (matching.length < countParam) {
+  // Convert valid admin-added questions from mathQuestionBank to Exercise format
+  const bankExercises: ExerciseItem[] = [];
+  mathQuestionBank.forEach((q, idx) => {
+    if (!q.isPublished || !Array.isArray(q.options) || q.options.length < 2) return;
+    const answer = String(q.correctAnswer || '').trim();
+    let cIdx = q.options.findIndex((opt) => opt.trim() === answer);
+    if (cIdx < 0) return; // Answer must match one of options
+
+    // Ensure 4 options for consistency with exercise test expectations if 4 are present
+    const opts = [...q.options];
+
+    const numericId = typeof q.id === 'number'
+      ? q.id
+      : (parseInt(String(q.id).replace(/\D/g, ''), 10) || (900000 + idx));
+
+    const qLevel = q.grade <= 2 ? 1 : (q.grade <= 5 ? 2 : 3);
+
+    bankExercises.push({
+      id: numericId,
+      level: qLevel,
+      topic: q.topic || q.subject || 'Matematika',
+      question: q.prompt,
+      hint: q.hint || '',
+      options: opts,
+      correctIndex: cIdx,
+      answer,
+      explanation: q.explanation || '',
+    });
+  });
+
+  let matchingBank = bankExercises.filter((e) => e.level === levelParam);
+  let matchingFile = exercises.filter((e) => e.level === levelParam);
+  if (matchingBank.length + matchingFile.length < countParam) {
     const others = exercises.filter((e) => e.level !== levelParam);
-    matching = [...matching, ...others];
+    matchingFile = [...matchingFile, ...others];
   }
 
-  // Shuffle non-repeating
-  const shuffled = [...matching].sort(() => 0.5 - Math.random()).slice(0, countParam);
+  // Shuffle file exercises randomly
+  const shuffledFile = [...matchingFile].sort(() => 0.5 - Math.random());
+  // Prepend admin bank exercises so newly created questions always appear in practice sessions
+  const combined = [...matchingBank, ...shuffledFile].slice(0, countParam);
 
   return res.json({
     success: true,
-    count: shuffled.length,
-    data: shuffled,
+    count: combined.length,
+    data: combined,
   });
 });

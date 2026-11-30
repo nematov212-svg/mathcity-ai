@@ -224,7 +224,7 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
               d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
           </svg>
-          <span>O‘quvchilar</span>
+          <span>Foydalanuvchilar</span>
         </button>
 
         <button onclick="navigate('support')" id="nav-support"
@@ -294,6 +294,15 @@
                 d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
             </svg>
             <span>Moliya va Karta</span>
+          </button>
+
+          <button onclick="navigate('reports')" id="nav-reports"
+            class="nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
+            <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            </svg>
+            <span>Hisobotlar</span>
           </button>
 
           <button onclick="navigate('ai')" id="nav-ai"
@@ -451,38 +460,57 @@
 
           <!-- Secondary Grid: Audience split & Payout info -->
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <!-- Audience Split -->
+            <!-- User Growth Dynamics (Replaces Audience Split) -->
             <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm lg:col-span-2">
-              <h3 class="text-sm font-bold text-slate-900 mb-4 flex items-center justify-between">
-                <span>Auditoriya taqsimoti (Kids vs O‘smirlar)</span>
-                <span class="text-xs font-normal text-slate-400">1–11 sinflar</span>
-              </h3>
-              <div class="space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                 <div>
-                  <div class="flex justify-between text-xs font-bold mb-1">
-                    <span class="text-amber-700">Kids (1–4-sinflar)</span>
-                    <span id="bar-kids-label">0 o‘quvchi</span>
-                  </div>
-                  <div class="w-full bg-slate-100 rounded-full h-3">
-                    <div id="bar-kids" class="bg-amber-400 h-3 rounded-full transition-all duration-500"
-                      style="width: 50%"></div>
-                  </div>
+                  <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <span>Foydalanuvchilar o‘sish dinamikasi</span>
+                    <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Jonli
+                    </span>
+                  </h3>
+                  <p class="text-xs text-slate-400">Yangi ro‘yxatdan o‘tgan foydalanuvchilar soni</p>
                 </div>
-                <div>
-                  <div class="flex justify-between text-xs font-bold mb-1">
-                    <span class="text-purple-700">O‘smirlar (5–11-sinflar)</span>
-                    <span id="bar-teens-label">0 o‘quvchi</span>
-                  </div>
-                  <div class="w-full bg-slate-100 rounded-full h-3">
-                    <div id="bar-teens" class="bg-purple-600 h-3 rounded-full transition-all duration-500"
-                      style="width: 50%"></div>
-                  </div>
+                <div class="flex items-center bg-slate-100 p-1 rounded-xl text-xs font-bold">
+                  <button id="btnGrowth30d" onclick="switchGrowthRange('30d')"
+                    class="px-3 py-1.5 rounded-lg bg-white text-indigo-600 shadow-sm transition">
+                    1 oy (30 kun)
+                  </button>
+                  <button id="btnGrowth12m" onclick="switchGrowthRange('12m')"
+                    class="px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition">
+                    1 yil (12 oy)
+                  </button>
                 </div>
               </div>
-              <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                <span>Tizimda erkin ta’lim resurslari alohida ajratilgan.</span>
-                <button onclick="navigate('questions')" class="text-indigo-600 font-bold hover:underline">Savollar
-                  bazasini ko‘rish →</button>
+
+              <!-- Quick Metrics -->
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
+                <div class="bg-indigo-50/60 border border-indigo-100/60 rounded-xl p-3">
+                  <div class="text-[11px] font-semibold text-indigo-900/70">1 oyda qo‘shilgan</div>
+                  <div id="statGrowth30d" class="text-lg font-black text-indigo-700 mt-0.5">+0 ta</div>
+                </div>
+                <div class="bg-purple-50/60 border border-purple-100/60 rounded-xl p-3">
+                  <div class="text-[11px] font-semibold text-purple-900/70">1 yilda qo‘shilgan</div>
+                  <div id="statGrowth12m" class="text-lg font-black text-purple-700 mt-0.5">+0 ta</div>
+                </div>
+                <div class="col-span-2 sm:col-span-1 bg-slate-50 border border-slate-100 rounded-xl p-3">
+                  <div class="text-[11px] font-semibold text-slate-500">Bugungi yangi</div>
+                  <div id="statGrowthToday" class="text-lg font-black text-slate-800 mt-0.5">+0 ta</div>
+                </div>
+              </div>
+
+              <!-- Interactive Visual SVG/Bar Chart -->
+              <div id="growthChartContainer"
+                class="h-44 bg-slate-50 rounded-xl border border-slate-100 p-3 flex items-end gap-1.5 overflow-x-auto">
+                <!-- Dynamically rendered by renderGrowthChart() -->
+              </div>
+
+              <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <span>Real vaqt rejimida avtomatik yangilanadi (WebSocket).</span>
+                <button onclick="navigate('students')" class="text-indigo-600 font-bold hover:underline">
+                  Foydalanuvchilarni ko‘rish →
+                </button>
               </div>
             </div>
 
@@ -517,6 +545,72 @@
               </div>
             </div>
           </div>
+
+          <!-- Pro va Max Obunachilar (Real-time Subscribers block) -->
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <span>Pro va Max tarif sotib olganlar</span>
+                  <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Jonli
+                  </span>
+                </h3>
+                <p class="text-xs text-slate-400">Faol obunachilar ro‘yxati va tarif muddatlari</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span id="badgeDashProCount"
+                  class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-700">
+                  Pro: 0 ta
+                </span>
+                <span id="badgeDashMaxCount"
+                  class="text-xs font-bold px-2.5 py-1 rounded-full bg-purple-100 text-purple-700">
+                  Max: 0 ta
+                </span>
+                <button onclick="navigate('reports')" class="text-xs text-indigo-600 font-bold hover:underline ml-2">
+                  Hisobotlar →
+                </button>
+              </div>
+            </div>
+
+            <!-- Subscribers Filter Pills -->
+            <div class="flex items-center gap-2 mb-3">
+              <button onclick="filterDashSubscribers('ALL')" id="btnSubFilterAll"
+                class="px-3 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm transition">
+                Barchasi
+              </button>
+              <button onclick="filterDashSubscribers('PRO')" id="btnSubFilterPro"
+                class="px-3 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+                Pro tarif
+              </button>
+              <button onclick="filterDashSubscribers('MAX')" id="btnSubFilterMax"
+                class="px-3 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+                Max tarif
+              </button>
+            </div>
+
+            <!-- Subscribers List Container -->
+            <div class="overflow-x-auto rounded-xl border border-slate-100">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider">
+                  <tr>
+                    <th class="px-4 py-3">Foydalanuvchi</th>
+                    <th class="px-4 py-3">Tarif</th>
+                    <th class="px-4 py-3">Amal qilish muddati</th>
+                    <th class="px-4 py-3">Ro‘yxatdan o‘tgan</th>
+                    <th class="px-4 py-3 text-right">Holat</th>
+                  </tr>
+                </thead>
+                <tbody id="dashSubscribersBody" class="divide-y divide-slate-100 font-medium text-slate-700">
+                  <tr>
+                    <td colspan="5" class="px-4 py-6 text-center text-slate-400">
+                      Faol obunachilar yuklanmoqda...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
         </section>
 
 
@@ -526,7 +620,7 @@
         <section id="view-students" class="hidden space-y-6">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h3 class="text-base font-extrabold text-slate-900">Ro‘yxatdan o‘tgan o‘quvchilar</h3>
+              <h3 class="text-base font-extrabold text-slate-900">Ro‘yxatdan o‘tgan foydalanuvchilar</h3>
               <p class="text-xs text-slate-500">Foydalanuvchilar, ularning yutuqlari va obuna holati</p>
             </div>
             <!-- Search & Filters -->
@@ -587,14 +681,33 @@
             </div>
           </div>
 
-          <!-- Kids vs Teens Sub-tabs for Lessons -->
-          <div class="flex border-b border-slate-200 space-x-6 text-xs font-bold">
-            <button onclick="switchLessonAudience('ALL')" id="tab-l-all"
-              class="pb-3 text-indigo-600 border-b-2 border-indigo-600">Barcha darslar</button>
-            <button onclick="switchLessonAudience('KIDS')" id="tab-l-kids"
-              class="pb-3 text-slate-500 hover:text-slate-800">Kids darslari (1–4-sinf)</button>
-            <button onclick="switchLessonAudience('TEEN')" id="tab-l-teens"
-              class="pb-3 text-slate-500 hover:text-slate-800">O‘smirlar darslari (5–11-sinf)</button>
+          <!-- Barcha darslar va Sinflar Filter Pills -->
+          <div class="flex items-center gap-1.5 overflow-x-auto pb-2 border-b border-slate-200 text-xs font-bold">
+            <span class="text-slate-400 text-[11px] uppercase mr-1 shrink-0">Sinflar:</span>
+            <button onclick="selectLessonGrade('ALL')" id="pill-lg-ALL"
+              class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white shrink-0 shadow-sm transition">Barcha darslar</button>
+            <button onclick="selectLessonGrade('1')" id="pill-lg-1"
+              class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0 transition">1-sinf</button>
+            <button onclick="selectLessonGrade('2')" id="pill-lg-2"
+              class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0 transition">2-sinf</button>
+            <button onclick="selectLessonGrade('3')" id="pill-lg-3"
+              class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0 transition">3-sinf</button>
+            <button onclick="selectLessonGrade('4')" id="pill-lg-4"
+              class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0 transition">4-sinf</button>
+            <button onclick="selectLessonGrade('5')" id="pill-lg-5"
+              class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0 transition">5-sinf</button>
+            <button onclick="selectLessonGrade('6')" id="pill-lg-6"
+              class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0 transition">6-sinf</button>
+            <button onclick="selectLessonGrade('7')" id="pill-lg-7"
+              class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0 transition">7-sinf</button>
+            <button onclick="selectLessonGrade('8')" id="pill-lg-8"
+              class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0 transition">8-sinf</button>
+            <button onclick="selectLessonGrade('9')" id="pill-lg-9"
+              class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0 transition">9-sinf</button>
+            <button onclick="selectLessonGrade('10')" id="pill-lg-10"
+              class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0 transition">10-sinf</button>
+            <button onclick="selectLessonGrade('11')" id="pill-lg-11"
+              class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0 transition">11-sinf</button>
           </div>
 
           <!-- Lessons Search & Grade Filter -->
@@ -677,24 +790,64 @@
             </div>
           </div>
 
-          <!-- Audience Sub-tabs with Badges -->
-          <div class="flex border-b border-slate-200 space-x-6 text-xs font-bold">
-            <button onclick="switchQuestionAudience('ALL')" id="tab-q-all"
-              class="pb-3 text-indigo-600 border-b-2 border-indigo-600 flex items-center space-x-1.5">
-              <span>Barcha savollar</span>
-              <span id="badgeQAll" class="bg-indigo-100 text-indigo-700 px-1.5 py-0.2 rounded-full text-[10px]">0</span>
-            </button>
-            <button onclick="switchQuestionAudience('KIDS')" id="tab-q-kids"
-              class="pb-3 text-slate-500 hover:text-slate-800 flex items-center space-x-1.5">
-              <span>Kids savollari (1–4-sinf)</span>
-              <span id="badgeQKids" class="bg-amber-100 text-amber-700 px-1.5 py-0.2 rounded-full text-[10px]">0</span>
-            </button>
-            <button onclick="switchQuestionAudience('TEEN')" id="tab-q-teens"
-              class="pb-3 text-slate-500 hover:text-slate-800 flex items-center space-x-1.5">
-              <span>O‘smirlar savollari (5–11-sinf)</span>
-              <span id="badgeQTeens"
-                class="bg-purple-100 text-purple-700 px-1.5 py-0.2 rounded-full text-[10px]">0</span>
-            </button>
+          <!-- Questions Source & Grade Filter Bar -->
+          <div class="flex flex-col gap-3 pb-3 border-b border-slate-200">
+            <!-- Source Selection: All, Admin Questions, Practice Exercises -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 text-xs font-bold bg-slate-100 p-1 rounded-xl">
+                <button onclick="switchQuestionSource('all')" id="tab-qs-all"
+                  class="px-3 py-1.5 rounded-lg bg-white text-indigo-700 shadow-sm transition">
+                  Barcha savollar
+                </button>
+                <button onclick="switchQuestionSource('admin')" id="tab-qs-admin"
+                  class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">
+                  Admin qo‘shgan misollar
+                </button>
+                <button onclick="switchQuestionSource('exercises')" id="tab-qs-exercises"
+                  class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">
+                  Misollar ishlash bazasi (1000 ta)
+                </button>
+              </div>
+
+              <!-- Search Box -->
+              <div class="relative w-full sm:w-64">
+                <input id="questionSearchInput" type="text" oninput="filterQuestionsTable()"
+                  placeholder="Savol yoki mavzu qidirish..."
+                  class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-1.5 pl-8 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+              </div>
+            </div>
+
+            <!-- Grade Pills for Questions (1 to 11) -->
+            <div class="flex items-center gap-1.5 overflow-x-auto text-xs font-bold pt-1">
+              <span class="text-slate-400 text-[11px] uppercase mr-1 shrink-0">Sinflar:</span>
+              <button onclick="selectQuestionGrade('ALL')" id="pill-qg-ALL"
+                class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white shrink-0 shadow-sm transition">Barchasi</button>
+              <button onclick="selectQuestionGrade('1')" id="pill-qg-1"
+                class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0 transition">1-sinf</button>
+              <button onclick="selectQuestionGrade('2')" id="pill-qg-2"
+                class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0 transition">2-sinf</button>
+              <button onclick="selectQuestionGrade('3')" id="pill-qg-3"
+                class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0 transition">3-sinf</button>
+              <button onclick="selectQuestionGrade('4')" id="pill-qg-4"
+                class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0 transition">4-sinf</button>
+              <button onclick="selectQuestionGrade('5')" id="pill-qg-5"
+                class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0 transition">5-sinf</button>
+              <button onclick="selectQuestionGrade('6')" id="pill-qg-6"
+                class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0 transition">6-sinf</button>
+              <button onclick="selectQuestionGrade('7')" id="pill-qg-7"
+                class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0 transition">7-sinf</button>
+              <button onclick="selectQuestionGrade('8')" id="pill-qg-8"
+                class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0 transition">8-sinf</button>
+              <button onclick="selectQuestionGrade('9')" id="pill-qg-9"
+                class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0 transition">9-sinf</button>
+              <button onclick="selectQuestionGrade('10')" id="pill-qg-10"
+                class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0 transition">10-sinf</button>
+              <button onclick="selectQuestionGrade('11')" id="pill-qg-11"
+                class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0 transition">11-sinf</button>
+            </div>
           </div>
 
           <!-- EMPTY STATE CONTAINER (Shown when count == 0) -->
@@ -836,6 +989,132 @@
                 </thead>
                 <tbody id="bonusTableBody" class="divide-y divide-slate-100 font-medium text-slate-700">
                   <!-- Populated dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- =====================================================================
+             VIEW: HISOBOTLAR (REPORTS)
+             ===================================================================== -->
+        <section id="view-reports" class="hidden space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Tariflar va Sotuvlar Hisoboti</h3>
+              <p class="text-xs text-slate-500">Pro va Max tariflarining sotilish soni, tushum va foyda tahlili</p>
+            </div>
+            <!-- Range Selector Buttons -->
+            <div class="flex items-center bg-slate-100 p-1 rounded-xl text-xs font-bold">
+              <button onclick="switchReportRange('today')" id="btnRep-today"
+                class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">Bugun</button>
+              <button onclick="switchReportRange('7d')" id="btnRep-7d"
+                class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">7 kun</button>
+              <button onclick="switchReportRange('30d')" id="btnRep-30d"
+                class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">30 kun</button>
+              <button onclick="switchReportRange('all')" id="btnRep-all"
+                class="px-3 py-1.5 rounded-lg bg-white text-indigo-700 shadow-sm transition">Barcha vaqt</button>
+            </div>
+          </div>
+
+          <!-- Summary KPI Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Jami Tushum -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between text-slate-500 mb-2">
+                <span class="text-xs font-bold uppercase tracking-wider">Jami tushum</span>
+                <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-sm">💰</span>
+              </div>
+              <div id="rep-total-revenue" class="text-2xl font-black text-slate-900">0 UZS</div>
+              <div id="rep-total-sales" class="text-xs text-emerald-600 font-semibold mt-1">Jami: 0 ta sotuv</div>
+            </div>
+
+            <!-- Pro Tarif Foydasi -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between text-slate-500 mb-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-indigo-700">Pro Tarif Foydasi</span>
+                <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-xs">PRO</span>
+              </div>
+              <div id="rep-pro-revenue" class="text-2xl font-black text-indigo-600">0 UZS</div>
+              <div class="flex items-center justify-between text-xs text-slate-500 mt-1">
+                <span id="rep-pro-count" class="font-bold text-slate-700">0 ta sotilgan</span>
+                <span>29 000 UZS / oy</span>
+              </div>
+            </div>
+
+            <!-- Max Tarif Foydasi -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between text-slate-500 mb-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-purple-700">Max Tarif Foydasi</span>
+                <span class="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center font-bold text-xs">MAX</span>
+              </div>
+              <div id="rep-max-revenue" class="text-2xl font-black text-purple-600">0 UZS</div>
+              <div class="flex items-center justify-between text-xs text-slate-500 mt-1">
+                <span id="rep-max-count" class="font-bold text-slate-700">0 ta sotilgan</span>
+                <span>56 000 UZS / oy</span>
+              </div>
+            </div>
+
+            <!-- O'rtacha Chek (AOV) -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between text-slate-500 mb-2">
+                <span class="text-xs font-bold uppercase tracking-wider">O‘rtacha chek</span>
+                <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold text-sm">📈</span>
+              </div>
+              <div id="rep-avg-check" class="text-2xl font-black text-slate-900">0 UZS</div>
+              <div id="rep-active-subs" class="text-xs text-slate-500 font-semibold mt-1">0 ta faol obunachi</div>
+            </div>
+          </div>
+
+          <!-- Revenue Distribution Visual Card -->
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+            <h4 class="text-sm font-bold text-slate-900 mb-4">Tariflar taqsimoti (Pro vs Max)</h4>
+            <div class="space-y-4">
+              <div>
+                <div class="flex justify-between text-xs font-bold mb-1">
+                  <span class="text-indigo-700">Pro Tarif (29 000 UZS)</span>
+                  <span id="rep-bar-pro-label">0 UZS (0%)</span>
+                </div>
+                <div class="w-full bg-slate-100 rounded-full h-3">
+                  <div id="rep-bar-pro" class="bg-indigo-600 h-3 rounded-full transition-all duration-500" style="width: 50%"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-bold mb-1">
+                  <span class="text-purple-700">Max Tarif (56 000 UZS)</span>
+                  <span id="rep-bar-max-label">0 UZS (0%)</span>
+                </div>
+                <div class="w-full bg-slate-100 rounded-full h-3">
+                  <div id="rep-bar-max" class="bg-purple-600 h-3 rounded-full transition-all duration-500" style="width: 50%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent Transactions / Purchases Table -->
+          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+            <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">Tarif sotuvlari tarixi</h4>
+              <span id="repTransactionsCount" class="text-xs text-slate-400">0 ta tranzaksiya</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider">
+                  <tr>
+                    <th class="px-5 py-3.5">Foydalanuvchi ID</th>
+                    <th class="px-5 py-3.5">Tarif</th>
+                    <th class="px-5 py-3.5">To‘lov summasi</th>
+                    <th class="px-5 py-3.5">Usul & Karta</th>
+                    <th class="px-5 py-3.5">Sana</th>
+                    <th class="px-5 py-3.5 text-right">Holat</th>
+                  </tr>
+                </thead>
+                <tbody id="repTransactionsTableBody" class="divide-y divide-slate-100 font-medium text-slate-700">
+                  <tr>
+                    <td colspan="6" class="px-5 py-8 text-center text-slate-400">
+                      Ma’lumotlar yuklanmoqda...
+                    </td>
+                  </tr>
                 </tbody>
               </table>
             </div>
@@ -2768,11 +3047,12 @@
 
       const titles = {
         overview: { t: 'Asosiy tahlil', s: 'Real vaqtdagi ta’lim va moliya ko‘rsatkichlari' },
-        students: { t: 'O‘quvchilar', s: 'Ro‘yxatdan o‘tgan barcha foydalanuvchilar va ularning profillari' },
-        lessons: { t: 'Darslar boshqaruvi', s: 'Kids va O‘smirlar uchun matematika darslari va mashqlar' },
-        questions: { t: 'Savollar bazasi', s: 'Mustaqil matematik savollar banki (Kids & O‘smirlar)' },
+        students: { t: 'Foydalanuvchilar', s: 'Ro‘yxatdan o‘tgan barcha foydalanuvchilar va ularning profillari' },
+        lessons: { t: 'Darslar boshqaruvi', s: 'Barcha sinflar uchun matematika darslari va mashqlar' },
+        questions: { t: 'Savollar bazasi', s: 'Matematik savollar va amaliy misollar bazasi' },
         announcements: { t: 'Reklamalar va E‘lonlar', s: 'Shoshilinch e‘lonlar, popuplar va chegirmali takliflar boshqaruvi' },
         finance: { t: 'Moliya va Karta', s: 'MathCity Pro obuna xaridlari va tasdiqlangan daromad' },
+        reports: { t: 'Hisobotlar', s: 'Pro va Max tariflarining sotilish soni, tushum va foyda tahlili' },
         ai: { t: 'AI Ustoz statistikasi', s: 'Sun’iy intellekt tomonidan javob berilgan savollar tahlili' },
         settings: { t: 'Sozlamalar va Xavfsizlik', s: 'Admin paroli, tizim parametrlari va audit jurnali' },
         house: { t: '3D Uy qurish o‘yini katalogi', s: '80+ buyumlar, kategoriyalar va narxlar (1-500 coin) boshqaruvi' },
@@ -2793,6 +3073,7 @@
         loadContestSettings();
       }
       if (viewName === 'finance') loadFinance();
+      if (viewName === 'reports') loadReports();
       if (viewName === 'ai') loadAiAnalytics();
       if (viewName === 'settings') loadSettings();
       if (viewName === 'house') loadHouseCatalog();
@@ -2801,6 +3082,119 @@
 
     function refreshCurrentView() {
       navigate(currentView);
+    }
+
+    // --- USER GROWTH & SUBSCRIBERS STATE ---
+    let currentGrowthRange = '30d';
+    let cachedGrowthData = null;
+    let cachedSubscribersList = [];
+    let currentSubFilter = 'ALL';
+
+    function switchGrowthRange(range) {
+      currentGrowthRange = range;
+      const btn30 = document.getElementById('btnGrowth30d');
+      const btn12 = document.getElementById('btnGrowth12m');
+      if (btn30 && btn12) {
+        if (range === '30d') {
+          btn30.className = 'px-3 py-1.5 rounded-lg bg-white text-indigo-600 shadow-sm transition';
+          btn12.className = 'px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition';
+        } else {
+          btn12.className = 'px-3 py-1.5 rounded-lg bg-white text-purple-600 shadow-sm transition';
+          btn30.className = 'px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition';
+        }
+      }
+      if (cachedGrowthData) {
+        const items = range === '12m' ? cachedGrowthData.months12 : cachedGrowthData.days30;
+        renderGrowthChart(items, range);
+      }
+    }
+
+    function renderGrowthChart(items, range) {
+      const container = document.getElementById('growthChartContainer');
+      if (!container) return;
+      if (!items || items.length === 0) {
+        container.innerHTML = '<div class="w-full h-full flex items-center justify-center text-slate-400 text-xs">Ma’lumotlar mavjud emas</div>';
+        return;
+      }
+      const maxVal = Math.max(...items.map(i => i.count || 0), 1);
+      const is12m = range === '12m';
+
+      container.innerHTML = items.map(item => {
+        const count = item.count || 0;
+        const heightPct = Math.max(8, Math.round((count / maxVal) * 100));
+        const barColor = is12m ? 'bg-purple-600 hover:bg-purple-700' : 'bg-indigo-600 hover:bg-indigo-700';
+        return `
+          <div class="flex-1 min-w-[20px] flex flex-col items-center justify-end h-full group relative cursor-pointer" title="${item.label}: ${count} ta">
+            <div class="text-[9px] font-bold text-slate-600 opacity-0 group-hover:opacity-100 transition-opacity mb-1">${count}</div>
+            <div class="w-full ${barColor} rounded-t transition-all duration-300" style="height: ${heightPct}%"></div>
+            <div class="text-[9px] text-slate-400 mt-1 truncate max-w-full text-center">${item.label || ''}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function filterDashSubscribers(plan) {
+      currentSubFilter = plan;
+      ['ALL', 'PRO', 'MAX'].forEach(p => {
+        const btn = document.getElementById(`btnSubFilter${p === 'ALL' ? 'All' : p === 'PRO' ? 'Pro' : 'Max'}`);
+        if (btn) {
+          if (p === plan) {
+            btn.className = `px-3 py-1 rounded-lg text-xs font-bold ${p === 'MAX' ? 'bg-purple-600 text-white' : 'bg-indigo-600 text-white'} shadow-sm transition`;
+          } else {
+            btn.className = 'px-3 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+          }
+        }
+      });
+      renderDashSubscribers(cachedSubscribersList);
+    }
+
+    function renderDashSubscribers(list) {
+      cachedSubscribersList = list || [];
+      const tbody = document.getElementById('dashSubscribersBody');
+      if (!tbody) return;
+
+      const filtered = currentSubFilter === 'ALL'
+        ? cachedSubscribersList
+        : cachedSubscribersList.filter(s => s.plan === currentSubFilter);
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">Hozircha ${currentSubFilter === 'ALL' ? '' : currentSubFilter + ' '}faol obunachilar mavjud emas</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(s => {
+        const isMax = s.plan === 'MAX';
+        const badge = isMax
+          ? '<span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 font-black text-[10px]">MAX TARIF</span>'
+          : '<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-black text-[10px]">PRO TARIF</span>';
+        const initial = (s.displayName || s.username || 'F').charAt(0).toUpperCase();
+        const expiryStr = s.planExpiresAt ? new Date(s.planExpiresAt).toLocaleDateString() : 'Cheksiz';
+        const createdStr = s.createdAt ? new Date(s.createdAt).toLocaleDateString() : '-';
+
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="px-4 py-3">
+              <div class="flex items-center gap-2">
+                <div class="w-7 h-7 rounded-full ${isMax ? 'bg-purple-100 text-purple-700' : 'bg-indigo-100 text-indigo-700'} font-bold flex items-center justify-center text-xs">
+                  ${initial}
+                </div>
+                <div>
+                  <div class="font-bold text-slate-900">${escapeHtml(s.displayName || s.username || 'Foydalanuvchi')}</div>
+                  <div class="text-[10px] text-slate-400">@${escapeHtml(s.username || 'user')}</div>
+                </div>
+              </div>
+            </td>
+            <td class="px-4 py-3">${badge}</td>
+            <td class="px-4 py-3 font-semibold text-slate-700">${expiryStr}</td>
+            <td class="px-4 py-3 text-slate-500">${createdStr}</td>
+            <td class="px-4 py-3 text-right">
+              <span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Faol
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join('');
     }
 
     // --- 1. OVERVIEW DATA ---
@@ -2824,14 +3218,28 @@
           document.getElementById('badge-total-lessons').textContent = d.totalLessons;
           document.getElementById('badge-total-questions').textContent = d.totalQuestions;
 
-          // Audience progress bar
-          const totalKidsTeens = (d.kidsCount + d.teensCount) || 1;
-          const kidsPct = Math.round((d.kidsCount / totalKidsTeens) * 100);
-          const teensPct = 100 - kidsPct;
-          document.getElementById('bar-kids').style.width = `${kidsPct}%`;
-          document.getElementById('bar-teens').style.width = `${teensPct}%`;
-          document.getElementById('bar-kids-label').textContent = `${d.kidsCount} o‘quvchi (${kidsPct}%)`;
-          document.getElementById('bar-teens-label').textContent = `${d.teensCount} o‘quvchi (${teensPct}%)`;
+          // User Growth Metrics & Charts
+          const growth30Total = d.addedLast30Days || d.growth30d?.total || 0;
+          const growth12Total = d.addedLast12Months || d.growth12m?.total || 0;
+          const stat30 = document.getElementById('statGrowth30d');
+          const stat12 = document.getElementById('statGrowth12m');
+          const statToday = document.getElementById('statGrowthToday');
+          if (stat30) stat30.textContent = `+${growth30Total} ta`;
+          if (stat12) stat12.textContent = `+${growth12Total} ta`;
+          if (statToday) statToday.textContent = `+${d.newUsersToday || 0} ta`;
+
+          cachedGrowthData = {
+            days30: d.growth30d?.days || [],
+            months12: d.growth12m?.months || [],
+          };
+          renderGrowthChart(currentGrowthRange === '12m' ? cachedGrowthData.months12 : cachedGrowthData.days30, currentGrowthRange);
+
+          // Pro & Max Subscribers
+          const badgePro = document.getElementById('badgeDashProCount');
+          const badgeMax = document.getElementById('badgeDashMaxCount');
+          if (badgePro) badgePro.textContent = `Pro: ${d.proSubscribers || 0} ta`;
+          if (badgeMax) badgeMax.textContent = `Max: ${d.maxSubscribers || 0} ta`;
+          renderDashSubscribers(d.subscribersList || []);
 
           if (d.payoutDestination && d.payoutDestination.maskedCard) {
             document.getElementById('card-masked-number').textContent = d.payoutDestination.maskedCard;
@@ -2839,6 +3247,97 @@
         }
       } catch (err) {
         console.error('loadDashboardData error:', err);
+      }
+    }
+
+    // --- REPORTS SECTION DATA ---
+    let currentReportRange = 'all';
+    function switchReportRange(range) {
+      loadReports(range);
+    }
+
+    async function loadReports(range = currentReportRange) {
+      currentReportRange = range;
+      ['today', '7d', '30d', 'all'].forEach(r => {
+        const btn = document.getElementById(`btnRep-${r}`);
+        if (btn) {
+          if (r === range) {
+            btn.className = 'px-3 py-1.5 rounded-lg bg-white text-indigo-700 shadow-sm transition';
+          } else {
+            btn.className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+          }
+        }
+      });
+
+      try {
+        const res = await apiFetch(`/api/admin/reports/plans?range=${range}`, {
+          headers: { 'Authorization': `Bearer ${currentToken}` }
+        });
+        const json = await res.json();
+        if (json.success && json.data) {
+          const d = json.data;
+          const totalRevElem = document.getElementById('rep-total-revenue');
+          const totalSalesElem = document.getElementById('rep-total-sales');
+          if (totalRevElem) totalRevElem.textContent = `${(d.totalRevenueUzs || 0).toLocaleString()} UZS`;
+          if (totalSalesElem) totalSalesElem.textContent = `Jami: ${d.totalSalesCount || 0} ta sotuv`;
+
+          const proRevElem = document.getElementById('rep-pro-revenue');
+          const proCountElem = document.getElementById('rep-pro-count');
+          if (proRevElem) proRevElem.textContent = `${(d.pro?.revenueUzs || 0).toLocaleString()} UZS`;
+          if (proCountElem) proCountElem.textContent = `${d.pro?.salesCount || 0} ta sotilgan (${d.pro?.activeSubscribers || 0} faol)`;
+
+          const maxRevElem = document.getElementById('rep-max-revenue');
+          const maxCountElem = document.getElementById('rep-max-count');
+          if (maxRevElem) maxRevElem.textContent = `${(d.max?.revenueUzs || 0).toLocaleString()} UZS`;
+          if (maxCountElem) maxCountElem.textContent = `${d.max?.salesCount || 0} ta sotilgan (${d.max?.activeSubscribers || 0} faol)`;
+
+          const avgCheckElem = document.getElementById('rep-avg-check');
+          const activeSubsElem = document.getElementById('rep-active-subs');
+          if (avgCheckElem) avgCheckElem.textContent = `${(d.avgOrderValueUzs || 0).toLocaleString()} UZS`;
+          if (activeSubsElem) activeSubsElem.textContent = `${(d.pro?.activeSubscribers || 0) + (d.max?.activeSubscribers || 0)} ta faol obunachi`;
+
+          // Progress bar distribution
+          const totalRev = d.totalRevenueUzs || 1;
+          const proPct = Math.round(((d.pro?.revenueUzs || 0) / totalRev) * 100);
+          const maxPct = 100 - proPct;
+          const barPro = document.getElementById('rep-bar-pro');
+          const barMax = document.getElementById('rep-bar-max');
+          const barProLabel = document.getElementById('rep-bar-pro-label');
+          const barMaxLabel = document.getElementById('rep-bar-max-label');
+          if (barPro) barPro.style.width = `${proPct}%`;
+          if (barMax) barMax.style.width = `${maxPct}%`;
+          if (barProLabel) barProLabel.textContent = `${(d.pro?.revenueUzs || 0).toLocaleString()} UZS (${proPct}%)`;
+          if (barMaxLabel) barMaxLabel.textContent = `${(d.max?.revenueUzs || 0).toLocaleString()} UZS (${maxPct}%)`;
+
+          // Table
+          const tbody = document.getElementById('repTransactionsTableBody');
+          const countElem = document.getElementById('repTransactionsCount');
+          if (countElem) countElem.textContent = `${(d.transactions || []).length} ta tranzaksiya`;
+          if (tbody) {
+            if (!d.transactions || d.transactions.length === 0) {
+              tbody.innerHTML = `<tr><td colspan="6" class="px-5 py-8 text-center text-slate-400">Bu davrda to‘lovlar topilmadi</td></tr>`;
+            } else {
+              tbody.innerHTML = d.transactions.map(t => {
+                const planBadge = t.plan === 'MAX'
+                  ? '<span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 font-black text-[10px]">MAX</span>'
+                  : '<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-black text-[10px]">PRO</span>';
+                const timeStr = t.createdAt ? new Date(t.createdAt).toLocaleDateString() : '';
+                return `
+                  <tr class="hover:bg-slate-50 transition">
+                    <td class="px-5 py-3.5 font-mono text-slate-600">${escapeHtml(t.userId || '-')}</td>
+                    <td class="px-5 py-3.5">${planBadge}</td>
+                    <td class="px-5 py-3.5 font-bold text-slate-900">${(t.amountUzs || 0).toLocaleString()} UZS</td>
+                    <td class="px-5 py-3.5 text-slate-600">${escapeHtml(t.method || 'Karta')} ${t.maskedCard ? `(${t.maskedCard})` : ''}</td>
+                    <td class="px-5 py-3.5 text-slate-500">${timeStr}</td>
+                    <td class="px-5 py-3.5 text-right"><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[10px]">MUVAFFAQ</span></td>
+                  </tr>
+                `;
+              }).join('');
+            }
+          }
+        }
+      } catch (err) {
+        console.error('loadReports error:', err);
       }
     }
 
@@ -3210,12 +3709,32 @@
       });
     }
 
+    let selectedLessonGrade = 'ALL';
+
+    function selectLessonGrade(grade) {
+      selectedLessonGrade = String(grade);
+      const selectElem = document.getElementById('lessonGradeFilter');
+      if (selectElem) selectElem.value = selectedLessonGrade;
+
+      ['ALL', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'].forEach(g => {
+        const pill = document.getElementById(`pill-lg-${g}`);
+        if (pill) {
+          if (g === selectedLessonGrade) {
+            pill.className = 'px-3 py-1.5 rounded-lg bg-indigo-600 text-white shrink-0 shadow-sm transition font-bold';
+          } else {
+            pill.className = 'px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0 transition font-bold';
+          }
+        }
+      });
+      filterLessonsTable();
+    }
+
     function filterLessonsTable() {
       const q = (document.getElementById('lessonSearchInput')?.value || '').toLowerCase().trim();
-      const grade = document.getElementById('lessonGradeFilter')?.value || 'ALL';
+      const grade = document.getElementById('lessonGradeFilter')?.value || selectedLessonGrade || 'ALL';
 
       const filtered = cachedLessons.filter(l => {
-        if (grade !== 'ALL' && String(l.grade) !== grade) return false;
+        if (grade !== 'ALL' && String(l.grade) !== String(grade)) return false;
         if (!q) return true;
         const title = (l.title || '').toLowerCase();
         const desc = (l.description || '').toLowerCase();
@@ -3228,11 +3747,7 @@
 
     async function loadLessons() {
       try {
-        let endpoint = '/api/admin/lessons';
-        if (lessonAudienceFilter !== 'ALL') {
-          endpoint += `?audience=${lessonAudienceFilter}`;
-        }
-        const res = await apiFetch(endpoint, {
+        const res = await apiFetch('/api/admin/lessons', {
           headers: { 'Authorization': `Bearer ${currentToken}` }
         });
         const json = await res.json();
@@ -3247,18 +3762,7 @@
     }
 
     function switchLessonAudience(aud) {
-      lessonAudienceFilter = aud;
-      ['all', 'kids', 'teens'].forEach(x => {
-        const btn = document.getElementById(`tab-l-${x}`);
-        if (btn) {
-          btn.className = 'pb-3 text-slate-500 hover:text-slate-800 font-bold';
-        }
-      });
-      const active = document.getElementById(`tab-l-${aud === 'ALL' ? 'all' : aud === 'KIDS' ? 'kids' : 'teens'}`);
-      if (active) {
-        active.className = 'pb-3 text-indigo-600 border-b-2 border-indigo-600 font-bold';
-      }
-      loadLessons();
+      selectLessonGrade(aud === 'KIDS' ? '1' : aud === 'TEEN' ? '5' : 'ALL');
     }
 
     async function toggleLessonPublish(id, currentlyPublished) {
@@ -3521,71 +4025,132 @@
     }
 
     // --- 4. QUESTIONS DATA (Zero initial active state & Kids/Teens segregation) ---
+    let questionSourceFilter = 'all';
+    let questionGradeFilter = 'ALL';
+    let cachedQuestions = [];
+
+    function switchQuestionSource(src) {
+      questionSourceFilter = src;
+      ['all', 'admin', 'exercises'].forEach(s => {
+        const btn = document.getElementById(`tab-qs-${s}`);
+        if (btn) {
+          if (s === src) {
+            btn.className = 'px-3 py-1.5 rounded-lg bg-white text-indigo-700 shadow-sm transition font-bold';
+          } else {
+            btn.className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition font-bold';
+          }
+        }
+      });
+      loadQuestions();
+    }
+
+    function selectQuestionGrade(grade) {
+      questionGradeFilter = String(grade);
+      ['ALL', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'].forEach(g => {
+        const pill = document.getElementById(`pill-qg-${g}`);
+        if (pill) {
+          if (g === questionGradeFilter) {
+            pill.className = 'px-2.5 py-1 rounded-lg bg-indigo-600 text-white shrink-0 shadow-sm transition font-bold';
+          } else {
+            pill.className = 'px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0 transition font-bold';
+          }
+        }
+      });
+      filterQuestionsTable();
+    }
+
+    function filterQuestionsTable() {
+      const q = (document.getElementById('questionSearchInput')?.value || '').toLowerCase().trim();
+      const filtered = cachedQuestions.filter(item => {
+        if (questionGradeFilter !== 'ALL' && String(item.grade) !== questionGradeFilter) return false;
+        if (!q) return true;
+        const prompt = (item.prompt || '').toLowerCase();
+        const topic = (item.topic || '').toLowerCase();
+        return prompt.includes(q) || topic.includes(q);
+      });
+      renderQuestionsTable(filtered);
+    }
+
+    function renderQuestionsTable(questions) {
+      const tbody = document.getElementById('questionsTableBody');
+      const emptyBox = document.getElementById('questionsEmptyState');
+      const tableBox = document.getElementById('questionsTableContainer');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+
+      if (!questions || questions.length === 0) {
+        if (emptyBox) emptyBox.classList.remove('hidden');
+        if (tableBox) tableBox.classList.add('hidden');
+        return;
+      }
+
+      if (emptyBox) emptyBox.classList.add('hidden');
+      if (tableBox) tableBox.classList.remove('hidden');
+
+      questions.forEach(q => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50 transition';
+        const isPub = q.isPublished;
+        tr.innerHTML = `
+          <td class="px-5 py-4">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${q.grade <= 4 ? 'bg-amber-100 text-amber-800' : 'bg-purple-100 text-purple-800'}">
+              ${q.grade}-sinf
+            </span>
+          </td>
+          <td class="px-5 py-4 font-bold text-slate-800">${escapeHtml(q.topic || 'Matematika')}</td>
+          <td class="px-5 py-4">
+            <div class="text-slate-900">${escapeHtml(q.prompt || '')}</div>
+            ${q.formulaLatex ? `<div class="font-mono text-[11px] text-indigo-600 mt-0.5">${escapeHtml(q.formulaLatex)}</div>` : ''}
+          </td>
+          <td class="px-5 py-4 font-bold text-emerald-700 font-mono">${escapeHtml(q.correctAnswer || '')}</td>
+          <td class="px-5 py-4">
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold ${q.difficulty === 'HARD' ? 'bg-red-50 text-red-700' : q.difficulty === 'EASY' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">
+              ${escapeHtml(q.difficulty || 'MEDIUM')}
+            </span>
+          </td>
+          <td class="px-5 py-4">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isPub ? 'badge-published' : 'badge-draft'}">
+              ${isPub ? 'Nashr qilingan' : 'Qoralama'}
+            </span>
+          </td>
+          <td class="px-5 py-4 text-right space-x-2">
+            ${q.id.startsWith('ex-') 
+              ? '<span class="text-xs text-slate-400 font-semibold">Misollar bazasi</span>' 
+              : `
+                <button onclick="toggleQuestionPublish('${q.id}', ${isPub})" class="text-xs text-indigo-600 hover:text-indigo-800 font-bold">
+                  ${isPub ? 'Qoralama' : 'Nashr qilish'}
+                </button>
+                <button onclick="deleteQuestion('${q.id}')" class="text-xs text-red-500 hover:text-red-700">O‘chirish</button>
+              `}
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
     async function loadQuestions() {
       try {
-        let endpoint = '/api/admin/questions';
-        if (questionAudienceFilter !== 'ALL') {
-          endpoint += `?audience=${questionAudienceFilter}`;
+        let endpoint = '/api/admin/questions?';
+        if (questionSourceFilter === 'exercises') {
+          endpoint += 'source=exercises&includeExercises=true';
+        } else if (questionSourceFilter === 'all') {
+          endpoint += 'source=all&includeExercises=true';
+        } else {
+          endpoint += 'source=admin';
+        }
+        if (questionGradeFilter !== 'ALL') {
+          endpoint += `&grade=${questionGradeFilter}`;
         }
         const res = await apiFetch(endpoint, {
           headers: { 'Authorization': `Bearer ${currentToken}` }
         });
         const json = await res.json();
-        const tbody = document.getElementById('questionsTableBody');
-        const emptyBox = document.getElementById('questionsEmptyState');
-        const tableBox = document.getElementById('questionsTableContainer');
-        tbody.innerHTML = '';
 
-        if (json.success) {
-          document.getElementById('badgeQTotalCount').textContent = `Jami: ${json.count}`;
-          document.getElementById('badgeQAll').textContent = json.count;
-          document.getElementById('badgeQKids').textContent = json.kidsCount;
-          document.getElementById('badgeQTeens').textContent = json.teensCount;
-
-          if (json.count === 0 || (json.data && json.data.length === 0)) {
-            emptyBox.classList.remove('hidden');
-            tableBox.classList.add('hidden');
-            return;
-          }
-
-          emptyBox.classList.add('hidden');
-          tableBox.classList.remove('hidden');
-
-          json.data.forEach(q => {
-            const tr = document.createElement('tr');
-            tr.className = 'hover:bg-slate-50 transition';
-            const isPub = q.isPublished;
-            tr.innerHTML = `
-              <td class="px-5 py-4">
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${q.audience === 'KIDS' ? 'badge-kids' : 'badge-teens'}">
-                  ${q.audience === 'KIDS' ? 'Kids' : 'O‘smirlar'} • ${q.grade}-sinf
-                </span>
-              </td>
-              <td class="px-5 py-4 font-bold text-slate-800">${q.topic}</td>
-              <td class="px-5 py-4">
-                <div class="text-slate-900">${q.prompt}</div>
-                ${q.formulaLatex ? `<div class="font-mono text-[11px] text-indigo-600 mt-0.5">${q.formulaLatex}</div>` : ''}
-              </td>
-              <td class="px-5 py-4 font-bold text-emerald-700 font-mono">${q.correctAnswer}</td>
-              <td class="px-5 py-4">
-                <span class="px-2 py-0.5 rounded text-[10px] font-bold ${q.difficulty === 'HARD' ? 'bg-red-50 text-red-700' : q.difficulty === 'EASY' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">
-                  ${q.difficulty}
-                </span>
-              </td>
-              <td class="px-5 py-4">
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isPub ? 'badge-published' : 'badge-draft'}">
-                  ${isPub ? 'Nashr qilingan' : 'Qoralama'}
-                </span>
-              </td>
-              <td class="px-5 py-4 text-right space-x-2">
-                <button onclick="toggleQuestionPublish('${q.id}', ${isPub})" class="text-xs text-indigo-600 hover:text-indigo-800 font-bold">
-                  ${isPub ? 'Qoralama' : 'Nashr qilish'}
-                </button>
-                <button onclick="deleteQuestion('${q.id}')" class="text-xs text-red-500 hover:text-red-700">O‘chirish</button>
-              </td>
-            `;
-            tbody.appendChild(tr);
-          });
+        if (json.success && json.data) {
+          cachedQuestions = json.data;
+          const badgeTotal = document.getElementById('badgeQTotalCount');
+          if (badgeTotal) badgeTotal.textContent = `Jami: ${json.count || cachedQuestions.length}`;
+          filterQuestionsTable();
         }
       } catch (err) {
         console.error('loadQuestions error:', err);
@@ -3593,16 +4158,7 @@
     }
 
     function switchQuestionAudience(aud) {
-      questionAudienceFilter = aud;
-      ['all', 'kids', 'teens'].forEach(x => {
-        const btn = document.getElementById(`tab-q-${x}`);
-        if (btn) btn.className = 'pb-3 text-slate-500 hover:text-slate-800 flex items-center space-x-1.5 font-bold';
-      });
-      const active = document.getElementById(`tab-q-${aud === 'ALL' ? 'all' : aud === 'KIDS' ? 'kids' : 'teens'}`);
-      if (active) {
-        active.className = 'pb-3 text-indigo-600 border-b-2 border-indigo-600 flex items-center space-x-1.5 font-bold';
-      }
-      loadQuestions();
+      selectQuestionGrade(aud === 'KIDS' ? '1' : aud === 'TEEN' ? '5' : 'ALL');
     }
 
     function updateGradeOptionsForQuestion() {
@@ -5393,19 +5949,39 @@
         adminSupportWs.onmessage = (event) => {
           try {
             const data = JSON.parse(event.data);
-            if (data.type === 'new_support_message') {
-              if (supportActiveUserId === data.userId) {
-                appendSupportMessage(data.message);
-                apiFetch(`/api/admin/support/threads/${data.userId}/read`, {
+            const msgType = data.type;
+
+            // 1. Real-time Support Chat Messages
+            if (msgType === 'new_support_message' || msgType === 'support_message') {
+              const uId = data.userId || data.user?.id || data.data?.userId;
+              const msgObj = data.message || data.data;
+              if (supportActiveUserId && supportActiveUserId === uId && msgObj) {
+                appendSupportMessage(msgObj);
+                apiFetch(`/api/admin/support/threads/${uId}/read`, {
                   method: 'POST',
                   headers: { 'Authorization': `Bearer ${currentToken}` }
                 });
               }
               loadSupportThreads(true);
-            } else if (data.type === 'support_reply') {
-              if (supportActiveUserId === data.userId) {
-                appendSupportMessage(data.message);
+            } 
+            // 2. Support thread update / reply sent
+            else if (msgType === 'support_reply' || msgType === 'support_thread_updated' || msgType === 'admin_reply_sent') {
+              const uId = data.userId || data.targetUserId || data.data?.userId;
+              const msgObj = data.message || data.data;
+              if (supportActiveUserId && supportActiveUserId === uId && msgObj) {
+                appendSupportMessage(msgObj);
               }
+              loadSupportThreads(true);
+            }
+            // 3. Real-time User Registration Event
+            else if (msgType === 'user.created' || msgType === 'user_created') {
+              console.log('⚡ Yangi foydalanuvchi qo‘shildi:', data.data);
+              loadDashboardData();
+              if (currentView === 'students') {
+                loadStudents(true);
+              }
+              const uName = data.data?.displayName || data.data?.username || 'Yangi foydalanuvchi';
+              showToast(`Yangi foydalanuvchi qo‘shildi: ${uName} 🎉`);
             }
           } catch (e) {
             console.error('Support WS message parse error:', e);

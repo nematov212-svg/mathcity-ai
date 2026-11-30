@@ -133,6 +133,12 @@ class PaymentDataStore {
     return this.orders.get(id);
   }
 
+  getAllOrders(): PaymentOrder[] {
+    return Array.from(this.orders.values()).sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  }
+
   updateOrderStatus(id: string, status: PaymentOrderStatus): void {
     const order = this.orders.get(id);
     if (order) {

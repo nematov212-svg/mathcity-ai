@@ -22,6 +22,7 @@ import { ragKnowledgeStore } from './ragKnowledgeStore.js';
 import { securityStore } from './securityStore.js';
 import { discountStore } from '../pricing/discountStore.js';
 import { supportSocketManager } from '../support/support.socket.js';
+import { loadAllExercises } from '../exercises/exercises.routes.js';
 
 export const adminRouter = Router();
 
@@ -247,32 +248,115 @@ adminRouter.get('/dashboard', adminAuth, (req: Request, res: Response) => {
   const totalStudents = users.length;
 
   const now = new Date();
+  const nowMs = now.getTime();
   // Tashkent time (+5 UTC) for reporting boundaries
-  const todayStr = new Date(now.getTime() + 5 * 3600000).toISOString().split('T')[0];
+  const todayStr = new Date(nowMs + 5 * 3600000).toISOString().split('T')[0];
+
+  const toTashkent = (dateInput: string | Date | number) => {
+    const d = new Date(dateInput);
+    const t = new Date(d.getTime() + 5 * 3600000);
+    const iso = t.toISOString();
+    return {
+      dateStr: iso.substring(0, 10),
+      monthStr: iso.substring(0, 7),
+    };
+  };
 
   let newUsersToday = 0;
   let activeUsersToday = 0;
   let proSubscribers = 0;
+  let maxSubscribers = 0;
   let trialUsers = 0;
   let freeUsers = 0;
   let kidsCount = 0;
   let teensCount = 0;
 
+  // 30 days & 12 months buckets
+  const days30Map: Record<string, number> = {};
+  const days30List: { date: string; label: string; count: number }[] = [];
+  for (let i = 29; i >= 0; i--) {
+    const dayMs = nowMs - i * 86400000;
+    const { dateStr } = toTashkent(dayMs);
+    days30Map[dateStr] = 0;
+    const parts = dateStr.split('-');
+    days30List.push({ date: dateStr, label: `${parts[2]}/${parts[1]}`, count: 0 });
+  }
+
+  const months12Map: Record<string, number> = {};
+  const months12List: { month: string; label: string; count: number }[] = [];
+  const nowDateT = new Date(nowMs + 5 * 3600000);
+  const monthNames = ['Yan', 'Fev', 'Mar', 'Apr', 'May', 'Iyun', 'Iyul', 'Avg', 'Sen', 'Okt', 'Noy', 'Dek'];
+  for (let i = 11; i >= 0; i--) {
+    const d = new Date(nowDateT.getFullYear(), nowDateT.getMonth() - i, 1);
+    const mStr = d.toISOString().substring(0, 7);
+    months12Map[mStr] = 0;
+    months12List.push({ month: mStr, label: `${monthNames[d.getMonth()]} ${d.getFullYear()}`, count: 0 });
+  }
+
+  let addedLast30Days = 0;
+  let addedLast12Months = 0;
+
+  const subscribersList: Array<{
+    id: string;
+    username: string;
+    displayName: string;
+    plan: 'PRO' | 'MAX';
+    planExpiresAt?: string;
+    createdAt?: string;
+  }> = [];
+
   for (const u of users) {
     if (u.mode === 'KIDS') kidsCount++;
     else teensCount++;
 
-    if (u.createdAt && u.createdAt.startsWith(todayStr)) {
-      newUsersToday++;
+    if (u.createdAt) {
+      const { dateStr, monthStr } = toTashkent(u.createdAt);
+      if (dateStr === todayStr) {
+        newUsersToday++;
+      }
+      if (days30Map[dateStr] !== undefined) {
+        days30Map[dateStr]++;
+        addedLast30Days++;
+      }
+      if (months12Map[monthStr] !== undefined) {
+        months12Map[monthStr]++;
+        addedLast12Months++;
+      }
     }
 
-    if (u.subscription.status === 'PRO_ACTIVE') {
+    const plan = repository.getUserPlan(u);
+    if (plan === 'PRO') {
       proSubscribers++;
-    } else if (u.subscription.status === 'FREE_TRIAL_ACTIVE') {
+      subscribersList.push({
+        id: u.id,
+        username: u.username || 'user',
+        displayName: u.displayName || u.username || 'Foydalanuvchi',
+        plan: 'PRO',
+        planExpiresAt: u.planExpiresAt || u.subscription?.proExpiresAt,
+        createdAt: u.createdAt,
+      });
+    } else if (plan === 'MAX') {
+      maxSubscribers++;
+      subscribersList.push({
+        id: u.id,
+        username: u.username || 'user',
+        displayName: u.displayName || u.username || 'Foydalanuvchi',
+        plan: 'MAX',
+        planExpiresAt: u.planExpiresAt || u.subscription?.proExpiresAt,
+        createdAt: u.createdAt,
+      });
+    } else if (u.subscription?.status === 'FREE_TRIAL_ACTIVE') {
       trialUsers++;
     } else {
       freeUsers++;
     }
+  }
+
+  for (const item of days30List) {
+    item.count = days30Map[item.date] || 0;
+  }
+  for (const item of months12List) {
+    item.count = months12Map[item.month] || 0;
   }
 
   activeUsersToday = totalStudents; // In local development test environment
@@ -282,7 +366,8 @@ adminRouter.get('/dashboard', adminAuth, (req: Request, res: Response) => {
   const failedTx = transactions.filter((t) => t.status === 'FAILED');
 
   const totalCardRevenue = successfulTx.reduce((sum, t) => sum + t.amountUzs, 0);
-  const verifiedRevenueUzs = Math.max(proSubscribers * 29000, totalCardRevenue);
+  const totalSubRevenue = (proSubscribers * 29000) + (maxSubscribers * 56000);
+  const verifiedRevenueUzs = Math.max(totalSubRevenue, totalCardRevenue);
   const totalFeesUzs = Math.round(verifiedRevenueUzs * 0.02);
   const netProceedsUzs = verifiedRevenueUzs - totalFeesUzs;
 
@@ -308,6 +393,18 @@ adminRouter.get('/dashboard', adminAuth, (req: Request, res: Response) => {
       freeUsers,
       trialUsers,
       proSubscribers,
+      maxSubscribers,
+      subscribersList,
+      addedLast30Days,
+      addedLast12Months,
+      growth30d: {
+        total: addedLast30Days,
+        days: days30List,
+      },
+      growth12m: {
+        total: addedLast12Months,
+        months: months12List,
+      },
       revenueTodayUzs,
       verifiedRevenueUzs,
       totalFeesUzs,
@@ -328,6 +425,208 @@ adminRouter.get('/dashboard', adminAuth, (req: Request, res: Response) => {
       },
       aiTutorQueriesAnswered: aiAnalyticsStore.getAnalyticsSummary().totalQueries,
       platformStatus: 'HEALTHY',
+    },
+  });
+});
+
+adminRouter.get('/users/growth', adminAuth, (req: Request, res: Response) => {
+  const range = (req.query.range as string) || '30d';
+  const users = repository.getAllUsers();
+  const now = Date.now();
+
+  const toTashkent = (dateInput: string | Date | number) => {
+    const d = new Date(dateInput);
+    const t = new Date(d.getTime() + 5 * 3600000);
+    const iso = t.toISOString();
+    return {
+      dateStr: iso.substring(0, 10),
+      monthStr: iso.substring(0, 7),
+    };
+  };
+
+  if (range === '12m') {
+    const monthsMap: Record<string, number> = {};
+    const monthsList: { month: string; label: string; count: number }[] = [];
+    const nowDate = new Date(now + 5 * 3600000);
+    const monthNames = [
+      'Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun',
+      'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr'
+    ];
+
+    for (let i = 11; i >= 0; i--) {
+      const d = new Date(nowDate.getFullYear(), nowDate.getMonth() - i, 1);
+      const mStr = d.toISOString().substring(0, 7);
+      monthsMap[mStr] = 0;
+      monthsList.push({
+        month: mStr,
+        label: `${monthNames[d.getMonth()]} ${d.getFullYear()}`,
+        count: 0,
+      });
+    }
+
+    let totalAdded = 0;
+    for (const u of users) {
+      if (u.createdAt) {
+        const { monthStr } = toTashkent(u.createdAt);
+        if (monthsMap[monthStr] !== undefined) {
+          monthsMap[monthStr]++;
+          totalAdded++;
+        }
+      }
+    }
+
+    for (const item of monthsList) {
+      item.count = monthsMap[item.month] || 0;
+    }
+
+    return res.json({
+      success: true,
+      data: {
+        range: '12m',
+        totalAdded,
+        items: monthsList,
+      },
+    });
+  }
+
+  // Default: 30d
+  const daysMap: Record<string, number> = {};
+  const daysList: { date: string; label: string; count: number }[] = [];
+
+  for (let i = 29; i >= 0; i--) {
+    const dayMs = now - i * 86400000;
+    const { dateStr } = toTashkent(dayMs);
+    daysMap[dateStr] = 0;
+    const parts = dateStr.split('-');
+    daysList.push({
+      date: dateStr,
+      label: `${parts[2]}/${parts[1]}`,
+      count: 0,
+    });
+  }
+
+  let totalAdded = 0;
+  for (const u of users) {
+    if (u.createdAt) {
+      const { dateStr } = toTashkent(u.createdAt);
+      if (daysMap[dateStr] !== undefined) {
+        daysMap[dateStr]++;
+        totalAdded++;
+      }
+    }
+  }
+
+  for (const item of daysList) {
+    item.count = daysMap[item.date] || 0;
+  }
+
+  return res.json({
+    success: true,
+    data: {
+      range: '30d',
+      totalAdded,
+      items: daysList,
+    },
+  });
+});
+
+adminRouter.get('/reports/plans', adminAuth, (req: Request, res: Response) => {
+  const range = (req.query.range as string) || 'all';
+  const users = repository.getAllUsers();
+  const transactions = paymentDataStore.getAllTransactions();
+  const orders = paymentDataStore.getAllOrders();
+
+  const now = Date.now();
+  let fromMs = 0;
+  if (range === 'today') {
+    const tashkentNow = new Date(now + 5 * 3600000);
+    const todayStartUtc = Date.UTC(tashkentNow.getUTCFullYear(), tashkentNow.getUTCMonth(), tashkentNow.getUTCDate()) - 5 * 3600000;
+    fromMs = todayStartUtc;
+  } else if (range === '7d') {
+    fromMs = now - 7 * 86400000;
+  } else if (range === '30d') {
+    fromMs = now - 30 * 86400000;
+  }
+
+  const successfulTx = transactions.filter((t) => t.status === 'SUCCESS');
+  const filteredTx = fromMs > 0
+    ? successfulTx.filter((t) => new Date(t.createdAt).getTime() >= fromMs)
+    : successfulTx;
+
+  let proSalesCount = 0;
+  let proRevenueUzs = 0;
+  let maxSalesCount = 0;
+  let maxRevenueUzs = 0;
+
+  for (const tx of filteredTx) {
+    const order = orders.find((o) => o.id === tx.orderId);
+    const planStr = order?.plan || order?.planType || '';
+    if (planStr.includes('MAX') || tx.amountUzs >= 56000) {
+      maxSalesCount++;
+      maxRevenueUzs += tx.amountUzs;
+    } else {
+      proSalesCount++;
+      proRevenueUzs += tx.amountUzs;
+    }
+  }
+
+  let activeProSubscribers = 0;
+  let activeMaxSubscribers = 0;
+  for (const u of users) {
+    const p = repository.getUserPlan(u);
+    if (p === 'PRO') activeProSubscribers++;
+    else if (p === 'MAX') activeMaxSubscribers++;
+  }
+
+  if (proSalesCount === 0 && activeProSubscribers > 0) {
+    proSalesCount = activeProSubscribers;
+    proRevenueUzs = activeProSubscribers * 29000;
+  }
+  if (maxSalesCount === 0 && activeMaxSubscribers > 0) {
+    maxSalesCount = activeMaxSubscribers;
+    maxRevenueUzs = activeMaxSubscribers * 56000;
+  }
+
+  const totalRevenueUzs = proRevenueUzs + maxRevenueUzs;
+  const totalSalesCount = proSalesCount + maxSalesCount;
+  const avgOrderValueUzs = totalSalesCount > 0 ? Math.round(totalRevenueUzs / totalSalesCount) : 0;
+
+  return res.json({
+    success: true,
+    data: {
+      range,
+      pro: {
+        salesCount: proSalesCount,
+        revenueUzs: proRevenueUzs,
+        activeSubscribers: activeProSubscribers,
+        priceMonthlyUzs: 29000,
+        priceYearlyUzs: 250000,
+      },
+      max: {
+        salesCount: maxSalesCount,
+        revenueUzs: maxRevenueUzs,
+        activeSubscribers: activeMaxSubscribers,
+        priceMonthlyUzs: 56000,
+        priceYearlyUzs: 672000,
+      },
+      totalRevenueUzs,
+      totalSalesCount,
+      avgOrderValueUzs,
+      transactions: filteredTx.slice(0, 50).map((tx) => {
+        const order = orders.find((o) => o.id === tx.orderId);
+        const planType = (order?.plan?.includes('MAX') || tx.amountUzs >= 56000) ? 'MAX' : 'PRO';
+        return {
+          id: tx.id,
+          orderId: tx.orderId,
+          userId: tx.userId,
+          amountUzs: tx.amountUzs,
+          plan: planType,
+          method: tx.paymentMethod,
+          maskedCard: tx.maskedCard,
+          status: tx.status,
+          createdAt: tx.createdAt,
+        };
+      }),
     },
   });
 });
@@ -777,19 +1076,26 @@ adminRouter.get('/support/threads/:userId', adminAuth, async (req: Request, res:
 
 adminRouter.post('/support/threads/:userId/reply', adminAuth, async (req: AuthenticatedAdminRequest, res: Response) => {
   const userId = String(req.params.userId);
-  const { message } = req.body;
-  if (!message || !message.trim()) {
+  const rawMessage = String(req.body.message || req.body.text || '').trim();
+  if (!rawMessage) {
     return res.status(400).json({ success: false, error: 'Xabar matni bo‘sh bo‘lishi mumkin emas.' });
   }
 
   try {
-    const sanitized = supportSocketManager.sanitizeText(message.trim());
+    const sanitized = supportSocketManager.sanitizeText(rawMessage);
     const msg = await repository.createSupportMessage(userId, 'ADMIN', sanitized);
 
     // Real-time dispatch to user over WebSocket
     supportSocketManager.sendToUser(userId, {
       type: 'support_reply',
       data: msg,
+    });
+
+    // Real-time broadcast to all connected admins
+    supportSocketManager.sendToAdmins({
+      type: 'support_thread_updated',
+      data: msg,
+      targetUserId: userId,
     });
 
     return res.json({ success: true, data: msg });
@@ -1010,8 +1316,41 @@ adminRouter.get('/questions', adminAuth, (req: Request, res: Response) => {
   const grade = req.query.grade ? parseInt(req.query.grade as string, 10) : undefined;
   const status = req.query.status as string | undefined;
   const search = req.query.search ? (req.query.search as string).toLowerCase().trim() : '';
+  const includeExercises = req.query.includeExercises === 'true' || req.query.source === 'exercises' || req.query.source === 'all';
 
   let list = getAllAdminQuestions({ audience, grade, status });
+
+  if (includeExercises) {
+    const fileExercises = loadAllExercises().map((ex) => {
+      const qGrade = ex.level === 1 ? 1 : (ex.level === 2 ? 3 : 5);
+      return {
+        id: `ex-${ex.id}`,
+        grade: qGrade,
+        topic: ex.topic || 'Matematika',
+        difficulty: (ex.level === 1 ? 'EASY' : (ex.level === 2 ? 'MEDIUM' : 'HARD')) as 'EASY' | 'MEDIUM' | 'HARD',
+        prompt: ex.question,
+        type: 'MULTIPLE_CHOICE' as const,
+        options: ex.options,
+        correctAnswer: ex.answer,
+        explanation: ex.explanation || '',
+        hint: ex.hint || '',
+        isPublished: true,
+        status: 'PUBLISHED' as const,
+        createdAt: '2026-11-20T00:00:00.000Z',
+      };
+    });
+
+    let filteredEx = fileExercises;
+    if (grade !== undefined && !isNaN(grade)) {
+      filteredEx = filteredEx.filter((q) => q.grade === grade);
+    }
+    if (req.query.source === 'exercises') {
+      list = filteredEx;
+    } else {
+      list = [...list, ...filteredEx];
+    }
+  }
+
   if (search) {
     list = list.filter(
       (q) =>
@@ -1027,7 +1366,7 @@ adminRouter.get('/questions', adminAuth, (req: Request, res: Response) => {
 
   return res.json({
     success: true,
-    count: allActive.length,
+    count: list.length,
     kidsCount,
     teensCount,
     data: list,
@@ -1414,9 +1753,11 @@ adminRouter.post('/lessons', adminAuth, (req: AuthenticatedAdminRequest, res: Re
     return res.status(400).json({ success: false, error: 'Dars nomi va sinfi talab qilinadi.' });
   }
 
+  const numGrade = Number(grade);
   const resolvedAudience: 'KIDS' = 'KIDS';
+  const resolvedModuleId = req.body.moduleId || `module-g${numGrade}-p1`;
 
-  const newLessonId = `lesson-${resolvedAudience.toLowerCase()}-${Date.now()}`;
+  const newLessonId = `lesson-g${numGrade}-${Date.now()}`;
   const now = new Date().toISOString();
 
   const rawExercises = exercises || rawQ || [];
@@ -1438,10 +1779,11 @@ adminRouter.post('/lessons', adminAuth, (req: AuthenticatedAdminRequest, res: Re
 
   const newLesson: LessonModel = {
     id: newLessonId,
-    courseId: `course-g${grade}-math`,
+    courseId: `course-g${numGrade}-math`,
+    moduleId: resolvedModuleId,
     chapterId: `chap-${Date.now()}`,
-    chapterTitle: subject || (resolvedAudience === 'KIDS' ? 'Matematika' : 'Algebra'),
-    grade: Number(grade),
+    chapterTitle: subject || (numGrade <= 4 ? 'Matematika' : 'Algebra'),
+    grade: numGrade,
     mode: resolvedAudience,
     title: title.trim(),
     topicKey: topic ? topic.toLowerCase().replace(/\s+/g, '_') : `topic_${Date.now()}`,
