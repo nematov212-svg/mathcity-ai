@@ -8,13 +8,13 @@
     "dev": "npm --prefix backend run dev",
     "admin": "npm --prefix backend run admin",
     "build:admin": "node scripts/build-admin.js",
-    "build": "npm --prefix backend run build",
+    "build": "node -e \"if (process.env.NETLIFY) { require('child_process').execSync('node scripts/build-admin.js', {stdio:'inherit'}) } else { require('child_process').execSync('npm --prefix backend run build', {stdio:'inherit'}) }\"",
     "test": "npm --prefix backend test",
     "db:migrate": "npm --prefix backend run prisma:migrate",
     "db:seed": "npm --prefix backend run prisma:seed",
     "render:build": "cd backend && npm install --include=dev && npx prisma generate && npm run build && mkdir -p dist/public && cp -R public/* dist/public/ 2>/dev/null || true",
     "render:start": "cd backend && node scripts/render-start.js",
     "validate:math": "npm --prefix backend run validate:math",
-    "postinstall": "cd backend && npm install"
+    "postinstall": "node -e \"if (!process.env.NETLIFY) { require('child_process').execSync('cd backend && npm install', {stdio:'inherit'}) } else { console.log('⚡ [Netlify Build] Skipping backend npm install for admin static site.') }\""
   }
 }

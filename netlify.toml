@@ -12,6 +12,7 @@
 
 [build.environment]
   NODE_VERSION = "20"
+  NPM_FLAGS = "--production"
 
 # SPA Fallback: Any direct navigation or page refresh serves index.html with HTTP 200
 [[redirects]]

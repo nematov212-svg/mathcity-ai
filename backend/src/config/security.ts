@@ -50,13 +50,13 @@ export const corsOptions: cors.CorsOptions = {
       return callback(null, true);
     }
 
-    // 4. Allow Render, Firebase, GitHub Pages, Vercel, Netlify, Surge, mathcity.uz, mathcity.ai domains
-    if (/^https?:\/\/([a-zA-Z0-9-]+\.)*(onrender\.com|mathcity\.uz|mathcity\.ai|web\.app|firebaseapp\.com|github\.io|vercel\.app|netlify\.app|surge\.sh)$/.test(origin)) {
+    // 4. Allow Render, Firebase, GitHub Pages, Vercel, Surge, mathcity.uz, mathcity.ai domains (strictly no generic *.netlify.app wildcard)
+    if (/^https?:\/\/([a-zA-Z0-9-]+\.)*(onrender\.com|mathcity\.uz|mathcity\.ai|web\.app|firebaseapp\.com|github\.io|vercel\.app|surge\.sh)$/.test(origin)) {
       return callback(null, true);
     }
 
-    // Fallback: in production or development, allow browser clients with credentials
-    return callback(null, true);
+    // Unauthorized origin rejected
+    return callback(new Error(`CORS blocked: Origin ${origin} is not allowed. Please specify in ADMIN_ORIGIN or ALLOWED_ORIGINS.`), false);
   },
   credentials: true,
   optionsSuccessStatus: 204,
