@@ -10,7 +10,7 @@ export const activityRouter = Router();
  * Returns 7 days of the current Tashkent week (Monday to Sunday)
  * along with streak information, today's score and level.
  */
-activityRouter.get('/week', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
+activityRouter.get(['/week', '/weekly'], authMiddleware, (req: AuthenticatedRequest, res: Response) => {
   const user = req.user!;
   const data = repository.getWeeklyActivity(user.id);
   return res.json({

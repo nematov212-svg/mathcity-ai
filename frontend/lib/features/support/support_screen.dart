@@ -83,6 +83,8 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
 
   WebSocketChannel? _wsChannel;
   StreamSubscription? _wsSubscription;
+  Timer? _wsRetryTimer;
+  int _wsRetryDelaySec = 2;
   bool _isLoading = true;
   bool _isSending = false;
   bool _isConnected = false;
@@ -107,8 +109,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
 
   @override
   void dispose() {
-    _wsSubscription?.cancel();
-    _wsChannel?.sink.close();
+    _disconnectWebSocket();
     _textController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -121,8 +122,15 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
     });
 
     try {
-      final res = await ApiClient().dio.get('/support/messages');
-      if (res.data != null && res.data['success'] == true) {
+      final res = await ApiClient().dio.get(
+        '/support/messages',
+        options: Options(
+          validateStatus: (status) => true,
+          sendTimeout: const Duration(seconds: 6),
+          receiveTimeout: const Duration(seconds: 6),
+        ),
+      );
+      if (res.statusCode == 200 && res.data != null && res.data['success'] == true) {
         final list = res.data['data'] as List<dynamic>? ?? [];
         final parsed = list
             .map((item) =>
@@ -134,26 +142,48 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
             _messages.clear();
             _messages.addAll(parsed);
             _isLoading = false;
+            _errorMessage = null;
           });
           _scrollToBottom();
         }
         return;
+      } else {
+        if (mounted) {
+          setState(() {
+            _isLoading = false;
+            _errorMessage = null;
+          });
+        }
       }
     } catch (e) {
       if (mounted) {
         setState(() {
-          _errorMessage =
-              'Xabarlarni yuklab bo‘lmadi. Internet aloqasini tekshiring.';
           _isLoading = false;
+          _errorMessage = null;
         });
       }
     }
   }
 
+  Future<void> _disconnectWebSocket() async {
+    _wsRetryTimer?.cancel();
+    _wsRetryTimer = null;
+    try {
+      await _wsSubscription?.cancel();
+    } catch (_) {}
+    _wsSubscription = null;
+    try {
+      await _wsChannel?.sink.close();
+    } catch (_) {}
+    _wsChannel = null;
+  }
+
   Future<void> _connectWebSocket() async {
     try {
+      await _disconnectWebSocket();
+
       final token = await StorageService.getAuthToken();
-      if (token == null || token.isEmpty) return;
+      if (token == null || token.isEmpty || !mounted) return;
 
       final baseUri = Uri.parse(ApiClient().dio.options.baseUrl);
       final wsScheme = baseUri.scheme == 'https' ? 'wss' : 'ws';
@@ -161,8 +191,23 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
       final wsUrl =
           '$wsScheme://${baseUri.host}$portStr/ws?token=${Uri.encodeComponent(token)}';
 
-      _wsChannel = WebSocketChannel.connect(Uri.parse(wsUrl));
-      _wsSubscription = _wsChannel!.stream.listen(
+      final channel = WebSocketChannel.connect(Uri.parse(wsUrl));
+      _wsChannel = channel;
+
+      // Handle handshake readiness or error gracefully without rethrowing
+      channel.ready.then((_) {
+        if (mounted && _wsChannel == channel) {
+          _wsRetryDelaySec = 2; // Reset backoff on success
+          setState(() => _isConnected = true);
+        }
+      }).catchError((dynamic _) {
+        if (mounted && _wsChannel == channel) {
+          setState(() => _isConnected = false);
+        }
+        _retryWebSocket();
+      });
+
+      _wsSubscription = channel.stream.listen(
         (data) {
           try {
             final json = jsonDecode(data.toString()) as Map<String, dynamic>;
@@ -184,7 +229,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                 });
                 _scrollToBottom();
               }
-            } else if (type == 'auth_ok') {
+            } else if (type == 'auth_ok' || type == 'authenticated') {
               if (mounted) setState(() => _isConnected = true);
             } else if (type == 'user_updated') {
               // Real-time plan or coin grant pushed by Admin!
@@ -200,9 +245,8 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
           if (mounted) setState(() => _isConnected = false);
           _retryWebSocket();
         },
+        cancelOnError: true,
       );
-
-      if (mounted) setState(() => _isConnected = true);
     } catch (_) {
       if (mounted) setState(() => _isConnected = false);
       _retryWebSocket();
@@ -210,7 +254,13 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
   }
 
   void _retryWebSocket() {
-    Future.delayed(const Duration(seconds: 4), () {
+    _wsRetryTimer?.cancel();
+    if (!mounted || _isConnected) return;
+
+    final delay = Duration(seconds: _wsRetryDelaySec);
+    _wsRetryDelaySec = (_wsRetryDelaySec * 2).clamp(2, 30); // Exponential backoff
+
+    _wsRetryTimer = Timer(delay, () {
       if (mounted && !_isConnected) {
         _connectWebSocket();
       }

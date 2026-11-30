@@ -60,7 +60,12 @@ export class SupportSocketManager {
         const url = new URL(req.url || '', `http://${req.headers.host || 'localhost'}`);
         const token = url.searchParams.get('token');
         if (token) {
-          this.authenticateClient(ws, token);
+          const ok = this.authenticateClient(ws, token);
+          if (!ok) {
+            setTimeout(() => {
+              try { ws.close(4001, 'Unauthorized'); } catch (_) {}
+            }, 50);
+          }
         }
       } catch (_) {}
 
@@ -115,6 +120,7 @@ export class SupportSocketManager {
         meta.isAdmin = true;
         meta.userId = decoded.id || decoded.sub || 'admin';
         this.adminSockets.add(ws);
+        ws.send(JSON.stringify({ type: 'auth_ok', authenticated: true, role: 'ADMIN' }));
         ws.send(JSON.stringify({ type: 'authenticated', role: 'ADMIN' }));
         return true;
       } else if (decoded.sub || decoded.userId) {
@@ -134,6 +140,13 @@ export class SupportSocketManager {
           set.add(ws);
 
           ws.send(JSON.stringify({
+            type: 'auth_ok',
+            authenticated: true,
+            role: 'USER',
+            userId: uid,
+            plan: repository.getUserPlan(user),
+          }));
+          ws.send(JSON.stringify({
             type: 'authenticated',
             role: 'USER',
             userId: uid,
@@ -143,7 +156,9 @@ export class SupportSocketManager {
         }
       }
     } catch (_) {
-      ws.send(JSON.stringify({ type: 'auth_error', message: 'Token yaroqsiz yoki muddati tugagan' }));
+      try {
+        ws.send(JSON.stringify({ type: 'auth_error', message: 'Token yaroqsiz yoki muddati tugagan' }));
+      } catch (_) {}
     }
     return false;
   }

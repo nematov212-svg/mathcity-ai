@@ -21,8 +21,9 @@ export function authMiddleware(req: AuthenticatedRequest, res: Response, next: N
   const token = authHeader.split(' ')[1];
 
   try {
-    const decoded = jwt.verify(token, config.jwtSecret) as { userId: string };
-    const user = repository.getUserById(decoded.userId);
+    const decoded = jwt.verify(token, config.jwtSecret) as any;
+    const uid = decoded.userId || decoded.sub || decoded.id;
+    const user = repository.getUserById(uid);
 
     if (!user) {
       return res.status(401).json({
@@ -76,8 +77,9 @@ export function optionalAuthMiddleware(req: AuthenticatedRequest, res: Response,
   const token = authHeader.split(' ')[1];
 
   try {
-    const decoded = jwt.verify(token, config.jwtSecret) as { userId: string };
-    const user = repository.getUserById(decoded.userId);
+    const decoded = jwt.verify(token, config.jwtSecret) as any;
+    const uid = decoded.userId || decoded.sub || decoded.id;
+    const user = repository.getUserById(uid);
 
     if (user) {
       if (user.isBlocked) {

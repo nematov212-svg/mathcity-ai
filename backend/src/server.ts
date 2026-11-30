@@ -1,3 +1,4 @@
+import http from 'http';
 import { app } from './app.js';
 import { config } from './config/env.js';
 import { checkDatabaseConnection, disconnectDatabase, onDatabaseConnected } from './db/client.js';
@@ -13,7 +14,9 @@ const execAsync = util.promisify(exec);
 const port = Number(process.env.PORT || config.port || (config.isProduction ? 10000 : 4000));
 const host = '0.0.0.0';
 
-const server = app.listen(port, host, async () => {
+const server = http.createServer(app);
+
+server.listen(port, host, async () => {
   console.log(`=================================================`);
   console.log(`🚀 MathCity AI Backend running on http://${host}:${port}`);
   console.log(`✨ Environment: ${config.nodeEnv}`);
