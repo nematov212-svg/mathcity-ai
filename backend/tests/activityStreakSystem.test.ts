@@ -20,7 +20,7 @@ describe('MathCity AI — Weekly Activity Calendar & Streak System', () => {
   beforeAll(async () => {
     const regRes = await request(app).post('/api/auth/register').send({
       displayName: 'StreakMaster',
-      loginOrEmail: 'streak_tester_' + Date.now(),
+      loginOrEmail: 'strkts' + Date.now().toString().slice(-6),
       password: 'Password123!',
       confirmPassword: 'Password123!',
     });
@@ -93,7 +93,7 @@ describe('MathCity AI — Weekly Activity Calendar & Streak System', () => {
     it('Maintains streak when yesterday was active and today is pending (todayNeedSave = true)', async () => {
       const regRes = await request(app).post('/api/auth/register').send({
         displayName: 'GraceUser',
-        loginOrEmail: 'streak_grace_' + Date.now(),
+        loginOrEmail: 'strkg' + Date.now().toString().slice(-6),
         password: 'Password123!',
         confirmPassword: 'Password123!',
       });
@@ -128,7 +128,7 @@ describe('MathCity AI — Weekly Activity Calendar & Streak System', () => {
     it('Resets streak to 0 when both today and yesterday have no activity', async () => {
       const regRes = await request(app).post('/api/auth/register').send({
         displayName: 'ResetUser',
-        loginOrEmail: 'streak_reset_' + Date.now(),
+        loginOrEmail: 'strkr' + Date.now().toString().slice(-6),
         password: 'Password123!',
         confirmPassword: 'Password123!',
       });

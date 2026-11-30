@@ -122,7 +122,7 @@ describe('Block 9: Admin Lessons CRUD, Immediate Visibility & Student Block/Unbl
     it('GET /api/lessons (client) immediately returns the newly added lesson', async () => {
       const res = await request(app)
         .get('/api/lessons')
-        .query({ mode: 'ALL' })
+        .query({ mode: 'ALL', limit: 1000 })
         .set('Authorization', `Bearer ${studentToken}`);
 
       expect(res.status).toBe(200);
@@ -176,7 +176,7 @@ describe('Block 9: Admin Lessons CRUD, Immediate Visibility & Student Block/Unbl
       // Verify client GET /api/lessons does NOT return the draft lesson
       const clientRes = await request(app)
         .get('/api/lessons')
-        .query({ mode: 'ALL' })
+        .query({ mode: 'ALL', limit: 1000 })
         .set('Authorization', `Bearer ${studentToken}`);
 
       const found = clientRes.body.data.find((l: any) => l.id === createdLessonId);
@@ -193,7 +193,7 @@ describe('Block 9: Admin Lessons CRUD, Immediate Visibility & Student Block/Unbl
 
       const clientRes = await request(app)
         .get('/api/lessons')
-        .query({ mode: 'ALL' })
+        .query({ mode: 'ALL', limit: 1000 })
         .set('Authorization', `Bearer ${studentToken}`);
 
       const found = clientRes.body.data.find((l: any) => l.id === createdLessonId);

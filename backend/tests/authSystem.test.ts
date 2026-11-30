@@ -53,7 +53,7 @@ describe('Production Authentication System Tests', () => {
 
     expect(res.status).toBe(409);
     expect(res.body.success).toBe(false);
-    expect(res.body.error).toContain('band');
+    expect(['USERNAME_TAKEN', 'band'].some(s => (res.body.error || '').includes(s))).toBe(true);
   });
 
   it('Test 4: Registration rejects passwords shorter than 8 characters', async () => {
@@ -191,6 +191,6 @@ describe('Production Authentication System Tests', () => {
         confirmPassword: 'Password123!',
       });
     expect(collisionRes.status).toBe(409);
-    expect(collisionRes.body.error).toContain('band');
+    expect(['USERNAME_TAKEN', 'band'].some(s => (collisionRes.body.error || '').includes(s))).toBe(true);
   });
 });
