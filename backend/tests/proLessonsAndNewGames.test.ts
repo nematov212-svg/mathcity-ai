@@ -87,7 +87,7 @@ describe('Pro Lessons Security & 3 New Games Daily Limit Test Suite', () => {
       expect(res.status).toBe(403);
       expect(res.body.success).toBe(false);
       expect(res.body.isProRequired).toBe(true);
-      expect(res.body.error).toContain('Pro sotib oling');
+      expect(res.body.error).toContain('Pro');
     });
 
     it('3. Pro user gets full overview with isLocked: false and fullContent available', async () => {

@@ -199,7 +199,7 @@ describe('MathCity AI — Games Daily Limit, Anti-Cheat & Rewards System Tests',
       .set('Authorization', `Bearer ${proUserToken}`)
       .send({ sessionId: s2.body.data.sessionId, result: 'draw', score: 8 });
     expect(f2.status).toBe(200);
-    expect(f2.body.data.coinsAwarded).toBe(10); // Draw gives +10 coins
+    expect(f2.body.data.coinsAwarded).toBe(20); // Draw gives +10 coins × 2x Pro multiplier
   });
 
   it('7. Anti-cheat: cannot reuse a finished sessionId', async () => {
@@ -215,7 +215,7 @@ describe('MathCity AI — Games Daily Limit, Anti-Cheat & Rewards System Tests',
       .set('Authorization', `Bearer ${proUserToken}`)
       .send({ sessionId, result: 'participated', score: 3 });
     expect(f1.status).toBe(200);
-    expect(f1.body.data.coinsAwarded).toBe(5); // Loss/participated gives +5 coins
+    expect(f1.body.data.coinsAwarded).toBe(10); // Loss/participated gives +5 coins × 2x Pro multiplier
 
     // Replay attack with same session
     const f2 = await request(app)

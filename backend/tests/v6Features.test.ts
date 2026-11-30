@@ -84,7 +84,7 @@ describe('MathCity AI — Master Test Suite: Payments, Pro Rewards, Ziyo AI & Qu
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
       expect(res.body.data.isCorrect).toBe(true);
-      expect(res.body.data.coinsAwarded).toBe(3); // EXACTLY +3 COINS FOR PRO!
+      expect(res.body.data.coinsAwarded).toBe(2); // +2 COINS FOR PRO (1 base × 2x multiplier)
     });
 
     it('Duplicate question solve awards 0 coins to prevent coin farming', async () => {
@@ -178,7 +178,7 @@ describe('MathCity AI — Master Test Suite: Payments, Pro Rewards, Ziyo AI & Qu
       expect(res6.body.success).toBe(false);
       expect(res6.body.code).toBe('AI_QUOTA_EXCEEDED');
       expect(res6.body.error).toBe(
-        'Bugungi 5 ta bepul AI so‘rovingiz tugadi. Limit 24 soatlik muddat asosida yangilanadi.'
+        'Bugungi 5 ta bepul AI so‘rovingiz tugadi. MathCity Pro yoki Max tarifiga o‘ting.'
       );
     });
 

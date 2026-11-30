@@ -11,7 +11,7 @@ describe('MathCity AI — 3D House Building Sandbox & Economy System Tests', () 
       .post('/api/auth/register')
       .send({
         displayName: 'Builder Usta',
-        loginOrEmail: `builder_${Date.now()}`,
+        loginOrEmail: `bld${Date.now().toString().slice(-6)}`,
         password: 'password123',
       });
 
@@ -43,7 +43,7 @@ describe('MathCity AI — 3D House Building Sandbox & Economy System Tests', () 
       .post('/api/auth/register')
       .send({
         displayName: 'Poor User',
-        loginOrEmail: `poor_${Date.now()}`,
+        loginOrEmail: `poor${Date.now().toString().slice(-6)}`,
         password: 'password123',
       });
     const poorToken = poorRes.body.data.token;

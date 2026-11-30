@@ -270,8 +270,8 @@ describe('Profile, Missions, Achievements & Gamification Test Suite', () => {
 
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
-      expect(res.body.data.coinsEarned).toBeGreaterThan(0);
-      expect(res.body.data.xpEarned).toBeGreaterThan(0);
+      expect(res.body.data.coinsAwarded).toBeGreaterThan(0);
+      expect(res.body.data.xpAwarded).toBeGreaterThan(0);
     });
 
     it('GET /api/games/results/recent should return recent game results', async () => {
