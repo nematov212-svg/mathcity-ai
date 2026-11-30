@@ -526,7 +526,8 @@ const MENTAL_MODULES: ProModuleItem[] = [
  */
 proLessonsRouter.get('/overview', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
   const user = req.user!;
-  const isPro = !!(user && (user.subscription?.status === 'PRO_ACTIVE' || (user as any).isPro));
+  const isPro = repository.isUserPro(user);
+  const isMax = repository.isUserMax(user);
 
   const sanitizeLessons = (lessons: ProLessonItem[]) => {
     return lessons.map((l) => {
@@ -562,6 +563,8 @@ proLessonsRouter.get('/overview', authMiddleware, (req: AuthenticatedRequest, re
 
   const data = {
     isPro,
+    isMax,
+    plan: repository.getUserPlan(user),
     progressPercent: isPro ? 20 : 0,
     categories: [
       {
@@ -597,12 +600,12 @@ proLessonsRouter.get('/overview', authMiddleware, (req: AuthenticatedRequest, re
  */
 proLessonsRouter.get('/lesson/:id', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
   const user = req.user!;
-  const isPro = !!(user && (user.subscription?.status === 'PRO_ACTIVE' || (user as any).isPro));
+  const isPro = repository.isUserPro(user);
 
   if (!isPro) {
     return res.status(403).json({
       success: false,
-      error: '🔒 Pro darslardan foydalanish uchun Pro sotib oling',
+      error: '🔒 Pro darslardan foydalanish uchun Pro yoki Max obunasi talab qilinadi',
       isProRequired: true,
     });
   }
@@ -631,19 +634,20 @@ proLessonsRouter.get('/lesson/:id', authMiddleware, (req: AuthenticatedRequest, 
  */
 proLessonsRouter.post('/lesson/:id/complete', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
   const user = req.user!;
-  const isPro = !!(user && (user.subscription?.status === 'PRO_ACTIVE' || (user as any).isPro));
+  const isPro = repository.isUserPro(user);
 
   if (!isPro) {
     return res.status(403).json({
       success: false,
-      error: '🔒 Ushbu darsni yakunlash uchun Pro obunasi talab qilinadi',
+      error: '🔒 Ushbu darsni yakunlash uchun Pro yoki Max obunasi talab qilinadi',
       isProRequired: true,
     });
   }
 
   const lessonId = req.params.id;
   const xpReward = 50;
-  const coinsReward = 15;
+  const multiplier = repository.getCoinMultiplier(user);
+  const coinsReward = 15 * multiplier;
 
   user.totalXP = (user.totalXP || 0) + xpReward;
   user.coinBalance = (user.coinBalance || 0) + coinsReward;

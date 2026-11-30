@@ -32,7 +32,6 @@ class _GamesHubScreenState extends ConsumerState<GamesHubScreen>
     'Tezkorlik',
     'Mantiq',
     'Jamoaviy',
-    'Yangi',
   ];
 
   late final AnimationController _staggerController;
@@ -632,7 +631,7 @@ class _GamesHubScreenState extends ConsumerState<GamesHubScreen>
                                         color: isSelected
                                             ? GamesProTheme.primaryPurple
                                             : (isDark ? const Color(0xFF1E1F2B) : Colors.white),
-                                        borderRadius: BorderRadius.circular(14),
+                                        borderRadius: BorderRadius.circular(12),
                                         border: Border.all(
                                           color: isSelected
                                               ? GamesProTheme.primaryPurple

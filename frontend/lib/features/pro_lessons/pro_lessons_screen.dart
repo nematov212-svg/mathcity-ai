@@ -7,7 +7,6 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/games_pro_theme.dart';
 import '../../shared/providers/student_provider.dart';
 import 'components/module_card.dart';
-import 'components/paywall_sheet.dart';
 import 'components/pro_banner.dart';
 
 /// "Pro darslar" Screen (SAT Tayyorlov & Mental Arifmetika)
@@ -33,10 +32,12 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
   Future<void> _loadOverview() async {
     // In test environment, bypass network gracefully
     if (WidgetsBinding.instance.runtimeType.toString().contains('Test')) {
+      final isProOrMax =
+          ref.read(studentProvider).student?.isProOrMax == true;
       setState(() {
-        _isPro = ref.read(studentProvider).student?.isPro == true;
+        _isPro = isProOrMax;
         _isLoading = false;
-        _overviewData = _getFallbackData(_isPro);
+        _overviewData = _getFallbackData(isProOrMax);
       });
       return;
     }
@@ -45,9 +46,11 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
       final res = await ApiClient().dio.get('/pro-lessons/overview');
       if (res.data['success'] == true) {
         if (mounted) {
+          final isProOrMax = res.data['data']?['isPro'] == true ||
+              ref.read(studentProvider).student?.isProOrMax == true;
           setState(() {
             _overviewData = res.data['data'];
-            _isPro = _overviewData?['isPro'] == true;
+            _isPro = isProOrMax;
             _isLoading = false;
           });
         }
@@ -56,7 +59,8 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
     } catch (_) {}
 
     if (mounted) {
-      final studentPro = ref.read(studentProvider).student?.isPro == true;
+      final studentPro =
+          ref.read(studentProvider).student?.isProOrMax == true;
       setState(() {
         _isPro = studentPro;
         _overviewData = _getFallbackData(studentPro);
@@ -309,8 +313,11 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
   void _onLessonTap(Map<String, dynamic> lesson) {
     HapticFeedback.lightImpact();
 
-    if (!_isPro) {
-      PaywallSheet.show(context, lessonTitle: lesson['title']);
+    final isProOrMax =
+        (ref.read(studentProvider).student?.isProOrMax == true) || _isPro;
+
+    if (!isProOrMax) {
+      context.push('/kids/pro');
       return;
     }
 
@@ -484,6 +491,10 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
     final colors = AppThemeColors.of(context);
     final isDark = colors.isDark;
     final studentState = ref.watch(studentProvider);
+    final isProOrMax =
+        (studentState.student?.isProOrMax == true) || _isPro;
+    final isMax = studentState.student?.isMax == true;
+    final badgeLabel = isMax ? 'MAX' : 'PRO';
     final coinBalance = studentState.student?.coinBalance ?? 0;
     final xpBalance = studentState.student?.totalXP ?? 0;
 
@@ -517,7 +528,7 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
                   ),
                   const SizedBox(width: 2),
 
-                  // "Pro darslar" sarlavha va oltin "PRO" yorlig'i
+                  // "Pro darslar" sarlavha va oltin "PRO"/"MAX" yorlig'i
                   Expanded(
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
@@ -539,14 +550,18 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                             decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFFFFD700), Color(0xFFFF8A00)],
-                              ),
+                              gradient: isMax
+                                  ? const LinearGradient(
+                                      colors: [Color(0xFF9333EA), Color(0xFFFFD700)],
+                                    )
+                                  : const LinearGradient(
+                                      colors: [Color(0xFFFFD700), Color(0xFFFF8A00)],
+                                    ),
                               borderRadius: BorderRadius.circular(6),
                             ),
-                            child: const Text(
-                              'PRO',
-                              style: TextStyle(
+                            child: Text(
+                              badgeLabel,
+                              style: const TextStyle(
                                 fontSize: 9,
                                 fontWeight: FontWeight.w900,
                                 color: Color(0xFF4C1D95),
@@ -751,9 +766,56 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
             ),
 
             // Pro Banner (faqat qulflangan holatda chiqadi)
-            if (!_isPro)
+            if (!isProOrMax)
               ProBanner(
-                onGetPro: () => PaywallSheet.show(context),
+                onGetPro: () => context.push('/kids/pro'),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: isMax
+                        ? const Color(0xFF4C1D95).withValues(alpha: 0.12)
+                        : const Color(0xFF10B981).withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: isMax
+                          ? const Color(0xFFFFD700).withValues(alpha: 0.4)
+                          : const Color(0xFF10B981).withValues(alpha: 0.35),
+                      width: 1,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.verified_rounded,
+                        size: 18,
+                        color: isMax
+                            ? const Color(0xFFFFD700)
+                            : const Color(0xFF10B981),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          isMax
+                              ? 'MathCity Max faol — Barcha darslar ochiq'
+                              : 'MathCity Pro faol — Barcha darslar ochiq',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: isDark
+                                ? Colors.white
+                                : GamesProTheme.textDarkNavy,
+                            fontFamily: 'Nunito',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
 
             // Modullar ro'yxati yoki Skeleton Shimmer
@@ -762,7 +824,12 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
                   ? _buildSkeletonLoading(isDark)
                   : RefreshIndicator(
                       onRefresh: _loadOverview,
-                      child: _buildCategoryContent(activeCategory, isDark, isSat: _selectedTabIndex == 0),
+                      child: _buildCategoryContent(
+                        activeCategory,
+                        isDark,
+                        isSat: _selectedTabIndex == 0,
+                        isProOrMax: isProOrMax,
+                      ),
                     ),
             ),
           ],
@@ -836,6 +903,7 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
     Map<String, dynamic>? category,
     bool isDark, {
     required bool isSat,
+    required bool isProOrMax,
   }) {
     if (category == null) {
       return const Center(child: Text('Ma’lumot yuklanmadi'));
@@ -989,7 +1057,7 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
           final modMap = Map<String, dynamic>.from(m as Map);
           return ModuleCard(
             module: modMap,
-            isLocked: !_isPro,
+            isLocked: !isProOrMax,
             onLessonTap: _onLessonTap,
           );
         }),

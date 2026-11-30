@@ -118,6 +118,10 @@ class StudentNotifier extends StateNotifier<StudentState> {
     } catch (_) {}
   }
 
+  void setStudentForTest(StudentModel s) {
+    state = state.copyWith(student: s);
+  }
+
   void _initGoogleAuthListener() {
     if (!kIsWeb) return;
     try {

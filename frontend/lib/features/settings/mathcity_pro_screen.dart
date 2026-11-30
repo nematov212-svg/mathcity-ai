@@ -26,7 +26,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
   late AnimationController _pulseController;
 
   bool _isLoading = false;
-  int _selectedPlanIndex = 0; // 0 = 1 oylik, 1 = 1 yillik
+  int _selectedPlanIndex = 2; // Default: Max 1 oylik (index 2)
 
   String _formatNumber(int number) {
     final str = number.toString();
@@ -39,11 +39,15 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
     super.initState();
 
     if (widget.initialPlan != null) {
-      if (widget.initialPlan!.toLowerCase().contains('year')) {
-        _selectedPlanIndex = 1;
+      final p = widget.initialPlan!.toUpperCase();
+      final isMax = p.contains('MAX');
+      if (p.contains('YEAR') || p.contains('YILLIK')) {
+        _selectedPlanIndex = isMax ? 3 : 1;
       } else {
-        _selectedPlanIndex = 0;
+        _selectedPlanIndex = isMax ? 2 : 0;
       }
+    } else {
+      _selectedPlanIndex = 2;
     }
 
     // Entering the Pro screen cancels remaining auto-promos
@@ -375,6 +379,9 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
 
                                     if (success) {
                                       Navigator.of(sheetCtx).pop();
+                                      if (mounted && context.canPop()) {
+                                        context.pop(true);
+                                      }
                                     } else {
                                       setSheetState(() {
                                         isProcessing = false;
@@ -632,7 +639,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                  'Tabriklaymiz! $provider orqali MathCity ${isMax ? "Max" : "Pro"} obunasi muvaffaqiyatli faollashtirildi!'),
+                  'Tabriklaymiz! MathCity ${isMax ? "Max" : "Pro"} faollashtirildi 🎉'),
               backgroundColor: const Color(0xFF10B981),
               behavior: SnackBarBehavior.floating,
             ),
@@ -652,7 +659,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-                'Tabriklaymiz! $provider orqali MathCity ${isMax ? "Max" : "Pro"} obunasi muvaffaqiyatli faollashtirildi!'),
+                'Tabriklaymiz! MathCity ${isMax ? "Max" : "Pro"} faollashtirildi 🎉'),
             backgroundColor: const Color(0xFF10B981),
             behavior: SnackBarBehavior.floating,
           ),
@@ -1575,64 +1582,67 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                                       strokeWidth: 2.5,
                                     ),
                                   )
-                                : Text(
-                                    () {
-                                      if (isMax) return 'MathCity Max faol';
-                                      if (isPro) {
-                                        if (_selectedPlanIndex == 2) {
+                                : FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      () {
+                                        if (isMax) return 'MathCity Max faol';
+                                        if (isPro) {
+                                          if (_selectedPlanIndex == 2) {
+                                            final price = (hasActiveDiscount &&
+                                                    pricing.maxMonthlyPlan
+                                                        .isDiscounted)
+                                                ? pricing
+                                                    .maxMonthlyPlan.finalPrice
+                                                : pricing.maxMonthlyPlan.basePrice;
+                                            return 'Max ga o‘tish • ${_formatNumber(price)} so‘m';
+                                          } else if (_selectedPlanIndex == 3) {
+                                            final price = (hasActiveDiscount &&
+                                                    pricing.maxYearlyPlan
+                                                        .isDiscounted)
+                                                ? pricing
+                                                    .maxYearlyPlan.finalPrice
+                                                : pricing.maxYearlyPlan.basePrice;
+                                            return 'Max ga o‘tish • ${_formatNumber(price)} so‘m';
+                                          }
+                                          return 'Max ga o‘tish';
+                                        }
+                                        if (_selectedPlanIndex == 0) {
+                                          final price = (hasActiveDiscount &&
+                                                  pricing
+                                                      .monthlyPlan.isDiscounted)
+                                              ? pricing.monthlyPlan.finalPrice
+                                              : pricing.monthlyPlan.basePrice;
+                                          return 'Pro ga ulanish • ${_formatNumber(price)} so‘m';
+                                        } else if (_selectedPlanIndex == 1) {
+                                          final price = (hasActiveDiscount &&
+                                                  pricing.yearlyPlan.isDiscounted)
+                                              ? pricing.yearlyPlan.finalPrice
+                                              : pricing.yearlyPlan.basePrice;
+                                          return 'Pro ga ulanish • ${_formatNumber(price)} so‘m';
+                                        } else if (_selectedPlanIndex == 2) {
                                           final price = (hasActiveDiscount &&
                                                   pricing.maxMonthlyPlan
                                                       .isDiscounted)
                                               ? pricing
                                                   .maxMonthlyPlan.finalPrice
                                               : pricing.maxMonthlyPlan.basePrice;
-                                          return 'Max ga o‘tish • ${_formatNumber(price)} so‘m';
-                                        } else if (_selectedPlanIndex == 3) {
+                                          return 'Max ga ulanish • ${_formatNumber(price)} so‘m';
+                                        } else {
                                           final price = (hasActiveDiscount &&
-                                                  pricing.maxYearlyPlan
-                                                      .isDiscounted)
+                                                  pricing
+                                                      .maxYearlyPlan.isDiscounted)
                                               ? pricing
                                                   .maxYearlyPlan.finalPrice
                                               : pricing.maxYearlyPlan.basePrice;
-                                          return 'Max ga o‘tish • ${_formatNumber(price)} so‘m';
+                                          return 'Max ga ulanish • ${_formatNumber(price)} so‘m';
                                         }
-                                        return 'Max ga o‘tish';
-                                      }
-                                      if (_selectedPlanIndex == 0) {
-                                        final price = (hasActiveDiscount &&
-                                                pricing
-                                                    .monthlyPlan.isDiscounted)
-                                            ? pricing.monthlyPlan.finalPrice
-                                            : pricing.monthlyPlan.basePrice;
-                                        return 'Pro ga ulanish • ${_formatNumber(price)} so‘m';
-                                      } else if (_selectedPlanIndex == 1) {
-                                        final price = (hasActiveDiscount &&
-                                                pricing.yearlyPlan.isDiscounted)
-                                            ? pricing.yearlyPlan.finalPrice
-                                            : pricing.yearlyPlan.basePrice;
-                                        return 'Pro ga ulanish • ${_formatNumber(price)} so‘m';
-                                      } else if (_selectedPlanIndex == 2) {
-                                        final price = (hasActiveDiscount &&
-                                                pricing.maxMonthlyPlan
-                                                    .isDiscounted)
-                                            ? pricing
-                                                .maxMonthlyPlan.finalPrice
-                                            : pricing.maxMonthlyPlan.basePrice;
-                                        return 'Max ga ulanish • ${_formatNumber(price)} so‘m';
-                                      } else {
-                                        final price = (hasActiveDiscount &&
-                                                pricing
-                                                    .maxYearlyPlan.isDiscounted)
-                                            ? pricing
-                                                .maxYearlyPlan.finalPrice
-                                            : pricing.maxYearlyPlan.basePrice;
-                                        return 'Max ga ulanish • ${_formatNumber(price)} so‘m';
-                                      }
-                                    }(),
-                                    style: const TextStyle(
-                                      fontSize: 16.5,
-                                      fontWeight: FontWeight.w900,
-                                      color: Color(0xFF1C1450),
+                                      }(),
+                                      style: const TextStyle(
+                                        fontSize: 16.5,
+                                        fontWeight: FontWeight.w900,
+                                        color: Color(0xFF1C1450),
+                                      ),
                                     ),
                                   ),
                           ),
@@ -1684,30 +1694,38 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [Color(0xFFFFB800), Color(0xFFFF8A00)],
+              Flexible(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [Color(0xFFFFB800), Color(0xFFFF8A00)],
+                        ),
+                        shape: BoxShape.circle,
                       ),
-                      shape: BoxShape.circle,
+                      child: const Icon(Icons.stars_rounded,
+                          color: Colors.black, size: 16),
                     ),
-                    child: const Icon(Icons.stars_rounded,
-                        color: Colors.black, size: 16),
-                  ),
-                  const SizedBox(width: 8),
-                  const Text(
-                    'MathCity Max',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w900,
+                    const SizedBox(width: 8),
+                    const Flexible(
+                      child: Text(
+                        'MathCity Max',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w900,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
+              const SizedBox(width: 6),
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -1730,12 +1748,16 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
             ],
           ),
           const SizedBox(height: 6),
-          const Text(
-            '⚡ Cheksiz AI Ustoz • 🪙 5x Coinlar • 👑 VIP nishon',
-            style: TextStyle(
-              color: Color(0xFFFFD66B),
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
+          const FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              '⚡ Cheksiz AI Ustoz • 🪙 5x Coinlar • 👑 VIP nishon',
+              style: TextStyle(
+                color: Color(0xFFFFD66B),
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
           if (isPro) ...[
@@ -1819,48 +1841,61 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                         const SizedBox(height: 8),
                         if (hasActiveDiscount &&
                             pricing.maxMonthlyPlan.isDiscounted) ...[
-                          Row(
-                            children: [
-                              Text(
-                                '56 000 so‘m',
-                                style: TextStyle(
-                                  color: Colors.white.withOpacity(0.45),
-                                  fontSize: 11,
-                                  decoration: TextDecoration.lineThrough,
-                                  decorationColor: const Color(0xFFEF4444),
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 4, vertical: 1),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFFFD700),
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: const Text(
-                                  '-30%',
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  '56 000 so‘m',
                                   style: TextStyle(
-                                      color: Color(0xFF3B1700),
-                                      fontSize: 8.5,
-                                      fontWeight: FontWeight.w900),
+                                    color: Colors.white.withOpacity(0.45),
+                                    fontSize: 11,
+                                    decoration: TextDecoration.lineThrough,
+                                    decorationColor: const Color(0xFFEF4444),
+                                  ),
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 4),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 4, vertical: 1),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFFD700),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: const Text(
+                                    '-30%',
+                                    style: TextStyle(
+                                        color: Color(0xFF3B1700),
+                                        fontSize: 8.5,
+                                        fontWeight: FontWeight.w900),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                           const SizedBox(height: 2),
-                          const Text(
-                            '39 200 so‘m',
-                            style: TextStyle(
-                                color: Color(0xFFFFD700),
-                                fontSize: 17,
-                                fontWeight: FontWeight.w900),
+                          const FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              '39 200 so‘m',
+                              style: TextStyle(
+                                  color: Color(0xFFFFD700),
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w900),
+                            ),
                           ),
                           const SizedBox(height: 2),
-                          const Text(
-                            'Har oyda (30% chegirma)',
-                            style: TextStyle(
-                                color: Color(0xFFA9A4CF), fontSize: 9.5),
+                          const FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              'Har oyda (30% chegirma)',
+                              style: TextStyle(
+                                  color: Color(0xFFA9A4CF), fontSize: 9.5),
+                            ),
                           ),
                         ] else ...[
                           const Text(
@@ -1932,48 +1967,61 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                         const SizedBox(height: 8),
                         if (hasActiveDiscount &&
                             pricing.maxYearlyPlan.isDiscounted) ...[
-                          Row(
-                            children: [
-                              Text(
-                                '672 000 so‘m',
-                                style: TextStyle(
-                                  color: Colors.white.withOpacity(0.45),
-                                  fontSize: 11,
-                                  decoration: TextDecoration.lineThrough,
-                                  decorationColor: const Color(0xFFEF4444),
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 4, vertical: 1),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFFFD700),
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: const Text(
-                                  '-30%',
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  '672 000 so‘m',
                                   style: TextStyle(
-                                      color: Color(0xFF3B1700),
-                                      fontSize: 8.5,
-                                      fontWeight: FontWeight.w900),
+                                    color: Colors.white.withOpacity(0.45),
+                                    fontSize: 11,
+                                    decoration: TextDecoration.lineThrough,
+                                    decorationColor: const Color(0xFFEF4444),
+                                  ),
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 4),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 4, vertical: 1),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFFD700),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: const Text(
+                                    '-30%',
+                                    style: TextStyle(
+                                        color: Color(0xFF3B1700),
+                                        fontSize: 8.5,
+                                        fontWeight: FontWeight.w900),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                           const SizedBox(height: 2),
-                          const Text(
-                            '470 400 so‘m',
-                            style: TextStyle(
-                                color: Color(0xFFFFD700),
-                                fontSize: 17,
-                                fontWeight: FontWeight.w900),
+                          const FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              '470 400 so‘m',
+                              style: TextStyle(
+                                  color: Color(0xFFFFD700),
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w900),
+                            ),
                           ),
                           const SizedBox(height: 2),
-                          const Text(
-                            '12 oy (30% chegirma)',
-                            style: TextStyle(
-                                color: Color(0xFFA9A4CF), fontSize: 9.5),
+                          const FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              '12 oy (30% chegirma)',
+                              style: TextStyle(
+                                  color: Color(0xFFA9A4CF), fontSize: 9.5),
+                            ),
                           ),
                         ] else ...[
                           const Text(
@@ -3111,10 +3159,10 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                           isMax
                               ? 'MathCity Max faol'
                               : (isPro
-                                  ? 'Max ga o‘tish ($planPrice)'
+                                  ? 'Max ga o‘tish • $planPrice'
                                   : (_selectedPlanIndex >= 2
-                                      ? 'Max ga ulanish ($planPrice)'
-                                      : 'Pro ga ulanish ($planPrice)')),
+                                      ? 'Max ga ulanish • $planPrice'
+                                      : 'Pro ga ulanish • $planPrice')),
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w900,

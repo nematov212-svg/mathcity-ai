@@ -14,7 +14,9 @@ supportRouter.get('/messages', authMiddleware, async (req: AuthenticatedRequest,
   const user = req.user!;
   try {
     const messages = await repository.getSupportMessages(user.id);
+    
     // Mark admin messages as read when user opens the chat
+
     await repository.markSupportMessagesRead(user.id, 'ADMIN');
     return res.json({
       success: true,
@@ -33,7 +35,7 @@ const sendSupportMessageSchema = z.object({
  * POST /api/support/send
  * Sends a support message from user, persists to DB, and broadcasts over WebSocket
  */
-supportRouter.post('/send', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
+supportRouter.post(['/send', '/messages'], authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
   const user = req.user!;
   const parse = sendSupportMessageSchema.safeParse(req.body);
   if (!parse.success) {

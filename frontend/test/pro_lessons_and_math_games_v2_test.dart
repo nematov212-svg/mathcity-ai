@@ -191,7 +191,6 @@ void main() {
       expect(find.text('Tezkorlik'), findsOneWidget);
       expect(find.text('Mantiq'), findsOneWidget);
       expect(find.text('Jamoaviy'), findsOneWidget);
-      expect(find.text('Yangi'), findsOneWidget);
 
       // Verify the 3 new games and existing games are present
       expect(find.text('Tenglama tarozisi'), findsWidgets);
