@@ -87,22 +87,22 @@
       <div class="space-y-4 text-left">
         <div>
           <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Login yoki email</label>
-          <input id="loginUsername" type="text" placeholder="admin yoki mirzobek" value="admin"
+          <input id="loginUsername" type="text" placeholder="mirzobek@gmail.com yoki admin" value="mirzobek@gmail.com"
             onkeydown="if(event.key === 'Enter') handleAdminLogin()"
             class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white font-medium">
         </div>
 
         <div>
           <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Parol</label>
-          <input id="loginPassword" type="password" placeholder="••••••••" value="MathCity@Admin2026!Secure"
+          <input id="loginPassword" type="password" placeholder="••••••••" value="mirzobek507230475"
             onkeydown="if(event.key === 'Enter') handleAdminLogin()"
             class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
         </div>
 
         <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-3.5 text-xs text-indigo-900">
           <div class="font-bold text-slate-800 mb-1.5 flex items-center justify-between">
-            <span>Standart administrator hisoblari:</span>
-            <button type="button" onclick="quickLogin('admin', 'MathCity@Admin2026!Secure')"
+            <span>Administrator hisobi:</span>
+            <button type="button" onclick="quickLogin('mirzobek@gmail.com', 'mirzobek507230475')"
               class="text-indigo-600 hover:text-indigo-800 font-bold underline cursor-pointer">
               Bir bosishda kirish ⚡
             </button>
@@ -111,18 +111,18 @@
             <div class="flex items-center justify-between">
               <span>Asosiy login:</span>
               <code
-                class="font-bold text-indigo-700 bg-white px-1.5 py-0.5 rounded border border-indigo-100">admin</code>
+                class="font-bold text-indigo-700 bg-white px-1.5 py-0.5 rounded border border-indigo-100">mirzobek@gmail.com</code>
             </div>
             <div class="flex items-center justify-between">
-              <span>Kuchli parol:</span>
+              <span>Parol:</span>
               <code
-                class="font-bold text-indigo-700 bg-white px-1.5 py-0.5 rounded border border-indigo-100">MathCity@Admin2026!Secure</code>
+                class="font-bold text-indigo-700 bg-white px-1.5 py-0.5 rounded border border-indigo-100">mirzobek507230475</code>
             </div>
             <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1.5 border-t border-indigo-100">
-              <span>Lokal dev alternativa:</span>
-              <button type="button" onclick="quickLogin('mirzobek', 'mirzobek')"
+              <span>Qo‘shimcha login:</span>
+              <button type="button" onclick="quickLogin('admin', 'mirzobek507230475')"
                 class="font-mono text-indigo-700 hover:underline font-bold cursor-pointer">
-                mirzobek / mirzobek (Kirish ⚡)
+                admin / mirzobek507230475 (Kirish ⚡)
               </button>
             </div>
           </div>
@@ -2631,13 +2631,30 @@
       }
 
       try {
-        const res = await apiFetch('/api/admin/login', {
+        let res = await apiFetch('/api/admin/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ username, password })
         });
 
-        const json = await res.json();
+        let json = await res.json();
+
+        // If primary attempt failed and user entered an email/alias, retry with fallback username 'admin'
+        if (!json.success && (username.toLowerCase().includes('mirzobek') || username.toLowerCase() === 'mirzobek@gmail.com')) {
+          try {
+            const fallbackRes = await apiFetch('/api/admin/login', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ username: 'admin', password })
+            });
+            const fallbackJson = await fallbackRes.json();
+            if (fallbackJson.success && fallbackJson.data) {
+              res = fallbackRes;
+              json = fallbackJson;
+            }
+          } catch (_) {}
+        }
+
         if (json.success && json.data) {
           currentToken = json.data.token;
           currentAdminUser = json.data;
