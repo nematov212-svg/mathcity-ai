@@ -50,7 +50,12 @@ export const corsOptions: cors.CorsOptions = {
       return callback(null, true);
     }
 
-    // 4. Allow Render, Firebase, GitHub Pages, Vercel, Surge, mathcity.uz, mathcity.ai domains (strictly no generic *.netlify.app wildcard)
+    // 4. Allow specific authorized admin Netlify domains
+    if (origin === 'https://mathcityais.netlify.app' || origin === 'https://mathcity-admin.netlify.app') {
+      return callback(null, true);
+    }
+
+    // 5. Allow Render, Firebase, GitHub Pages, Vercel, Surge, mathcity.uz, mathcity.ai domains (strictly no generic *.netlify.app wildcard)
     if (/^https?:\/\/([a-zA-Z0-9-]+\.)*(onrender\.com|mathcity\.uz|mathcity\.ai|web\.app|firebaseapp\.com|github\.io|vercel\.app|surge\.sh)$/.test(origin)) {
       return callback(null, true);
     }

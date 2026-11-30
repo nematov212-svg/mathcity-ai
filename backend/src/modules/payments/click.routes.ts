@@ -34,6 +34,7 @@ const createOrderSchema = z.object({
   provider: z.enum(['CLICK', 'PAYME', 'CLICK_BUSINESS', 'UZCARD_HUMO_CLICK', 'VISA_MASTERCARD_CLICK', 'CLICK_APP']).default('CLICK'),
   planType: z.string().default('MONTHLY'),
   tier: z.enum(['PRO', 'MAX']).optional(),
+  plan: z.string().optional(),
   paymentMethod: z.string().optional(),
   applyDiscount: z.boolean().optional(),
   amount: z.number().optional(),
@@ -44,7 +45,9 @@ paymentsRouter.post('/create-order', authMiddleware, (req: AuthenticatedRequest,
   const parse = createOrderSchema.safeParse(req.body);
   const user = req.user!;
   const rawPlanType = parse.success ? parse.data.planType.toUpperCase() : 'MONTHLY';
-  const explicitTier = parse.success ? parse.data.tier : undefined;
+  const explicitTier = parse.success
+    ? (parse.data.tier || (parse.data.plan ? (parse.data.plan.toUpperCase() as 'PRO' | 'MAX') : undefined))
+    : undefined;
   const isMaxPlan = explicitTier === 'MAX' || rawPlanType.includes('MAX');
   const isYearly = rawPlanType.includes('YEAR');
   const targetTier = isMaxPlan ? 'MAX' : 'PRO';

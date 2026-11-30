@@ -2,6 +2,7 @@ import { Router, Response } from 'express';
 import { z } from 'zod';
 import { authMiddleware, AuthenticatedRequest } from '../../middleware/auth.js';
 import { repository } from '../../utils/repository.js';
+import { supportSocketManager } from '../support/support.socket.js';
 
 export const subscriptionsRouter = Router();
 
@@ -20,11 +21,13 @@ const purchaseSchema = z.object({
   platform: z.enum(['google_play', 'app_store', 'web']).default('web'),
   productId: z.string().optional().default('mathcity_pro_monthly'),
   planType: z.enum(['MONTHLY', 'YEARLY']).optional().default('MONTHLY'),
+  plan: z.enum(['PRO', 'MAX']).optional(),
+  tier: z.enum(['PRO', 'MAX']).optional(),
   purchaseToken: z.string().optional(),
   orderId: z.string().optional(),
 });
 
-// 2. Authoritative Store Purchase Verification & Pro Activation
+// 2. Authoritative Store Purchase Verification & Pro/Max Activation
 subscriptionsRouter.post('/purchase', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
   const parse = purchaseSchema.safeParse(req.body);
   if (!parse.success) {
@@ -33,19 +36,49 @@ subscriptionsRouter.post('/purchase', authMiddleware, (req: AuthenticatedRequest
 
   const user = req.user!;
   const { platform, orderId, purchaseToken, planType } = parse.data;
+  const targetTier = (parse.data.plan || parse.data.tier || (parse.data.productId?.includes('max') ? 'MAX' : 'PRO')) as 'PRO' | 'MAX';
 
   try {
-    const result = repository.activatePro(user.id, platform, orderId, purchaseToken, planType);
+    // Anti-Fraud check on purchase token
+    if (purchaseToken) {
+      if ((repository as any).usedPurchaseTokens?.has(purchaseToken)) {
+        throw new Error('Ushbu xarid kodi boshqa hisob tomonidan ishlatilgan.');
+      }
+      (repository as any).usedPurchaseTokens?.add(purchaseToken);
+    }
+
+    const result = repository.upgradeUserPlan(user.id, targetTier, planType, {
+      provider: platform,
+      orderId,
+    });
+
+    // Broadcast instant real-time unlock to connected user clients
+    supportSocketManager.sendToUser(user.id, {
+      type: 'user_updated',
+      data: {
+        plan: targetTier,
+        isProActive: true,
+        isMaxActive: targetTier === 'MAX',
+        planExpiresAt: result.planExpiresAt,
+      },
+    });
+
+    const isMax = targetTier === 'MAX';
+    const priceMonthlyUzs = isMax
+      ? (planType === 'YEARLY' ? 672000 : 56000)
+      : (planType === 'YEARLY' ? 250000 : 29000);
 
     return res.json({
       success: true,
       data: {
-        status: result.status,
+        status: isMax ? 'MAX_ACTIVE' : 'PRO_ACTIVE',
+        plan: targetTier,
         message: result.message,
-        proExpiresAt: result.proExpiresAt,
-        proDaysRemaining: result.proDaysRemaining,
+        proExpiresAt: result.planExpiresAt,
+        proDaysRemaining: result.daysRemaining,
         isProActive: true,
-        priceMonthlyUzs: planType === 'YEARLY' ? 250000 : 29000,
+        isMaxActive: isMax,
+        priceMonthlyUzs,
       },
     });
   } catch (err: any) {

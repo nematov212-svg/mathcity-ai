@@ -317,7 +317,9 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
         (ref.read(studentProvider).student?.isProOrMax == true) || _isPro;
 
     if (!isProOrMax) {
-      context.push('/kids/pro');
+      context.push('/kids/pro').then((_) {
+        if (mounted) _loadOverview();
+      });
       return;
     }
 
@@ -768,7 +770,9 @@ class _ProLessonsScreenState extends ConsumerState<ProLessonsScreen> {
             // Pro Banner (faqat qulflangan holatda chiqadi)
             if (!isProOrMax)
               ProBanner(
-                onGetPro: () => context.push('/kids/pro'),
+                onGetPro: () => context.push('/kids/pro').then((_) {
+                  if (mounted) _loadOverview();
+                }),
               )
             else
               Padding(

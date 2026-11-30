@@ -107,6 +107,13 @@ export interface SupportMessageModel {
   status: 'SENT' | 'READ';
   createdAt: string;
   readAt?: string;
+  type?: 'text' | 'image' | 'system';
+  attachmentUrl?: string;
+  attachmentKey?: string;
+  attachmentMime?: string;
+  attachmentSize?: number;
+  attachmentWidth?: number;
+  attachmentHeight?: number;
 }
 
 export interface SupportThreadSummary {
@@ -655,7 +662,20 @@ class DataRepository {
   }
 
   // --- Support Messages ---
-  async createSupportMessage(userId: string, senderRole: 'USER' | 'ADMIN', message: string): Promise<SupportMessageModel> {
+  async createSupportMessage(
+    userId: string,
+    senderRole: 'USER' | 'ADMIN',
+    message: string,
+    options?: {
+      type?: 'text' | 'image' | 'system';
+      attachmentUrl?: string;
+      attachmentKey?: string;
+      attachmentMime?: string;
+      attachmentSize?: number;
+      attachmentWidth?: number;
+      attachmentHeight?: number;
+    }
+  ): Promise<SupportMessageModel> {
     const user = this.getUserById(userId);
     if (!user) throw new Error('Foydalanuvchi topilmadi');
 
@@ -663,9 +683,16 @@ class DataRepository {
       id: `sm_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
       userId,
       senderRole,
-      message: message.trim(),
+      message: (message || '').trim(),
       status: 'SENT',
       createdAt: new Date().toISOString(),
+      type: options?.type || (options?.attachmentUrl ? 'image' : 'text'),
+      attachmentUrl: options?.attachmentUrl,
+      attachmentKey: options?.attachmentKey,
+      attachmentMime: options?.attachmentMime,
+      attachmentSize: options?.attachmentSize,
+      attachmentWidth: options?.attachmentWidth,
+      attachmentHeight: options?.attachmentHeight,
     };
 
     this.supportMessages.push(msg);
@@ -781,6 +808,15 @@ class DataRepository {
       const unreadCount = msgs.filter((m) => m.senderRole === 'USER' && m.status === 'SENT').length;
       const lastMsg = msgs[msgs.length - 1];
 
+      let lastPreview = '';
+      if (lastMsg) {
+        if (lastMsg.type === 'image' || lastMsg.attachmentUrl) {
+          lastPreview = lastMsg.message ? `📷 ${lastMsg.message}` : '📷 Rasm';
+        } else {
+          lastPreview = lastMsg.message;
+        }
+      }
+
       threads.push({
         userId,
         username: user?.username || 'user',
@@ -788,7 +824,7 @@ class DataRepository {
         avatarUrl: user?.avatarUrl,
         plan: this.getUserPlan(user),
         unreadCount,
-        lastMessage: lastMsg ? lastMsg.message : '',
+        lastMessage: lastPreview,
         lastMessageAt: lastMsg ? lastMsg.createdAt : new Date().toISOString(),
       });
     }

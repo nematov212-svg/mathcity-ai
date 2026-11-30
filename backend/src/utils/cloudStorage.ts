@@ -23,10 +23,115 @@ export const FILE_LIMITS = {
 };
 
 export const ALLOWED_MIME_TYPES = {
-  image: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
+  image: ['image/jpeg', 'image/png', 'image/webp'],
   audio: ['audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/ogg', 'audio/m4a', 'audio/aac'],
   video: ['video/mp4', 'video/webm', 'video/quicktime', 'video/x-msvideo'],
 };
+
+/**
+ * Validates image buffer using magic bytes (rejection of SVG, GIF, PDF, EXE, etc.)
+ * and safely extracts width/height dimensions from header chunks.
+ */
+export function inspectImageMagicBytes(buffer: Buffer): {
+  valid: boolean;
+  mime?: string;
+  ext?: string;
+  error?: string;
+  width?: number;
+  height?: number;
+} {
+  if (!buffer || buffer.length < 12) {
+    return { valid: false, error: 'Fayl hajmi juda kichik yoki bo‘sh.' };
+  }
+
+  // 1. JPEG: FF D8 FF
+  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+    let width = 0;
+    let height = 0;
+    let offset = 2;
+    while (offset < buffer.length - 8) {
+      if (buffer[offset] !== 0xff) {
+        offset++;
+        continue;
+      }
+      const marker = buffer[offset + 1];
+      // SOF0, SOF1, SOF2 markers have image dimensions
+      if (marker >= 0xc0 && marker <= 0xc3) {
+        height = buffer.readUInt16BE(offset + 5);
+        width = buffer.readUInt16BE(offset + 7);
+        break;
+      }
+      const len = buffer.readUInt16BE(offset + 2);
+      offset += 2 + len;
+    }
+    return {
+      valid: true,
+      mime: 'image/jpeg',
+      ext: 'jpg',
+      width: width || 800,
+      height: height || 600,
+    };
+  }
+
+  // 2. PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    buffer[0] === 0x89 &&
+    buffer[1] === 0x50 &&
+    buffer[2] === 0x4e &&
+    buffer[3] === 0x47 &&
+    buffer[4] === 0x0d &&
+    buffer[5] === 0x0a &&
+    buffer[6] === 0x1a &&
+    buffer[7] === 0x0a
+  ) {
+    let width = 0;
+    let height = 0;
+    if (buffer.length >= 24) {
+      width = buffer.readUInt32BE(16);
+      height = buffer.readUInt32BE(20);
+    }
+    return {
+      valid: true,
+      mime: 'image/png',
+      ext: 'png',
+      width: width || 800,
+      height: height || 600,
+    };
+  }
+
+  // 3. WebP: RIFF .... WEBP
+  if (
+    buffer.toString('ascii', 0, 4) === 'RIFF' &&
+    buffer.toString('ascii', 8, 12) === 'WEBP'
+  ) {
+    let width = 800;
+    let height = 600;
+    const chunkType = buffer.toString('ascii', 12, 16);
+    if (chunkType === 'VP8 ' && buffer.length >= 30) {
+      width = buffer.readUInt16LE(26) & 0x3fff;
+      height = buffer.readUInt16LE(28) & 0x3fff;
+    } else if (chunkType === 'VP8L' && buffer.length >= 25) {
+      const b0 = buffer[21];
+      const b1 = buffer[22];
+      const b2 = buffer[23];
+      const b3 = buffer[24];
+      width = 1 + (((b1 & 0x3f) << 8) | b0);
+      height = 1 + (((b3 & 0x0f) << 10) | (b2 << 2) | ((b1 & 0xc0) >> 6));
+    }
+    return {
+      valid: true,
+      mime: 'image/webp',
+      ext: 'webp',
+      width,
+      height,
+    };
+  }
+
+  return {
+    valid: false,
+    error: 'Ruxsat etilmagan fayl formati. Faqat JPEG, PNG yoki WebP rasm yuklash mumkin.',
+  };
+}
 
 // Ensure local persistent upload directory exists
 const uploadDir = path.resolve(process.cwd(), 'uploads');

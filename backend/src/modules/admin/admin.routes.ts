@@ -23,6 +23,13 @@ import { securityStore } from './securityStore.js';
 import { discountStore } from '../pricing/discountStore.js';
 import { supportSocketManager } from '../support/support.socket.js';
 import { loadAllExercises } from '../exercises/exercises.routes.js';
+import multer from 'multer';
+import { inspectImageMagicBytes, uploadToStorage, FILE_LIMITS } from '../../utils/cloudStorage.js';
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: FILE_LIMITS.IMAGE },
+});
 
 export const adminRouter = Router();
 
@@ -1074,35 +1081,120 @@ adminRouter.get('/support/threads/:userId', adminAuth, async (req: Request, res:
   }
 });
 
-adminRouter.post('/support/threads/:userId/reply', adminAuth, async (req: AuthenticatedAdminRequest, res: Response) => {
-  const userId = String(req.params.userId);
-  const rawMessage = String(req.body.message || req.body.text || '').trim();
-  if (!rawMessage) {
-    return res.status(400).json({ success: false, error: 'Xabar matni bo‘sh bo‘lishi mumkin emas.' });
-  }
-
+adminRouter.get('/support/unread-count', adminAuth, async (_req: Request, res: Response) => {
   try {
-    const sanitized = supportSocketManager.sanitizeText(rawMessage);
-    const msg = await repository.createSupportMessage(userId, 'ADMIN', sanitized);
-
-    // Real-time dispatch to user over WebSocket
-    supportSocketManager.sendToUser(userId, {
-      type: 'support_reply',
-      data: msg,
-    });
-
-    // Real-time broadcast to all connected admins
-    supportSocketManager.sendToAdmins({
-      type: 'support_thread_updated',
-      data: msg,
-      targetUserId: userId,
-    });
-
-    return res.json({ success: true, data: msg });
+    const threads = await repository.getAllSupportThreads();
+    const unreadCount = threads.reduce((acc, t) => acc + (t.unreadCount || 0), 0);
+    return res.json({ success: true, data: { unreadCount } });
   } catch (err: any) {
     return res.status(500).json({ success: false, error: err.message });
   }
 });
+
+adminRouter.post(
+  ['/support/threads/:userId/reply', '/support/threads/:userId/messages'],
+  adminAuth,
+  (req, res, next) => {
+    upload.fields([
+      { name: 'image', maxCount: 1 },
+      { name: 'file', maxCount: 1 },
+    ])(req, res, (err) => {
+      if (err) {
+        if (err.code === 'LIMIT_FILE_SIZE') {
+          return res.status(413).json({ success: false, error: 'Rasm hajmi 5 MB dan oshmasligi kerak.' });
+        }
+        return res.status(400).json({ success: false, error: `Fayl yuklashda xatolik: ${err.message}` });
+      }
+      next();
+    });
+  },
+  async (req: AuthenticatedAdminRequest, res: Response) => {
+    const userId = String(req.params.userId);
+    const user = repository.getUserById(userId);
+    if (!user) {
+      return res.status(404).json({ success: false, error: 'Foydalanuvchi topilmadi.' });
+    }
+
+    const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
+    const file = files?.image?.[0] || files?.file?.[0] || (req as any).file;
+    const hasImage = Boolean(file && file.buffer && file.buffer.length > 0);
+
+    const rawMessage = String(req.body.message || req.body.body || req.body.text || req.body.content || '').trim();
+
+    if (!hasImage && !rawMessage) {
+      return res.status(400).json({ success: false, error: 'Xabar matni yoki rasm biriktirilishi shart.' });
+    }
+
+    let attachmentUrl: string | undefined;
+    let attachmentMime: string | undefined;
+    let attachmentSize: number | undefined;
+    let attachmentWidth: number | undefined;
+    let attachmentHeight: number | undefined;
+    let msgType: 'text' | 'image' = 'text';
+
+    if (hasImage) {
+      const magic = inspectImageMagicBytes(file.buffer);
+      if (!magic.valid) {
+        return res.status(415).json({
+          success: false,
+          error: magic.error || 'Ruxsat etilmagan rasm formati. Faqat JPEG, PNG yoki WebP yuklash mumkin.',
+        });
+      }
+
+      const protocol = req.protocol;
+      const host = req.get('host') || (config.isProduction ? 'mathcity-ai-api.onrender.com' : 'localhost:4000');
+      const baseUrl = `${protocol}://${host}`;
+
+      try {
+        const uploaded = await uploadToStorage(
+          file.buffer,
+          file.originalname || `admin_${Date.now()}.${magic.ext}`,
+          magic.mime || file.mimetype,
+          baseUrl
+        );
+        attachmentUrl = uploaded.url;
+        attachmentMime = magic.mime;
+        attachmentSize = file.size;
+        attachmentWidth = magic.width;
+        attachmentHeight = magic.height;
+        msgType = 'image';
+      } catch (err: any) {
+        return res.status(502).json({ success: false, error: 'Rasmni saqlashda xatolik yuz berdi.' });
+      }
+    }
+
+    try {
+      const sanitized = supportSocketManager.sanitizeText(rawMessage);
+      const msg = await repository.createSupportMessage(userId, 'ADMIN', sanitized, {
+        type: msgType,
+        attachmentUrl,
+        attachmentMime,
+        attachmentSize,
+        attachmentWidth,
+        attachmentHeight,
+      });
+
+      // Real-time dispatch to user over WebSocket
+      supportSocketManager.sendToUser(userId, {
+        type: 'new_support_message',
+        message: msg,
+        data: msg,
+      });
+
+      // Real-time broadcast to all connected admins
+      supportSocketManager.sendToAdmins({
+        type: 'support_thread_updated',
+        message: msg,
+        data: msg,
+        targetUserId: userId,
+      });
+
+      return res.status(201).json({ success: true, data: msg });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err.message });
+    }
+  }
+);
 
 adminRouter.post('/support/threads/:userId/read', adminAuth, async (req: Request, res: Response) => {
   const userId = String(req.params.userId);
@@ -1112,6 +1204,212 @@ adminRouter.post('/support/threads/:userId/read', adminAuth, async (req: Request
   } catch (err: any) {
     return res.status(500).json({ success: false, error: err.message });
   }
+});
+
+adminRouter.patch('/support/threads/:userId/status', adminAuth, async (req: Request, res: Response) => {
+  const userId = String(req.params.userId);
+  const status = String(req.body.status || 'open');
+  return res.json({ success: true, status, userId });
+});
+
+// ---------------------------------------------------------------------------
+// ADMIN USER ACTIONS (COINS, XP, SUBSCRIPTIONS)
+// ---------------------------------------------------------------------------
+
+// 1. Grant/Deduct Coins
+adminRouter.post(['/users/:id/coins', '/students/:id/coins', '/students/:id/bonus'], adminAuth, async (req: AuthenticatedAdminRequest, res: Response) => {
+  const userId = String(req.params.id);
+  const user = repository.getUserById(userId);
+  if (!user) return res.status(404).json({ success: false, error: 'Foydalanuvchi topilmadi.' });
+
+  const rawAmount = req.body.amount !== undefined ? req.body.amount : req.body.coins;
+  const amount = Number(rawAmount);
+  const reason = String(req.body.reason || 'Admin amali').trim();
+
+  if (isNaN(amount) || amount === 0) {
+    return res.status(400).json({ success: false, error: 'Yaroqli coin miqdorini kiriting (0 dan farqli).' });
+  }
+
+  if (Math.abs(amount) > 100000) {
+    return res.status(400).json({ success: false, error: 'Bir martalik coin miqdori 100,000 dan oshmasligi kerak.' });
+  }
+
+  const currentCoins = user.coinBalance || 0;
+  if (currentCoins + amount < 0) {
+    return res.status(400).json({ success: false, error: 'Foydalanuvchi balansi 0 dan pastga tusha olmaydi.' });
+  }
+
+  const newBalance = currentCoins + amount;
+  user.coinBalance = newBalance;
+  repository.updateUser(user.id, { coinBalance: newBalance });
+
+  adminStore.logAction({
+    adminId: req.adminUser?.id || 'admin',
+    adminUsername: req.adminUser?.username || 'admin',
+    action: amount > 0 ? 'GRANT_COINS' : 'DEDUCT_COINS',
+    targetType: 'USER',
+    targetId: user.id,
+    details: { amount, reason, newBalance },
+  });
+
+  // Real-time broadcast to user client
+  supportSocketManager.sendToUser(user.id, {
+    type: 'user_updated',
+    data: { coinBalance: newBalance },
+  });
+
+  return res.json({
+    success: true,
+    data: {
+      userId: user.id,
+      coinBalance: newBalance,
+      change: amount,
+      message: `Foydalanuvchiga ${amount > 0 ? '+' : ''}${amount} coin muvaffaqiyatli o‘tkazildi.`,
+    },
+  });
+});
+
+// 2. Grant/Deduct XP (with level recalculation)
+adminRouter.post(['/users/:id/xp', '/students/:id/xp'], adminAuth, async (req: AuthenticatedAdminRequest, res: Response) => {
+  const userId = String(req.params.id);
+  const user = repository.getUserById(userId);
+  if (!user) return res.status(404).json({ success: false, error: 'Foydalanuvchi topilmadi.' });
+
+  const rawAmount = req.body.amount !== undefined ? req.body.amount : req.body.xp;
+  const amount = Number(rawAmount);
+  const reason = String(req.body.reason || 'Admin amali').trim();
+
+  if (isNaN(amount) || amount === 0) {
+    return res.status(400).json({ success: false, error: 'Yaroqli XP miqdorini kiriting (0 dan farqli).' });
+  }
+
+  const currentXp = user.totalXP || 0;
+  const newXp = Math.max(0, currentXp + amount);
+  const newLevel = Math.max(1, Math.floor(newXp / 150) + 1);
+
+  user.totalXP = newXp;
+  user.level = newLevel;
+  repository.updateUser(user.id, { totalXP: newXp, level: newLevel });
+
+  adminStore.logAction({
+    adminId: req.adminUser?.id || 'admin',
+    adminUsername: req.adminUser?.username || 'admin',
+    action: amount > 0 ? 'GRANT_XP' : 'DEDUCT_XP',
+    targetType: 'USER',
+    targetId: user.id,
+    details: { amount, reason, newXp, newLevel },
+  });
+
+  supportSocketManager.sendToUser(user.id, {
+    type: 'user_updated',
+    data: { totalXP: newXp, level: newLevel },
+  });
+
+  return res.json({
+    success: true,
+    data: {
+      userId: user.id,
+      totalXP: newXp,
+      level: newLevel,
+      change: amount,
+      message: `XP muvaffaqiyatli yangilandi (${newXp} XP, ${newLevel}-daraja).`,
+    },
+  });
+});
+
+// 3. Grant Plan (Pro / Max)
+adminRouter.post(['/users/:id/subscription', '/students/:id/grant-plan'], adminAuth, async (req: AuthenticatedAdminRequest, res: Response) => {
+  const userId = String(req.params.id);
+  const user = repository.getUserById(userId);
+  if (!user) return res.status(404).json({ success: false, error: 'Foydalanuvchi topilmadi.' });
+
+  const rawPlan = String(req.body.plan || req.body.tier || 'PRO').toUpperCase();
+  const plan: 'PRO' | 'MAX' = rawPlan === 'MAX' ? 'MAX' : 'PRO';
+  const rawPeriod = String(req.body.period || req.body.planType || 'MONTHLY').toUpperCase();
+  const period: 'MONTHLY' | 'YEARLY' = rawPeriod.includes('YEAR') ? 'YEARLY' : 'MONTHLY';
+  const reason = String(req.body.reason || 'Admin tomonidan taqdim etildi').trim();
+
+  const result = repository.upgradeUserPlan(user.id, plan, period, {
+    adminGranted: true,
+    provider: 'ADMIN',
+  });
+
+  adminStore.logAction({
+    adminId: req.adminUser?.id || 'admin',
+    adminUsername: req.adminUser?.username || 'admin',
+    action: 'GRANT_SUBSCRIPTION',
+    targetType: 'USER',
+    targetId: user.id,
+    details: { plan, period, reason, expiresAt: result.planExpiresAt },
+  });
+
+  // Real-time broadcast to user client
+  supportSocketManager.sendToUser(user.id, {
+    type: 'user_updated',
+    data: {
+      plan,
+      isProActive: true,
+      isMaxActive: plan === 'MAX',
+      planExpiresAt: result.planExpiresAt,
+    },
+  });
+
+  // Optional: add a system message in support chat
+  try {
+    await repository.createSupportMessage(
+      user.id,
+      'ADMIN',
+      `Sizga administrator tomonidan MathCity ${plan} (${period === 'YEARLY' ? '1 Yillik' : '1 Oylik'}) tarifi taqdim etildi 🎉`,
+      { type: 'system' }
+    );
+  } catch (_) {}
+
+  return res.json({
+    success: true,
+    data: {
+      userId: user.id,
+      plan,
+      period,
+      planExpiresAt: result.planExpiresAt,
+      daysRemaining: result.daysRemaining,
+      message: `MathCity ${plan} (${period === 'YEARLY' ? '1 yillik' : '1 oylik'}) muvaffaqiyatli taqdim etildi!`,
+    },
+  });
+});
+
+// 4. Revoke Plan
+adminRouter.post(['/users/:id/subscription/revoke', '/students/:id/revoke-plan'], adminAuth, async (req: AuthenticatedAdminRequest, res: Response) => {
+  const userId = String(req.params.id);
+  const user = repository.getUserById(userId);
+  if (!user) return res.status(404).json({ success: false, error: 'Foydalanuvchi topilmadi.' });
+
+  repository.cancelSubscription(user.id);
+
+  adminStore.logAction({
+    adminId: req.adminUser?.id || 'admin',
+    adminUsername: req.adminUser?.username || 'admin',
+    action: 'REVOKE_SUBSCRIPTION',
+    targetType: 'USER',
+    targetId: user.id,
+    details: { reason: req.body.reason || 'Admin tomonidan bekor qilindi' },
+  });
+
+  supportSocketManager.sendToUser(user.id, {
+    type: 'user_updated',
+    data: {
+      plan: 'FREE',
+      isProActive: false,
+      isMaxActive: false,
+    },
+  });
+
+  return res.json({
+    success: true,
+    data: {
+      userId: user.id,
+      message: 'Foydalanuvchi obunasi muvaffaqiyatli bekor qilindi.',
+    },
+  });
 });
 
 adminRouter.get('/sms-logs', adminAuth, async (_req: Request, res: Response) => {

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import '../../core/network/api_client.dart';
 import '../../core/storage/storage_service.dart';
@@ -15,6 +16,11 @@ class SupportMessageItem {
   final String senderType; // 'USER' or 'ADMIN'
   final String senderName;
   final String text;
+  final String type; // 'text' or 'image'
+  final String? attachmentUrl;
+  final int? attachmentWidth;
+  final int? attachmentHeight;
+  final String status; // 'SENT' or 'READ'
   final DateTime createdAt;
 
   SupportMessageItem({
@@ -22,17 +28,40 @@ class SupportMessageItem {
     required this.senderType,
     required this.senderName,
     required this.text,
+    this.type = 'text',
+    this.attachmentUrl,
+    this.attachmentWidth,
+    this.attachmentHeight,
+    this.status = 'SENT',
     required this.createdAt,
   });
 
   bool get isAdmin => senderType == 'ADMIN';
+  bool get hasAttachment => attachmentUrl != null && attachmentUrl!.isNotEmpty;
+
+  String? get fullAttachmentUrl {
+    if (attachmentUrl == null || attachmentUrl!.isEmpty) return null;
+    if (attachmentUrl!.startsWith('http://') || attachmentUrl!.startsWith('https://')) {
+      return attachmentUrl;
+    }
+    // Normalize relative URL against API base URL
+    final base = ApiClient().dio.options.baseUrl.replaceAll(RegExp(r'/api/?$'), '');
+    final path = attachmentUrl!.startsWith('/') ? attachmentUrl! : '/$attachmentUrl';
+    return '$base$path';
+  }
 
   factory SupportMessageItem.fromJson(Map<String, dynamic> json) {
     return SupportMessageItem(
       id: json['id']?.toString() ?? '',
-      senderType: json['senderType']?.toString() ?? 'USER',
-      senderName: json['senderName']?.toString() ?? json['senderRole']?.toString() ?? 'Foydalanuvchi',
-      text: json['message']?.toString() ?? json['text']?.toString() ?? '',
+      senderType: json['senderRole']?.toString() ?? json['senderType']?.toString() ?? 'USER',
+      senderName: json['senderName']?.toString() ??
+          (json['senderRole'] == 'ADMIN' || json['senderType'] == 'ADMIN' ? 'MathCity Support' : 'Foydalanuvchi'),
+      text: json['message']?.toString() ?? json['text']?.toString() ?? json['body']?.toString() ?? '',
+      type: json['type']?.toString().toLowerCase() ?? (json['attachmentUrl'] != null ? 'image' : 'text'),
+      attachmentUrl: json['attachmentUrl']?.toString(),
+      attachmentWidth: json['attachmentWidth'] is int ? json['attachmentWidth'] as int : null,
+      attachmentHeight: json['attachmentHeight'] is int ? json['attachmentHeight'] as int : null,
+      status: json['status']?.toString() ?? 'SENT',
       createdAt: json['createdAt'] != null
           ? DateTime.tryParse(json['createdAt'].toString()) ?? DateTime.now()
           : DateTime.now(),
@@ -58,6 +87,16 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
   bool _isSending = false;
   bool _isConnected = false;
   String? _errorMessage;
+
+  XFile? _selectedImage;
+  Uint8List? _selectedImageBytes;
+
+  final List<String> _quickPrompts = [
+    '💳 To‘lov bo‘yicha savol',
+    '💎 Pro / Max tariflari haqida',
+    '🛠 Texnik muammo yoki xatolik',
+    '💡 Taklif va fikrlar',
+  ];
 
   @override
   void initState() {
@@ -129,13 +168,17 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
             final json = jsonDecode(data.toString()) as Map<String, dynamic>;
             final type = json['type']?.toString();
 
-            if (type == 'new_support_message' || type == 'support_reply') {
+            if (type == 'new_support_message' ||
+                type == 'support_reply' ||
+                type == 'support_message') {
               final msgMap = json['message'] as Map<String, dynamic>?;
               if (msgMap != null && mounted) {
                 final newMsg = SupportMessageItem.fromJson(msgMap);
                 setState(() {
-                  // Avoid duplicate if already added
-                  if (!_messages.any((m) => m.id == newMsg.id)) {
+                  final existingIdx = _messages.indexWhere((m) => m.id == newMsg.id);
+                  if (existingIdx >= 0) {
+                    _messages[existingIdx] = newMsg;
+                  } else {
                     _messages.add(newMsg);
                   }
                 });
@@ -186,19 +229,151 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
     });
   }
 
-  Future<void> _sendMessage() async {
-    final text = _textController.text.trim();
-    if (text.isEmpty || _isSending) return;
+  Future<void> _pickImage(ImageSource source) async {
+    try {
+      final picker = ImagePicker();
+      final picked = await picker.pickImage(
+        source: source,
+        maxWidth: 1920,
+        maxHeight: 1920,
+        imageQuality: 85,
+      );
+      if (picked != null) {
+        final bytes = await picked.readAsBytes();
+        setState(() {
+          _selectedImage = picked;
+          _selectedImageBytes = bytes;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Rasm tanlashda xatolik: $e'),
+            backgroundColor: Colors.redAccent,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
+  }
+
+  void _showImagePickerSheet() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: isDark ? const Color(0xFF1E1F2B) : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: isDark ? Colors.white24 : Colors.black12,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                'Rasm biriktirish',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 12),
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF6C47FF).withOpacity(0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.photo_library_rounded,
+                      color: Color(0xFF6C47FF), size: 22),
+                ),
+                title: const Text('Galereyadan tanlash',
+                    style: TextStyle(fontWeight: FontWeight.w600)),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  _pickImage(ImageSource.gallery);
+                },
+              ),
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF10B981).withOpacity(0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.camera_alt_rounded,
+                      color: Color(0xFF10B981), size: 22),
+                ),
+                title: const Text('Kamera orqali suratga olish',
+                    style: TextStyle(fontWeight: FontWeight.w600)),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  _pickImage(ImageSource.camera);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _clearSelectedImage() {
+    setState(() {
+      _selectedImage = null;
+      _selectedImageBytes = null;
+    });
+  }
+
+  Future<void> _sendMessage({String? quickText}) async {
+    final text = (quickText ?? _textController.text).trim();
+    final hasImage = _selectedImage != null && _selectedImageBytes != null;
+
+    if (text.isEmpty && !hasImage) return;
+    if (_isSending) return;
 
     HapticFeedback.lightImpact();
     setState(() => _isSending = true);
-    _textController.clear();
+    if (quickText == null) _textController.clear();
+
+    final imageToSend = _selectedImage;
+    final imageBytesToSend = _selectedImageBytes;
+    _clearSelectedImage();
 
     try {
-      final res = await ApiClient().dio.post(
-        '/support/messages',
-        data: {'message': text}, // 'message' — backend Zod sxemasi talab qiladi
-      );
+      Response res;
+      if (hasImage && imageToSend != null && imageBytesToSend != null) {
+        final formData = FormData.fromMap({
+          'image': MultipartFile.fromBytes(
+            imageBytesToSend,
+            filename: imageToSend.name.isNotEmpty ? imageToSend.name : 'support_attachment.jpg',
+          ),
+          if (text.isNotEmpty) 'body': text,
+          if (text.isNotEmpty) 'message': text,
+        });
+        res = await ApiClient().dio.post(
+          '/support/messages',
+          data: formData,
+          options: Options(contentType: 'multipart/form-data'),
+        );
+      } else {
+        res = await ApiClient().dio.post(
+          '/support/messages',
+          data: {
+            'message': text,
+            'body': text,
+          },
+        );
+      }
 
       if (res.data != null && res.data['success'] == true) {
         final newMsg = SupportMessageItem.fromJson(
@@ -224,7 +399,6 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
         }
       }
     } on DioException catch (e) {
-      // 400/401/5xx xatolarini batafsil log qil
       debugPrint(
           '❌ [Support] HTTP ${e.response?.statusCode} | body: ${e.response?.data}');
       final serverMsg = e.response?.data is Map
@@ -255,6 +429,41 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
     } finally {
       if (mounted) setState(() => _isSending = false);
     }
+  }
+
+  void _openImageFullScreen(BuildContext context, String imageUrl) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (ctx) => Scaffold(
+          backgroundColor: Colors.black,
+          appBar: AppBar(
+            backgroundColor: Colors.black,
+            elevation: 0,
+            leading: IconButton(
+              icon: const Icon(Icons.close_rounded, color: Colors.white, size: 24),
+              onPressed: () => Navigator.of(ctx).pop(),
+            ),
+          ),
+          body: Center(
+            child: InteractiveViewer(
+              panEnabled: true,
+              minScale: 0.5,
+              maxScale: 4.0,
+              child: Image.network(
+                imageUrl,
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => const Icon(
+                  Icons.broken_image_rounded,
+                  color: Colors.white54,
+                  size: 48,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -427,8 +636,8 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                         )
                       : _messages.isEmpty
                           ? Center(
-                              child: Padding(
-                                padding: const EdgeInsets.all(32),
+                              child: SingleChildScrollView(
+                                padding: const EdgeInsets.all(24),
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
@@ -458,13 +667,43 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                                     ),
                                     const SizedBox(height: 8),
                                     Text(
-                                      'Savollaringiz, takliflaringiz yoki to‘lovlar bo‘yicha yordam kerak bo‘lsa, xabar yozing.',
+                                      'Savollaringiz, takliflaringiz yoki to‘lovlar bo‘yicha yordam kerak bo‘lsa, xabar yozing yoki tezkor savollardan tanlang.',
                                       textAlign: TextAlign.center,
                                       style: TextStyle(
                                         color: textSecondary,
                                         fontSize: 12.5,
                                         height: 1.4,
                                       ),
+                                    ),
+                                    const SizedBox(height: 20),
+                                    Wrap(
+                                      spacing: 8,
+                                      runSpacing: 8,
+                                      alignment: WrapAlignment.center,
+                                      crossAxisAlignment: WrapCrossAlignment.center,
+                                      children: _quickPrompts.map((prompt) {
+                                        return ActionChip(
+                                          label: Text(
+                                            prompt,
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600,
+                                              color: isDark
+                                                  ? Colors.white
+                                                  : const Color(0xFF6C47FF),
+                                            ),
+                                          ),
+                                          backgroundColor: isDark
+                                              ? const Color(0xFF2E2E3E)
+                                              : const Color(0xFFEDE9FE),
+                                          side: BorderSide.none,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(20),
+                                          ),
+                                          onPressed: () => _sendMessage(quickText: prompt),
+                                        );
+                                      }).toList(),
                                     ),
                                   ],
                                 ),
@@ -483,9 +722,58 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                             ),
             ),
 
+            // Attachment Preview Bar (if an image is selected)
+            if (_selectedImageBytes != null)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                color: isDark ? const Color(0xFF222332) : const Color(0xFFF1F0F7),
+                child: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Image.memory(
+                        _selectedImageBytes!,
+                        width: 44,
+                        height: 44,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Rasm biriktirildi',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            _selectedImage?.name ?? 'image.jpg',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close_rounded, size: 20),
+                      onPressed: _clearSelectedImage,
+                      tooltip: 'Bekor qilish',
+                    ),
+                  ],
+                ),
+              ),
+
             // Input Bar
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
                 color: cardBg,
                 border: Border(
@@ -498,6 +786,16 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
               ),
               child: Row(
                 children: [
+                  // Attachment button
+                  IconButton(
+                    icon: const Icon(
+                      Icons.add_photo_alternate_outlined,
+                      color: Color(0xFF6C47FF),
+                      size: 24,
+                    ),
+                    tooltip: 'Rasm biriktirish',
+                    onPressed: _showImagePickerSheet,
+                  ),
                   Expanded(
                     child: Container(
                       decoration: BoxDecoration(
@@ -513,7 +811,9 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                         textInputAction: TextInputAction.send,
                         onSubmitted: (_) => _sendMessage(),
                         decoration: InputDecoration(
-                          hintText: 'Xabaringizni yozing...',
+                          hintText: _selectedImage != null
+                              ? 'Rasmga izoh yozing...'
+                              : 'Xabaringizni yozing...',
                           hintStyle:
                               TextStyle(color: textSecondary, fontSize: 13),
                           border: InputBorder.none,
@@ -526,7 +826,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                   ),
                   const SizedBox(width: 8),
                   GestureDetector(
-                    onTap: _isSending ? null : _sendMessage,
+                    onTap: _isSending ? null : () => _sendMessage(),
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 180),
                       width: 42,
@@ -578,6 +878,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
     final isAdmin = msg.isAdmin;
     final timeStr =
         '${msg.createdAt.hour.toString().padLeft(2, '0')}:${msg.createdAt.minute.toString().padLeft(2, '0')}';
+    final hasImg = msg.hasAttachment && msg.fullAttachmentUrl != null;
 
     return Align(
       alignment: isAdmin ? Alignment.centerLeft : Alignment.centerRight,
@@ -586,7 +887,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
         constraints: BoxConstraints(
           maxWidth: MediaQuery.of(context).size.width * 0.78,
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
           color: isAdmin
               ? (isDark ? const Color(0xFF262738) : Colors.white)
@@ -618,7 +919,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
           children: [
             if (isAdmin)
               Padding(
-                padding: const EdgeInsets.only(bottom: 3),
+                padding: const EdgeInsets.only(bottom: 4),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -650,25 +951,104 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                   ],
                 ),
               ),
-            Text(
-              msg.text,
-              style: TextStyle(
-                color: isAdmin
-                    ? textPrimary
-                    : Colors.white,
-                fontSize: 13.5,
-                height: 1.35,
+
+            // Image display
+            if (hasImg)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: GestureDetector(
+                  onTap: () => _openImageFullScreen(context, msg.fullAttachmentUrl!),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxHeight: 220,
+                        maxWidth: 260,
+                      ),
+                      child: Image.network(
+                        msg.fullAttachmentUrl!,
+                        fit: BoxFit.cover,
+                        loadingBuilder: (ctx, child, progress) {
+                          if (progress == null) return child;
+                          return Container(
+                            height: 140,
+                            width: 200,
+                            color: Colors.black12,
+                            child: const Center(
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Color(0xFF6C47FF),
+                              ),
+                            ),
+                          );
+                        },
+                        errorBuilder: (ctx, err, stack) {
+                          return Container(
+                            height: 100,
+                            width: 180,
+                            color: Colors.black12,
+                            child: const Center(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.broken_image_rounded,
+                                      color: Colors.grey, size: 24),
+                                  SizedBox(height: 4),
+                                  Text(
+                                    'Rasmni ochib bo‘lmadi',
+                                    style: TextStyle(
+                                        fontSize: 10, color: Colors.grey),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ),
               ),
-            ),
+
+            // Text message (if any)
+            if (msg.text.isNotEmpty)
+              Text(
+                msg.text,
+                style: TextStyle(
+                  color: isAdmin ? textPrimary : Colors.white,
+                  fontSize: 13.5,
+                  height: 1.35,
+                ),
+              ),
+
             const SizedBox(height: 3),
-            Text(
-              timeStr,
-              style: TextStyle(
-                color: isAdmin
-                    ? (isDark ? const Color(0xFFA9A4CF) : const Color(0xFF9E9AB4))
-                    : Colors.white70,
-                fontSize: 9.5,
-              ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  timeStr,
+                  style: TextStyle(
+                    color: isAdmin
+                        ? (isDark
+                            ? const Color(0xFFA9A4CF)
+                            : const Color(0xFF9E9AB4))
+                        : Colors.white70,
+                    fontSize: 9.5,
+                  ),
+                ),
+                if (!isAdmin) ...[
+                  const SizedBox(width: 4),
+                  Icon(
+                    msg.status == 'READ'
+                        ? Icons.done_all_rounded
+                        : Icons.done_rounded,
+                    size: 13,
+                    color: msg.status == 'READ'
+                        ? const Color(0xFFFFD66B)
+                        : Colors.white70,
+                  ),
+                ],
+              ],
             ),
           ],
         ),

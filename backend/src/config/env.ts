@@ -16,7 +16,7 @@ const envSchema = z
     ALLOWED_ORIGINS: z
       .string()
       .default(
-        'http://localhost:8085,http://localhost:3000,http://localhost:5173,https://mathcity-ai-admin.onrender.com,https://mathcity-ai-web.onrender.com,https://mathcity.uz,https://mathcity.ai'
+        'http://localhost:8085,http://localhost:3000,http://localhost:5173,https://mathcity-ai-admin.onrender.com,https://mathcity-ai-web.onrender.com,https://mathcityais.netlify.app,https://mathcity-admin.netlify.app,https://mathcity.uz,https://mathcity.ai'
       ),
     ALLOW_LOCALHOST_ORIGINS: z
       .string()

@@ -1,11 +1,17 @@
 import 'package:flutter/foundation.dart';
 
+/// Markaziy production API Base URL (Render.com)
+const String kApiBaseUrl = String.fromEnvironment(
+  'API_BASE_URL',
+  defaultValue: 'https://mathcity-ai-api.onrender.com',
+);
+
 class AppConfig {
   static const String appName = 'MathCity AI';
   static const String appVersion = '1.0.1';
 
   /// Primary Production API Base URL on Render (Authoritative Default)
-  static const String productionApiUrl = 'https://mathcity-ai-api.onrender.com';
+  static const String productionApiUrl = kApiBaseUrl;
   static const String localApiUrl = 'http://localhost:4000';
   static String get apiBaseUrl => baseUrl;
 
@@ -29,41 +35,16 @@ class AppConfig {
   /// Android Application Package Name
   static const String androidPackageName = 'com.mathcityai.mathcity_ai';
 
-  /// Optional Environment-specific API URL (passed via --dart-define=API_BASE_URL=... or API_URL=...)
-  static const String _envApiBase = String.fromEnvironment('API_BASE_URL');
-  static const String _envApiUrl = String.fromEnvironment('API_URL');
-
   static String? _overrideBaseUrl;
 
   /// Returns active API base URL:
-  /// - If --dart-define=API_BASE_URL=... or API_URL=... is provided, uses it.
-  /// - Otherwise defaults to production Render URL: https://mathcity-ai-api.onrender.com
+  /// - Defaults to 24/7 Render cloud: https://mathcity-ai-api.onrender.com
+  /// - Can be overridden via --dart-define=API_BASE_URL=...
   static String get baseUrl {
-    // 1. Explicit API_BASE_URL or API_URL via --dart-define takes highest priority
-    if (_envApiBase.isNotEmpty) {
-      return _formatApiUrl(_envApiBase);
-    }
-    if (_envApiUrl.isNotEmpty) {
-      return _formatApiUrl(_envApiUrl);
-    }
-
     if (_overrideBaseUrl != null && _overrideBaseUrl!.isNotEmpty) {
       return _formatApiUrl(_overrideBaseUrl!);
     }
-
-    // 2. Localhost web dev: when tested in Chrome on localhost / 127.0.0.1
-    if (kIsWeb) {
-      final host = Uri.base.host;
-      if (host == 'localhost' || host == '127.0.0.1') {
-        if (Uri.base.queryParameters['api'] == 'render') {
-          return _formatApiUrl(productionApiUrl);
-        }
-        return _formatApiUrl(localApiUrl);
-      }
-    }
-
-    // 3. Default: Strictly Render Production Cloud API (24/7 active)
-    return _formatApiUrl(productionApiUrl);
+    return _formatApiUrl(kApiBaseUrl);
   }
 
   /// Helper to ensure URL does not end with trailing slash and ends with /api
