@@ -1,7 +1,7 @@
 import http from 'http';
 import { app } from './app.js';
 import { config } from './config/env.js';
-import { checkDatabaseConnection, disconnectDatabase, onDatabaseConnected } from './db/client.js';
+import { checkDatabaseConnection, disconnectDatabase, onDatabaseConnected, prisma } from './db/client.js';
 import { repository } from './utils/repository.js';
 import { backupPostgresDatabase } from './db/backupPostgres.js';
 import { supportSocketManager } from './modules/support/support.socket.js';
@@ -25,17 +25,18 @@ server.listen(port, host, async () => {
 
   // Asynchronously run migrations and verify PostgreSQL without blocking HTTP server
   if (process.env.DATABASE_URL) {
+    const prismaBin = './node_modules/.bin/prisma';
     try {
       console.log('⏳ Running Prisma migrations in background...');
-      await execAsync('npx prisma migrate deploy', { timeout: 25000 });
+      await execAsync(`${prismaBin} migrate deploy`, { timeout: 30000 });
       console.log('✅ Prisma migrations applied successfully.');
     } catch (err: any) {
       console.warn('⚠️ `prisma migrate deploy` notice:', err.message);
       if (err.message?.includes('P3005') || err.message?.includes('20261119000000_init')) {
         try {
           console.log('🔄 Resolving baseline migration 20261119000000_init...');
-          await execAsync('npx prisma migrate resolve --applied 20261119000000_init', { timeout: 15000 });
-          await execAsync('npx prisma migrate deploy', { timeout: 25000 });
+          await execAsync(`${prismaBin} migrate resolve --applied 20261119000000_init`, { timeout: 15000 });
+          await execAsync(`${prismaBin} migrate deploy`, { timeout: 30000 });
           console.log('✅ Baseline resolved and migrations deployed.');
         } catch (resolveErr: any) {
           console.warn('⚠️ Baseline resolution notice:', resolveErr.message);
@@ -44,9 +45,58 @@ server.listen(port, host, async () => {
     }
   }
 
+  // Ensure SupportThread and SupportMessage tables exist idempotently even if baseline migration skipped
+  async function ensureSupportTables() {
+    try {
+      await prisma.$executeRawUnsafe(`
+        CREATE TABLE IF NOT EXISTS "support_threads" (
+          "id" TEXT NOT NULL,
+          "user_id" TEXT NOT NULL,
+          "last_message_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          "unread_for_admin" INTEGER NOT NULL DEFAULT 0,
+          "unread_for_user" INTEGER NOT NULL DEFAULT 0,
+          "status" TEXT NOT NULL DEFAULT 'OPEN',
+          "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          CONSTRAINT "support_threads_pkey" PRIMARY KEY ("id")
+        );
+      `);
+      await prisma.$executeRawUnsafe(`CREATE UNIQUE INDEX IF NOT EXISTS "support_threads_user_id_key" ON "support_threads"("user_id");`);
+      await prisma.$executeRawUnsafe(`
+        CREATE TABLE IF NOT EXISTS "support_messages" (
+          "id" TEXT NOT NULL,
+          "thread_id" TEXT,
+          "user_id" TEXT NOT NULL,
+          "sender_role" TEXT NOT NULL,
+          "sender_type" TEXT,
+          "message" TEXT NOT NULL,
+          "text" TEXT,
+          "type" TEXT NOT NULL DEFAULT 'text',
+          "image_url" TEXT,
+          "attachment_mime" TEXT,
+          "attachment_size" INTEGER,
+          "attachment_width" INTEGER,
+          "attachment_height" INTEGER,
+          "status" TEXT NOT NULL DEFAULT 'SENT',
+          "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          "read_at" TIMESTAMP(3),
+          CONSTRAINT "support_messages_pkey" PRIMARY KEY ("id")
+        );
+      `);
+      await prisma.$executeRawUnsafe(`ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "thread_id" TEXT;`);
+      await prisma.$executeRawUnsafe(`ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "sender_type" TEXT;`);
+      await prisma.$executeRawUnsafe(`ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "text" TEXT;`);
+      await prisma.$executeRawUnsafe(`ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "type" TEXT NOT NULL DEFAULT 'text';`);
+      await prisma.$executeRawUnsafe(`ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "image_url" TEXT;`);
+    } catch (ddlErr: any) {
+      console.warn('⚠️ ensureSupportTables notice:', ddlErr?.message);
+    }
+  }
+
   // Automatically load repository data whenever DB connects/reconnects
   onDatabaseConnected(async () => {
     try {
+      await ensureSupportTables();
       await repository.initFromDatabase();
     } catch (e: any) {
       console.error('Error syncing repository from database:', e?.message);

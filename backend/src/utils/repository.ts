@@ -878,6 +878,13 @@ class DataRepository {
 
     if (isDatabaseHealthy()) {
       try {
+        const dbUser = await prisma.user.findUnique({
+          where: { id: user.id },
+          select: { id: true },
+        });
+        if (!dbUser) {
+          await this.persistUserToDatabase(user);
+        }
         const dbThread = await prisma.supportThread.upsert({
           where: { userId: user.id },
           update: {
@@ -1712,8 +1719,12 @@ class DataRepository {
             });
           }
         }
-      } catch (_) { }
-    } catch (_) { }
+      } catch (e: any) {
+        console.warn('⚠️ [Database Sync] Support preload notice:', e?.message);
+      }
+    } catch (err: any) {
+      console.warn('⚠️ [Database Sync] initFromDatabase notice:', err?.message);
+    }
   }
 
   // --- Curriculum Hierarchy Queries ---
