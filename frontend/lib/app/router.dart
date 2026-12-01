@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../core/responsive/responsive_layout.dart';
 import '../core/widgets/kids_shell_layout.dart';
@@ -273,7 +274,33 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: '/support',
-      builder: (context, state) => const SupportScreen(),
+      pageBuilder: (context, state) {
+        final reduceMotion = MediaQuery.disableAnimationsOf(context);
+        return CustomTransitionPage<void>(
+          key: state.pageKey,
+          transitionDuration: reduceMotion
+              ? Duration.zero
+              : const Duration(milliseconds: 360),
+          reverseTransitionDuration: reduceMotion
+              ? Duration.zero
+              : const Duration(milliseconds: 280),
+          child: const SupportScreen(),
+          transitionsBuilder: (context, animation, secondaryAnimation, child) {
+            if (reduceMotion) return child;
+            final curved = CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+            );
+            return SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(1.0, 0.0),
+                end: Offset.zero,
+              ).animate(curved),
+              child: child,
+            );
+          },
+        );
+      },
     ),
     GoRoute(
       path: '/settings/certificate',

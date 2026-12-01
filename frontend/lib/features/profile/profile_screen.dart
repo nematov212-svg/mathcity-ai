@@ -1515,13 +1515,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                               ),
                               _buildDivider(colors),
                               _buildMenuItem(
-                                icon: Icons.support_agent_rounded,
+                                icon: Icons.headset_mic_rounded,
                                 tileColor: isDark
                                     ? const Color(0xFF2A2452)
-                                    : const Color(0xFFECEBF3),
-                                iconColor: const Color(0xFF6C47FF),
-                                title: 'Qo‘llab-quvvatlash (Support)',
-                                subtitle: 'Admin bilan real vaqtda jonli chat',
+                                    : const Color(0xFFEDE9FE),
+                                iconColor: const Color(0xFF4C2FD1),
+                                title: 'MathCity Support',
+                                subtitle: 'Savolingiz bormi? Yozing',
                                 colors: colors,
                                 unreadCount: ref.watch(
                                   supportUnreadProvider
@@ -2297,12 +2297,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
           ),
           _buildDivider(colors),
           _buildMenuItem(
-            icon: Icons.support_agent_rounded,
+            icon: Icons.headset_mic_rounded,
             tileColor:
-                isDark ? const Color(0xFF2A2452) : const Color(0xFFECEBF3),
-            iconColor: const Color(0xFF6C47FF),
-            title: 'Qo‘llab-quvvatlash (Support)',
-            subtitle: 'Admin bilan real vaqtda jonli chat',
+                isDark ? const Color(0xFF2A2452) : const Color(0xFFEDE9FE),
+            iconColor: const Color(0xFF4C2FD1),
+            title: 'MathCity Support',
+            subtitle: 'Savolingiz bormi? Yozing',
             colors: colors,
             unreadCount: ref.watch(
               supportUnreadProvider.select((s) => s.unreadCount),
