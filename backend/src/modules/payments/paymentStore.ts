@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto';
+import { prisma, isDatabaseHealthy } from '../../db/client.js';
 
 export type PaymentOrderStatus = 'PENDING' | 'PAID' | 'FAILED' | 'CANCELED' | 'REFUNDED';
 export type PaymentMethod = 'UZCARD' | 'HUMO' | 'VISA' | 'MASTERCARD' | 'CLICK' | 'PAYME';
@@ -179,6 +180,47 @@ class PaymentDataStore {
     // If transaction is SUCCESS, automatically accrue towards next Owner Card payout
     if (transaction.status === 'SUCCESS') {
       this.accrueOwnerPayout(transaction);
+    }
+
+    // Persist to PostgreSQL purchase_events table when DB is active
+    if (isDatabaseHealthy()) {
+      const order = this.orders.get(transaction.orderId);
+      const planName = order?.plan || (transaction.amountUzs >= 56000 ? 'MATHCITY_MAX_MONTHLY' : 'MATHCITY_PRO_MONTHLY');
+      const txId = transaction.clickTransId || transaction.orderId || id;
+      prisma.purchaseEvent
+        .upsert({
+          where: { transactionId: txId },
+          update: {
+            amountUzs: Math.round(transaction.amountUzs),
+            status: transaction.status === 'SUCCESS' ? 'COMPLETED' : transaction.status,
+            planName,
+            metadata: JSON.stringify({
+              orderId: transaction.orderId,
+              method: transaction.paymentMethod,
+              maskedCard: transaction.maskedCard,
+              feeUzs: transaction.feeUzs,
+              netAmountUzs: transaction.netAmountUzs,
+            }),
+          },
+          create: {
+            userId: transaction.userId,
+            provider: transaction.paymentMethod.toLowerCase(),
+            transactionId: txId,
+            amountUzs: Math.round(transaction.amountUzs),
+            status: transaction.status === 'SUCCESS' ? 'COMPLETED' : transaction.status,
+            planName,
+            metadata: JSON.stringify({
+              orderId: transaction.orderId,
+              method: transaction.paymentMethod,
+              maskedCard: transaction.maskedCard,
+              feeUzs: transaction.feeUzs,
+              netAmountUzs: transaction.netAmountUzs,
+            }),
+          },
+        })
+        .catch(() => {
+          // Non-fatal in case userId is synthetic/in-memory in tests
+        });
     }
 
     return transaction;

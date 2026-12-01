@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
 import { repository } from '../../utils/repository.js';
+import { prisma, isDatabaseHealthy } from '../../db/client.js';
 import { paymentDataStore } from '../payments/paymentStore.js';
 import { LessonModel } from '../../utils/dataStore.js';
 import { broadcastLessonEvent } from '../lessons/lessons.routes.js';
@@ -537,10 +538,10 @@ adminRouter.get('/users/growth', adminAuth, (req: Request, res: Response) => {
   });
 });
 
-adminRouter.get('/reports/plans', adminAuth, (req: Request, res: Response) => {
+adminRouter.get('/reports/plans', adminAuth, async (req: Request, res: Response) => {
   const range = (req.query.range as string) || 'all';
   const users = repository.getAllUsers();
-  const transactions = paymentDataStore.getAllTransactions();
+  const memTransactions = paymentDataStore.getAllTransactions();
   const orders = paymentDataStore.getAllOrders();
 
   const now = Date.now();
@@ -555,20 +556,108 @@ adminRouter.get('/reports/plans', adminAuth, (req: Request, res: Response) => {
     fromMs = now - 30 * 86400000;
   }
 
-  const successfulTx = transactions.filter((t) => t.status === 'SUCCESS');
-  const filteredTx = fromMs > 0
-    ? successfulTx.filter((t) => new Date(t.createdAt).getTime() >= fromMs)
-    : successfulTx;
+  interface NormalizedReportTx {
+    id: string;
+    orderId: string;
+    userId: string;
+    userName?: string;
+    amountUzs: number;
+    plan: 'PRO' | 'MAX';
+    method: string;
+    maskedCard: string;
+    status: string;
+    createdAt: string;
+  }
+
+  const combinedMap = new Map<string, NormalizedReportTx>();
+
+  // 1. Authoritative PostgreSQL purchase_events table
+  if (isDatabaseHealthy()) {
+    try {
+      const dbEvents = await prisma.purchaseEvent.findMany({
+        where: {
+          status: { in: ['COMPLETED', 'SUCCESS'] },
+          ...(fromMs > 0 ? { createdAt: { gte: new Date(fromMs) } } : {}),
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 200,
+        include: {
+          user: {
+            select: {
+              id: true,
+              username: true,
+              studentProfile: { select: { displayName: true } },
+            },
+          },
+        },
+      });
+
+      for (const ev of dbEvents) {
+        let meta: Record<string, any> = {};
+        if (ev.metadata) {
+          try {
+            meta = JSON.parse(ev.metadata);
+          } catch (_) {}
+        }
+        const planStr = (ev.planName || '').toUpperCase();
+        const planType: 'PRO' | 'MAX' = (planStr.includes('MAX') || ev.amountUzs >= 56000) ? 'MAX' : 'PRO';
+        const dedupeKey = ev.transactionId || ev.id;
+        combinedMap.set(dedupeKey, {
+          id: ev.id,
+          orderId: meta.orderId || ev.transactionId,
+          userId: ev.userId,
+          userName: ev.user?.studentProfile?.displayName || ev.user?.username || undefined,
+          amountUzs: ev.amountUzs,
+          plan: planType,
+          method: (meta.method || ev.provider || 'CLICK').toUpperCase(),
+          maskedCard: meta.maskedCard || '',
+          status: 'SUCCESS',
+          createdAt: ev.createdAt.toISOString(),
+        });
+      }
+    } catch (_) {
+      // Fallback safely to in-memory payment store if DB query fails
+    }
+  }
+
+  // 2. Include in-memory session transactions not yet in DB (deduplicated)
+  const successfulMemTx = memTransactions.filter((t) => t.status === 'SUCCESS');
+  const filteredMemTx = fromMs > 0
+    ? successfulMemTx.filter((t) => new Date(t.createdAt).getTime() >= fromMs)
+    : successfulMemTx;
+
+  for (const tx of filteredMemTx) {
+    const dedupeKey = tx.clickTransId || tx.orderId || tx.id;
+    if (combinedMap.has(dedupeKey)) continue;
+    const order = orders.find((o) => o.id === tx.orderId);
+    const planStr = (order?.plan || order?.planType || '').toUpperCase();
+    const planType: 'PRO' | 'MAX' = (planStr.includes('MAX') || tx.amountUzs >= 56000) ? 'MAX' : 'PRO';
+    const userObj = users.find((u) => u.id === tx.userId);
+    combinedMap.set(dedupeKey, {
+      id: tx.id,
+      orderId: tx.orderId,
+      userId: tx.userId,
+      userName: userObj?.displayName || userObj?.username || undefined,
+      amountUzs: tx.amountUzs,
+      plan: planType,
+      method: tx.paymentMethod,
+      maskedCard: tx.maskedCard,
+      status: tx.status,
+      createdAt: tx.createdAt,
+    });
+  }
+
+  const allTransactions = Array.from(combinedMap.values()).sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  );
 
   let proSalesCount = 0;
   let proRevenueUzs = 0;
   let maxSalesCount = 0;
   let maxRevenueUzs = 0;
 
-  for (const tx of filteredTx) {
-    const order = orders.find((o) => o.id === tx.orderId);
-    const planStr = order?.plan || order?.planType || '';
-    if (planStr.includes('MAX') || tx.amountUzs >= 56000) {
+  for (const tx of allTransactions) {
+    if (tx.plan === 'MAX') {
       maxSalesCount++;
       maxRevenueUzs += tx.amountUzs;
     } else {
@@ -583,15 +672,6 @@ adminRouter.get('/reports/plans', adminAuth, (req: Request, res: Response) => {
     const p = repository.getUserPlan(u);
     if (p === 'PRO') activeProSubscribers++;
     else if (p === 'MAX') activeMaxSubscribers++;
-  }
-
-  if (proSalesCount === 0 && activeProSubscribers > 0) {
-    proSalesCount = activeProSubscribers;
-    proRevenueUzs = activeProSubscribers * 29000;
-  }
-  if (maxSalesCount === 0 && activeMaxSubscribers > 0) {
-    maxSalesCount = activeMaxSubscribers;
-    maxRevenueUzs = activeMaxSubscribers * 56000;
   }
 
   const totalRevenueUzs = proRevenueUzs + maxRevenueUzs;
@@ -619,21 +699,7 @@ adminRouter.get('/reports/plans', adminAuth, (req: Request, res: Response) => {
       totalRevenueUzs,
       totalSalesCount,
       avgOrderValueUzs,
-      transactions: filteredTx.slice(0, 50).map((tx) => {
-        const order = orders.find((o) => o.id === tx.orderId);
-        const planType = (order?.plan?.includes('MAX') || tx.amountUzs >= 56000) ? 'MAX' : 'PRO';
-        return {
-          id: tx.id,
-          orderId: tx.orderId,
-          userId: tx.userId,
-          amountUzs: tx.amountUzs,
-          plan: planType,
-          method: tx.paymentMethod,
-          maskedCard: tx.maskedCard,
-          status: tx.status,
-          createdAt: tx.createdAt,
-        };
-      }),
+      transactions: allTransactions.slice(0, 50),
     },
   });
 });

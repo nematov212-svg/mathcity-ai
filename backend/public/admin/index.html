@@ -209,8 +209,13 @@
 
   <div id="adminApp" class="hidden min-h-screen flex flex-col md:flex-row">
 
+    <!-- MOBILE SIDEBAR BACKDROP -->
+    <div id="mobileSidebarBackdrop" onclick="toggleMobileSidebar(false)"
+      class="fixed inset-0 bg-slate-900/50 z-30 hidden md:hidden backdrop-blur-xs"></div>
+
     <!-- SIDEBAR NAVIGATION -->
-    <aside class="w-full md:w-64 bg-white border-r border-slate-200 flex flex-col shrink-0">
+    <aside id="adminSidebar"
+      class="fixed inset-y-0 left-0 z-40 w-64 transform -translate-x-full md:translate-x-0 md:static transition-transform duration-200 bg-white border-r border-slate-200 flex flex-col shrink-0">
       <!-- Brand Logo -->
       <div class="h-16 px-6 border-b border-slate-200 flex items-center justify-between">
         <div class="flex items-center space-x-3">
@@ -223,11 +228,17 @@
             <p class="text-[11px] font-semibold text-indigo-600">Boshqaruv Paneli</p>
           </div>
         </div>
+        <button type="button" onclick="toggleMobileSidebar(false)"
+          class="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100" title="Menyuni yopish">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
       </div>
 
       <!-- Navigation Links -->
-      <nav class="p-4 space-y-1.5 flex-1 overflow-y-auto text-sm font-semibold">
-        <button onclick="navigate('overview')" id="nav-overview"
+      <nav id="sidebarNav" class="p-4 space-y-1.5 flex-1 overflow-y-auto text-sm font-semibold">
+        <button type="button" onclick="navigate('/analytics')" id="nav-overview" data-route="/analytics"
           class="nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
           <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -236,7 +247,7 @@
           <span>Asosiy tahlil</span>
         </button>
 
-        <button onclick="navigate('students')" id="nav-students"
+        <button type="button" onclick="navigate('/users')" id="nav-students" data-route="/users"
           class="nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
           <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -245,7 +256,7 @@
           <span>Foydalanuvchilar</span>
         </button>
 
-        <button onclick="navigate('support')" id="nav-support"
+        <button type="button" onclick="navigate('/support')" id="nav-support" data-route="/support"
           class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
           <div class="flex items-center space-x-3">
             <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -262,7 +273,7 @@
 
         <div class="pt-2">
           <div class="px-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Ta’lim resurslari</div>
-          <button onclick="navigate('lessons')" id="nav-lessons"
+          <button type="button" onclick="navigate('/lessons')" id="nav-lessons" data-route="/lessons"
             class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
             <div class="flex items-center space-x-3">
               <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -276,7 +287,7 @@
           </button>
 
           <!-- Savollar Bazasi -->
-          <button onclick="navigate('questions')" id="nav-questions"
+          <button type="button" onclick="navigate('/questions')" id="nav-questions" data-route="/questions"
             class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
             <div class="flex items-center space-x-3">
               <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -292,7 +303,7 @@
 
         <div class="pt-2">
           <div class="px-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Moliya & AI</div>
-          <button onclick="navigate('announcements')" id="nav-announcements"
+          <button type="button" onclick="navigate('/ads')" id="nav-announcements" data-route="/ads"
             class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
             <div class="flex items-center space-x-3">
               <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -302,10 +313,10 @@
               <span>Reklamalar / E‘lonlar</span>
             </div>
             <span id="badge-total-announcements"
-              class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-bold">2</span>
+              class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-bold">0</span>
           </button>
 
-          <button onclick="navigate('finance')" id="nav-finance"
+          <button type="button" onclick="navigate('/finance')" id="nav-finance" data-route="/finance"
             class="nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
             <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -314,7 +325,7 @@
             <span>Moliya va Karta</span>
           </button>
 
-          <button onclick="navigate('reports')" id="nav-reports"
+          <button type="button" onclick="navigate('/reports')" id="nav-reports" data-route="/reports"
             class="nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
             <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -323,7 +334,7 @@
             <span>Hisobotlar</span>
           </button>
 
-          <button onclick="navigate('ai')" id="nav-ai"
+          <button type="button" onclick="navigate('/ai-tutor')" id="nav-ai" data-route="/ai-tutor"
             class="nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
             <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
@@ -331,7 +342,7 @@
             <span>AI Ustoz tahlili</span>
           </button>
 
-          <button onclick="navigate('settings')" id="nav-settings"
+          <button type="button" onclick="navigate('/settings')" id="nav-settings" data-route="/settings"
             class="nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
             <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -342,7 +353,7 @@
             <span>Sozlamalar</span>
           </button>
 
-          <button onclick="navigate('house')" id="nav-house"
+          <button type="button" onclick="navigate('/house-game')" id="nav-house" data-route="/house-game"
             class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
             <div class="flex items-center space-x-3">
               <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -385,10 +396,19 @@
     <main class="flex-1 flex flex-col min-w-0 bg-slate-50">
 
       <!-- TOP HEADER -->
-      <header class="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between sticky top-0 z-30">
-        <div>
-          <h2 id="pageTitle" class="text-lg font-extrabold text-slate-900">Asosiy tahlil</h2>
-          <p id="pageSubtitle" class="text-xs text-slate-500">Real vaqtdagi ta’lim va moliya ko‘rsatkichlari</p>
+      <header class="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-20">
+        <div class="flex items-center gap-3 min-w-0">
+          <button type="button" id="btnMobileMenu" onclick="toggleMobileSidebar()"
+            class="md:hidden p-2 -ml-1 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition shrink-0"
+            title="Menyu">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+          <div class="min-w-0">
+            <h2 id="pageTitle" class="text-base sm:text-lg font-extrabold text-slate-900 truncate">Asosiy tahlil</h2>
+            <p id="pageSubtitle" class="text-[11px] sm:text-xs text-slate-500 truncate">Real vaqtdagi ta’lim va moliya ko‘rsatkichlari</p>
+          </div>
         </div>
 
         <div class="flex items-center space-x-3">
@@ -1509,53 +1529,9 @@
               </table>
             </div>
           </div>
-        </section>
-
-        <!-- =====================================================================
-             VIEW: REKLAMALAR VA E'LONLAR (ANNOUNCEMENTS & ADS)
-             ===================================================================== -->
-        <section id="view-announcements" class="space-y-6 hidden">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h3 class="text-base font-extrabold text-slate-900">E‘lonlar va Reklama boshqaruvi</h3>
-              <p class="text-xs text-slate-500">Ilova ochilganda chiqadigan shoshilinch e‘lonlar, popuplar va 30%
-                chegirmali takliflar</p>
-            </div>
-            <button onclick="openAnnouncementModal()"
-              class="brand-purple hover:opacity-95 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition shadow-md shadow-indigo-500/20 flex items-center justify-center space-x-2">
-              <span>+ Yangi e‘lon qo‘shish</span>
-            </button>
-          </div>
-
-          <!-- Announcements Table -->
-          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-            <div class="p-4 border-b border-slate-200 flex items-center justify-between">
-              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Barcha e‘lonlar ro‘yxati</span>
-              <span id="announcementsCountBadge"
-                class="text-xs bg-indigo-50 text-indigo-700 font-bold px-2 py-0.5 rounded-full">0 ta</span>
-            </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left text-xs">
-                <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold">
-                  <tr>
-                    <th class="px-5 py-3.5">E‘lon nomi va Turi</th>
-                    <th class="px-5 py-3.5">Matn</th>
-                    <th class="px-5 py-3.5">Tugma / Havola</th>
-                    <th class="px-5 py-3.5">Kechikish / Yopilish</th>
-                    <th class="px-5 py-3.5">Statistika</th>
-                    <th class="px-5 py-3.5">Holat</th>
-                    <th class="px-5 py-3.5 text-right">Amallar</th>
-                  </tr>
-                </thead>
-                <tbody id="announcementsTableBody" class="divide-y divide-slate-100 font-medium text-slate-700">
-                  <!-- Rendered dynamically -->
-                </tbody>
-              </table>
-            </div>
-          </div>
 
           <!-- Reyting Musobaqasi Sozlamalari (Leaderboard Contest Settings) -->
-          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm p-5 sm:p-6 mt-6">
+          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm p-5 sm:p-6">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-3">
               <div>
                 <h4 class="text-sm font-black text-slate-900 flex items-center gap-2">
@@ -1640,6 +1616,64 @@
                 class="px-5 py-2 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-sm transition">
                 Saqlash
               </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- =====================================================================
+             VIEW: REKLAMALAR VA E'LONLAR (ANNOUNCEMENTS & ADS)
+             ===================================================================== -->
+        <section id="view-announcements" class="space-y-6 hidden">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Reklamalar va E‘lonlar</h3>
+              <p class="text-xs text-slate-500">Ilova ochilganda chiqadigan shoshilinch e‘lon, popuplar va 30%
+                chegirmali takliflar boshqaruvi</p>
+            </div>
+            <button onclick="openAnnouncementModal()"
+              class="brand-purple hover:opacity-95 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition shadow-md shadow-indigo-500/20 flex items-center justify-center space-x-2">
+              <span>+ Yangi e‘lon qo‘shish</span>
+            </button>
+          </div>
+
+          <!-- Category Filter Tabs for Shoshilinch, Popuplar, 30% Chegirma, Reklama -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="filterAnnouncementsByType('ALL')" id="btnAnnFilter-ALL"
+              class="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-xs transition">Barchasi</button>
+            <button type="button" onclick="filterAnnouncementsByType('URGENT_ANNOUNCEMENT')" id="btnAnnFilter-URGENT_ANNOUNCEMENT"
+              class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 transition">🚨 Shoshilinch e‘lon</button>
+            <button type="button" onclick="filterAnnouncementsByType('SPECIAL_OFFER')" id="btnAnnFilter-SPECIAL_OFFER"
+              class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 transition">⚡ 30% Chegirma</button>
+            <button type="button" onclick="filterAnnouncementsByType('ANNOUNCEMENT')" id="btnAnnFilter-ANNOUNCEMENT"
+              class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 transition">📢 Popuplar / E‘lon</button>
+            <button type="button" onclick="filterAnnouncementsByType('AD')" id="btnAnnFilter-AD"
+              class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 transition">🎯 Reklama</button>
+          </div>
+
+          <!-- Announcements Table -->
+          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+            <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Barcha e‘lonlar ro‘yxati</span>
+              <span id="announcementsCountBadge"
+                class="text-xs bg-indigo-50 text-indigo-700 font-bold px-2 py-0.5 rounded-full">0 ta</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold">
+                  <tr>
+                    <th class="px-5 py-3.5">E‘lon nomi va Turi</th>
+                    <th class="px-5 py-3.5">Matn</th>
+                    <th class="px-5 py-3.5">Tugma / Havola</th>
+                    <th class="px-5 py-3.5">Kechikish / Yopilish</th>
+                    <th class="px-5 py-3.5">Statistika</th>
+                    <th class="px-5 py-3.5">Holat</th>
+                    <th class="px-5 py-3.5 text-right">Amallar</th>
+                  </tr>
+                </thead>
+                <tbody id="announcementsTableBody" class="divide-y divide-slate-100 font-medium text-slate-700">
+                  <!-- Rendered dynamically -->
+                </tbody>
+              </table>
             </div>
           </div>
         </section>
@@ -2916,6 +2950,16 @@
     let lessonAudienceFilter = 'ALL';
     let cachedStudents = [];
 
+    function escapeHtml(val) {
+      if (val === null || val === undefined) return '';
+      return String(val)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     function showAdminApp() {
       const loginModal = document.getElementById('loginModal');
       if (loginModal) {
@@ -2946,6 +2990,144 @@
       }
     }
 
+    const ADMIN_ROUTES = [
+      {
+        key: 'overview',
+        path: '/analytics',
+        title: 'Asosiy tahlil',
+        subtitle: 'Real vaqtdagi ta’lim va moliya ko‘rsatkichlari',
+        load: () => loadDashboardData(),
+      },
+      {
+        key: 'students',
+        path: '/users',
+        title: 'Foydalanuvchilar',
+        subtitle: 'Ro‘yxatdan o‘tgan barcha foydalanuvchilar va ularning profillari',
+        load: () => loadStudents(),
+      },
+      {
+        key: 'support',
+        path: '/support',
+        title: 'Mijozlar bilan aloqa (Support Chat)',
+        subtitle: 'Foydalanuvchilar bilan real vaqtda suhbatlashish va yordam ko‘rsatish',
+        load: () => loadSupportThreads(),
+      },
+      {
+        key: 'lessons',
+        path: '/lessons',
+        title: 'Darslar boshqaruvi',
+        subtitle: 'Barcha sinflar uchun matematika darslari va mashqlar',
+        load: () => loadLessons(),
+      },
+      {
+        key: 'questions',
+        path: '/questions',
+        title: 'Savollar bazasi',
+        subtitle: 'Matematik savollar va amaliy misollar bazasi',
+        load: () => loadQuestions(),
+      },
+      {
+        key: 'announcements',
+        path: '/ads',
+        title: 'Reklamalar va E‘lonlar',
+        subtitle: 'Ilova ochilganda chiqadigan shoshilinch e‘lon, popuplar va 30% chegirmali takliflar boshqaruvi',
+        load: () => loadAnnouncements(),
+      },
+      {
+        key: 'finance',
+        path: '/finance',
+        title: 'Moliya va Karta',
+        subtitle: 'MathCity Pro obuna xaridlari va tasdiqlangan daromad',
+        load: () => loadFinance(),
+      },
+      {
+        key: 'reports',
+        path: '/reports',
+        title: 'Hisobotlar',
+        subtitle: 'Pro va Max tariflarining sotilish soni, tushum va foyda tahlili',
+        load: () => loadReports(),
+      },
+      {
+        key: 'ai',
+        path: '/ai-tutor',
+        title: 'AI Ustoz statistikasi',
+        subtitle: 'Sun’iy intellekt tomonidan javob berilgan savollar tahlili',
+        load: () => loadAiAnalytics(),
+      },
+      {
+        key: 'settings',
+        path: '/settings',
+        title: 'Sozlamalar va Xavfsizlik',
+        subtitle: 'Admin paroli, tizim parametrlari va audit jurnali',
+        load: () => loadSettings(),
+      },
+      {
+        key: 'house',
+        path: '/house-game',
+        title: '3D Uy qurish o‘yini katalogi',
+        subtitle: '80+ buyumlar, kategoriyalar va narxlar (1-500 coin) boshqaruvi',
+        load: () => loadHouseCatalog(),
+      },
+    ];
+
+    function findRoute(target) {
+      if (!target) return ADMIN_ROUTES[0];
+      const clean = String(target).trim().replace(/^#/, '');
+      return (
+        ADMIN_ROUTES.find(r => r.path === clean || r.key === clean) ||
+        ADMIN_ROUTES[0]
+      );
+    }
+
+    function resolveRouteFromLocation() {
+      const hash = (window.location.hash || '').replace(/^#/, '');
+      if (hash) {
+        const normalizedHash = hash.startsWith('/') ? hash : `/${hash}`;
+        const matched = ADMIN_ROUTES.find(r => r.path === normalizedHash || r.key === normalizedHash.slice(1));
+        if (matched) return matched;
+      }
+      let path = (window.location.pathname || '/').replace(/^\/admin(?=\/|$)/, '') || '/';
+      if (path.length > 1 && path.endsWith('/')) path = path.slice(0, -1);
+      const matchedPath = ADMIN_ROUTES.find(r => r.path === path);
+      return matchedPath || ADMIN_ROUTES[0];
+    }
+
+    function toggleMobileSidebar(forceOpen) {
+      const sidebar = document.getElementById('adminSidebar');
+      const backdrop = document.getElementById('mobileSidebarBackdrop');
+      if (!sidebar) return;
+      const isCurrentlyOpen = !sidebar.classList.contains('-translate-x-full');
+      const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : !isCurrentlyOpen;
+      if (shouldOpen) {
+        sidebar.classList.remove('-translate-x-full');
+        if (backdrop) backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        if (backdrop) backdrop.classList.add('hidden');
+      }
+    }
+
+    function clearViewDom(viewKey) {
+      const clearIdsMap = {
+        overview: ['growthChartContainer', 'dashSubscribersBody'],
+        students: ['studentsTableBody'],
+        lessons: ['lessonsTableBody'],
+        questions: ['questionsTableBody'],
+        announcements: ['announcementsTableBody'],
+        finance: ['financeTableBody', 'bonusTableBody'],
+        reports: ['repTransactionsTableBody'],
+        ai: ['ragKnowledgeTableBody', 'aiLogsTableBody'],
+        settings: ['auditTableBody', 'blockedIpsTableBody', 'securityLogsTableBody'],
+        house: ['houseCatalogTableBody'],
+        support: [],
+      };
+      const ids = clearIdsMap[viewKey] || [];
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = '';
+      });
+    }
+
     // Initialization
     window.addEventListener('DOMContentLoaded', () => {
       updateGradeOptionsForQuestion();
@@ -2966,6 +3148,14 @@
 
       if (currentToken) {
         verifySession();
+      }
+    });
+
+    window.addEventListener('hashchange', () => {
+      if (!currentToken) return;
+      const route = resolveRouteFromLocation();
+      if (route.key !== currentView) {
+        navigate(route.path, { skipHashUpdate: true });
       }
     });
 
@@ -2996,7 +3186,9 @@
             cpModal.classList.remove('hidden');
             cpModal.classList.add('flex');
             cpModal.style.display = 'flex';
-          }          loadDashboardData();
+          }
+          const initialRoute = resolveRouteFromLocation();
+          navigate(initialRoute.path);
           startRealtimePolling();
           initAdminSupportWebSocket();
           loadSupportThreads(true);
@@ -3066,7 +3258,9 @@
             cpModal.classList.remove('hidden');
             cpModal.classList.add('flex');
             cpModal.style.display = 'flex';
-          }          loadDashboardData();
+          }
+          const initialRoute = resolveRouteFromLocation();
+          navigate(initialRoute.path);
           startRealtimePolling();
           initAdminSupportWebSocket();
           loadSupportThreads(true);
@@ -3152,64 +3346,70 @@
       showLoginModal();
     }
 
-    // Navigation Dispatcher
-    function navigate(viewName) {
-      currentView = viewName;
-      ['overview', 'students', 'lessons', 'questions', 'announcements', 'finance', 'ai', 'settings', 'house', 'support'].forEach(v => {
-        const elem = document.getElementById(`view-${v}`);
-        const nav = document.getElementById(`nav-${v}`);
-        if (elem) elem.classList.add('hidden');
+    // Navigation Dispatcher (Single active route & view, cleans previous DOM)
+    function navigate(target, options = {}) {
+      const route = findRoute(target);
+      const prevView = currentView;
+      currentView = route.key;
+
+      // Clear previous page dynamic DOM when switching pages
+      if (prevView && prevView !== route.key) {
+        clearViewDom(prevView);
+      }
+
+      // Update URL hash so refresh keeps the current page
+      if (!options.skipHashUpdate) {
+        const nextHash = `#${route.path}`;
+        if (window.location.hash !== nextHash) {
+          window.location.hash = nextHash;
+        }
+      }
+
+      // Close mobile drawer when selecting a route
+      toggleMobileSidebar(false);
+
+      // Hide ALL views and derive SINGLE active nav item strictly from current route
+      ADMIN_ROUTES.forEach(r => {
+        const isActive = r.path === route.path;
+        const elem = document.getElementById(`view-${r.key}`);
+        const nav = document.getElementById(`nav-${r.key}`);
+
+        if (elem) {
+          if (isActive) {
+            elem.classList.remove('hidden');
+            elem.style.display = '';
+            elem.removeAttribute('aria-hidden');
+          } else {
+            elem.classList.add('hidden');
+            elem.style.display = 'none';
+            elem.setAttribute('aria-hidden', 'true');
+          }
+        }
+
         if (nav) {
-          nav.classList.remove('bg-indigo-50', 'text-indigo-700', 'font-bold');
-          nav.classList.add('text-slate-600');
+          nav.classList.remove('bg-indigo-50', 'text-indigo-700', 'font-bold', 'text-slate-600');
+          if (isActive) {
+            nav.classList.add('bg-indigo-50', 'text-indigo-700', 'font-bold');
+            nav.setAttribute('aria-current', 'page');
+          } else {
+            nav.classList.add('text-slate-600');
+            nav.removeAttribute('aria-current');
+          }
         }
       });
 
-      const activeView = document.getElementById(`view-${viewName}`);
-      const activeNav = document.getElementById(`nav-${viewName}`);
-      if (activeView) activeView.classList.remove('hidden');
-      if (activeNav) {
-        activeNav.classList.remove('text-slate-600');
-        activeNav.classList.add('bg-indigo-50', 'text-indigo-700', 'font-bold');
-      }
+      const titleEl = document.getElementById('pageTitle');
+      const subEl = document.getElementById('pageSubtitle');
+      if (titleEl) titleEl.textContent = route.title;
+      if (subEl) subEl.textContent = route.subtitle;
 
-      const titles = {
-        overview: { t: 'Asosiy tahlil', s: 'Real vaqtdagi ta’lim va moliya ko‘rsatkichlari' },
-        students: { t: 'Foydalanuvchilar', s: 'Ro‘yxatdan o‘tgan barcha foydalanuvchilar va ularning profillari' },
-        lessons: { t: 'Darslar boshqaruvi', s: 'Barcha sinflar uchun matematika darslari va mashqlar' },
-        questions: { t: 'Savollar bazasi', s: 'Matematik savollar va amaliy misollar bazasi' },
-        announcements: { t: 'Reklamalar va E‘lonlar', s: 'Shoshilinch e‘lonlar, popuplar va chegirmali takliflar boshqaruvi' },
-        finance: { t: 'Moliya va Karta', s: 'MathCity Pro obuna xaridlari va tasdiqlangan daromad' },
-        reports: { t: 'Hisobotlar', s: 'Pro va Max tariflarining sotilish soni, tushum va foyda tahlili' },
-        ai: { t: 'AI Ustoz statistikasi', s: 'Sun’iy intellekt tomonidan javob berilgan savollar tahlili' },
-        settings: { t: 'Sozlamalar va Xavfsizlik', s: 'Admin paroli, tizim parametrlari va audit jurnali' },
-        house: { t: '3D Uy qurish o‘yini katalogi', s: '80+ buyumlar, kategoriyalar va narxlar (1-500 coin) boshqaruvi' },
-        support: { t: 'Mijozlar bilan aloqa (Support Chat)', s: 'Foydalanuvchilar bilan real vaqtda suhbatlashish va yordam ko‘rsatish' }
-      };
-
-      if (titles[viewName]) {
-        document.getElementById('pageTitle').textContent = titles[viewName].t;
-        document.getElementById('pageSubtitle').textContent = titles[viewName].s;
+      if (typeof route.load === 'function') {
+        route.load();
       }
-
-      if (viewName === 'overview') loadDashboardData();
-      if (viewName === 'students') loadStudents();
-      if (viewName === 'lessons') loadLessons();
-      if (viewName === 'questions') loadQuestions();
-      if (viewName === 'announcements') {
-        loadAnnouncements();
-        loadContestSettings();
-      }
-      if (viewName === 'finance') loadFinance();
-      if (viewName === 'reports') loadReports();
-      if (viewName === 'ai') loadAiAnalytics();
-      if (viewName === 'settings') loadSettings();
-      if (viewName === 'house') loadHouseCatalog();
-      if (viewName === 'support') loadSupportThreads();
     }
 
     function refreshCurrentView() {
-      navigate(currentView);
+      navigate(currentView, { skipHashUpdate: true });
     }
 
     // --- USER GROWTH & SUBSCRIBERS STATE ---
@@ -3425,9 +3625,9 @@
           if (activeSubsElem) activeSubsElem.textContent = `${(d.pro?.activeSubscribers || 0) + (d.max?.activeSubscribers || 0)} ta faol obunachi`;
 
           // Progress bar distribution
-          const totalRev = d.totalRevenueUzs || 1;
-          const proPct = Math.round(((d.pro?.revenueUzs || 0) / totalRev) * 100);
-          const maxPct = 100 - proPct;
+          const totalRev = d.totalRevenueUzs || 0;
+          const proPct = totalRev > 0 ? Math.round(((d.pro?.revenueUzs || 0) / totalRev) * 100) : 0;
+          const maxPct = totalRev > 0 ? Math.max(0, 100 - proPct) : 0;
           const barPro = document.getElementById('rep-bar-pro');
           const barMax = document.getElementById('rep-bar-max');
           const barProLabel = document.getElementById('rep-bar-pro-label');
@@ -3449,13 +3649,16 @@
                 const planBadge = t.plan === 'MAX'
                   ? '<span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 font-black text-[10px]">MAX</span>'
                   : '<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-black text-[10px]">PRO</span>';
-                const timeStr = t.createdAt ? new Date(t.createdAt).toLocaleDateString() : '';
+                const timeStr = t.createdAt ? new Date(t.createdAt).toLocaleDateString('uz-UZ') : '';
+                const userCell = t.userName
+                  ? `<div class="font-bold text-slate-900">${escapeHtml(t.userName)}</div><div class="text-[10px] font-mono text-slate-400">${escapeHtml(t.userId || '-')}</div>`
+                  : `<span class="font-mono text-slate-600">${escapeHtml(t.userId || '-')}</span>`;
                 return `
                   <tr class="hover:bg-slate-50 transition">
-                    <td class="px-5 py-3.5 font-mono text-slate-600">${escapeHtml(t.userId || '-')}</td>
+                    <td class="px-5 py-3.5">${userCell}</td>
                     <td class="px-5 py-3.5">${planBadge}</td>
                     <td class="px-5 py-3.5 font-bold text-slate-900">${(t.amountUzs || 0).toLocaleString()} UZS</td>
-                    <td class="px-5 py-3.5 text-slate-600">${escapeHtml(t.method || 'Karta')} ${t.maskedCard ? `(${t.maskedCard})` : ''}</td>
+                    <td class="px-5 py-3.5 text-slate-600">${escapeHtml(t.method || 'Karta')} ${t.maskedCard ? `(${escapeHtml(t.maskedCard)})` : ''}</td>
                     <td class="px-5 py-3.5 text-slate-500">${timeStr}</td>
                     <td class="px-5 py-3.5 text-right"><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[10px]">MUVAFFAQ</span></td>
                   </tr>
@@ -4877,6 +5080,9 @@
 
         // 5. Security events
         loadSecurityEvents();
+
+        // 6. Leaderboard contest settings
+        loadContestSettings();
       } catch (err) {
         console.error('loadSettings error:', err);
       }
@@ -5164,6 +5370,26 @@
     }
 
     let announcementsList = [];
+    let currentAnnouncementTypeFilter = 'ALL';
+
+    function filterAnnouncementsByType(type) {
+      currentAnnouncementTypeFilter = type || 'ALL';
+      ['ALL', 'URGENT_ANNOUNCEMENT', 'SPECIAL_OFFER', 'ANNOUNCEMENT', 'AD'].forEach(t => {
+        const btn = document.getElementById(`btnAnnFilter-${t}`);
+        if (!btn) return;
+        if (t === currentAnnouncementTypeFilter) {
+          btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-xs transition';
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 transition';
+        }
+      });
+      const filtered = currentAnnouncementTypeFilter === 'ALL'
+        ? announcementsList
+        : announcementsList.filter(a => a.type === currentAnnouncementTypeFilter);
+      renderAnnouncements(filtered);
+      const badge = document.getElementById('announcementsCountBadge');
+      if (badge) badge.textContent = `${filtered.length} ta`;
+    }
 
     async function loadAnnouncements() {
       try {
@@ -5173,9 +5399,9 @@
         const json = await res.json();
         if (json.success && Array.isArray(json.data)) {
           announcementsList = json.data;
-          renderAnnouncements(announcementsList);
-          const badge = document.getElementById('announcementsCountBadge');
-          if (badge) badge.textContent = `${announcementsList.length} ta`;
+          const navBadge = document.getElementById('badge-total-announcements');
+          if (navBadge) navBadge.textContent = announcementsList.length;
+          filterAnnouncementsByType(currentAnnouncementTypeFilter);
         }
       } catch (err) {
         console.error('loadAnnouncements error:', err);
