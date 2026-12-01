@@ -55,8 +55,15 @@ class UserAvatar extends StatelessWidget {
           imageContent = _buildFallbackInitial(colors, isDark);
         }
       } else if (url.startsWith('http://') || url.startsWith('https://')) {
+        final uri = Uri.tryParse(url);
+        final safeUrl = (uri != null &&
+                uri.scheme == 'http' &&
+                uri.host != 'localhost' &&
+                uri.host != '127.0.0.1')
+            ? uri.replace(scheme: 'https').toString()
+            : url;
         imageContent = Image.network(
-          url,
+          safeUrl,
           width: size,
           height: size,
           fit: BoxFit.cover,

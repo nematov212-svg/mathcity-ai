@@ -26,7 +26,7 @@ import { supportSocketManager } from '../support/support.socket.js';
 import { notifyUserOnAdminSupportMessage } from '../support/supportSmsNotifier.js';
 import { loadAllExercises } from '../exercises/exercises.routes.js';
 import multer from 'multer';
-import { inspectImageMagicBytes, uploadToStorage, FILE_LIMITS } from '../../utils/cloudStorage.js';
+import { inspectImageMagicBytes, uploadToStorage, resolvePublicBaseUrl, FILE_LIMITS } from '../../utils/cloudStorage.js';
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -1302,9 +1302,10 @@ adminRouter.post(
         });
       }
 
-      const protocol = req.protocol;
-      const host = req.get('host') || (config.isProduction ? 'mathcity-ai-api.onrender.com' : 'localhost:4000');
-      const baseUrl = `${protocol}://${host}`;
+      const baseUrl = resolvePublicBaseUrl(
+        req,
+        config.isProduction ? 'mathcity-ai-api.onrender.com' : 'localhost:4000'
+      );
 
       try {
         const uploaded = await uploadToStorage(

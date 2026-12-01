@@ -2369,7 +2369,22 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
           return Image.memory(base64Decode(base64Part), fit: BoxFit.cover);
         } catch (_) {}
       } else if (url.startsWith('http')) {
-        return Image.network(url, fit: BoxFit.cover);
+        final uri = Uri.tryParse(url);
+        final safeUrl = (uri != null &&
+                uri.scheme == 'http' &&
+                uri.host != 'localhost' &&
+                uri.host != '127.0.0.1')
+            ? uri.replace(scheme: 'https').toString()
+            : url;
+        return Image.network(
+          safeUrl,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => Icon(
+            Icons.person_outline_rounded,
+            color: colors.primary,
+            size: 56,
+          ),
+        );
       }
     }
     return Icon(

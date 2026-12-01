@@ -957,7 +957,9 @@ class DataRepository {
           const rawRole = (m.senderType || m.senderRole || 'USER').toUpperCase();
           const role = (rawRole === 'ADMIN' ? 'ADMIN' : (rawRole === 'SYSTEM' ? 'SYSTEM' : 'USER')) as 'USER' | 'ADMIN' | 'SYSTEM';
           const textVal = m.text ?? m.message ?? '';
-          const imgUrl = m.imageUrl || undefined;
+          const imgUrl = m.imageUrl
+            ? m.imageUrl.replace(/^http:\/\/(?!(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/|$))/i, 'https://')
+            : undefined;
           return {
             id: m.id,
             threadId: m.threadId || undefined,
@@ -997,7 +999,9 @@ class DataRepository {
           const rawRole = (m.senderType || m.senderRole || 'USER').toUpperCase();
           const role = (rawRole === 'ADMIN' ? 'ADMIN' : (rawRole === 'SYSTEM' ? 'SYSTEM' : 'USER')) as 'USER' | 'ADMIN' | 'SYSTEM';
           const textVal = m.text ?? m.message ?? '';
-          const imgUrl = m.imageUrl || undefined;
+          const imgUrl = m.imageUrl
+            ? m.imageUrl.replace(/^http:\/\/(?!(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/|$))/i, 'https://')
+            : undefined;
           const mapped: SupportMessageModel = {
             id: m.id,
             threadId: m.threadId || undefined,
@@ -1142,7 +1146,9 @@ class DataRepository {
           const list = threadMap.get(m.userId) || [];
           const role = ((m.senderType || m.senderRole || 'USER').toUpperCase() === 'ADMIN' ? 'ADMIN' : 'USER') as 'USER' | 'ADMIN';
           const textVal = m.text ?? m.message ?? '';
-          const imgUrl = m.imageUrl || undefined;
+          const imgUrl = m.imageUrl
+            ? m.imageUrl.replace(/^http:\/\/(?!(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/|$))/i, 'https://')
+            : undefined;
           list.push({
             id: m.id,
             threadId: m.threadId || threadMetaMap.get(m.userId)?.id,
@@ -1784,7 +1790,9 @@ class DataRepository {
           if (!this.supportMessages.some((existing) => existing.id === m.id)) {
             const role = ((m.senderType || m.senderRole || 'USER').toUpperCase() === 'ADMIN' ? 'ADMIN' : 'USER') as 'USER' | 'ADMIN';
             const textVal = m.text ?? m.message ?? '';
-            const imgUrl = m.imageUrl || undefined;
+            const imgUrl = m.imageUrl
+            ? m.imageUrl.replace(/^http:\/\/(?!(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/|$))/i, 'https://')
+            : undefined;
             this.supportMessages.push({
               id: m.id,
               threadId: m.threadId || undefined,

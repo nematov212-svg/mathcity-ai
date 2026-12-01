@@ -58,6 +58,7 @@ const webStaticPath = resolveStaticDirectory(
 );
 
 export const app = express();
+app.set('trust proxy', 1);
 
 // 1. CORS Preflight & Transport Middleware (MUST be before helmet, rate-limit, and all routes)
 app.use(corsMiddleware);

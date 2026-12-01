@@ -53,6 +53,13 @@ class SupportMessageItem {
   String? get fullAttachmentUrl {
     if (attachmentUrl == null || attachmentUrl!.isEmpty) return null;
     if (attachmentUrl!.startsWith('http://') || attachmentUrl!.startsWith('https://')) {
+      final uri = Uri.tryParse(attachmentUrl!);
+      if (uri != null &&
+          uri.scheme == 'http' &&
+          uri.host != 'localhost' &&
+          uri.host != '127.0.0.1') {
+        return uri.replace(scheme: 'https').toString();
+      }
       return attachmentUrl;
     }
     // Normalize relative URL against API base URL

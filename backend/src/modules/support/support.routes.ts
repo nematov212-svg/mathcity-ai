@@ -7,6 +7,7 @@ import { cancelSupportSmsTimersForUser } from './supportSmsNotifier.js';
 import {
   inspectImageMagicBytes,
   uploadToStorage,
+  resolvePublicBaseUrl,
   FILE_LIMITS,
 } from '../../utils/cloudStorage.js';
 import { config } from '../../config/env.js';
@@ -199,9 +200,10 @@ supportRouter.post(
         });
       }
 
-      const protocol = req.protocol;
-      const host = req.get('host') || (config.isProduction ? 'mathcity-ai-api.onrender.com' : 'localhost:4000');
-      const baseUrl = `${protocol}://${host}`;
+      const baseUrl = resolvePublicBaseUrl(
+        req,
+        config.isProduction ? 'mathcity-ai-api.onrender.com' : 'localhost:4000'
+      );
 
       try {
         const uploaded = await uploadToStorage(

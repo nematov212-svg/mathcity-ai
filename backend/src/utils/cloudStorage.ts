@@ -1,6 +1,22 @@
 import path from 'path';
 import fs from 'fs';
 import { randomUUID } from 'crypto';
+import type { Request } from 'express';
+
+/**
+ * Resolves the public HTTP/HTTPS base URL behind reverse proxies (Render, Cloudflare, etc.),
+ * forcing HTTPS for hosted non-local domains so browser XHR/Image fetches avoid insecure redirects.
+ */
+export function resolvePublicBaseUrl(req: Request, fallbackHost: string = 'mathcity-ai-api.onrender.com'): string {
+  const forwardedHost = String(req.headers['x-forwarded-host'] || '').split(',')[0].trim();
+  const host = forwardedHost || req.get('host') || fallbackHost;
+  const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  const isLocal = /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host);
+  const protocol = (!isLocal && (forwardedProto === 'https' || req.protocol === 'https' || host.endsWith('.onrender.com')))
+    ? 'https'
+    : (forwardedProto || req.protocol || 'http');
+  return `${protocol}://${host}`;
+}
 
 export interface UploadedFileMetadata {
   originalName: string;

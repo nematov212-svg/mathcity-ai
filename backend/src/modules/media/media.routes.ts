@@ -10,6 +10,7 @@ import { config } from '../../config/env.js';
 import {
   validateFileTypeAndSize,
   uploadToStorage,
+  resolvePublicBaseUrl,
   FILE_LIMITS,
 } from '../../utils/cloudStorage.js';
 
@@ -59,10 +60,11 @@ mediaRouter.post(
         });
       }
 
-      // Base URL from request or environment
-      const protocol = req.protocol;
-      const host = req.get('host') || (config.isProduction ? 'mathcity-ai-api.onrender.com' : 'localhost:4000');
-      const baseUrl = `${protocol}://${host}`;
+      // Base URL from request behind proxy (always HTTPS in production)
+      const baseUrl = resolvePublicBaseUrl(
+        req,
+        config.isProduction ? 'mathcity-ai-api.onrender.com' : 'localhost:4000'
+      );
 
       const uploaded = await uploadToStorage(file.buffer, originalName, mimeType, baseUrl);
 
@@ -109,35 +111,43 @@ mediaRouter.get('/files/:filename', (req: Request, res: Response) => {
   else if (['.mp4'].includes(ext)) contentType = 'video/mp4';
   else if (['.webm'].includes(ext)) contentType = 'video/webm';
 
+  res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+
   if (range) {
     // HTTP 206 Partial Content for video/audio seeking
     const parts = range.replace(/bytes=/, '').split('-');
     const start = parseInt(parts[0], 10);
     const end = parts[1] ? parseInt(parts[1], 10) : fileSize - 1;
 
-    if (start >= fileSize) {
+    if (isNaN(start) || isNaN(end) || start < 0 || start >= fileSize || end >= fileSize || start > end) {
       res.status(416).send('Requested range not satisfiable\n' + start + ' >= ' + fileSize);
       return;
     }
 
     const chunksize = end - start + 1;
     const file = fs.createReadStream(filePath, { start, end });
-    const head = {
+    res.status(206).set({
       'Content-Range': `bytes ${start}-${end}/${fileSize}`,
       'Accept-Ranges': 'bytes',
-      'Content-Length': chunksize,
+      'Content-Length': String(chunksize),
       'Content-Type': contentType,
-    };
-    res.writeHead(206, head);
+    });
+    file.on('error', () => {
+      if (!res.headersSent) res.status(500).json({ success: false, error: 'Fayl o‘qishda xatolik.' });
+    });
     file.pipe(res);
   } else {
-    const head = {
-      'Content-Length': fileSize,
+    const stream = fs.createReadStream(filePath);
+    res.status(200).set({
+      'Content-Length': String(fileSize),
       'Content-Type': contentType,
       'Accept-Ranges': 'bytes',
-    };
-    res.writeHead(200, head);
-    fs.createReadStream(filePath).pipe(res);
+    });
+    stream.on('error', () => {
+      if (!res.headersSent) res.status(500).json({ success: false, error: 'Fayl o‘qishda xatolik.' });
+    });
+    stream.pipe(res);
   }
 });
 

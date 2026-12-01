@@ -14,7 +14,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
   <style>
-    :root {
+    :root,
+    :root[data-theme="light"] {
       --mc-primary: #5b4cf0;
       --mc-secondary: #7c3aed;
       --mc-gold: #ffc01f;
@@ -41,8 +42,30 @@
       --mc-ring: #ffffff;
     }
 
+    :root[data-theme="dark"] {
+      --mc-bg: #0b0e20;
+      --mc-panel: #141933;
+      --mc-panel-soft: #1a2040;
+      --mc-panel-muted: #1e2549;
+      --mc-text: #eef0ff;
+      --mc-muted: #98a0c7;
+      --mc-border: #252b4d;
+      --mc-shadow: 0 16px 40px rgba(4, 6, 18, 0.55);
+      --mc-shadow-sm: 0 8px 20px rgba(4, 6, 18, 0.35);
+      --mc-profile-grad: linear-gradient(160deg, #21244d 0%, #171c3a 55%, #2b2316 100%);
+      --mc-sys-gift-bg: linear-gradient(135deg, #33270d 0%, #44310b 100%);
+      --mc-sys-gift-border: #8a6414;
+      --mc-sys-gift-text: #fde68a;
+      --mc-sys-revoke-bg: linear-gradient(135deg, #38141c 0%, #4a1924 100%);
+      --mc-sys-revoke-border: #9f1239;
+      --mc-sys-revoke-text: #fecdd3;
+      --mc-thread-active-bg: linear-gradient(90deg, rgba(124, 107, 255, 0.18) 0%, rgba(91, 76, 240, 0.07) 100%);
+      --mc-thread-active-border: rgba(124, 107, 255, 0.42);
+      --mc-ring: #141933;
+    }
+
     @media (prefers-color-scheme: dark) {
-      :root {
+      :root:not([data-theme="light"]) {
         --mc-bg: #0b0e20;
         --mc-panel: #141933;
         --mc-panel-soft: #1a2040;
@@ -822,6 +845,16 @@
             <span>Tizim faol</span>
           </span>
           <span id="supportConnectionStatusBadge" class="hidden"></span>
+
+          <button type="button" id="themeToggleBtn" onclick="toggleAdminTheme()" title="Kun / Tun rejimi"
+            class="mc-header-pill px-3.5 h-10 text-xs font-bold flex items-center gap-1.5 transition hover:opacity-90">
+            <span id="themeToggleIcon" class="flex items-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+              </svg>
+            </span>
+            <span id="themeToggleLabel" class="hidden sm:inline">Tun rejimi</span>
+          </button>
 
           <button type="button" id="headerBellBtn" onclick="navigate('/support')" title="O‘qilmagan xabarlar"
             class="mc-header-pill relative w-10 h-10 flex items-center justify-center transition hover:opacity-90">
@@ -3639,6 +3672,8 @@
 
     // Initialization
     window.addEventListener('DOMContentLoaded', () => {
+      const savedTheme = localStorage.getItem('mathcity_admin_theme');
+      applyAdminTheme(savedTheme === 'dark' || savedTheme === 'light' ? savedTheme : null, false);
       updateGradeOptionsForQuestion();
 
       // Enter key listeners
@@ -6832,9 +6867,42 @@
       } catch (_) {}
     }
 
+    function getEffectiveAdminTheme() {
+      const saved = localStorage.getItem('mathcity_admin_theme');
+      if (saved === 'dark' || saved === 'light') return saved;
+      return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+
+    function applyAdminTheme(mode, persist = false) {
+      if (mode === 'dark' || mode === 'light') {
+        document.documentElement.setAttribute('data-theme', mode);
+        if (persist) localStorage.setItem('mathcity_admin_theme', mode);
+      } else {
+        document.documentElement.removeAttribute('data-theme');
+      }
+      const effective = getEffectiveAdminTheme();
+      const iconEl = document.getElementById('themeToggleIcon');
+      const labelEl = document.getElementById('themeToggleLabel');
+      if (iconEl) {
+        iconEl.innerHTML = effective === 'dark'
+          ? '<svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>'
+          : '<svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+      }
+      if (labelEl) {
+        labelEl.textContent = effective === 'dark' ? 'Kun rejimi' : 'Tun rejimi';
+      }
+    }
+
+    function toggleAdminTheme() {
+      const next = getEffectiveAdminTheme() === 'dark' ? 'light' : 'dark';
+      applyAdminTheme(next, true);
+    }
+
     function normalizeImageUrl(url) {
       if (!url) return '';
-      if (url.startsWith('http://') || url.startsWith('https://')) return url;
+      if (url.startsWith('http://') || url.startsWith('https://')) {
+        return url.replace(/^http:\/\/(?!(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/|$))/i, 'https://');
+      }
       const base = isLocalhost ? 'http://localhost:4000' : PROD_API_BASE;
       const path = url.startsWith('/') ? url : '/' + url;
       return `${base}${path}`;
@@ -7175,7 +7243,7 @@
       if (input) {
         input.disabled = !enabled;
         input.placeholder = enabled
-          ? 'Foydalanuvchiga javob yozing (Enter = yuborish, Shift+Enter = yangi qator)...'
+          ? 'Xabar yozish'
           : 'Avval chapdagi ro‘yxatdan suhbatni tanlang...';
         if (enabled && userId) {
           input.value = supportDrafts[userId] || '';
