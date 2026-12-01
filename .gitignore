@@ -107,3 +107,6 @@ Thumbs.db
 # 10. Antigravity Agent Brain Scratch / System Logs
 .system_generated/
 *.log
+
+# 11. Netlify local CLI/state
+.netlify/
