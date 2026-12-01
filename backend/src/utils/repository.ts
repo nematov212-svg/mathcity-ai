@@ -101,13 +101,17 @@ export type UserPlan = 'FREE' | 'PRO' | 'MAX';
 
 export interface SupportMessageModel {
   id: string;
+  threadId?: string;
   userId: string;
   senderRole: 'USER' | 'ADMIN';
+  senderType?: 'USER' | 'ADMIN';
   message: string;
+  text?: string;
   status: 'SENT' | 'READ';
   createdAt: string;
   readAt?: string;
   type?: 'text' | 'image' | 'system';
+  imageUrl?: string;
   attachmentUrl?: string;
   attachmentKey?: string;
   attachmentMime?: string;
@@ -117,12 +121,19 @@ export interface SupportMessageModel {
 }
 
 export interface SupportThreadSummary {
+  id: string;
+  threadId: string;
   userId: string;
   username: string;
   displayName: string;
+  email?: string;
   avatarUrl?: string;
   plan: 'FREE' | 'PRO' | 'MAX';
+  planExpiresAt?: string;
   unreadCount: number;
+  unreadForAdmin: number;
+  unreadForUser: number;
+  status: 'OPEN' | 'CLOSED';
   lastMessage: string;
   lastMessageAt: string;
 }
@@ -513,6 +524,17 @@ class DataRepository {
 
   private houseCatalog: HouseCatalogItem[] = [...INITIAL_HOUSE_CATALOG];
   public activeGameSessions = new Map<string, { sessionId: string; userId: string; gameId: string; startedAt: number; completed: boolean }>();
+  private supportThreads = new Map<
+    string,
+    {
+      id: string;
+      userId: string;
+      lastMessageAt: string;
+      unreadForAdmin: number;
+      unreadForUser: number;
+      status: 'OPEN' | 'CLOSED';
+    }
+  >();
   private supportMessages: SupportMessageModel[] = [];
   private smsLogs: Array<{
     id: string;
@@ -662,6 +684,146 @@ class DataRepository {
   }
 
   // --- Support Messages ---
+  public resolveSupportUserId(userIdOrThreadId: string): string {
+    for (const [uid, thread] of this.supportThreads.entries()) {
+      if (thread.id === userIdOrThreadId || uid === userIdOrThreadId) {
+        return uid;
+      }
+    }
+    const matchedMsg = this.supportMessages.find((m) => m.threadId === userIdOrThreadId);
+    if (matchedMsg) return matchedMsg.userId;
+    return userIdOrThreadId;
+  }
+
+  public async resolveSupportUserIdAsync(userIdOrThreadId: string): Promise<string> {
+    const localResolved = this.resolveSupportUserId(userIdOrThreadId);
+    if (localResolved !== userIdOrThreadId || this.getUserById(localResolved)) {
+      return localResolved;
+    }
+    if (isDatabaseHealthy()) {
+      try {
+        const dbThread = await prisma.supportThread.findFirst({
+          where: {
+            OR: [{ id: userIdOrThreadId }, { userId: userIdOrThreadId }],
+          },
+          select: { id: true, userId: true, lastMessageAt: true, unreadForAdmin: true, unreadForUser: true, status: true },
+        });
+        if (dbThread) {
+          this.supportThreads.set(dbThread.userId, {
+            id: dbThread.id,
+            userId: dbThread.userId,
+            lastMessageAt: dbThread.lastMessageAt.toISOString(),
+            unreadForAdmin: dbThread.unreadForAdmin,
+            unreadForUser: dbThread.unreadForUser,
+            status: (dbThread.status as 'OPEN' | 'CLOSED') || 'OPEN',
+          });
+          return dbThread.userId;
+        }
+      } catch (_) {}
+    }
+    return userIdOrThreadId;
+  }
+
+  public async ensureUserLoaded(userId: string): Promise<UserAccount | undefined> {
+    const existing = this.getUserById(userId);
+    if (existing) return existing;
+    if (!isDatabaseHealthy()) return undefined;
+    try {
+      const u = await prisma.user.findUnique({
+        where: { id: userId },
+        include: {
+          studentProfile: true,
+          subscription: true,
+          coinWallet: true,
+          studentXP: true,
+        },
+      });
+      if (!u) return undefined;
+      const prof = u.studentProfile;
+      const sub = u.subscription;
+      const wallet = u.coinWallet;
+      const xp = u.studentXP;
+      const rawPlan = ((u as any).plan || (sub?.status === 'PRO_ACTIVE' ? 'PRO' : 'FREE')) as 'FREE' | 'PRO' | 'MAX';
+      const userAccount: UserAccount = {
+        id: u.id,
+        email: u.email,
+        username: u.username || undefined,
+        usernameLower: (u as any).usernameLower || (u.username ? u.username.toLowerCase() : undefined),
+        passwordHash: u.passwordHash || undefined,
+        googleId: u.googleId || undefined,
+        appleId: u.appleId || undefined,
+        displayName: prof?.displayName || u.username || 'O‘quvchi',
+        dateOfBirth: prof?.dateOfBirth ? prof.dateOfBirth.toISOString().split('T')[0] : '2015-05-15',
+        age: prof?.age || 10,
+        mode: (prof?.mode as any) || 'KIDS',
+        grade: prof?.grade || 4,
+        avatarUrl: prof?.avatarUrl || 'assets/images/avatar_kid.png',
+        profileCompleted: Boolean(u.username && prof?.displayName),
+        coinBalance: wallet?.balance ?? 0,
+        totalXP: xp?.totalXP ?? 0,
+        level: xp?.level ?? 1,
+        cityLevel: prof?.cityLevel ?? 1,
+        plan: rawPlan,
+        planExpiresAt: (u as any).planExpiresAt ? (u as any).planExpiresAt.toISOString() : (sub?.proExpiresAt ? sub.proExpiresAt.toISOString() : undefined),
+        lastActiveAt: (u as any).lastActiveAt ? (u as any).lastActiveAt.toISOString() : new Date().toISOString(),
+        reminderSmsEnabled: (u as any).reminderSmsEnabled ?? false,
+        reminderSmsTime: (u as any).reminderSmsTime || undefined,
+        phone: (u as any).phone || undefined,
+        subscription: {
+          status: rawPlan === 'PRO' || rawPlan === 'MAX' ? 'PRO_ACTIVE' : ((sub?.status as any) || 'FREE_TRIAL_ACTIVE'),
+          trialStartedAt: sub?.trialStartedAt ? sub.trialStartedAt.toISOString() : new Date().toISOString(),
+          trialExpiresAt: sub?.trialExpiresAt ? sub.trialExpiresAt.toISOString() : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+          proStartedAt: sub?.proStartedAt ? sub.proStartedAt.toISOString() : undefined,
+          proExpiresAt: sub?.proExpiresAt ? sub.proExpiresAt.toISOString() : ((u as any).planExpiresAt ? (u as any).planExpiresAt.toISOString() : undefined),
+          planName: rawPlan === 'MAX' ? 'MathCity Max' : (rawPlan === 'PRO' ? 'MathCity Pro' : 'MathCity Free Trial'),
+          priceMonthlyUzs: rawPlan === 'MAX' ? 56000 : 29000,
+        },
+        placedBuildings: [],
+        completedLessons: [],
+        completedSections: [],
+        solvedQuestions: [],
+        rewardedQuestionIds: [],
+        attemptedQuestionCount: 0,
+        correctQuestionCount: 0,
+        incorrectQuestionCount: 0,
+        dailyTaskProgress: {},
+        unlockedAchievements: [],
+        createdAt: u.createdAt.toISOString(),
+      };
+      this.users.set(userAccount.id, userAccount);
+      this.users.set(userAccount.email.toLowerCase(), userAccount);
+      if (userAccount.username) {
+        this.users.set(userAccount.username.toLowerCase(), userAccount);
+      }
+      return userAccount;
+    } catch (_) {
+      return undefined;
+    }
+  }
+
+  private getOrCreateMemoryThread(userId: string): {
+    id: string;
+    userId: string;
+    lastMessageAt: string;
+    unreadForAdmin: number;
+    unreadForUser: number;
+    status: 'OPEN' | 'CLOSED';
+  } {
+    let thread = this.supportThreads.get(userId);
+    if (!thread) {
+      thread = {
+        id: `thr_${userId}`,
+        userId,
+        lastMessageAt: new Date().toISOString(),
+        unreadForAdmin: 0,
+        unreadForUser: 0,
+        status: 'OPEN',
+      };
+      this.supportThreads.set(userId, thread);
+    }
+    return thread;
+  }
+
   async createSupportMessage(
     userId: string,
     senderRole: 'USER' | 'ADMIN',
@@ -676,17 +838,34 @@ class DataRepository {
       attachmentHeight?: number;
     }
   ): Promise<SupportMessageModel> {
-    const user = this.getUserById(userId);
+    const user = await this.ensureUserLoaded(userId);
     if (!user) throw new Error('Foydalanuvchi topilmadi');
 
+    const nowDate = new Date();
+    const nowIso = nowDate.toISOString();
+    const cleanText = (message || '').trim();
+    const memThread = this.getOrCreateMemoryThread(user.id);
+    memThread.lastMessageAt = nowIso;
+    memThread.status = 'OPEN';
+    if (senderRole === 'USER') {
+      memThread.unreadForAdmin += 1;
+    } else {
+      memThread.unreadForUser += 1;
+    }
+
+    const msgType = options?.type || (options?.attachmentUrl ? 'image' : 'text');
     const msg: SupportMessageModel = {
       id: `sm_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
-      userId,
+      threadId: memThread.id,
+      userId: user.id,
       senderRole,
-      message: (message || '').trim(),
+      senderType: senderRole,
+      message: cleanText,
+      text: cleanText,
       status: 'SENT',
-      createdAt: new Date().toISOString(),
-      type: options?.type || (options?.attachmentUrl ? 'image' : 'text'),
+      createdAt: nowIso,
+      type: msgType,
+      imageUrl: options?.attachmentUrl,
       attachmentUrl: options?.attachmentUrl,
       attachmentKey: options?.attachmentKey,
       attachmentMime: options?.attachmentMime,
@@ -699,16 +878,49 @@ class DataRepository {
 
     if (isDatabaseHealthy()) {
       try {
+        const dbThread = await prisma.supportThread.upsert({
+          where: { userId: user.id },
+          update: {
+            lastMessageAt: nowDate,
+            status: 'OPEN',
+            ...(senderRole === 'USER'
+              ? { unreadForAdmin: { increment: 1 } }
+              : { unreadForUser: { increment: 1 } }),
+          },
+          create: {
+            userId: user.id,
+            lastMessageAt: nowDate,
+            unreadForAdmin: senderRole === 'USER' ? 1 : 0,
+            unreadForUser: senderRole === 'ADMIN' ? 1 : 0,
+            status: 'OPEN',
+          },
+        });
+        memThread.id = dbThread.id;
+        memThread.unreadForAdmin = dbThread.unreadForAdmin;
+        memThread.unreadForUser = dbThread.unreadForUser;
+        msg.threadId = dbThread.id;
+
         const dbMsg = await prisma.supportMessage.create({
           data: {
             id: msg.id,
-            userId,
+            threadId: dbThread.id,
+            userId: user.id,
             senderRole,
+            senderType: senderRole,
             message: msg.message,
+            text: msg.message,
+            type: msgType,
+            imageUrl: options?.attachmentUrl || null,
+            attachmentMime: options?.attachmentMime || null,
+            attachmentSize: options?.attachmentSize ?? null,
+            attachmentWidth: options?.attachmentWidth ?? null,
+            attachmentHeight: options?.attachmentHeight ?? null,
             status: 'SENT',
+            createdAt: nowDate,
           },
         });
         msg.id = dbMsg.id;
+        msg.threadId = dbMsg.threadId || dbThread.id;
         msg.createdAt = dbMsg.createdAt.toISOString();
       } catch (e: any) {
         console.warn('Prisma createSupportMessage fallback:', e?.message);
@@ -718,46 +930,82 @@ class DataRepository {
     return msg;
   }
 
-  async getSupportMessages(userId: string): Promise<SupportMessageModel[]> {
+  async getSupportMessages(userIdOrThreadId: string): Promise<SupportMessageModel[]> {
+    const resolvedUserId = await this.resolveSupportUserIdAsync(userIdOrThreadId);
+    const map = new Map<string, SupportMessageModel>();
+
     if (isDatabaseHealthy()) {
       try {
         const dbMsgs = await prisma.supportMessage.findMany({
-          where: { userId },
+          where: {
+            OR: [{ userId: resolvedUserId }, { threadId: userIdOrThreadId }],
+          },
           orderBy: { createdAt: 'asc' },
         });
-        if (dbMsgs.length > 0) {
-          return dbMsgs.map((m) => ({
+        for (const m of dbMsgs) {
+          const role = ((m.senderType || m.senderRole || 'USER').toUpperCase() === 'ADMIN' ? 'ADMIN' : 'USER') as 'USER' | 'ADMIN';
+          const textVal = m.text ?? m.message ?? '';
+          const imgUrl = m.imageUrl || undefined;
+          const mapped: SupportMessageModel = {
             id: m.id,
+            threadId: m.threadId || undefined,
             userId: m.userId,
-            senderRole: m.senderRole as any,
-            message: m.message,
-            status: m.status as any,
+            senderRole: role,
+            senderType: role,
+            message: textVal,
+            text: textVal,
+            type: (m.type as any) || (imgUrl ? 'image' : 'text'),
+            imageUrl: imgUrl,
+            attachmentUrl: imgUrl,
+            attachmentMime: m.attachmentMime || undefined,
+            attachmentSize: m.attachmentSize ?? undefined,
+            attachmentWidth: m.attachmentWidth ?? undefined,
+            attachmentHeight: m.attachmentHeight ?? undefined,
+            status: (m.status as any) || 'SENT',
             createdAt: m.createdAt.toISOString(),
             readAt: m.readAt ? m.readAt.toISOString() : undefined,
-          }));
+          };
+          map.set(mapped.id, mapped);
         }
       } catch (_) {}
     }
 
-    return this.supportMessages
-      .filter((m) => m.userId === userId)
-      .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+    for (const m of this.supportMessages) {
+      if (m.userId === resolvedUserId || m.threadId === userIdOrThreadId) {
+        if (!map.has(m.id)) {
+          map.set(m.id, m);
+        }
+      }
+    }
+
+    return Array.from(map.values()).sort(
+      (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+    );
   }
 
-  async markSupportMessagesRead(userId: string, senderRoleToMark: 'USER' | 'ADMIN'): Promise<void> {
+  async markSupportMessagesRead(userIdOrThreadId: string, senderRoleToMark: 'USER' | 'ADMIN'): Promise<void> {
+    const resolvedUserId = await this.resolveSupportUserIdAsync(userIdOrThreadId);
     const now = new Date();
+    const nowIso = now.toISOString();
+
     for (const m of this.supportMessages) {
-      if (m.userId === userId && m.senderRole === senderRoleToMark && m.status === 'SENT') {
+      if ((m.userId === resolvedUserId || m.threadId === userIdOrThreadId) && m.senderRole === senderRoleToMark && m.status === 'SENT') {
         m.status = 'READ';
-        m.readAt = now.toISOString();
+        m.readAt = nowIso;
       }
+    }
+
+    const memThread = this.supportThreads.get(resolvedUserId);
+    if (memThread) {
+      if (senderRoleToMark === 'USER') memThread.unreadForAdmin = 0;
+      else memThread.unreadForUser = 0;
     }
 
     if (isDatabaseHealthy()) {
       try {
         await prisma.supportMessage.updateMany({
           where: {
-            userId,
+            OR: [{ userId: resolvedUserId }, { threadId: userIdOrThreadId }],
             senderRole: senderRoleToMark,
             status: 'SENT',
           },
@@ -766,32 +1014,77 @@ class DataRepository {
             readAt: now,
           },
         });
+        await prisma.supportThread.updateMany({
+          where: {
+            OR: [{ userId: resolvedUserId }, { id: userIdOrThreadId }],
+          },
+          data: senderRoleToMark === 'USER' ? { unreadForAdmin: 0 } : { unreadForUser: 0 },
+        });
       } catch (_) {}
     }
   }
 
-  async getAllSupportThreads(): Promise<SupportThreadSummary[]> {
+  async getAllSupportThreads(options?: { search?: string; filter?: string }): Promise<SupportThreadSummary[]> {
     const threadMap = new Map<string, SupportMessageModel[]>();
+    const threadMetaMap = new Map<string, { id: string; unreadForAdmin: number; unreadForUser: number; status: 'OPEN' | 'CLOSED'; lastMessageAt: string }>();
 
     if (isDatabaseHealthy()) {
       try {
+        const dbThreads = await prisma.supportThread.findMany({
+          orderBy: { lastMessageAt: 'desc' },
+        });
+        for (const t of dbThreads) {
+          const meta = {
+            id: t.id,
+            unreadForAdmin: t.unreadForAdmin,
+            unreadForUser: t.unreadForUser,
+            status: ((t.status as any) || 'OPEN') as 'OPEN' | 'CLOSED',
+            lastMessageAt: t.lastMessageAt.toISOString(),
+          };
+          threadMetaMap.set(t.userId, meta);
+          this.supportThreads.set(t.userId, { userId: t.userId, ...meta });
+          if (!threadMap.has(t.userId)) threadMap.set(t.userId, []);
+        }
+
         const allDb = await prisma.supportMessage.findMany({
           orderBy: { createdAt: 'asc' },
         });
         for (const m of allDb) {
           const list = threadMap.get(m.userId) || [];
+          const role = ((m.senderType || m.senderRole || 'USER').toUpperCase() === 'ADMIN' ? 'ADMIN' : 'USER') as 'USER' | 'ADMIN';
+          const textVal = m.text ?? m.message ?? '';
+          const imgUrl = m.imageUrl || undefined;
           list.push({
             id: m.id,
+            threadId: m.threadId || threadMetaMap.get(m.userId)?.id,
             userId: m.userId,
-            senderRole: m.senderRole as any,
-            message: m.message,
-            status: m.status as any,
+            senderRole: role,
+            senderType: role,
+            message: textVal,
+            text: textVal,
+            type: (m.type as any) || (imgUrl ? 'image' : 'text'),
+            imageUrl: imgUrl,
+            attachmentUrl: imgUrl,
+            status: (m.status as any) || 'SENT',
             createdAt: m.createdAt.toISOString(),
             readAt: m.readAt ? m.readAt.toISOString() : undefined,
           });
           threadMap.set(m.userId, list);
         }
       } catch (_) {}
+    }
+
+    for (const [uid, memThread] of this.supportThreads.entries()) {
+      if (!threadMetaMap.has(uid)) {
+        threadMetaMap.set(uid, {
+          id: memThread.id,
+          unreadForAdmin: memThread.unreadForAdmin,
+          unreadForUser: memThread.unreadForUser,
+          status: memThread.status,
+          lastMessageAt: memThread.lastMessageAt,
+        });
+      }
+      if (!threadMap.has(uid)) threadMap.set(uid, []);
     }
 
     for (const m of this.supportMessages) {
@@ -802,30 +1095,64 @@ class DataRepository {
       }
     }
 
-    const threads: SupportThreadSummary[] = [];
+    let threads: SupportThreadSummary[] = [];
     for (const [userId, msgs] of threadMap.entries()) {
-      const user = this.getUserById(userId);
-      const unreadCount = msgs.filter((m) => m.senderRole === 'USER' && m.status === 'SENT').length;
-      const lastMsg = msgs[msgs.length - 1];
+      const user = await this.ensureUserLoaded(userId);
+      const sortedMsgs = [...msgs].sort(
+        (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+      );
+      const meta = threadMetaMap.get(userId);
+      const calculatedUnread = sortedMsgs.filter((m) => m.senderRole === 'USER' && m.status === 'SENT').length;
+      const unreadForAdmin = sortedMsgs.length > 0 ? calculatedUnread : (meta?.unreadForAdmin ?? 0);
+      const unreadForUser = sortedMsgs.filter((m) => m.senderRole === 'ADMIN' && m.status === 'SENT').length;
+      const lastMsg = sortedMsgs[sortedMsgs.length - 1];
 
       let lastPreview = '';
       if (lastMsg) {
-        if (lastMsg.type === 'image' || lastMsg.attachmentUrl) {
+        if (lastMsg.type === 'image' || lastMsg.attachmentUrl || lastMsg.imageUrl) {
           lastPreview = lastMsg.message ? `📷 ${lastMsg.message}` : '📷 Rasm';
         } else {
-          lastPreview = lastMsg.message;
+          lastPreview = lastMsg.message || lastMsg.text || '';
         }
       }
 
+      const threadId = meta?.id || lastMsg?.threadId || `thr_${userId}`;
+      const plan = this.getUserPlan(user);
+
       threads.push({
+        id: threadId,
+        threadId,
         userId,
         username: user?.username || 'user',
-        displayName: user?.displayName || 'O‘quvchi',
+        displayName: user?.displayName || user?.username || 'O‘quvchi',
+        email: user?.email,
         avatarUrl: user?.avatarUrl,
-        plan: this.getUserPlan(user),
-        unreadCount,
+        plan,
+        planExpiresAt: user?.planExpiresAt || user?.subscription?.proExpiresAt,
+        unreadCount: unreadForAdmin,
+        unreadForAdmin,
+        unreadForUser,
+        status: meta?.status || 'OPEN',
         lastMessage: lastPreview,
-        lastMessageAt: lastMsg ? lastMsg.createdAt : new Date().toISOString(),
+        lastMessageAt: lastMsg ? lastMsg.createdAt : (meta?.lastMessageAt || new Date().toISOString()),
+      });
+    }
+
+    const filter = (options?.filter || 'all').toLowerCase().trim();
+    if (filter === 'unread') {
+      threads = threads.filter((t) => (t.unreadCount || 0) > 0);
+    } else if (filter === 'premium' || filter === 'vip' || filter === 'pro') {
+      threads = threads.filter((t) => t.plan === 'PRO' || t.plan === 'MAX');
+    }
+
+    const search = (options?.search || '').toLowerCase().trim();
+    if (search) {
+      threads = threads.filter((t) => {
+        const nameMatch = (t.displayName || '').toLowerCase().includes(search);
+        const userMatch = (t.username || '').toLowerCase().includes(search);
+        const emailMatch = (t.email || '').toLowerCase().includes(search);
+        const msgMatch = (t.lastMessage || '').toLowerCase().includes(search);
+        return nameMatch || userMatch || emailMatch || msgMatch;
       });
     }
 
@@ -1308,13 +1635,13 @@ class DataRepository {
           reminderSmsTime: (u as any).reminderSmsTime || undefined,
           phone: (u as any).phone || undefined,
           subscription: {
-            status: (sub?.status as any) || 'FREE_TRIAL_ACTIVE',
+            status: (((u as any).plan === 'PRO' || (u as any).plan === 'MAX') ? 'PRO_ACTIVE' : ((sub?.status as any) || 'FREE_TRIAL_ACTIVE')),
             trialStartedAt: sub?.trialStartedAt ? sub.trialStartedAt.toISOString() : new Date().toISOString(),
             trialExpiresAt: sub?.trialExpiresAt ? sub.trialExpiresAt.toISOString() : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
             proStartedAt: sub?.proStartedAt ? sub.proStartedAt.toISOString() : undefined,
-            proExpiresAt: sub?.proExpiresAt ? sub.proExpiresAt.toISOString() : undefined,
-            planName: 'MathCity Free Trial',
-            priceMonthlyUzs: 29000,
+            proExpiresAt: sub?.proExpiresAt ? sub.proExpiresAt.toISOString() : ((u as any).planExpiresAt ? (u as any).planExpiresAt.toISOString() : undefined),
+            planName: (u as any).plan === 'MAX' ? 'MathCity Max' : ((u as any).plan === 'PRO' ? 'MathCity Pro' : 'MathCity Free Trial'),
+            priceMonthlyUzs: (u as any).plan === 'MAX' ? 56000 : 29000,
           },
           placedBuildings,
           completedLessons,
@@ -1344,6 +1671,48 @@ class DataRepository {
       if (dbUsers.length > 0) {
         console.log(`✅ [Database Sync] PostgreSQL bazasidan ${dbUsers.length} ta foydalanuvchi xotiraga yuklandi.`);
       }
+
+      // Also preload support threads and messages from PostgreSQL
+      try {
+        const dbThreads = await prisma.supportThread.findMany({ orderBy: { lastMessageAt: 'desc' } });
+        for (const t of dbThreads) {
+          this.supportThreads.set(t.userId, {
+            id: t.id,
+            userId: t.userId,
+            lastMessageAt: t.lastMessageAt.toISOString(),
+            unreadForAdmin: t.unreadForAdmin,
+            unreadForUser: t.unreadForUser,
+            status: (t.status as 'OPEN' | 'CLOSED') || 'OPEN',
+          });
+        }
+        const dbMsgs = await prisma.supportMessage.findMany({ orderBy: { createdAt: 'asc' } });
+        for (const m of dbMsgs) {
+          if (!this.supportMessages.some((existing) => existing.id === m.id)) {
+            const role = ((m.senderType || m.senderRole || 'USER').toUpperCase() === 'ADMIN' ? 'ADMIN' : 'USER') as 'USER' | 'ADMIN';
+            const textVal = m.text ?? m.message ?? '';
+            const imgUrl = m.imageUrl || undefined;
+            this.supportMessages.push({
+              id: m.id,
+              threadId: m.threadId || undefined,
+              userId: m.userId,
+              senderRole: role,
+              senderType: role,
+              message: textVal,
+              text: textVal,
+              type: (m.type as any) || (imgUrl ? 'image' : 'text'),
+              imageUrl: imgUrl,
+              attachmentUrl: imgUrl,
+              attachmentMime: m.attachmentMime || undefined,
+              attachmentSize: m.attachmentSize ?? undefined,
+              attachmentWidth: m.attachmentWidth ?? undefined,
+              attachmentHeight: m.attachmentHeight ?? undefined,
+              status: (m.status as any) || 'SENT',
+              createdAt: m.createdAt.toISOString(),
+              readAt: m.readAt ? m.readAt.toISOString() : undefined,
+            });
+          }
+        }
+      } catch (_) { }
     } catch (_) { }
   }
 
@@ -2312,10 +2681,13 @@ class DataRepository {
   // --- Subscriptions & 30-Day Free Trial ---
   getSubscription(userId: string): {
     status: SubscriptionStatus;
+    plan: UserPlan;
     planName: string;
     trialDaysRemaining: number;
     isTrialActive: boolean;
     isProActive: boolean;
+    isMaxActive: boolean;
+    coinMultiplier: number;
     priceMonthlyUzs: number;
     trialExpiresAt: string;
     proExpiresAt?: string;
@@ -2366,13 +2738,21 @@ class DataRepository {
     const discountDaysRemaining = Math.ceil(discountSecondsRemaining / 86400);
 
     const priceMonthlyUzs = user.subscription.priceMonthlyUzs || 29000;
+    const activePlan = this.getUserPlan(user);
+    const isMax = activePlan === 'MAX';
+    const isPro = activePlan === 'PRO' || isMax;
 
     return {
       status,
-      planName: status === 'PRO_ACTIVE' ? (user.subscription.planName || 'MathCity Pro') : 'MathCity Free Trial',
+      plan: activePlan,
+      planName: isMax
+        ? (user.subscription.planName || 'MathCity Max')
+        : (isPro ? (user.subscription.planName || 'MathCity Pro') : 'MathCity Free Trial'),
       trialDaysRemaining,
       isTrialActive: status === 'FREE_TRIAL_ACTIVE',
-      isProActive: status === 'PRO_ACTIVE',
+      isProActive: status === 'PRO_ACTIVE' || isPro,
+      isMaxActive: isMax,
+      coinMultiplier: this.getCoinMultiplier(user),
       priceMonthlyUzs,
       originalPriceMonthlyUzs: 29000,
       hasNewUserDiscount: isNewUserDiscountActive,

@@ -370,12 +370,11 @@ adminRouter.get('/dashboard', adminAuth, (req: Request, res: Response) => {
   activeUsersToday = totalStudents; // In local development test environment
 
   const transactions = paymentDataStore.getAllTransactions();
-  const successfulTx = transactions.filter((t) => t.status === 'SUCCESS');
+  const successfulTx = transactions.filter((t) => t.status === 'SUCCESS' && t.paymentMethod !== 'GIFT' && t.amountUzs > 0);
   const failedTx = transactions.filter((t) => t.status === 'FAILED');
 
   const totalCardRevenue = successfulTx.reduce((sum, t) => sum + t.amountUzs, 0);
-  const totalSubRevenue = (proSubscribers * 29000) + (maxSubscribers * 56000);
-  const verifiedRevenueUzs = Math.max(totalSubRevenue, totalCardRevenue);
+  const verifiedRevenueUzs = totalCardRevenue;
   const totalFeesUzs = Math.round(verifiedRevenueUzs * 0.02);
   const netProceedsUzs = verifiedRevenueUzs - totalFeesUzs;
 
@@ -620,8 +619,8 @@ adminRouter.get('/reports/plans', adminAuth, async (req: Request, res: Response)
     }
   }
 
-  // 2. Include in-memory session transactions not yet in DB (deduplicated)
-  const successfulMemTx = memTransactions.filter((t) => t.status === 'SUCCESS');
+  // 2. Include in-memory session transactions not yet in DB (deduplicated, excluding GIFT)
+  const successfulMemTx = memTransactions.filter((t) => t.status === 'SUCCESS' && t.paymentMethod !== 'GIFT' && t.amountUzs > 0);
   const filteredMemTx = fromMs > 0
     ? successfulMemTx.filter((t) => new Date(t.createdAt).getTime() >= fromMs)
     : successfulMemTx;
@@ -808,9 +807,9 @@ adminRouter.get('/students/stats', adminAuth, (req: Request, res: Response) => {
   });
 });
 
-adminRouter.get('/students/:id', adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
+adminRouter.get(['/students/:id', '/users/:id'], adminAuth, async (req: AuthenticatedAdminRequest, res: Response) => {
   const studentId = String(req.params.id);
-  const user = repository.getUserById(studentId);
+  const user = await repository.ensureUserLoaded(studentId);
   if (!user) {
     return res.status(404).json({ success: false, error: 'O‘quvchi hisobi topilmadi.' });
   }
@@ -829,10 +828,12 @@ adminRouter.get('/students/:id', adminAuth, (req: AuthenticatedAdminRequest, res
     },
   });
 
-  const isOnline = repository.getOnlineUsers(30).users.some((u) => u.id === user.id);
+  const isOnline = supportSocketManager.isUserOnline(user.id) || repository.getOnlineUsers(30).users.some((u) => u.id === user.id);
   const aiLogs = aiAnalyticsStore.getAllLogs({ search: user.username || user.displayName });
   const payments = paymentDataStore.getAllTransactions().filter((t) => t.userId === user.id);
   const bonuses = bonusStore.getRecordsByUserId(user.id);
+  const activePlan = repository.getUserPlan(user);
+  const planExpiresAt = user.planExpiresAt || user.subscription?.proExpiresAt;
 
   return res.json({
     success: true,
@@ -846,8 +847,12 @@ adminRouter.get('/students/:id', adminAuth, (req: AuthenticatedAdminRequest, res
       age: user.age,
       mode: user.mode,
       grade: user.grade,
+      plan: activePlan,
+      planExpiresAt,
       coinBalance: user.coinBalance,
+      coins: user.coinBalance,
       totalXP: user.totalXP,
+      xp: user.totalXP,
       level: user.level,
       cityLevel: user.cityLevel,
       currentStreak: user.currentStreak || 1,
@@ -855,6 +860,7 @@ adminRouter.get('/students/:id', adminAuth, (req: AuthenticatedAdminRequest, res
       subscription: user.subscription,
       isBlocked: !!user.isBlocked,
       isOnline,
+      lastActiveAt: user.lastActiveAt || user.createdAt,
       completedLessonsCount: user.completedLessons ? user.completedLessons.length : 0,
       completedLessons: user.completedLessons || [],
       solvedQuestionsCount: user.solvedQuestions ? user.solvedQuestions.length : 0,
@@ -1113,30 +1119,63 @@ adminRouter.post('/students/bulk-grant-coins', adminAuth, (req: AuthenticatedAdm
 });
 
 // 4. Admin Support Threads Endpoints
-adminRouter.get('/support/threads', adminAuth, async (_req: Request, res: Response) => {
+adminRouter.get('/support/threads', adminAuth, async (req: Request, res: Response) => {
   try {
-    const threads = await repository.getAllSupportThreads();
+    const search = typeof req.query.search === 'string' ? req.query.search : '';
+    const filter = typeof req.query.filter === 'string' ? req.query.filter : 'all';
+    const rawThreads = await repository.getAllSupportThreads({ search, filter });
+    const onlineIds = new Set(repository.getOnlineUsers(30).users.map((u) => u.id));
+    const threads = rawThreads.map((t) => ({
+      ...t,
+      isOnline: supportSocketManager.isUserOnline(t.userId) || onlineIds.has(t.userId),
+    }));
     return res.json({ success: true, data: threads });
   } catch (err: any) {
     return res.status(500).json({ success: false, error: err.message });
   }
 });
 
-adminRouter.get('/support/threads/:userId', adminAuth, async (req: Request, res: Response) => {
-  const userId = String(req.params.userId);
+adminRouter.get(['/support/threads/:threadId', '/support/threads/:threadId/messages'], adminAuth, async (req: Request, res: Response) => {
+  const threadOrUserId = String(req.params.threadId);
   try {
+    const userId = await repository.resolveSupportUserIdAsync(threadOrUserId);
     const messages = await repository.getSupportMessages(userId);
-    const user = repository.getUserById(userId);
+    const user = await repository.ensureUserLoaded(userId);
+    const hadUnreadUserMsgs = messages.some((m) => m.senderRole === 'USER' && m.status === 'SENT');
     await repository.markSupportMessagesRead(userId, 'USER');
+
+    if (hadUnreadUserMsgs) {
+      supportSocketManager.sendToUser(userId, { type: 'support:messages_read', userId });
+    }
+
+    const isOnline = supportSocketManager.isUserOnline(userId) || repository.getOnlineUsers(30).users.some((u) => u.id === userId);
+    const activePlan = repository.getUserPlan(user);
+    const planExpiresAt = user?.planExpiresAt || user?.subscription?.proExpiresAt;
+
     return res.json({
       success: true,
       data: {
+        threadId: messages[0]?.threadId || threadOrUserId,
         user: user ? {
           id: user.id,
           username: user.username,
           displayName: user.displayName,
-          plan: repository.getUserPlan(user),
+          email: user.email,
+          avatarUrl: user.avatarUrl,
+          age: user.age,
+          mode: user.mode,
+          grade: user.grade,
+          plan: activePlan,
+          planExpiresAt,
+          subscription: user.subscription,
           coinBalance: user.coinBalance,
+          coins: user.coinBalance,
+          totalXP: user.totalXP,
+          xp: user.totalXP,
+          level: user.level,
+          isOnline,
+          lastActiveAt: user.lastActiveAt || user.createdAt,
+          createdAt: user.createdAt,
           phone: user.phone,
         } : null,
         messages,
@@ -1158,7 +1197,7 @@ adminRouter.get('/support/unread-count', adminAuth, async (_req: Request, res: R
 });
 
 adminRouter.post(
-  ['/support/threads/:userId/reply', '/support/threads/:userId/messages'],
+  ['/support/threads/:threadId/reply', '/support/threads/:threadId/messages'],
   adminAuth,
   (req, res, next) => {
     upload.fields([
@@ -1175,8 +1214,9 @@ adminRouter.post(
     });
   },
   async (req: AuthenticatedAdminRequest, res: Response) => {
-    const userId = String(req.params.userId);
-    const user = repository.getUserById(userId);
+    const threadOrUserId = String(req.params.threadId);
+    const userId = await repository.resolveSupportUserIdAsync(threadOrUserId);
+    const user = await repository.ensureUserLoaded(userId);
     if (!user) {
       return res.status(404).json({ success: false, error: 'Foydalanuvchi topilmadi.' });
     }
@@ -1231,7 +1271,7 @@ adminRouter.post(
 
     try {
       const sanitized = supportSocketManager.sanitizeText(rawMessage);
-      const msg = await repository.createSupportMessage(userId, 'ADMIN', sanitized, {
+      const msg = await repository.createSupportMessage(user.id, 'ADMIN', sanitized, {
         type: msgType,
         attachmentUrl,
         attachmentMime,
@@ -1241,8 +1281,9 @@ adminRouter.post(
       });
 
       // Real-time dispatch to user over WebSocket
-      supportSocketManager.sendToUser(userId, {
-        type: 'new_support_message',
+      supportSocketManager.sendToUser(user.id, {
+        type: 'support:new_message',
+        threadId: msg.threadId,
         message: msg,
         data: msg,
       });
@@ -1250,9 +1291,10 @@ adminRouter.post(
       // Real-time broadcast to all connected admins
       supportSocketManager.sendToAdmins({
         type: 'support_thread_updated',
+        threadId: msg.threadId,
         message: msg,
         data: msg,
-        targetUserId: userId,
+        targetUserId: user.id,
       });
 
       return res.status(201).json({ success: true, data: msg });
@@ -1262,19 +1304,31 @@ adminRouter.post(
   }
 );
 
-adminRouter.post('/support/threads/:userId/read', adminAuth, async (req: Request, res: Response) => {
-  const userId = String(req.params.userId);
+adminRouter.post('/support/threads/:threadId/read', adminAuth, async (req: Request, res: Response) => {
+  const threadOrUserId = String(req.params.threadId);
   try {
+    const userId = await repository.resolveSupportUserIdAsync(threadOrUserId);
     await repository.markSupportMessagesRead(userId, 'USER');
+    supportSocketManager.sendToUser(userId, { type: 'support:messages_read', userId });
+    supportSocketManager.sendToAdmins({ type: 'thread_read', userId });
     return res.json({ success: true });
   } catch (err: any) {
     return res.status(500).json({ success: false, error: err.message });
   }
 });
 
-adminRouter.patch('/support/threads/:userId/status', adminAuth, async (req: Request, res: Response) => {
-  const userId = String(req.params.userId);
-  const status = String(req.body.status || 'open');
+adminRouter.patch('/support/threads/:threadId/status', adminAuth, async (req: Request, res: Response) => {
+  const threadOrUserId = String(req.params.threadId);
+  const status = String(req.body.status || 'OPEN').toUpperCase();
+  const userId = await repository.resolveSupportUserIdAsync(threadOrUserId);
+  if (isDatabaseHealthy()) {
+    try {
+      await prisma.supportThread.updateMany({
+        where: { OR: [{ userId }, { id: threadOrUserId }] },
+        data: { status },
+      });
+    } catch (_) {}
+  }
   return res.json({ success: true, status, userId });
 });
 
@@ -1443,6 +1497,142 @@ adminRouter.post(['/users/:id/subscription', '/students/:id/grant-plan'], adminA
   });
 });
 
+// 3B. Gift Plan (Pro / Max with custom days, recorded as GIFT transaction with 0 revenue)
+adminRouter.post(['/users/:id/gift-plan', '/students/:id/gift-plan'], adminAuth, async (req: AuthenticatedAdminRequest, res: Response) => {
+  const userId = String(req.params.id);
+  const user = await repository.ensureUserLoaded(userId);
+  if (!user) return res.status(404).json({ success: false, error: 'Foydalanuvchi topilmadi.' });
+
+  const rawPlan = String(req.body.plan || '').toUpperCase().trim();
+  if (rawPlan !== 'PRO' && rawPlan !== 'MAX') {
+    return res.status(400).json({ success: false, error: 'Tarif faqat "PRO" yoki "MAX" bo‘lishi kerak.' });
+  }
+  const plan: 'PRO' | 'MAX' = rawPlan;
+
+  let days = 30;
+  if (req.body.days !== undefined && req.body.days !== null && req.body.days !== '') {
+    days = Number(req.body.days);
+  } else if (req.body.customDays !== undefined && req.body.customDays !== null && req.body.customDays !== '') {
+    days = Number(req.body.customDays);
+  } else if (String(req.body.duration || '').toUpperCase().includes('YEAR')) {
+    days = 365;
+  }
+
+  if (!Number.isFinite(days) || days < 1 || days > 3650) {
+    return res.status(400).json({ success: false, error: 'Muddat 1 kundan 3650 kungacha bo‘lishi kerak.' });
+  }
+  days = Math.round(days);
+
+  const period: 'MONTHLY' | 'YEARLY' = days >= 360 ? 'YEARLY' : 'MONTHLY';
+  const reason = String(req.body.reason || 'Admin tomonidan sovg‘a qilindi').trim();
+
+  const result = repository.upgradeUserPlan(user.id, plan, period, {
+    customDays: days,
+    adminGranted: true,
+    provider: 'GIFT',
+  });
+
+  // Record in payments ledger as GIFT (0 UZS — strictly excluded from paid revenue)
+  const giftTx = paymentDataStore.recordTransaction({
+    orderId: `gift_${user.id.slice(0, 6)}_${Date.now()}`,
+    userId: user.id,
+    amountUzs: 0,
+    feeUzs: 0,
+    netAmountUzs: 0,
+    status: 'GIFT',
+    paymentMethod: 'GIFT',
+    maskedCard: 'SOVG‘A (ADMIN)',
+    planName: `MATHCITY_${plan}_GIFT`,
+    days,
+    settled: true,
+  });
+
+  bonusStore.recordBonus({
+    userId: user.id,
+    studentName: user.displayName,
+    studentUsername: user.username || '—',
+    adminId: req.adminUser?.id || 'admin',
+    adminUsername: req.adminUser?.username || 'mirzobek',
+    coinsGranted: 0,
+    xpGranted: 0,
+    proDaysGranted: days,
+    reason: `[GIFT_${plan}_${days}d] ${reason}`,
+  });
+
+  adminStore.logAction({
+    adminId: req.adminUser?.id || 'admin',
+    adminUsername: req.adminUser?.username || 'mirzobek',
+    action: 'GIFT_PLAN',
+    targetType: 'USER',
+    targetId: user.id,
+    details: { plan, days, reason, expiresAt: result.planExpiresAt, transactionId: giftTx.id },
+  });
+
+  const planLabel = plan === 'MAX' ? 'Max' : 'Pro';
+  const giftNoticeText = `Sizga admin tomonidan ${planLabel} (${days} kun) sovg‘a qilindi 🎁`;
+
+  let supportMsg = null;
+  try {
+    supportMsg = await repository.createSupportMessage(user.id, 'ADMIN', giftNoticeText, {
+      type: 'system',
+    });
+    supportSocketManager.sendToUser(user.id, {
+      type: 'support:new_message',
+      threadId: supportMsg.threadId,
+      message: supportMsg,
+      data: supportMsg,
+    });
+    supportSocketManager.sendToAdmins({
+      type: 'support_thread_updated',
+      threadId: supportMsg.threadId,
+      message: supportMsg,
+      data: supportMsg,
+      targetUserId: user.id,
+    });
+  } catch (_) {}
+
+  supportSocketManager.sendToUser(user.id, {
+    type: 'plan_granted',
+    plan,
+    days,
+    planExpiresAt: result.planExpiresAt,
+    daysRemaining: result.daysRemaining,
+    badgeText: plan,
+    message: giftNoticeText,
+  });
+
+  supportSocketManager.sendToUser(user.id, {
+    type: 'user_updated',
+    data: {
+      plan,
+      isProActive: true,
+      isMaxActive: plan === 'MAX',
+      planExpiresAt: result.planExpiresAt,
+    },
+  });
+
+  supportSocketManager.sendToAdmins({
+    type: 'user_updated',
+    userId: user.id,
+    plan,
+    planExpiresAt: result.planExpiresAt,
+  });
+
+  return res.json({
+    success: true,
+    message: `Sizga admin tomonidan ${planLabel} (${days} kun) sovg‘a qilindi`,
+    data: {
+      userId: user.id,
+      plan,
+      days,
+      planExpiresAt: result.planExpiresAt,
+      daysRemaining: result.daysRemaining,
+      transaction: giftTx,
+      supportMessage: supportMsg,
+    },
+  });
+});
+
 // 4. Revoke Plan
 adminRouter.post(['/users/:id/subscription/revoke', '/students/:id/revoke-plan'], adminAuth, async (req: AuthenticatedAdminRequest, res: Response) => {
   const userId = String(req.params.id);
@@ -1602,7 +1792,7 @@ adminRouter.get('/finance/overview', adminAuth, (req: Request, res: Response) =>
   const proSubscribers = users.filter((u) => repository.isUserPro(u) && !repository.isUserMax(u)).length;
   const maxSubscribers = users.filter((u) => repository.isUserMax(u)).length;
   const transactions = paymentDataStore.getAllTransactions();
-  const successfulTx = transactions.filter((t) => t.status === 'SUCCESS');
+  const successfulTx = transactions.filter((t) => t.status === 'SUCCESS' && t.paymentMethod !== 'GIFT' && t.amountUzs > 0);
   const failedTx = transactions.filter((t) => t.status === 'FAILED');
 
   const totalCardRevenue = successfulTx.reduce((sum, t) => sum + t.amountUzs, 0);

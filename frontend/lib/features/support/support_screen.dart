@@ -51,17 +51,24 @@ class SupportMessageItem {
   }
 
   factory SupportMessageItem.fromJson(Map<String, dynamic> json) {
+    final sender =
+        (json['senderType'] ?? json['senderRole'] ?? 'USER').toString().toUpperCase();
+    final rawImg = json['attachmentUrl']?.toString() ?? json['imageUrl']?.toString();
+    final rawText = json['text']?.toString() ??
+        json['message']?.toString() ??
+        json['body']?.toString() ??
+        '';
     return SupportMessageItem(
       id: json['id']?.toString() ?? '',
-      senderType: json['senderRole']?.toString() ?? json['senderType']?.toString() ?? 'USER',
+      senderType: sender,
       senderName: json['senderName']?.toString() ??
-          (json['senderRole'] == 'ADMIN' || json['senderType'] == 'ADMIN' ? 'MathCity Support' : 'Foydalanuvchi'),
-      text: json['message']?.toString() ?? json['text']?.toString() ?? json['body']?.toString() ?? '',
-      type: json['type']?.toString().toLowerCase() ?? (json['attachmentUrl'] != null ? 'image' : 'text'),
-      attachmentUrl: json['attachmentUrl']?.toString(),
+          (sender == 'ADMIN' ? 'MathCity Support' : 'Foydalanuvchi'),
+      text: rawText,
+      type: json['type']?.toString().toLowerCase() ?? (rawImg != null && rawImg.isNotEmpty ? 'image' : 'text'),
+      attachmentUrl: rawImg,
       attachmentWidth: json['attachmentWidth'] is int ? json['attachmentWidth'] as int : null,
       attachmentHeight: json['attachmentHeight'] is int ? json['attachmentHeight'] as int : null,
-      status: json['status']?.toString() ?? 'SENT',
+      status: (json['status']?.toString() ?? 'SENT').toUpperCase(),
       createdAt: json['createdAt'] != null
           ? DateTime.tryParse(json['createdAt'].toString()) ?? DateTime.now()
           : DateTime.now(),
@@ -84,6 +91,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
   WebSocketChannel? _wsChannel;
   StreamSubscription? _wsSubscription;
   Timer? _wsRetryTimer;
+  Timer? _pollTimer;
   int _wsRetryDelaySec = 2;
   bool _isLoading = true;
   bool _isSending = false;
@@ -105,29 +113,39 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
     super.initState();
     _loadMessages();
     _connectWebSocket();
+    _pollTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (!mounted) return;
+      if (!_isConnected) {
+        _loadMessages(silent: true);
+      }
+    });
   }
 
   @override
   void dispose() {
+    _pollTimer?.cancel();
+    _pollTimer = null;
     _disconnectWebSocket();
     _textController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
 
-  Future<void> _loadMessages() async {
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
+  Future<void> _loadMessages({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _isLoading = true;
+        _errorMessage = null;
+      });
+    }
 
     try {
       final res = await ApiClient().dio.get(
         '/support/messages',
         options: Options(
           validateStatus: (status) => true,
-          sendTimeout: const Duration(seconds: 6),
-          receiveTimeout: const Duration(seconds: 6),
+          sendTimeout: const Duration(seconds: 8),
+          receiveTimeout: const Duration(seconds: 8),
         ),
       );
       if (res.statusCode == 200 && res.data != null && res.data['success'] == true) {
@@ -138,29 +156,36 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
             .toList();
 
         if (mounted) {
+          final hadNew = parsed.length > _messages.length;
           setState(() {
             _messages.clear();
             _messages.addAll(parsed);
             _isLoading = false;
             _errorMessage = null;
           });
-          _scrollToBottom();
+          if (!silent || hadNew) _scrollToBottom();
         }
         return;
-      } else {
+      } else if (!silent && _messages.isEmpty) {
         if (mounted) {
           setState(() {
             _isLoading = false;
-            _errorMessage = null;
+            _errorMessage = res.data is Map && res.data['error'] != null
+                ? res.data['error'].toString()
+                : 'Xabarlarni yuklashda xatolik yuz berdi (${res.statusCode ?? ""})';
           });
         }
+      } else if (mounted && _isLoading) {
+        setState(() => _isLoading = false);
       }
     } catch (e) {
-      if (mounted) {
+      if (!silent && _messages.isEmpty && mounted) {
         setState(() {
           _isLoading = false;
-          _errorMessage = null;
+          _errorMessage = 'Internetga ulanib bo‘lmadi. Qayta urinib ko‘ring.';
         });
+      } else if (mounted && _isLoading) {
+        setState(() => _isLoading = false);
       }
     }
   }
@@ -213,12 +238,14 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
             final json = jsonDecode(data.toString()) as Map<String, dynamic>;
             final type = json['type']?.toString();
 
-            if (type == 'new_support_message' ||
+            if (type == 'support:new_message' ||
+                type == 'support:reply' ||
+                type == 'new_support_message' ||
                 type == 'support_reply' ||
                 type == 'support_message') {
-              final msgMap = json['message'] as Map<String, dynamic>?;
-              if (msgMap != null && mounted) {
-                final newMsg = SupportMessageItem.fromJson(msgMap);
+              final rawMsg = json['message'] ?? json['data'];
+              if (rawMsg is Map<String, dynamic> && mounted) {
+                final newMsg = SupportMessageItem.fromJson(rawMsg);
                 setState(() {
                   final existingIdx = _messages.indexWhere((m) => m.id == newMsg.id);
                   if (existingIdx >= 0) {
@@ -228,12 +255,52 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                   }
                 });
                 _scrollToBottom();
+                if (newMsg.isAdmin) {
+                  unawaited(
+                    ApiClient()
+                        .dio
+                        .post('/support/read')
+                        .then<void>((_) {}, onError: (_) {}),
+                  );
+                }
+              }
+            } else if (type == 'messages_read' || type == 'support:messages_read') {
+              if (mounted) {
+                setState(() {
+                  for (var i = 0; i < _messages.length; i++) {
+                    if (!_messages[i].isAdmin && _messages[i].status != 'READ') {
+                      final old = _messages[i];
+                      _messages[i] = SupportMessageItem(
+                        id: old.id,
+                        senderType: old.senderType,
+                        senderName: old.senderName,
+                        text: old.text,
+                        type: old.type,
+                        attachmentUrl: old.attachmentUrl,
+                        attachmentWidth: old.attachmentWidth,
+                        attachmentHeight: old.attachmentHeight,
+                        status: 'READ',
+                        createdAt: old.createdAt,
+                      );
+                    }
+                  }
+                });
               }
             } else if (type == 'auth_ok' || type == 'authenticated') {
               if (mounted) setState(() => _isConnected = true);
-            } else if (type == 'user_updated') {
+            } else if (type == 'user_updated' || type == 'plan_granted') {
               // Real-time plan or coin grant pushed by Admin!
               ref.read(studentProvider.notifier).refreshProfile();
+              if (type == 'plan_granted' && mounted) {
+                final notice = json['message']?.toString() ?? 'Tarifingiz yangilandi!';
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(notice),
+                    backgroundColor: const Color(0xFF10B981),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              }
             }
           } catch (_) {}
         },
@@ -562,12 +629,16 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                 children: [
                   Row(
                     children: [
-                      Text(
-                        'Support Chat',
-                        style: TextStyle(
-                          color: textPrimary,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
+                      Flexible(
+                        child: Text(
+                          'Support Chat',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: textPrimary,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                       if (student?.isMax == true) ...[
@@ -624,12 +695,16 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                         ),
                       ),
                       const SizedBox(width: 5),
-                      Text(
-                        _isConnected ? 'Admin onlayn' : 'Ulanmoqda...',
-                        style: TextStyle(
-                          color: textSecondary,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
+                      Flexible(
+                        child: Text(
+                          _isConnected ? 'Admin onlayn' : 'Qayta ulanmoqda (5s yangilanish)...',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: textSecondary,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
                     ],
@@ -926,9 +1001,52 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
   Widget _buildMessageBubble(
       SupportMessageItem msg, bool isDark, Color textPrimary) {
     final isAdmin = msg.isAdmin;
+    final isSystem = msg.type == 'system';
     final timeStr =
         '${msg.createdAt.hour.toString().padLeft(2, '0')}:${msg.createdAt.minute.toString().padLeft(2, '0')}';
     final hasImg = msg.hasAttachment && msg.fullAttachmentUrl != null;
+
+    if (isSystem) {
+      return Center(
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          constraints: BoxConstraints(
+            maxWidth: MediaQuery.of(context).size.width * 0.85,
+          ),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF2B2416) : const Color(0xFFFFFBEB),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: const Color(0xFFF59E0B).withOpacity(0.45),
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                msg.text,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E),
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  height: 1.35,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                timeStr,
+                style: TextStyle(
+                  color: isDark ? Colors.white54 : const Color(0xFFB45309),
+                  fontSize: 9.5,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     return Align(
       alignment: isAdmin ? Alignment.centerLeft : Alignment.centerRight,
@@ -990,12 +1108,16 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                       ),
                     ),
                     const SizedBox(width: 5),
-                    Text(
-                      msg.senderName,
-                      style: TextStyle(
-                        color: textPrimary.withOpacity(0.7),
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
+                    Flexible(
+                      child: Text(
+                        msg.senderName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: textPrimary.withOpacity(0.7),
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ],

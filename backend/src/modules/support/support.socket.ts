@@ -124,36 +124,38 @@ export class SupportSocketManager {
         ws.send(JSON.stringify({ type: 'authenticated', role: 'ADMIN' }));
         return true;
       } else if (decoded.sub || decoded.userId) {
-        const uid = decoded.sub || decoded.userId;
+        const uid = String(decoded.sub || decoded.userId);
         const user = repository.getUserById(uid);
-        if (user) {
-          meta.userId = uid;
-          meta.username = user.username;
-          meta.displayName = user.displayName;
-          meta.isAdmin = false;
-
-          let set = this.userSockets.get(uid);
-          if (!set) {
-            set = new Set();
-            this.userSockets.set(uid, set);
-          }
-          set.add(ws);
-
-          ws.send(JSON.stringify({
-            type: 'auth_ok',
-            authenticated: true,
-            role: 'USER',
-            userId: uid,
-            plan: repository.getUserPlan(user),
-          }));
-          ws.send(JSON.stringify({
-            type: 'authenticated',
-            role: 'USER',
-            userId: uid,
-            plan: repository.getUserPlan(user),
-          }));
-          return true;
+        if (!user) {
+          repository.ensureUserLoaded(uid).catch(() => {});
         }
+        meta.userId = uid;
+        meta.username = user?.username;
+        meta.displayName = user?.displayName;
+        meta.isAdmin = false;
+
+        let set = this.userSockets.get(uid);
+        if (!set) {
+          set = new Set();
+          this.userSockets.set(uid, set);
+        }
+        set.add(ws);
+
+        const activePlan = repository.getUserPlan(user);
+        ws.send(JSON.stringify({
+          type: 'auth_ok',
+          authenticated: true,
+          role: 'USER',
+          userId: uid,
+          plan: activePlan,
+        }));
+        ws.send(JSON.stringify({
+          type: 'authenticated',
+          role: 'USER',
+          userId: uid,
+          plan: activePlan,
+        }));
+        return true;
       }
     } catch (_) {
       try {
@@ -215,15 +217,18 @@ export class SupportSocketManager {
       const sanitized = this.sanitizeText(rawText);
 
       // Persist in DB
-      const user = repository.getUserById(meta.userId);
+      const user = await repository.ensureUserLoaded(meta.userId);
       const msg = await repository.createSupportMessage(meta.userId, 'USER', sanitized);
 
       // Confirm back to user
-      ws.send(JSON.stringify({ type: 'message_sent', data: msg }));
+      ws.send(JSON.stringify({ type: 'message_sent', data: msg, message: msg }));
 
       // Broadcast real-time to all connected Admins
       this.sendToAdmins({
-        type: 'new_support_message',
+        type: 'support:new_message',
+        threadId: msg.threadId,
+        userId: meta.userId,
+        message: msg,
         data: msg,
         user: {
           id: meta.userId,
@@ -244,7 +249,8 @@ export class SupportSocketManager {
         return;
       }
 
-      const targetUserId = String(payload.targetUserId || payload.userId || '').trim();
+      const rawTarget = String(payload.targetUserId || payload.userId || payload.threadId || '').trim();
+      const targetUserId = await repository.resolveSupportUserIdAsync(rawTarget);
       const rawText = String(payload.text || payload.message || '').trim();
 
       if (!targetUserId || !rawText) {
@@ -256,17 +262,21 @@ export class SupportSocketManager {
       const msg = await repository.createSupportMessage(targetUserId, 'ADMIN', sanitized);
 
       // Send to Admin confirmation
-      ws.send(JSON.stringify({ type: 'admin_reply_sent', data: msg, targetUserId }));
+      ws.send(JSON.stringify({ type: 'admin_reply_sent', data: msg, message: msg, targetUserId, threadId: msg.threadId }));
 
       // Broadcast to User's active sockets in REAL TIME!
       this.sendToUser(targetUserId, {
-        type: 'support_reply',
+        type: 'support:new_message',
+        threadId: msg.threadId,
+        message: msg,
         data: msg,
       });
 
       // Broadcast to all other Admins so their view updates
       this.sendToAdmins({
         type: 'support_thread_updated',
+        threadId: msg.threadId,
+        message: msg,
         data: msg,
         targetUserId,
       });
@@ -285,6 +295,15 @@ export class SupportSocketManager {
       }
       return;
     }
+  }
+
+  public isUserOnline(userId: string): boolean {
+    const sockets = this.userSockets.get(userId);
+    if (!sockets || sockets.size === 0) return false;
+    for (const ws of sockets) {
+      if (ws.readyState === WebSocket.OPEN) return true;
+    }
+    return false;
   }
 
   public sendToUser(userId: string, data: any): void {

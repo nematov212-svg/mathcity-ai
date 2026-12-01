@@ -219,7 +219,8 @@ supportRouter.post(
 
       // Broadcast in real-time to Admins via WebSocket
       supportSocketManager.sendToAdmins({
-        type: 'new_support_message',
+        type: 'support:new_message',
+        threadId: msg.threadId,
         message: msg,
         data: msg,
         userId: user.id,

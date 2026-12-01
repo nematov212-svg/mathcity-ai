@@ -100,6 +100,7 @@ model User {
   dailyActivities    DailyActivity[]
   newUserDiscountUsedAt DateTime? @map("new_user_discount_used_at")
   announcementDismissals UserAnnouncementDismissal[]
+  supportThread      SupportThread?
   supportMessages    SupportMessage[]
   smsLogs            SmsLog[]
 
@@ -667,17 +668,44 @@ model UserAnnouncementDismissal {
   @@map("user_announcement_dismissals")
 }
 
+model SupportThread {
+  id             String           @id @default(uuid())
+  userId         String           @unique @map("user_id")
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastMessageAt  DateTime         @default(now()) @map("last_message_at")
+  unreadForAdmin Int              @default(0) @map("unread_for_admin")
+  unreadForUser  Int              @default(0) @map("unread_for_user")
+  status         String           @default("OPEN") // "OPEN" | "CLOSED"
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+  messages       SupportMessage[]
+
+  @@index([lastMessageAt])
+  @@map("support_threads")
+}
+
 model SupportMessage {
-  id         String    @id @default(uuid())
-  userId     String    @map("user_id")
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  senderRole String    @map("sender_role") // "USER" | "ADMIN"
-  message    String
-  status     String    @default("SENT") // "SENT" | "READ"
-  createdAt  DateTime  @default(now()) @map("created_at")
-  readAt     DateTime? @map("read_at")
+  id               String         @id @default(uuid())
+  threadId         String?        @map("thread_id")
+  thread           SupportThread? @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  userId           String         @map("user_id")
+  user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  senderRole       String         @map("sender_role") // "USER" | "ADMIN"
+  senderType       String?        @map("sender_type") // "USER" | "ADMIN"
+  message          String
+  text             String?
+  type             String         @default("text") // "text" | "image" | "system"
+  imageUrl         String?        @map("image_url")
+  attachmentMime   String?        @map("attachment_mime")
+  attachmentSize   Int?           @map("attachment_size")
+  attachmentWidth  Int?           @map("attachment_width")
+  attachmentHeight Int?           @map("attachment_height")
+  status           String         @default("SENT") // "SENT" | "READ"
+  createdAt        DateTime       @default(now()) @map("created_at")
+  readAt           DateTime?      @map("read_at")
 
   @@index([userId])
+  @@index([threadId])
   @@map("support_messages")
 }
 

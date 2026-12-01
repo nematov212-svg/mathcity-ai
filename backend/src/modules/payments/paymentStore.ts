@@ -2,8 +2,8 @@ import { randomUUID } from 'crypto';
 import { prisma, isDatabaseHealthy } from '../../db/client.js';
 
 export type PaymentOrderStatus = 'PENDING' | 'PAID' | 'FAILED' | 'CANCELED' | 'REFUNDED';
-export type PaymentMethod = 'UZCARD' | 'HUMO' | 'VISA' | 'MASTERCARD' | 'CLICK' | 'PAYME';
-export type PaymentProvider = 'CLICK' | 'PAYME' | 'CLICK_BUSINESS' | 'CARD_ACQUIRER';
+export type PaymentMethod = 'UZCARD' | 'HUMO' | 'VISA' | 'MASTERCARD' | 'CLICK' | 'PAYME' | 'GIFT';
+export type PaymentProvider = 'CLICK' | 'PAYME' | 'CLICK_BUSINESS' | 'CARD_ACQUIRER' | 'GIFT';
 export type PlanType = 'MONTHLY' | 'YEARLY' | 'MAX_MONTHLY' | 'MAX_YEARLY';
 
 export interface PaymentOrder {
@@ -29,9 +29,11 @@ export interface PaymentTransaction {
   amountUzs: number;
   feeUzs: number; // Click 2% fee = 580 UZS
   netAmountUzs: number; // 28,420 UZS
-  status: 'SUCCESS' | 'FAILED' | 'REVERSED';
+  status: 'SUCCESS' | 'FAILED' | 'REVERSED' | 'GIFT';
   paymentMethod: PaymentMethod;
   maskedCard: string; // e.g. "8600 **** **** 7821"
+  planName?: string;
+  days?: number;
   settled: boolean;
   settlementBatchId?: string;
   errorMessage?: string;
@@ -177,22 +179,26 @@ class PaymentDataStore {
       },
     });
 
-    // If transaction is SUCCESS, automatically accrue towards next Owner Card payout
-    if (transaction.status === 'SUCCESS') {
+    // If transaction is real paid SUCCESS (not GIFT), automatically accrue towards next Owner Card payout
+    if (transaction.status === 'SUCCESS' && transaction.paymentMethod !== 'GIFT' && transaction.amountUzs > 0) {
       this.accrueOwnerPayout(transaction);
     }
 
     // Persist to PostgreSQL purchase_events table when DB is active
     if (isDatabaseHealthy()) {
       const order = this.orders.get(transaction.orderId);
-      const planName = order?.plan || (transaction.amountUzs >= 56000 ? 'MATHCITY_MAX_MONTHLY' : 'MATHCITY_PRO_MONTHLY');
+      const planName =
+        transaction.planName ||
+        order?.plan ||
+        (transaction.amountUzs >= 56000 ? 'MATHCITY_MAX_MONTHLY' : 'MATHCITY_PRO_MONTHLY');
       const txId = transaction.clickTransId || transaction.orderId || id;
+      const dbStatus = transaction.status === 'SUCCESS' ? 'COMPLETED' : transaction.status;
       prisma.purchaseEvent
         .upsert({
           where: { transactionId: txId },
           update: {
             amountUzs: Math.round(transaction.amountUzs),
-            status: transaction.status === 'SUCCESS' ? 'COMPLETED' : transaction.status,
+            status: dbStatus,
             planName,
             metadata: JSON.stringify({
               orderId: transaction.orderId,
@@ -200,6 +206,7 @@ class PaymentDataStore {
               maskedCard: transaction.maskedCard,
               feeUzs: transaction.feeUzs,
               netAmountUzs: transaction.netAmountUzs,
+              days: transaction.days,
             }),
           },
           create: {
@@ -207,7 +214,7 @@ class PaymentDataStore {
             provider: transaction.paymentMethod.toLowerCase(),
             transactionId: txId,
             amountUzs: Math.round(transaction.amountUzs),
-            status: transaction.status === 'SUCCESS' ? 'COMPLETED' : transaction.status,
+            status: dbStatus,
             planName,
             metadata: JSON.stringify({
               orderId: transaction.orderId,
@@ -215,6 +222,7 @@ class PaymentDataStore {
               maskedCard: transaction.maskedCard,
               feeUzs: transaction.feeUzs,
               netAmountUzs: transaction.netAmountUzs,
+              days: transaction.days,
             }),
           },
         })

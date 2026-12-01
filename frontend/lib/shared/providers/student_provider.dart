@@ -374,6 +374,22 @@ class StudentNotifier extends StateNotifier<StudentState> {
       if (res.data['success'] == true && res.data['data'] != null) {
         final d = res.data['data'];
         if (mounted && state.student != null) {
+          final rawPlan = (d['plan'] ?? '').toString().toUpperCase();
+          final isMax = rawPlan == 'MAX' || d['isMax'] == true;
+          final isPro = rawPlan == 'PRO' || d['isPro'] == true || isMax;
+          final effectivePlan = isMax ? 'MAX' : (isPro ? 'PRO' : 'FREE');
+          final planExpiresAt = d['planExpiresAt']?.toString();
+          final updatedSub = state.student!.subscription.copyWith(
+            status: isPro || isMax ? 'PRO_ACTIVE' : 'FREE_TRIAL_ACTIVE',
+            isProActive: isPro || isMax,
+            isMaxActive: isMax,
+            plan: effectivePlan,
+            planName: isMax
+                ? 'MathCity Max'
+                : (isPro ? 'MathCity Pro' : 'MathCity Free Trial'),
+            proExpiresAt: (isPro || isMax) ? (planExpiresAt ?? state.student!.subscription.proExpiresAt) : null,
+            coinMultiplier: (d['coinMultiplier'] as num?)?.toInt() ?? (isMax ? 5 : (isPro ? 2 : 1)),
+          );
           state = state.copyWith(
             student: state.student!.copyWith(
               coinBalance:
@@ -395,13 +411,9 @@ class StudentNotifier extends StateNotifier<StudentState> {
               avatarUrl: d['avatarUrl'] ?? state.student!.avatarUrl,
               displayName: d['displayName'] ?? state.student!.displayName,
               username: d['username'] ?? state.student!.username,
-              subscription: d['isPro'] == true
-                  ? state.student!.subscription.copyWith(
-                      status: 'PRO_ACTIVE',
-                      isProActive: true,
-                      planName: 'MathCity Pro',
-                    )
-                  : state.student!.subscription,
+              plan: effectivePlan,
+              planExpiresAt: (isPro || isMax) ? (planExpiresAt ?? state.student!.planExpiresAt) : null,
+              subscription: updatedSub,
             ),
           );
           unawaited(_persistToCache(state.student!));
