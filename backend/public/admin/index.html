@@ -14,18 +14,69 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
   <style>
+    :root {
+      --mc-primary: #5b4cf0;
+      --mc-secondary: #7c3aed;
+      --mc-gold: #ffc01f;
+      --mc-bg: #f1f2fb;
+      --mc-panel: #ffffff;
+      --mc-panel-soft: #f7f8fe;
+      --mc-panel-muted: #f2f3fb;
+      --mc-text: #101535;
+      --mc-muted: #6b7194;
+      --mc-border: #e8eaf6;
+      --mc-grad: linear-gradient(135deg, #7c6bff 0%, #5b4cf0 100%);
+      --mc-grad-gold: linear-gradient(135deg, #ffd147 0%, #f59e0b 100%);
+      --mc-shadow: 0 14px 36px rgba(91, 76, 240, 0.08);
+      --mc-shadow-sm: 0 6px 16px rgba(91, 76, 240, 0.10);
+      --mc-profile-grad: linear-gradient(160deg, #ede9fe 0%, #f6f4ff 52%, #fef9c3 100%);
+      --mc-sys-gift-bg: linear-gradient(135deg, #fff5cc 0%, #ffe48d 100%);
+      --mc-sys-gift-border: #f5c344;
+      --mc-sys-gift-text: #4d3200;
+      --mc-sys-revoke-bg: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%);
+      --mc-sys-revoke-border: #fda4af;
+      --mc-sys-revoke-text: #881337;
+      --mc-thread-active-bg: linear-gradient(90deg, rgba(91, 76, 240, 0.10) 0%, rgba(124, 58, 237, 0.04) 100%);
+      --mc-thread-active-border: rgba(91, 76, 240, 0.28);
+      --mc-ring: #ffffff;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --mc-bg: #0b0e20;
+        --mc-panel: #141933;
+        --mc-panel-soft: #1a2040;
+        --mc-panel-muted: #1e2549;
+        --mc-text: #eef0ff;
+        --mc-muted: #98a0c7;
+        --mc-border: #252b4d;
+        --mc-shadow: 0 16px 40px rgba(4, 6, 18, 0.55);
+        --mc-shadow-sm: 0 8px 20px rgba(4, 6, 18, 0.35);
+        --mc-profile-grad: linear-gradient(160deg, #21244d 0%, #171c3a 55%, #2b2316 100%);
+        --mc-sys-gift-bg: linear-gradient(135deg, #33270d 0%, #44310b 100%);
+        --mc-sys-gift-border: #8a6414;
+        --mc-sys-gift-text: #fde68a;
+        --mc-sys-revoke-bg: linear-gradient(135deg, #38141c 0%, #4a1924 100%);
+        --mc-sys-revoke-border: #9f1239;
+        --mc-sys-revoke-text: #fecdd3;
+        --mc-thread-active-bg: linear-gradient(90deg, rgba(124, 107, 255, 0.18) 0%, rgba(91, 76, 240, 0.07) 100%);
+        --mc-thread-active-border: rgba(124, 107, 255, 0.42);
+        --mc-ring: #141933;
+      }
+    }
+
     body {
       font-family: 'Plus Jakarta Sans', sans-serif;
-      background-color: #f8fafc;
-      color: #0f172a;
+      background-color: var(--mc-bg);
+      color: var(--mc-text);
     }
 
     .brand-purple {
-      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      background: var(--mc-grad);
     }
 
     .brand-purple-dark {
-      background: linear-gradient(135deg, #4f46e5, #7c3aed);
+      background: linear-gradient(135deg, #5b4cf0, #7c3aed);
     }
 
     .badge-kids {
@@ -52,6 +103,379 @@
       border: 1px solid #e2e8f0;
     }
 
+    /* Sidebar & Layout Components */
+    .mc-sidebar {
+      width: 260px;
+      background: var(--mc-panel);
+      border-right: 1px solid var(--mc-border);
+      transition: width 0.2s ease, transform 0.2s ease;
+    }
+
+    .mc-logo-wrap {
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid var(--mc-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .mc-logo-img {
+      width: 116px;
+      height: auto;
+      object-fit: contain;
+      display: block;
+    }
+
+    .mc-section-title {
+      padding: 8px 10px 4px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--mc-muted);
+    }
+
+    .mc-nav-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 10px;
+      border-radius: 14px;
+      color: var(--mc-muted);
+      font-size: 13px;
+      font-weight: 600;
+      transition: background 0.18s ease, color 0.18s ease, transform 0.15s ease;
+      text-align: left;
+    }
+
+    .mc-nav-btn:hover {
+      background: var(--mc-panel-soft);
+      color: var(--mc-text);
+    }
+
+    .mc-nav-btn.mc-nav-active {
+      background: linear-gradient(90deg, rgba(124, 107, 255, 0.14) 0%, rgba(124, 107, 255, 0.01) 100%);
+      color: var(--mc-primary);
+      font-weight: 700;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .mc-nav-btn.mc-nav-active {
+        color: #b4adff;
+        background: linear-gradient(90deg, rgba(124, 107, 255, 0.22) 0%, rgba(124, 107, 255, 0.02) 100%);
+      }
+    }
+
+    .mc-nav-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .mc-nav-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background: var(--nav-tint, rgba(91, 76, 240, 0.15));
+      color: var(--nav-color, #5b4cf0);
+      transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .mc-nav-btn.mc-nav-active .mc-nav-icon {
+      background: var(--mc-grad);
+      color: #ffffff;
+      box-shadow: 0 6px 14px rgba(91, 76, 240, 0.34);
+    }
+
+    .mc-nav-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .mc-nav-count {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--mc-panel-muted);
+      color: var(--mc-muted);
+      flex-shrink: 0;
+    }
+
+    .mc-nav-count-unread {
+      background: #ef4444;
+      color: #ffffff;
+      min-width: 22px;
+      text-align: center;
+    }
+
+    .mc-admin-card {
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: var(--mc-panel-soft);
+      border: 1px solid var(--mc-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .mc-topbar {
+      background: var(--mc-bg);
+      padding: 18px 28px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .mc-header-pill {
+      background: var(--mc-panel);
+      border: 1px solid var(--mc-border);
+      color: var(--mc-text);
+      border-radius: 14px;
+      box-shadow: 0 4px 14px rgba(91, 76, 240, 0.06);
+    }
+
+    .mc-support-shell {
+      background: var(--mc-panel);
+      border: 1px solid var(--mc-border);
+      border-radius: 24px;
+      box-shadow: var(--mc-shadow);
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 350px minmax(0, 1fr) 320px;
+      height: calc(100vh - 142px);
+      min-height: 620px;
+    }
+
+    .mc-support-col-threads {
+      border-right: 1px solid var(--mc-border);
+      background: var(--mc-panel);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .mc-support-col-chat {
+      background: var(--mc-panel-soft);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      position: relative;
+    }
+
+    .mc-support-col-profile {
+      border-left: 1px solid var(--mc-border);
+      background: var(--mc-panel);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 16px;
+    }
+
+    .mc-surface {
+      background: var(--mc-panel);
+      border: 1px solid var(--mc-border);
+      color: var(--mc-text);
+    }
+
+    .mc-surface-soft {
+      background: var(--mc-panel-soft);
+      border: 1px solid var(--mc-border);
+      color: var(--mc-text);
+    }
+
+    .mc-text-main { color: var(--mc-text); }
+    .mc-text-muted { color: var(--mc-muted); }
+
+    .mc-filter-chip {
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--mc-panel-soft);
+      border: 1px solid var(--mc-border);
+      color: var(--mc-muted);
+      transition: all 0.16s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .mc-filter-chip:hover {
+      color: var(--mc-text);
+    }
+
+    .mc-filter-chip.mc-chip-active {
+      background: var(--mc-grad);
+      border-color: transparent;
+      color: #ffffff;
+      box-shadow: 0 6px 16px rgba(91, 76, 240, 0.28);
+    }
+
+    .mc-thread-row {
+      margin: 4px 10px;
+      padding: 11px 12px;
+      border-radius: 16px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .mc-thread-row:hover {
+      background: var(--mc-panel-soft);
+    }
+
+    .mc-thread-row.mc-thread-active {
+      background: var(--mc-thread-active-bg);
+      border-color: var(--mc-thread-active-border);
+    }
+
+    .mc-avatar-ring {
+      border: 2px solid var(--mc-gold);
+      box-shadow: 0 2px 8px rgba(255, 192, 31, 0.22);
+    }
+
+    .mc-bubble-user {
+      background: var(--mc-panel);
+      color: var(--mc-text);
+      border: 1px solid var(--mc-border);
+      border-radius: 18px 18px 18px 6px;
+      box-shadow: 0 4px 14px rgba(16, 21, 53, 0.04);
+    }
+
+    .mc-bubble-admin {
+      background: var(--mc-grad);
+      color: #ffffff;
+      border-radius: 18px 18px 6px 18px;
+      box-shadow: 0 8px 20px rgba(91, 76, 240, 0.26);
+    }
+
+    .mc-sys-card-gift {
+      background: var(--mc-sys-gift-bg);
+      border: 1px solid var(--mc-sys-gift-border);
+      color: var(--mc-sys-gift-text);
+      border-radius: 18px;
+      box-shadow: 0 8px 20px rgba(245, 158, 11, 0.14);
+    }
+
+    .mc-sys-card-revoke {
+      background: var(--mc-sys-revoke-bg);
+      border: 1px solid var(--mc-sys-revoke-border);
+      color: var(--mc-sys-revoke-text);
+      border-radius: 18px;
+      box-shadow: 0 8px 20px rgba(225, 29, 72, 0.10);
+    }
+
+    .mc-gift-segment {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+      padding: 4px;
+      border-radius: 14px;
+      background: var(--mc-panel-soft);
+      border: 1px solid var(--mc-border);
+    }
+
+    .mc-seg-btn {
+      padding: 6px 8px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--mc-muted);
+      transition: all 0.15s ease;
+    }
+
+    .mc-seg-btn.mc-seg-active {
+      background: var(--mc-panel);
+      color: var(--mc-primary);
+      box-shadow: 0 2px 8px rgba(16, 21, 53, 0.08);
+    }
+
+    @media (max-width: 1240px) {
+      .mc-support-shell {
+        grid-template-columns: 310px minmax(0, 1fr);
+      }
+      #supportUserCardCol {
+        display: none !important;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .mc-sidebar {
+        width: 76px !important;
+        position: static !important;
+        transform: none !important;
+      }
+      .mc-logo-wrap {
+        padding: 14px 8px;
+      }
+      .mc-logo-img {
+        width: 46px;
+      }
+      .mc-nav-label,
+      .mc-nav-count,
+      .mc-section-title,
+      .mc-admin-meta {
+        display: none !important;
+      }
+      .mc-nav-btn {
+        justify-content: center;
+        padding: 8px;
+      }
+      .mc-nav-left {
+        justify-content: center;
+      }
+      .mc-admin-card {
+        flex-direction: column;
+        padding: 8px 6px;
+      }
+      .mc-topbar {
+        padding: 14px 16px 8px;
+      }
+      .mc-support-shell {
+        grid-template-columns: 270px minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 720px) {
+      .mc-support-shell {
+        grid-template-columns: minmax(0, 1fr);
+        height: calc(100vh - 128px);
+      }
+      #supportThreadsCol {
+        display: none;
+      }
+      #supportChatCol {
+        display: flex;
+      }
+      .mc-support-shell.mc-show-threads #supportThreadsCol {
+        display: flex;
+      }
+      .mc-support-shell.mc-show-threads #supportChatCol {
+        display: none;
+      }
+    }
+
     /* Scrollbar styling */
     ::-webkit-scrollbar {
       width: 6px;
@@ -59,17 +483,17 @@
     }
 
     ::-webkit-scrollbar-track {
-      background: #f1f5f9;
+      background: transparent;
     }
 
     ::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
+      background: rgba(107, 113, 148, 0.35);
       border-radius: 9999px;
     }
   </style>
 </head>
 
-<body class="min-h-screen antialiased flex flex-col bg-slate-50">
+<body class="min-h-screen antialiased flex flex-col">
 
   <!-- =========================================================================
        1. LOGIN MODAL
@@ -215,177 +639,163 @@
 
     <!-- SIDEBAR NAVIGATION -->
     <aside id="adminSidebar"
-      class="fixed inset-y-0 left-0 z-40 w-64 transform -translate-x-full md:translate-x-0 md:static transition-transform duration-200 bg-white border-r border-slate-200 flex flex-col shrink-0">
-      <!-- Brand Logo -->
-      <div class="h-16 px-6 border-b border-slate-200 flex items-center justify-between">
-        <div class="flex items-center space-x-3">
-          <div
-            class="w-9 h-9 rounded-xl brand-purple flex items-center justify-center font-black text-xl text-white shadow-md shadow-indigo-500/20">
-            π
-          </div>
-          <div>
-            <h1 class="text-base font-extrabold text-slate-900 tracking-tight">MathCity AI</h1>
-            <p class="text-[11px] font-semibold text-indigo-600">Boshqaruv Paneli</p>
-          </div>
-        </div>
-        <button type="button" onclick="toggleMobileSidebar(false)"
-          class="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100" title="Menyuni yopish">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
+      class="mc-sidebar fixed inset-y-0 left-0 z-40 transform -translate-x-full md:translate-x-0 md:static flex flex-col shrink-0">
+      <!-- Brand Logo (Centered 116px logo.png with bottom border) -->
+      <div class="mc-logo-wrap">
+        <img src="assets/logos/mathcity_logo.png" alt="MathCity AI" class="mc-logo-img" />
       </div>
 
       <!-- Navigation Links -->
-      <nav id="sidebarNav" class="p-4 space-y-1.5 flex-1 overflow-y-auto text-sm font-semibold">
-        <button type="button" onclick="navigate('/analytics')" id="nav-overview" data-route="/analytics"
-          class="nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
-          <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-              d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-          </svg>
-          <span>Asosiy tahlil</span>
-        </button>
-
-        <button type="button" onclick="navigate('/users')" id="nav-students" data-route="/users"
-          class="nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
-          <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-              d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-          </svg>
-          <span>Foydalanuvchilar</span>
-        </button>
-
-        <button type="button" onclick="navigate('/support')" id="nav-support" data-route="/support"
-          class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
-          <div class="flex items-center space-x-3">
-            <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-            </svg>
-            <span>Support Chat</span>
+      <nav id="sidebarNav" class="p-3 space-y-1 flex-1 overflow-y-auto">
+        <button type="button" onclick="navigate('/analytics')" id="nav-overview" data-route="/analytics" class="nav-btn mc-nav-btn">
+          <div class="mc-nav-left">
+            <span class="mc-nav-icon" style="--nav-color: #3b82f6; --nav-tint: rgba(59, 130, 246, 0.15);">
+              <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                <line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" />
+              </svg>
+            </span>
+            <span class="mc-nav-label">Asosiy tahlil</span>
           </div>
-          <span id="badge-support-unread"
-            class="text-xs bg-red-500 text-white px-2 py-0.5 rounded-full font-bold hidden">0</span>
         </button>
 
-        <!-- Darslar Dropdown / Subnav -->
+        <button type="button" onclick="navigate('/users')" id="nav-students" data-route="/users" class="nav-btn mc-nav-btn">
+          <div class="mc-nav-left">
+            <span class="mc-nav-icon" style="--nav-color: #06b6d4; --nav-tint: rgba(6, 182, 212, 0.15);">
+              <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+            </span>
+            <span class="mc-nav-label">Foydalanuvchilar</span>
+          </div>
+        </button>
+
+        <button type="button" onclick="navigate('/support')" id="nav-support" data-route="/support" class="nav-btn mc-nav-btn">
+          <div class="mc-nav-left">
+            <span class="mc-nav-icon" style="--nav-color: #7c3aed; --nav-tint: rgba(124, 58, 237, 0.15);">
+              <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
+            </span>
+            <span class="mc-nav-label">Support Chat</span>
+          </div>
+          <span id="badge-support-unread" class="mc-nav-count mc-nav-count-unread hidden">0</span>
+        </button>
 
         <div class="pt-2">
-          <div class="px-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Ta’lim resurslari</div>
-          <button type="button" onclick="navigate('/lessons')" id="nav-lessons" data-route="/lessons"
-            class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
-            <div class="flex items-center space-x-3">
-              <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-              </svg>
-              <span>Darslar</span>
+          <div class="mc-section-title">Ta’lim resurslari</div>
+          <button type="button" onclick="navigate('/lessons')" id="nav-lessons" data-route="/lessons" class="nav-btn mc-nav-btn">
+            <div class="mc-nav-left">
+              <span class="mc-nav-icon" style="--nav-color: #10b981; --nav-tint: rgba(16, 185, 129, 0.15);">
+                <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                  <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" /><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+                </svg>
+              </span>
+              <span class="mc-nav-label">Darslar</span>
             </div>
-            <span id="badge-total-lessons"
-              class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-bold">0</span>
+            <span id="badge-total-lessons" class="mc-nav-count">0</span>
           </button>
 
-          <!-- Savollar Bazasi -->
-          <button type="button" onclick="navigate('/questions')" id="nav-questions" data-route="/questions"
-            class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
-            <div class="flex items-center space-x-3">
-              <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              <span>Savollar bazasi</span>
+          <button type="button" onclick="navigate('/questions')" id="nav-questions" data-route="/questions" class="nav-btn mc-nav-btn">
+            <div class="mc-nav-left">
+              <span class="mc-nav-icon" style="--nav-color: #f59e0b; --nav-tint: rgba(245, 158, 11, 0.15);">
+                <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="10" /><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /><line x1="12" y1="17" x2="12.01" y2="17" />
+                </svg>
+              </span>
+              <span class="mc-nav-label">Savollar bazasi</span>
             </div>
-            <span id="badge-total-questions"
-              class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-bold">0</span>
+            <span id="badge-total-questions" class="mc-nav-count">0</span>
           </button>
         </div>
 
         <div class="pt-2">
-          <div class="px-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Moliya & AI</div>
-          <button type="button" onclick="navigate('/ads')" id="nav-announcements" data-route="/ads"
-            class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
-            <div class="flex items-center space-x-3">
-              <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" />
-              </svg>
-              <span>Reklamalar / E‘lonlar</span>
+          <div class="mc-section-title">Moliya va AI</div>
+          <button type="button" onclick="navigate('/ads')" id="nav-announcements" data-route="/ads" class="nav-btn mc-nav-btn">
+            <div class="mc-nav-left">
+              <span class="mc-nav-icon" style="--nav-color: #ec4899; --nav-tint: rgba(236, 72, 153, 0.15);">
+                <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                  <path d="m3 11 18-5v12L3 14v-3z" /><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+                </svg>
+              </span>
+              <span class="mc-nav-label">Reklamalar / E‘lonlar</span>
             </div>
-            <span id="badge-total-announcements"
-              class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-bold">0</span>
+            <span id="badge-total-announcements" class="mc-nav-count">0</span>
           </button>
 
-          <button type="button" onclick="navigate('/finance')" id="nav-finance" data-route="/finance"
-            class="nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
-            <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
-            </svg>
-            <span>Moliya va Karta</span>
-          </button>
-
-          <button type="button" onclick="navigate('/reports')" id="nav-reports" data-route="/reports"
-            class="nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
-            <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-            </svg>
-            <span>Hisobotlar</span>
-          </button>
-
-          <button type="button" onclick="navigate('/ai-tutor')" id="nav-ai" data-route="/ai-tutor"
-            class="nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
-            <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-            </svg>
-            <span>AI Ustoz tahlili</span>
-          </button>
-
-          <button type="button" onclick="navigate('/settings')" id="nav-settings" data-route="/settings"
-            class="nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
-            <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
-            <span>Sozlamalar</span>
-          </button>
-
-          <button type="button" onclick="navigate('/house-game')" id="nav-house" data-route="/house-game"
-            class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
-            <div class="flex items-center space-x-3">
-              <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-              </svg>
-              <span>Uy qurish do‘koni</span>
+          <button type="button" onclick="navigate('/finance')" id="nav-finance" data-route="/finance" class="nav-btn mc-nav-btn">
+            <div class="mc-nav-left">
+              <span class="mc-nav-icon" style="--nav-color: #14b8a6; --nav-tint: rgba(20, 184, 166, 0.15);">
+                <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                  <rect width="20" height="14" x="2" y="5" rx="2" /><line x1="2" y1="10" x2="22" y2="10" />
+                </svg>
+              </span>
+              <span class="mc-nav-label">Moliya va Karta</span>
             </div>
-            <span id="badge-total-house-items"
-              class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-bold">80</span>
+          </button>
+
+          <button type="button" onclick="navigate('/reports')" id="nav-reports" data-route="/reports" class="nav-btn mc-nav-btn">
+            <div class="mc-nav-left">
+              <span class="mc-nav-icon" style="--nav-color: #2563eb; --nav-tint: rgba(37, 99, 235, 0.15);">
+                <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" />
+                </svg>
+              </span>
+              <span class="mc-nav-label">Hisobotlar</span>
+            </div>
+          </button>
+
+          <button type="button" onclick="navigate('/ai-tutor')" id="nav-ai" data-route="/ai-tutor" class="nav-btn mc-nav-btn">
+            <div class="mc-nav-left">
+              <span class="mc-nav-icon" style="--nav-color: #8b5cf6; --nav-tint: rgba(139, 92, 246, 0.15);">
+                <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                  <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />
+                </svg>
+              </span>
+              <span class="mc-nav-label">AI Ustoz tahlili</span>
+            </div>
+          </button>
+
+          <button type="button" onclick="navigate('/settings')" id="nav-settings" data-route="/settings" class="nav-btn mc-nav-btn">
+            <div class="mc-nav-left">
+              <span class="mc-nav-icon" style="--nav-color: #64748b; --nav-tint: rgba(100, 116, 139, 0.15);">
+                <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                </svg>
+              </span>
+              <span class="mc-nav-label">Sozlamalar</span>
+            </div>
+          </button>
+
+          <button type="button" onclick="navigate('/house-game')" id="nav-house" data-route="/house-game" class="nav-btn mc-nav-btn">
+            <div class="mc-nav-left">
+              <span class="mc-nav-icon" style="--nav-color: #f97316; --nav-tint: rgba(249, 115, 22, 0.15);">
+                <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                  <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" />
+                </svg>
+              </span>
+              <span class="mc-nav-label">Uy qurish do‘koni</span>
+            </div>
+            <span id="badge-total-house-items" class="mc-nav-count">80</span>
           </button>
         </div>
       </nav>
 
       <!-- User Account & Logout -->
-      <div class="p-4 border-t border-slate-200">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center space-x-3">
-            <div
-              class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs">
+      <div class="p-3 border-t" style="border-color: var(--mc-border);">
+        <div class="mc-admin-card">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-full brand-purple text-white font-extrabold flex items-center justify-center text-xs shrink-0 shadow-sm">
               M
             </div>
-            <div>
-              <p id="adminUserDisplayName" class="text-xs font-bold text-slate-900 leading-tight">Mirzobek</p>
-              <p class="text-[10px] text-slate-500">Super Admin</p>
+            <div class="mc-admin-meta min-w-0">
+              <p id="adminUserDisplayName" class="text-[12.5px] font-bold mc-text-main truncate leading-tight">MathCity Admin</p>
+              <p class="text-[10.5px] mc-text-muted truncate">Administrator</p>
             </div>
           </div>
           <button onclick="logoutAdmin()" title="Chiqish"
-            class="text-slate-400 hover:text-red-500 p-1.5 rounded-lg hover:bg-slate-100 transition">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            class="mc-text-muted hover:text-rose-500 p-1.5 rounded-xl transition shrink-0">
+            <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" />
             </svg>
           </button>
         </div>
@@ -393,41 +803,46 @@
     </aside>
 
     <!-- MAIN CONTENT AREA -->
-    <main class="flex-1 flex flex-col min-w-0 bg-slate-50">
+    <main class="flex-1 flex flex-col min-w-0" style="background: var(--mc-bg);">
 
       <!-- TOP HEADER -->
-      <header class="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-20">
-        <div class="flex items-center gap-3 min-w-0">
-          <button type="button" id="btnMobileMenu" onclick="toggleMobileSidebar()"
-            class="md:hidden p-2 -ml-1 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition shrink-0"
-            title="Menyu">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
-          </button>
-          <div class="min-w-0">
-            <h2 id="pageTitle" class="text-base sm:text-lg font-extrabold text-slate-900 truncate">Asosiy tahlil</h2>
-            <p id="pageSubtitle" class="text-[11px] sm:text-xs text-slate-500 truncate">Real vaqtdagi ta’lim va moliya ko‘rsatkichlari</p>
+      <header class="mc-topbar sticky top-0 z-20">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold mc-text-muted mb-0.5 truncate">
+            Boshqaruv paneli / <span id="pageBreadcrumbRoute" class="font-bold" style="color: var(--mc-primary);">Asosiy tahlil</span>
           </div>
+          <h1 id="pageTitle" class="text-[24px] sm:text-[28px] font-extrabold mc-text-main leading-tight tracking-tight truncate">Asosiy tahlil</h1>
+          <p id="pageSubtitle" class="text-xs sm:text-[13px] mc-text-muted mt-0.5 truncate">Real vaqtdagi ta’lim va moliya ko‘rsatkichlari</p>
         </div>
 
-        <div class="flex items-center space-x-3">
+        <div class="flex items-center gap-2.5 shrink-0">
           <span id="sysStatusBadge"
-            class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5 animate-pulse"></span> Tizim faol
+            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-[14px] text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-xs">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span>Tizim faol</span>
           </span>
-          <button onclick="refreshCurrentView()"
-            class="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition" title="Yangilash">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          <span id="supportConnectionStatusBadge" class="hidden"></span>
+
+          <button type="button" id="headerBellBtn" onclick="navigate('/support')" title="O‘qilmagan xabarlar"
+            class="mc-header-pill relative w-10 h-10 flex items-center justify-center transition hover:opacity-90">
+            <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+              <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
             </svg>
+            <span id="headerBellDot" class="hidden absolute top-2 right-2 w-2 h-2 rounded-full bg-red-500 ring-2 ring-white"></span>
+          </button>
+
+          <button type="button" onclick="refreshCurrentView()"
+            class="mc-header-pill px-4 py-2 text-xs font-bold flex items-center gap-2 transition hover:opacity-90" title="Yangilash">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" /><path d="M16 16h5v5" />
+            </svg>
+            <span>Yangilash</span>
           </button>
         </div>
       </header>
 
       <!-- VIEW CONTAINER -->
-      <div class="p-6 md:p-8 flex-1 max-w-7xl w-full mx-auto">
+      <div class="px-4 sm:px-7 pb-6 pt-2 flex-1 max-w-[1440px] w-full mx-auto">
 
         <!-- =====================================================================
              VIEW: ASOSIY TAHLIL (OVERVIEW)
@@ -1748,150 +2163,148 @@
         <!-- =====================================================================
              VIEW: SUPPORT CHAT (Omnichannel Inbox, Images & Real-time Center)
              ===================================================================== -->
-        <section id="view-support" class="space-y-4 hidden">
-          <!-- Support Header Bar -->
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
-            <div>
-              <div class="flex items-center gap-2">
-                <h3 class="text-base font-extrabold text-slate-900">Mijozlar bilan aloqa (Support Chat)</h3>
-                <span id="supportConnectionStatusBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                  Onlayn
-                </span>
-              </div>
-              <p class="text-xs text-slate-500">Real vaqtda foydalanuvchilar bilan suhbatlashish, rasm almashish, tarif va coin boshqaruvi</p>
-            </div>
-            <div class="flex items-center gap-2">
-              <button onclick="loadSupportThreads()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-xs">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-                <span>Yangilash</span>
-              </button>
-            </div>
-          </div>
+        <section id="view-support" class="hidden">
+          <!-- Main 3-Column Support Card (350px | 1fr | 320px) -->
+          <div id="supportShellCard" class="mc-support-shell">
 
-          <!-- Main 3-Column / Responsive Support Layout -->
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[640px] max-h-[calc(100vh-170px)]">
-            
-            <!-- COLUMN 1: Thread List (lg:col-span-4 xl:col-span-3) -->
-            <div id="supportThreadsCol" class="lg:col-span-4 xl:col-span-3 border-r border-slate-200 flex flex-col bg-slate-50/40">
-              <!-- Search & Filter bar -->
-              <div class="p-3 border-b border-slate-200 bg-white space-y-2">
+            <!-- COLUMN 1: Thread List (350px) -->
+            <div id="supportThreadsCol" class="mc-support-col-threads">
+              <!-- Search & Filter Chips -->
+              <div class="p-4 border-b space-y-3" style="border-color: var(--mc-border);">
                 <div class="relative">
                   <input id="supportSearchInput" type="text" placeholder="Qidirish (ism, username, login)..." oninput="handleSupportSearch(this.value)"
-                    class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium transition" />
-                  <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    class="w-full rounded-[14px] pl-10 pr-3.5 py-2.5 text-xs font-medium transition focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    style="background: var(--mc-panel-soft); border: 1px solid var(--mc-border); color: var(--mc-text);" />
+                  <svg class="w-4 h-4 mc-text-muted absolute left-3.5 top-2.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                    <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
                   </svg>
                 </div>
-                <!-- Filter Tabs -->
-                <div class="flex items-center gap-1 overflow-x-auto pb-0.5 text-[11px] font-bold">
-                  <button type="button" onclick="setSupportFilter('all')" id="filter-tab-all" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white transition">Barchasi</button>
-                  <button type="button" onclick="setSupportFilter('unread')" id="filter-tab-unread" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition">O‘qilmagan</button>
-                  <button type="button" onclick="setSupportFilter('pro')" id="filter-tab-pro" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Pro/Max</button>
+                <!-- Filter Chips -->
+                <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                  <button type="button" onclick="setSupportFilter('all')" id="filter-tab-all" class="mc-filter-chip mc-chip-active">Barchasi</button>
+                  <button type="button" onclick="setSupportFilter('unread')" id="filter-tab-unread" class="mc-filter-chip">O‘qilmagan</button>
+                  <button type="button" onclick="setSupportFilter('pro')" id="filter-tab-pro" class="mc-filter-chip">Pro/Max</button>
                 </div>
               </div>
-              
+
               <!-- Threads scrollable list -->
-              <div id="supportThreadsList" class="flex-1 overflow-y-auto divide-y divide-slate-100 text-xs">
-                <div class="p-8 text-center text-slate-400 font-medium">Yuklanmoqda...</div>
+              <div id="supportThreadsList" class="flex-1 overflow-y-auto py-1.5 text-xs">
+                <div class="p-8 text-center mc-text-muted font-medium">Yuklanmoqda...</div>
               </div>
             </div>
 
-            <!-- COLUMN 2: Active Chat Conversation (lg:col-span-8 xl:col-span-6) -->
-            <div id="supportChatCol" class="lg:col-span-8 xl:col-span-6 flex flex-col bg-slate-50/30 relative">
+            <!-- COLUMN 2: Active Chat Conversation (flex remainder) -->
+            <div id="supportChatCol" class="mc-support-col-chat">
               <!-- Chat Header -->
-              <div id="supportChatHeader" class="p-3 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shadow-2xs">
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <!-- Back button for mobile -->
-                  <button onclick="closeMobileSupportChat()" class="lg:hidden p-1.5 text-slate-500 hover:text-slate-800 rounded-lg hover:bg-slate-100">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+              <div id="supportChatHeader" class="px-4 py-3.5 border-b flex items-center justify-between gap-2" style="background: var(--mc-panel); border-color: var(--mc-border);">
+                <div class="flex items-center gap-3 min-w-0">
+                  <!-- Back/List button for <=720px -->
+                  <button type="button" id="supportMobileBackBtn" onclick="closeMobileSupportChat()" title="Suhbatlar ro‘yxati"
+                    class="hidden max-[720px]:inline-flex p-2 rounded-[12px] mc-surface-soft mc-text-muted hover:opacity-80 shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                      <polyline points="15 18 9 12 15 6" />
+                    </svg>
                   </button>
-                  <div id="supportActiveAvatar" class="w-9 h-9 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-600 text-white font-black flex items-center justify-center text-xs shrink-0 shadow-xs">?</div>
+                  <div class="relative shrink-0">
+                    <div id="supportActiveAvatar" class="w-10 h-10 rounded-full mc-avatar-ring brand-purple text-white font-extrabold flex items-center justify-center text-sm">?</div>
+                    <span id="supportHeaderOnlineDot" class="hidden absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500" style="box-shadow: 0 0 0 2px var(--mc-ring);"></span>
+                  </div>
                   <div class="min-w-0">
-                    <div class="flex items-center gap-1.5 flex-wrap">
-                      <span id="supportActiveDisplayName" class="font-bold text-slate-900 text-xs sm:text-sm truncate">Suhbatni tanlang</span>
-                      <span id="supportActivePlanBadge" class="hidden text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">FREE</span>
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span id="supportActiveDisplayName" class="font-bold mc-text-main text-sm truncate">Suhbatni tanlang</span>
+                      <span id="supportActivePlanBadge" class="hidden shrink-0 text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full">FREE</span>
                     </div>
-                    <div class="flex items-center gap-2 text-[10.5px] text-slate-500">
-                      <span id="supportActiveUsername">—</span>
-                      <span class="w-1 h-1 rounded-full bg-slate-300"></span>
-                      <span id="supportActiveStatusText" class="text-emerald-600 font-semibold">Onlayn</span>
+                    <div class="flex items-center gap-1.5 text-[11px] mc-text-muted truncate mt-0.5">
+                      <span id="supportActiveStatusDot" class="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></span>
+                      <span id="supportActiveStatusText" class="font-semibold">Oflayn</span>
+                      <span>·</span>
+                      <span id="supportActiveUsername" class="truncate">—</span>
                     </div>
                   </div>
                 </div>
 
-                <!-- Chat Header Actions -->
-                <div id="supportChatActions" class="hidden flex items-center gap-1.5 shrink-0">
-                  <button onclick="toggleUserCardDrawer()" title="Foydalanuvchi ma‘lumotlari va harakatlar"
-                    class="px-2.5 py-1.5 text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl transition flex items-center gap-1">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-                    <span class="hidden sm:inline">Profil</span>
+                <!-- Chat Header Actions ("Profil" button) -->
+                <div id="supportChatActions" class="hidden flex items-center gap-2 shrink-0">
+                  <button type="button" onclick="toggleUserCardDrawer()" title="Foydalanuvchi profili"
+                    class="px-3.5 py-2 text-xs font-bold rounded-[14px] mc-surface-soft hover:opacity-90 transition flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />
+                    </svg>
+                    <span>Profil</span>
                   </button>
                 </div>
               </div>
 
               <!-- Message Stream -->
-              <div id="supportMessagesContainer" class="flex-1 p-4 overflow-y-auto space-y-3 min-h-[350px] relative">
-                <div class="h-full flex items-center justify-center text-slate-400 text-xs">
+              <div id="supportMessagesContainer" class="flex-1 px-4 sm:px-6 py-4 overflow-y-auto space-y-3 min-h-0 relative">
+                <div class="h-full flex items-center justify-center mc-text-muted text-xs font-medium">
                   Suhbatni ko‘rish uchun chapdagi ro‘yxatdan foydalanuvchini tanlang.
                 </div>
               </div>
 
               <!-- Attachment Preview Banner (Hidden until image selected or pasted) -->
-              <div id="supportAttachmentBar" class="hidden p-2.5 bg-indigo-50/90 border-t border-indigo-100 flex items-center justify-between gap-3">
+              <div id="supportAttachmentBar" class="hidden px-4 py-2.5 border-t flex items-center justify-between gap-3" style="background: var(--mc-panel); border-color: var(--mc-border);">
                 <div class="flex items-center gap-2.5 min-w-0">
-                  <img id="supportAttachmentThumb" class="w-10 h-10 rounded-lg object-cover border border-indigo-200 shadow-xs" src="" alt="Biriktirilgan rasm" />
+                  <img id="supportAttachmentThumb" class="w-10 h-10 rounded-[12px] object-cover border" style="border-color: var(--mc-border);" src="" alt="Biriktirilgan rasm" />
                   <div class="min-w-0">
-                    <div class="text-[11px] font-bold text-slate-800 truncate" id="supportAttachmentName">rasm.jpg</div>
-                    <div class="text-[10px] text-slate-500" id="supportAttachmentSize">0 KB</div>
+                    <div class="text-xs font-bold mc-text-main truncate" id="supportAttachmentName">rasm.jpg</div>
+                    <div class="text-[11px] mc-text-muted" id="supportAttachmentSize">0 KB</div>
                   </div>
                 </div>
-                <button type="button" onclick="clearAdminSupportAttachment()" class="p-1 hover:bg-indigo-100 text-slate-500 rounded-lg transition" title="O‘chirish">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                <button type="button" onclick="clearAdminSupportAttachment()" class="p-1.5 rounded-[10px] mc-surface-soft mc-text-muted hover:text-rose-500 transition" title="O‘chirish">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                    <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+                  </svg>
                 </button>
               </div>
 
-              <!-- Sticky Message Input Bar (Disabled until a conversation is selected) -->
-              <div id="supportInputBar" class="p-3 bg-white border-t border-slate-200 sticky bottom-0 z-10">
-                <form onsubmit="handleAdminSupportSend(event)" class="flex items-end gap-2">
+              <!-- Sticky Message Input Bar -->
+              <div id="supportInputBar" class="p-3.5 border-t sticky bottom-0 z-10" style="background: var(--mc-panel); border-color: var(--mc-border);">
+                <form onsubmit="handleAdminSupportSend(event)" class="flex items-end gap-2.5">
                   <input type="file" id="supportFileInput" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="handleAdminFileSelected(this.files)" />
                   <button type="button" id="supportAttachBtn" disabled onclick="document.getElementById('supportFileInput').click()" title="Rasm biriktirish (max 5MB)"
-                    class="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition shrink-0 disabled:opacity-40 disabled:cursor-not-allowed">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    class="w-10 h-10 rounded-[14px] mc-surface-soft flex items-center justify-center mc-text-muted hover:text-indigo-500 transition shrink-0 disabled:opacity-40 disabled:cursor-not-allowed">
+                    <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                      <rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+                    </svg>
                   </button>
                   <textarea id="supportReplyInput" rows="1" disabled
                     placeholder="Avval chapdagi ro‘yxatdan suhbatni tanlang..."
                     oninput="handleSupportDraftInput(this)"
                     onkeydown="handleAdminReplyKeydown(event)"
-                    class="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none max-h-28 leading-relaxed disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed"></textarea>
+                    class="flex-1 rounded-[16px] px-4 py-2.5 text-xs sm:text-[13px] font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none max-h-28 leading-relaxed disabled:opacity-60 disabled:cursor-not-allowed"
+                    style="background: var(--mc-panel-soft); border: 1px solid var(--mc-border); color: var(--mc-text);"></textarea>
                   <button type="submit" id="supportSendBtn" disabled
-                    class="brand-purple text-white px-4 py-2 rounded-xl text-xs font-bold hover:opacity-95 transition shadow-sm flex items-center gap-1 shrink-0 disabled:opacity-40 disabled:cursor-not-allowed">
+                    class="brand-purple text-white px-5 h-10 rounded-[16px] text-xs font-bold hover:opacity-95 transition flex items-center gap-2 shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+                    style="box-shadow: 0 8px 18px rgba(91, 76, 240, 0.28);">
                     <span>Yuborish</span>
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                      <line x1="22" y1="2" x2="11" y2="13" /><polygon points="22 2 15 22 11 13 2 9 22 2" />
+                    </svg>
                   </button>
                 </form>
               </div>
             </div>
 
-            <!-- COLUMN 3: User Profile & Quick Action Card (Hidden on small, flex on xl) -->
-            <div id="supportUserCardCol" class="hidden xl:flex xl:col-span-3 border-l border-slate-200 flex-col bg-white overflow-y-auto p-4 space-y-4">
-              <!-- Profile details dynamic container -->
-              <div id="supportUserProfileContent" class="space-y-4 text-xs">
-                <div class="text-center py-12 text-slate-400">Foydalanuvchi tanlanmagan</div>
+            <!-- COLUMN 3: User Profile & Quick Action Card (320px, hides < 1240px) -->
+            <div id="supportUserCardCol" class="mc-support-col-profile">
+              <div id="supportUserProfileContent" class="space-y-3.5 text-xs">
+                <div class="text-center py-12 mc-text-muted font-medium">Foydalanuvchi tanlanmagan</div>
               </div>
             </div>
 
           </div>
         </section>
 
-        <!-- Slide-Over Drawer for User Profile on screens < 1280px -->
+        <!-- Slide-Over Drawer for User Profile on screens <= 1240px (or Profil click) -->
         <div id="supportDrawerBackdrop" class="fixed inset-0 bg-slate-900/40 z-50 hidden backdrop-blur-xs transition-opacity" onclick="toggleUserCardDrawer(false)"></div>
-        <aside id="supportUserDrawer" class="fixed top-0 right-0 h-full w-80 max-w-[85vw] bg-white shadow-2xl z-50 transform translate-x-full transition-transform duration-300 flex flex-col p-4 overflow-y-auto">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3">
-            <h4 class="font-extrabold text-slate-900 text-sm">Foydalanuvchi ma‘lumotlari</h4>
-            <button onclick="toggleUserCardDrawer(false)" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">&times;</button>
+        <aside id="supportUserDrawer" class="fixed top-0 right-0 h-full w-80 max-w-[88vw] shadow-2xl z-50 transform translate-x-full transition-transform duration-300 flex flex-col p-4 overflow-y-auto"
+          style="background: var(--mc-panel); border-left: 1px solid var(--mc-border);">
+          <div class="flex items-center justify-between border-b pb-3 mb-3" style="border-color: var(--mc-border);">
+            <h4 class="font-extrabold mc-text-main text-sm">Foydalanuvchi profili</h4>
+            <button onclick="toggleUserCardDrawer(false)" class="w-8 h-8 rounded-[10px] mc-surface-soft mc-text-muted hover:opacity-80 flex items-center justify-center font-bold">&times;</button>
           </div>
-          <div id="supportDrawerProfileContent" class="space-y-4 text-xs flex-1">
+          <div id="supportDrawerProfileContent" class="space-y-3.5 text-xs flex-1">
             <!-- Mirror of supportUserProfileContent -->
           </div>
         </aside>
@@ -2981,7 +3394,7 @@
       if (!container) {
         container = document.createElement('div');
         container.id = 'adminToastContainer';
-        container.className = 'fixed top-5 right-5 z-[100] flex flex-col gap-2 max-w-sm pointer-events-none';
+        container.className = 'fixed bottom-5 right-5 z-[100] flex flex-col gap-2 max-w-sm pointer-events-none';
         document.body.appendChild(container);
       }
       const el = document.createElement('div');
@@ -2993,7 +3406,7 @@
       container.appendChild(el);
       setTimeout(() => {
         el.style.opacity = '0';
-        el.style.transform = 'translateY(-6px)';
+        el.style.transform = 'translateY(6px)';
         setTimeout(() => el.remove(), 300);
       }, 3500);
     }
@@ -3103,8 +3516,9 @@
       {
         key: 'support',
         path: '/support',
-        title: 'Mijozlar bilan aloqa (Support Chat)',
-        subtitle: 'Foydalanuvchilar bilan real vaqtda suhbatlashish va yordam ko‘rsatish',
+        breadcrumb: 'Support Chat',
+        title: 'Mijozlar bilan aloqa',
+        subtitle: 'Real vaqtda suhbat, rasm almashish, tarif va coin boshqaruvi',
         load: () => loadSupportThreads(),
       },
       {
@@ -3494,12 +3908,11 @@
         }
 
         if (nav) {
-          nav.classList.remove('bg-indigo-50', 'text-indigo-700', 'font-bold', 'text-slate-600');
+          nav.classList.remove('mc-nav-active', 'bg-indigo-50', 'text-indigo-700', 'font-bold', 'text-slate-600');
           if (isActive) {
-            nav.classList.add('bg-indigo-50', 'text-indigo-700', 'font-bold');
+            nav.classList.add('mc-nav-active');
             nav.setAttribute('aria-current', 'page');
           } else {
-            nav.classList.add('text-slate-600');
             nav.removeAttribute('aria-current');
           }
         }
@@ -3507,8 +3920,10 @@
 
       const titleEl = document.getElementById('pageTitle');
       const subEl = document.getElementById('pageSubtitle');
+      const crumbEl = document.getElementById('pageBreadcrumbRoute');
       if (titleEl) titleEl.textContent = route.title;
       if (subEl) subEl.textContent = route.subtitle;
+      if (crumbEl) crumbEl.textContent = route.breadcrumb || route.title;
 
       if (typeof route.load === 'function') {
         route.load();
@@ -6393,6 +6808,8 @@
     let supportActiveFilter = 'all';
     let supportSelectedFile = null;
     let supportCurrentThreadImages = [];
+    let supportLastRenderedDateKey = '';
+    let selectedCardGiftDays = 30;
     let supportLoadedOnce = false;
     let adminSupportWs = null;
 
@@ -6448,10 +6865,10 @@
 
         adminSupportWs.onopen = () => {
           console.log('✅ Admin Support WebSocket ulangan');
-          const statusBadge = document.getElementById('supportConnectionStatusBadge');
-          if (statusBadge) {
-            statusBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
-            statusBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Onlayn';
+          const sysBadge = document.getElementById('sysStatusBadge');
+          if (sysBadge) {
+            sysBadge.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-[14px] text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-xs';
+            sysBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span>Tizim faol</span>';
           }
         };
 
@@ -6527,10 +6944,10 @@
 
         adminSupportWs.onclose = () => {
           adminSupportWs = null;
-          const statusBadge = document.getElementById('supportConnectionStatusBadge');
-          if (statusBadge) {
-            statusBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200';
-            statusBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Qayta ulanmoqda...';
+          const sysBadge = document.getElementById('sysStatusBadge');
+          if (sysBadge) {
+            sysBadge.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-[14px] text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 shadow-xs';
+            sysBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Qayta ulanmoqda...</span>';
           }
           setTimeout(initAdminSupportWebSocket, 5000);
         };
@@ -6579,7 +6996,7 @@
           supportThreadsList = json.data;
           renderSupportThreads(getFilteredSupportThreads());
 
-          // Update unread badge in sidebar & tab
+          // Update unread badge in sidebar, header bell & tab
           const totalUnread = supportThreadsList.reduce((acc, t) => acc + (t.unreadCount || 0), 0);
           const badge = document.getElementById('badge-support-unread');
           if (badge) {
@@ -6590,10 +7007,15 @@
               badge.classList.add('hidden');
             }
           }
+          const bellDot = document.getElementById('headerBellDot');
+          if (bellDot) {
+            if (totalUnread > 0) bellDot.classList.remove('hidden');
+            else bellDot.classList.add('hidden');
+          }
           const unreadTab = document.getElementById('filter-tab-unread');
           if (unreadTab) {
             unreadTab.innerHTML = totalUnread > 0
-              ? `O‘qilmagan <span class="bg-red-500 text-white rounded-full px-1.5 py-0.2 text-[9px] ml-0.5">${totalUnread}</span>`
+              ? `O‘qilmagan <span class="bg-red-500 text-white rounded-full px-1.5 py-0.5 text-[10px] leading-none">${totalUnread}</span>`
               : `O‘qilmagan`;
           }
         } else {
@@ -6625,11 +7047,9 @@
       ['all', 'unread', 'pro'].forEach(f => {
         const tab = document.getElementById(`filter-tab-${f}`);
         if (!tab) return;
-        if (f === supportActiveFilter) {
-          tab.className = 'px-2.5 py-1 rounded-lg bg-indigo-600 text-white transition';
-        } else {
-          tab.className = 'px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
-        }
+        tab.className = f === supportActiveFilter
+          ? 'mc-filter-chip mc-chip-active'
+          : 'mc-filter-chip';
       });
       loadSupportThreads(true);
     }
@@ -6668,7 +7088,7 @@
         const emptyText = (supportSearchQuery || supportActiveFilter !== 'all')
           ? 'Hech qanday mos suhbat topilmadi'
           : 'Hozircha suhbat yo‘q';
-        container.innerHTML = `<div class="p-8 text-center text-slate-400 font-medium">${emptyText}</div>`;
+        container.innerHTML = `<div class="p-8 text-center mc-text-muted font-medium">${emptyText}</div>`;
         return;
       }
 
@@ -6678,33 +7098,39 @@
         const timeStr = t.lastMessageAt ? new Date(t.lastMessageAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
         const unreadBadge = t.unreadCount > 0 ? `<span class="bg-red-500 text-white font-bold text-[10px] px-1.5 py-0.5 rounded-full shrink-0">${t.unreadCount}</span>` : '';
         const planBadge = t.plan === 'MAX'
-          ? '<span class="px-1.5 py-0.5 rounded bg-gradient-to-r from-amber-400 to-orange-500 text-black font-black text-[9px] shadow-2xs shrink-0">MAX</span>'
-          : (t.plan === 'PRO' ? '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 font-black text-[9px] shrink-0">PRO</span>' : '');
+          ? '<span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[9.5px] font-extrabold shrink-0 text-amber-950" style="background: var(--mc-gold);">👑 MAX</span>'
+          : (t.plan === 'PRO'
+            ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[9.5px] font-extrabold shrink-0 text-white" style="background: var(--mc-primary);">PRO</span>'
+            : '');
         const onlineDot = t.isOnline
-          ? '<span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white"></span>'
-          : '<span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-slate-300 ring-2 ring-white"></span>';
+          ? '<span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500" style="box-shadow: 0 0 0 2px var(--mc-ring);"></span>'
+          : '<span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-slate-300" style="box-shadow: 0 0 0 2px var(--mc-ring);"></span>';
         const avatarHtml = (t.avatarUrl && (t.avatarUrl.startsWith('http') || t.avatarUrl.startsWith('/uploads/')))
-          ? `<img src="${escapeHtml(normalizeImageUrl(t.avatarUrl))}" alt="${initial}" class="w-9 h-9 rounded-full object-cover bg-slate-200" />`
-          : `<div class="w-9 h-9 rounded-full bg-slate-200 text-slate-700 font-bold flex items-center justify-center text-xs">${initial}</div>`;
+          ? `<img src="${escapeHtml(normalizeImageUrl(t.avatarUrl))}" alt="${initial}" class="w-11 h-11 rounded-full mc-avatar-ring object-cover" />`
+          : `<div class="w-11 h-11 rounded-full mc-avatar-ring brand-purple text-white font-extrabold flex items-center justify-center text-sm">${initial}</div>`;
+        const rawLastMsg = String(t.lastMessage || 'Xabar yo‘q');
+        const previewHtml = (rawLastMsg.includes('sovg') || rawLastMsg.includes('🎁'))
+          ? `<span class="text-amber-600 dark:text-amber-400 font-semibold">🎁 ${escapeHtml(rawLastMsg.replace(/^🎁\s*/, ''))}</span>`
+          : escapeHtml(rawLastMsg);
 
         return `
           <div onclick="openSupportChatById('${escapeHtml(t.userId)}')"
-            class="p-3 cursor-pointer transition flex items-start gap-2.5 hover:bg-slate-50 ${isActive ? 'bg-indigo-50/80 border-l-4 border-indigo-600' : ''}">
+            class="mc-thread-row ${isActive ? 'mc-thread-active' : ''}">
             <div class="relative shrink-0">
               ${avatarHtml}
               ${onlineDot}
             </div>
             <div class="flex-1 min-w-0">
-              <div class="flex items-center justify-between gap-1 mb-0.5">
-                <div class="flex items-center gap-1 min-w-0">
-                  <span class="font-bold text-slate-900 truncate">${escapeHtml(t.displayName || t.username || 'Foydalanuvchi')}</span>
+              <div class="flex items-center justify-between gap-1.5 mb-0.5 min-w-0">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="font-bold mc-text-main text-[13px] truncate">${escapeHtml(t.displayName || t.username || 'Foydalanuvchi')}</span>
                   ${planBadge}
                 </div>
-                <span class="text-[10px] text-slate-400 shrink-0">${timeStr}</span>
+                <span class="text-[10.5px] mc-text-muted shrink-0 font-semibold">${timeStr}</span>
               </div>
-              <div class="text-[10px] text-slate-400 truncate mb-0.5">@${escapeHtml(t.username || 'user')}</div>
-              <div class="flex items-center justify-between gap-1">
-                <p class="text-slate-500 truncate text-[11px] font-normal">${escapeHtml(t.lastMessage || 'Xabar yo‘q')}</p>
+              <div class="text-[11px] mc-text-muted truncate mb-0.5">@${escapeHtml(t.username || 'user')}</div>
+              <div class="flex items-center justify-between gap-1.5 min-w-0">
+                <p class="mc-text-muted truncate text-[11.5px] font-medium">${previewHtml}</p>
                 ${unreadBadge}
               </div>
             </div>
@@ -6791,23 +7217,39 @@
     }
 
     function updateSupportHeaderStatus(userObj) {
+      const isOnline = Boolean(userObj?.isOnline);
       const statusText = document.getElementById('supportActiveStatusText');
       if (statusText) {
-        const isOnline = Boolean(userObj?.isOnline);
         statusText.textContent = isOnline ? 'Onlayn' : 'Oflayn';
-        statusText.className = isOnline ? 'text-emerald-600 font-semibold' : 'text-slate-400 font-medium';
+        statusText.className = isOnline ? 'text-emerald-500 font-semibold' : 'mc-text-muted font-medium';
+      }
+      const statusDot = document.getElementById('supportActiveStatusDot');
+      if (statusDot) {
+        statusDot.className = isOnline ? 'w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0' : 'w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0';
+      }
+      const avatarDot = document.getElementById('supportHeaderOnlineDot');
+      if (avatarDot) {
+        avatarDot.classList.remove('hidden');
+        avatarDot.className = isOnline
+          ? 'absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500'
+          : 'absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-slate-400';
       }
       const planBadge = document.getElementById('supportActivePlanBadge');
       const plan = userObj?.plan || 'FREE';
       if (planBadge) {
         planBadge.classList.remove('hidden');
-        planBadge.textContent = plan;
         if (plan === 'MAX') {
-          planBadge.className = 'text-[10px] font-black uppercase px-2 py-0.5 rounded bg-gradient-to-r from-amber-400 to-orange-500 text-black shadow-2xs';
+          planBadge.innerHTML = '👑 MAX';
+          planBadge.style.cssText = 'background: var(--mc-gold); color: #3d2800;';
+          planBadge.className = 'shrink-0 inline-flex items-center gap-0.5 text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full';
         } else if (plan === 'PRO') {
-          planBadge.className = 'text-[10px] font-black uppercase px-2 py-0.5 rounded bg-indigo-100 text-indigo-800';
+          planBadge.textContent = 'PRO';
+          planBadge.style.cssText = 'background: var(--mc-primary); color: #ffffff;';
+          planBadge.className = 'shrink-0 text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full';
         } else {
-          planBadge.className = 'text-[10px] font-black uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-600';
+          planBadge.textContent = 'FREE';
+          planBadge.style.cssText = 'background: var(--mc-panel-muted); color: var(--mc-muted);';
+          planBadge.className = 'shrink-0 text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full';
         }
       }
     }
@@ -6823,15 +7265,12 @@
       supportActiveThreadId = threadId || userId;
       supportActiveUserMeta = { userId, threadId: supportActiveThreadId, username, displayName, plan, isOnline };
       supportCurrentThreadImages = [];
+      supportLastRenderedDateKey = '';
       renderSupportThreads(getFilteredSupportThreads());
 
-      // Responsive mobile handling: show chat column
-      const threadsCol = document.getElementById('supportThreadsCol');
-      const chatCol = document.getElementById('supportChatCol');
-      if (window.innerWidth < 1024 && threadsCol && chatCol) {
-        threadsCol.classList.add('hidden');
-        chatCol.classList.remove('hidden');
-      }
+      // Responsive <=720px: show chat view & hide thread list
+      const shell = document.getElementById('supportShellCard');
+      if (shell) shell.classList.remove('mc-show-threads');
 
       // Setup Header & Composer
       document.getElementById('supportActiveAvatar').textContent = (displayName || username || 'U').charAt(0).toUpperCase();
@@ -6901,11 +7340,9 @@
     }
 
     function closeMobileSupportChat() {
-      const threadsCol = document.getElementById('supportThreadsCol');
-      const chatCol = document.getElementById('supportChatCol');
-      if (threadsCol && chatCol) {
-        threadsCol.classList.remove('hidden');
-        chatCol.classList.add('hidden');
+      const shell = document.getElementById('supportShellCard');
+      if (shell) {
+        shell.classList.add('mc-show-threads');
       }
     }
 
@@ -6951,137 +7388,258 @@
       }
     }
 
+    function formatIsoShortDate(dVal, withTime = false) {
+      if (!dVal) return '—';
+      const d = new Date(dVal);
+      if (isNaN(d.getTime())) return '—';
+      const pad = n => String(n).padStart(2, '0');
+      const datePart = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      if (!withTime) return datePart;
+      return `${datePart} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function selectCardGiftDays(days) {
+      selectedCardGiftDays = Number(days) || 30;
+      [1, 30, 365].forEach(d => {
+        const el = document.getElementById(`cardGiftSeg-${d}`);
+        if (el) {
+          el.className = d === selectedCardGiftDays ? 'mc-seg-btn mc-seg-active' : 'mc-seg-btn';
+        }
+      });
+    }
+
+    async function quickGiftPlanFromCard(plan) {
+      if (!supportActiveUserId) return;
+      const targetPlan = plan === 'MAX' ? 'MAX' : 'PRO';
+      const days = Number(selectedCardGiftDays) || 30;
+      const proBtn = document.getElementById('cardBtnGiftPro');
+      const maxBtn = document.getElementById('cardBtnGiftMax');
+      if (proBtn) proBtn.disabled = true;
+      if (maxBtn) maxBtn.disabled = true;
+
+      try {
+        const res = await apiFetch(`/api/admin/users/${encodeURIComponent(supportActiveUserId)}/gift-plan`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${currentToken}`
+          },
+          body: JSON.stringify({
+            plan: targetPlan,
+            days,
+            reason: `Admin tomonidan ${days} kunga sovg‘a qilindi`
+          })
+        });
+        const json = await res.json();
+        if (json.success) {
+          showToast(`🎁 ${targetPlan === 'MAX' ? 'Max' : 'Pro'} (${days} kun) sovg‘a qilindi!`);
+          if (supportActiveUserMeta) supportActiveUserMeta.plan = targetPlan;
+          updateSupportHeaderStatus({ ...supportActiveUserMeta, plan: targetPlan });
+          if (json.data?.supportMessage) {
+            appendSupportMessage(json.data.supportMessage);
+          } else {
+            appendSupportMessage({
+              id: `sys-gift-${Date.now()}`,
+              senderType: 'SYSTEM',
+              type: 'system',
+              text: `Sizga admin tomonidan ${targetPlan === 'MAX' ? 'Max' : 'Pro'} (${days} kun) sovg‘a qilindi`,
+              createdAt: new Date().toISOString(),
+            });
+          }
+          await Promise.all([
+            loadUserProfileForCard(supportActiveUserId),
+            loadSupportThreads(true)
+          ]);
+        } else {
+          showToast('Xatolik: ' + (json.error || 'Sovg‘a qilish amalga oshmadi'), 'error');
+        }
+      } catch (err) {
+        showToast('Xatolik: ' + err.message, 'error');
+      } finally {
+        if (proBtn) proBtn.disabled = false;
+        if (maxBtn) maxBtn.disabled = false;
+      }
+    }
+
     function renderUserProfileCard(user) {
       const xpVal = Number(user.totalXP ?? user.xp ?? 0);
       const coinsVal = Number(user.coinBalance ?? user.coins ?? 0);
       const level = Number(user.level || (Math.floor(xpVal / 150) + 1));
       const plan = user.plan || (user.subscription?.status === 'PRO_ACTIVE' ? 'PRO' : 'FREE');
       const planExpires = user.planExpiresAt || user.subscription?.proExpiresAt;
-      const expiresStr = planExpires ? new Date(planExpires).toLocaleDateString('uz-UZ') : 'Muddatsiz / Bepul';
-      const registeredStr = user.createdAt ? new Date(user.createdAt).toLocaleDateString('uz-UZ') : '—';
-      const lastActiveStr = user.lastActiveAt
-        ? `${new Date(user.lastActiveAt).toLocaleDateString('uz-UZ')} ${new Date(user.lastActiveAt).toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' })}`
-        : '—';
-      const ageModeStr = `${user.age || '—'} yosh · ${user.mode === 'KIDS' ? 'Bolalar rejimi' : (user.mode || 'KIDS')}`;
+      const expiresStr = planExpires ? formatIsoShortDate(planExpires, false) : 'Muddatsiz / Bepul';
+      const registeredStr = formatIsoShortDate(user.createdAt, false);
+      const lastActiveStr = formatIsoShortDate(user.lastActiveAt, true);
+      const modeText = user.mode === 'KIDS' ? 'Bolalar rejimi' : (user.mode === 'TEEN' || user.mode === 'TEENS' ? 'O‘smirlar rejimi' : (user.mode || 'Bolalar rejimi'));
+      const ageModeStr = `${user.age || '—'} yosh · ${modeText}`;
+      const isOnline = Boolean(user.isOnline);
+      const initial = escapeHtml((user.displayName || user.username || 'F').charAt(0).toUpperCase());
 
       const planBadgeHtml = plan === 'MAX'
-        ? '<span class="px-2 py-0.5 rounded-md bg-gradient-to-r from-amber-400 to-orange-500 text-black font-black text-[10px] shadow-2xs">MAX</span>'
-        : (plan === 'PRO' ? '<span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-700 font-black text-[10px]">PRO</span>' : '<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-bold text-[10px]">FREE</span>');
+        ? '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-extrabold text-[10px] text-amber-950" style="background: var(--mc-gold);">👑 MAX</span>'
+        : (plan === 'PRO'
+          ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full font-extrabold text-[10px] text-white" style="background: var(--mc-primary);">PRO</span>'
+          : '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full font-bold text-[10px] mc-surface-soft">FREE</span>');
 
       const galleryHtml = supportCurrentThreadImages.length > 0
-        ? `<div class="grid grid-cols-3 gap-1.5 max-h-36 overflow-y-auto">
+        ? `<div class="grid grid-cols-3 gap-1.5 max-h-32 overflow-y-auto">
             ${supportCurrentThreadImages.map(img => `
               <img src="${escapeHtml(normalizeImageUrl(img))}" onclick="openSupportLightbox('${escapeHtml(normalizeImageUrl(img))}')"
-                class="w-full h-14 object-cover rounded-lg border border-slate-200 cursor-pointer hover:opacity-80 transition" alt="Galereya" />
+                class="w-full h-14 object-cover rounded-[12px] border cursor-pointer hover:opacity-80 transition" style="border-color: var(--mc-border);" alt="Galereya" />
             `).join('')}
            </div>`
-        : '<p class="text-slate-400 text-[11px]">Hali rasm yuborilmagan</p>';
+        : '<p class="mc-text-muted text-[11px]">Hali rasm yuborilmagan</p>';
+
+      const segBtnClass = (days) => (selectedCardGiftDays === days ? 'mc-seg-btn mc-seg-active' : 'mc-seg-btn');
 
       const html = `
-        <!-- Profile Header -->
-        <div class="p-3.5 bg-slate-50 rounded-2xl border border-slate-200/80 text-center">
-          <div class="w-14 h-14 mx-auto rounded-full bg-gradient-to-tr from-indigo-500 to-purple-600 text-white font-black text-lg flex items-center justify-center shadow-md mb-2">
-            ${escapeHtml((user.displayName || user.username || 'F').charAt(0).toUpperCase())}
+        <!-- Profile Header Card -->
+        <div class="p-4 rounded-[20px] text-center" style="background: var(--mc-profile-grad); border: 1px solid var(--mc-border);">
+          <div class="w-16 h-16 mx-auto rounded-full mc-avatar-ring brand-purple text-white font-extrabold text-xl flex items-center justify-center shadow-md mb-2.5">
+            ${initial}
           </div>
-          <h4 class="font-bold text-slate-900 text-sm">${escapeHtml(user.displayName || user.username || 'Foydalanuvchi')}</h4>
-          <p class="text-[11px] text-slate-500 font-semibold">@${escapeHtml(user.username || 'user')}</p>
-          ${user.email ? `<p class="text-[10.5px] text-slate-400 truncate mt-0.5">${escapeHtml(user.email)}</p>` : ''}
-          <div class="mt-2 flex items-center justify-center gap-1.5 flex-wrap">
+          <h4 class="font-extrabold mc-text-main text-[15px] truncate">${escapeHtml(user.displayName || user.username || 'Foydalanuvchi')}</h4>
+          <p class="text-[11px] mc-text-muted font-medium truncate mt-0.5">@${escapeHtml(user.username || 'user')}${user.email ? ` · ${escapeHtml(user.email)}` : ''}</p>
+          <div class="mt-3 flex items-center justify-center gap-1.5 flex-wrap">
             ${planBadgeHtml}
-            <span class="text-[10px] text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded-md font-bold">${level}-daraja</span>
-            <span class="text-[10px] ${user.isOnline ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-slate-500 bg-white border-slate-200'} border px-2 py-0.5 rounded-md font-bold">${user.isOnline ? 'Onlayn' : 'Oflayn'}</span>
+            <span class="text-[10.5px] mc-surface px-2.5 py-0.5 rounded-full font-bold">${level}-daraja</span>
+            <span class="text-[10.5px] ${isOnline ? 'bg-emerald-500/15 text-emerald-600 border border-emerald-500/30' : 'mc-surface'} px-2.5 py-0.5 rounded-full font-bold">${isOnline ? 'Onlayn' : 'Oflayn'}</span>
           </div>
         </div>
 
-        <!-- Account Metadata -->
-        <div class="p-3.5 bg-white rounded-2xl border border-slate-200 shadow-2xs space-y-1.5 text-[11px]">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-slate-400 font-medium">Ro‘yxatdan o‘tgan:</span>
-            <span class="font-bold text-slate-700">${registeredStr}</span>
+        <!-- Coin & XP Dual Cards -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="mc-surface p-3 rounded-[18px] flex items-center gap-2.5 min-w-0">
+            <span class="w-9 h-9 rounded-[12px] flex items-center justify-center shrink-0" style="background: rgba(255, 192, 31, 0.16); color: #eab308;">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="8" /><path d="M12 8v8" /><path d="M9.5 10.5h5" />
+              </svg>
+            </span>
+            <div class="min-w-0">
+              <div class="text-[11px] mc-text-muted font-semibold">Coin</div>
+              <div class="text-sm font-extrabold mc-text-main truncate">${coinsVal.toLocaleString()}</div>
+            </div>
           </div>
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-slate-400 font-medium">Yoshi / Rejimi:</span>
-            <span class="font-bold text-slate-700">${escapeHtml(ageModeStr)}</span>
-          </div>
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-slate-400 font-medium">Tarif muddati:</span>
-            <span class="font-bold text-slate-700">${expiresStr}</span>
-          </div>
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-slate-400 font-medium">Oxirgi faollik:</span>
-            <span class="font-bold text-slate-700">${lastActiveStr}</span>
+          <div class="mc-surface p-3 rounded-[18px] flex items-center gap-2.5 min-w-0">
+            <span class="w-9 h-9 rounded-[12px] flex items-center justify-center shrink-0" style="background: rgba(91, 76, 240, 0.15); color: var(--mc-primary);">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+              </svg>
+            </span>
+            <div class="min-w-0">
+              <div class="text-[11px] mc-text-muted font-semibold">XP</div>
+              <div class="text-sm font-extrabold mc-text-main truncate">${xpVal.toLocaleString()}</div>
+            </div>
           </div>
         </div>
 
-        <!-- Gift Plan & Subscription Actions -->
-        <div class="p-3.5 bg-white rounded-2xl border border-slate-200 shadow-2xs space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="font-extrabold text-slate-800 text-xs">Tarif sovg‘a qilish</span>
+        <!-- Quick Coin Management -->
+        <div class="mc-surface p-3 rounded-[18px] space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold mc-text-main text-xs">Balans boshqaruvi</span>
+            <button type="button" onclick="openCoinActionModal()" class="text-[11px] font-bold hover:underline" style="color: var(--mc-primary);">Coin qo‘shish</button>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5">
+            <button type="button" onclick="adminGrantCoinsQuick(100)" class="py-1.5 rounded-[10px] font-bold text-[10.5px] mc-surface-soft hover:opacity-80">+100</button>
+            <button type="button" onclick="adminGrantCoinsQuick(500)" class="py-1.5 rounded-[10px] font-bold text-[10.5px] mc-surface-soft hover:opacity-80">+500</button>
+            <button type="button" onclick="adminGrantCoinsQuick(1000)" class="py-1.5 rounded-[10px] font-bold text-[10.5px] mc-surface-soft hover:opacity-80">+1K</button>
+            <button type="button" onclick="adminDeductCoinsQuick()" class="py-1.5 rounded-[10px] font-bold text-[10.5px] mc-surface-soft text-rose-500 hover:opacity-80">Ayirish</button>
+          </div>
+        </div>
+
+        <!-- Account Metadata Table -->
+        <div class="mc-surface p-3.5 rounded-[18px] space-y-2 text-[11.5px]">
+          <div class="flex items-center justify-between gap-2">
+            <span class="mc-text-muted font-medium">Ro‘yxatdan o‘tgan</span>
+            <span class="font-bold mc-text-main text-right">${registeredStr}</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="mc-text-muted font-medium">Yoshi / Rejimi</span>
+            <span class="font-bold mc-text-main text-right">${escapeHtml(ageModeStr)}</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="mc-text-muted font-medium">Tarif muddati</span>
+            <span class="font-bold mc-text-main text-right">${expiresStr}</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="mc-text-muted font-medium">Oxirgi faollik</span>
+            <span class="font-bold mc-text-main text-right">${lastActiveStr}</span>
+          </div>
+        </div>
+
+        <!-- Gift Plan Block -->
+        <div class="mc-surface p-3.5 rounded-[20px] space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-extrabold mc-text-main text-[13px]">Tarif sovg‘a qilish</span>
             ${planBadgeHtml}
           </div>
-          <div class="space-y-1.5 pt-1">
-            <button type="button" onclick="openGiftPlanModal('PRO')"
-              class="w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition shadow-xs flex items-center justify-center gap-1.5">
-              <span>🎁 Pro sovg‘a qilish</span>
-            </button>
-            <button type="button" onclick="openGiftPlanModal('MAX')"
-              class="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:opacity-95 text-black font-black text-xs transition shadow-xs flex items-center justify-center gap-1.5">
-              <span>🎁 Max sovg‘a qilish</span>
-            </button>
+
+          <div class="mc-gift-segment">
+            <button type="button" id="cardGiftSeg-1" onclick="selectCardGiftDays(1)" class="${segBtnClass(1)}">1 kun</button>
+            <button type="button" id="cardGiftSeg-30" onclick="selectCardGiftDays(30)" class="${segBtnClass(30)}">30 kun</button>
+            <button type="button" id="cardGiftSeg-365" onclick="selectCardGiftDays(365)" class="${segBtnClass(365)}">1 yil</button>
           </div>
-          ${plan !== 'FREE' ? `
+
+          <div class="space-y-2 pt-0.5">
+            <button type="button" id="cardBtnGiftPro" onclick="quickGiftPlanFromCard('PRO')"
+              class="w-full py-2.5 px-3 rounded-[14px] text-white font-bold text-xs transition hover:opacity-95 flex items-center justify-center gap-2 disabled:opacity-50"
+              style="background: var(--mc-grad); box-shadow: 0 8px 18px rgba(91, 76, 240, 0.25);">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                <polyline points="20 12 20 22 4 22 4 12" /><rect width="20" height="5" x="2" y="7" /><line x1="12" y1="22" x2="12" y2="7" /><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z" /><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" />
+              </svg>
+              <span>Pro sovg‘a qilish</span>
+            </button>
+            <button type="button" id="cardBtnGiftMax" onclick="quickGiftPlanFromCard('MAX')"
+              class="w-full py-2.5 px-3 rounded-[14px] text-amber-950 font-extrabold text-xs transition hover:opacity-95 flex items-center justify-center gap-2 disabled:opacity-50"
+              style="background: var(--mc-grad-gold); box-shadow: 0 8px 18px rgba(245, 158, 11, 0.24);">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                <path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14" />
+              </svg>
+              <span>Max sovg‘a qilish</span>
+            </button>
             <button type="button" onclick="adminRevokePlanQuick()"
-              class="w-full mt-1 py-1.5 rounded-xl text-rose-600 hover:bg-rose-50 border border-rose-200 text-[11px] font-bold transition flex items-center justify-center gap-1">
+              class="w-full py-2 px-3 rounded-[14px] text-rose-500 border border-rose-300/80 hover:bg-rose-500/10 font-bold text-xs transition flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10" /><line x1="15" y1="9" x2="9" y2="15" /><line x1="9" y1="9" x2="15" y2="15" />
+              </svg>
               <span>Tarifni bekor qilish</span>
             </button>
-          ` : ''}
-        </div>
-
-        <!-- Coin & XP Balance Card -->
-        <div class="p-3.5 bg-white rounded-2xl border border-slate-200 shadow-2xs space-y-3">
-          <div>
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="font-bold text-slate-700 text-xs">Balans (Coin)</span>
-              <span class="font-black text-amber-600 text-xs">${coinsVal.toLocaleString()} 🪙</span>
-            </div>
-            <button type="button" onclick="openCoinActionModal()"
-              class="w-full mb-1.5 py-1.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs transition shadow-xs">
-              Coin qo‘shish
-            </button>
-            <div class="grid grid-cols-4 gap-1">
-              <button type="button" onclick="adminGrantCoinsQuick(100)" class="py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-[10.5px] border border-amber-200">+100</button>
-              <button type="button" onclick="adminGrantCoinsQuick(500)" class="py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-[10.5px] border border-amber-200">+500</button>
-              <button type="button" onclick="adminGrantCoinsQuick(1000)" class="py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-[10.5px] border border-amber-200">+1K</button>
-              <button type="button" onclick="adminDeductCoinsQuick()" class="py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[10.5px] border border-slate-200">Ayirish</button>
-            </div>
           </div>
-
-          <div class="pt-2 border-t border-slate-100">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="font-bold text-slate-700 text-xs">Tajriba (XP) & Daraja</span>
-              <span class="font-black text-indigo-600 text-xs">${xpVal.toLocaleString()} XP (${level}-daraja)</span>
-            </div>
-            <div class="grid grid-cols-2 gap-1.5">
-              <button type="button" onclick="adminGrantXPQuick(50)" class="py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[10.5px] border border-indigo-200">+50 XP</button>
-              <button type="button" onclick="adminGrantXPQuick(200)" class="py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[10.5px] border border-indigo-200">+200 XP</button>
-            </div>
+          <div class="text-center">
+            <button type="button" onclick="openGiftPlanModal('PRO')" class="text-[10.5px] mc-text-muted hover:underline">Boshqa muddat tanlash...</button>
           </div>
         </div>
 
         <!-- Attached Media Gallery in Thread -->
-        <div class="p-3.5 bg-white rounded-2xl border border-slate-200 shadow-2xs space-y-2">
+        ${supportCurrentThreadImages.length > 0 ? `
+        <div class="mc-surface p-3.5 rounded-[18px] space-y-2">
           <div class="flex items-center justify-between">
-            <span class="font-bold text-slate-800 text-xs">Yuborilgan rasmlar</span>
-            <span class="text-[10px] text-slate-400">${supportCurrentThreadImages.length} ta</span>
+            <span class="font-bold mc-text-main text-xs">Yuborilgan rasmlar</span>
+            <span class="text-[10px] mc-text-muted">${supportCurrentThreadImages.length} ta</span>
           </div>
           ${galleryHtml}
         </div>
+        ` : ''}
       `;
 
       const desktopContainer = document.getElementById('supportUserProfileContent');
       if (desktopContainer) desktopContainer.innerHTML = html;
       const drawerContainer = document.getElementById('supportDrawerProfileContent');
       if (drawerContainer) drawerContainer.innerHTML = html;
+    }
+
+    function formatSupportDateSeparator(isoOrDate) {
+      const d = isoOrDate ? new Date(isoOrDate) : new Date();
+      if (isNaN(d.getTime())) return { key: 'today', label: 'Bugun' };
+      const now = new Date();
+      const dKey = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+      const todayKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+      const yest = new Date(now);
+      yest.setDate(now.getDate() - 1);
+      const yestKey = `${yest.getFullYear()}-${yest.getMonth()}-${yest.getDate()}`;
+      if (dKey === todayKey) return { key: dKey, label: 'Bugun' };
+      if (dKey === yestKey) return { key: dKey, label: 'Kecha' };
+      return { key: dKey, label: d.toLocaleDateString('uz-UZ') };
     }
 
     function appendSupportMessage(m, scroll = true) {
@@ -7096,14 +7654,23 @@
           if (statusEl && m.status === 'READ') {
             statusEl.dataset.supportStatus = 'READ';
             statusEl.textContent = 'O‘qildi ✓✓';
-            statusEl.className = 'text-amber-300 font-bold ml-1';
+            statusEl.className = 'text-amber-200 font-bold ml-1';
           }
           return;
         }
       }
 
-      const emptyPlaceholder = container.querySelector('.text-slate-400');
-      if (emptyPlaceholder && emptyPlaceholder.classList.contains('h-full')) emptyPlaceholder.remove();
+      const emptyPlaceholder = container.querySelector('.h-full');
+      if (emptyPlaceholder && !emptyPlaceholder.dataset.supportMsgId) emptyPlaceholder.remove();
+
+      const sep = formatSupportDateSeparator(m.createdAt);
+      if (sep.key && sep.key !== supportLastRenderedDateKey) {
+        supportLastRenderedDateKey = sep.key;
+        const sepEl = document.createElement('div');
+        sepEl.className = 'flex justify-center my-2';
+        sepEl.innerHTML = `<span class="mc-surface px-3.5 py-1 rounded-full text-[11px] font-bold mc-text-muted">${escapeHtml(sep.label)}</span>`;
+        container.appendChild(sepEl);
+      }
 
       const msgText = (m.text ?? m.message ?? '').toString();
       const isSystem = m.type === 'system' || m.senderType === 'SYSTEM' || m.senderRole === 'SYSTEM';
@@ -7120,37 +7687,61 @@
       if (msgId) bubble.dataset.supportMsgId = msgId;
 
       if (isSystem) {
+        const isRevoke = /bekor|revoke/i.test(msgText);
+        const cardCls = isRevoke ? 'mc-sys-card-revoke' : 'mc-sys-card-gift';
+        const iconWrapStyle = isRevoke
+          ? 'background: rgba(225, 29, 72, 0.16); color: #e11d48;'
+          : 'background: rgba(245, 158, 11, 0.25); color: #b45309;';
+        const iconSvg = isRevoke
+          ? '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>'
+          : '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="20 12 20 22 4 22 4 12"/><rect width="20" height="5" x="2" y="7"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>';
+
         bubble.className = 'flex justify-center my-2';
         bubble.innerHTML = `
-          <div class="max-w-[85%] rounded-2xl px-4 py-2 text-[11px] font-bold bg-amber-50 text-amber-900 border border-amber-200 shadow-2xs text-center">
-            <div>${escapeHtml(msgText)}</div>
-            <div class="text-[9px] text-amber-600/80 mt-0.5">${timeStr}</div>
+          <div class="w-full max-w-[88%] ${cardCls} px-4 py-3 flex items-center gap-3">
+            <span class="w-9 h-9 rounded-[12px] flex items-center justify-center shrink-0" style="${iconWrapStyle}">
+              ${iconSvg}
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-extrabold leading-snug">${escapeHtml(msgText)}</div>
+              <div class="text-[10.5px] opacity-75 font-semibold mt-0.5">Tizim xabari · ${timeStr}</div>
+            </div>
           </div>
         `;
-      } else {
-        bubble.className = `flex ${isAdmin ? 'justify-end' : 'justify-start'} my-2`;
-        const senderLabel = isAdmin
-          ? 'Siz (Admin)'
-          : escapeHtml(m.senderName || supportActiveUserMeta?.displayName || 'Foydalanuvchi');
+      } else if (isAdmin) {
+        bubble.className = 'flex justify-end my-2';
         const stCode = (m.status || 'SENT').toUpperCase();
         const stText = stCode === 'READ' ? 'O‘qildi ✓✓' : (stCode === 'DELIVERED' ? 'Yetkazildi ✓✓' : 'Yuborildi ✓');
-        const stClass = stCode === 'READ' ? 'text-amber-300 font-bold' : (isAdmin ? 'text-indigo-200/90' : 'text-slate-400');
+        const stClass = stCode === 'READ' ? 'text-amber-200 font-bold' : 'text-indigo-100/90';
         const readMark = `<span data-support-status="${escapeHtml(stCode)}" class="${stClass} ml-1">${stText}</span>`;
         bubble.innerHTML = `
-          <div class="max-w-[78%] sm:max-w-[65%] rounded-2xl px-3.5 py-2.5 text-xs shadow-xs ${isAdmin
-            ? 'brand-purple text-white rounded-br-none'
-            : 'bg-white text-slate-800 border border-slate-200 rounded-bl-none'
-          }">
-            <div class="text-[10px] opacity-75 font-bold mb-1">${senderLabel}</div>
+          <div class="mc-bubble-admin max-w-[78%] sm:max-w-[68%] px-4 py-2.5 text-xs">
             ${hasImage ? `
               <div class="mb-1.5">
                 <img src="${escapeHtml(normalizeImageUrl(rawImg))}" onclick="openSupportLightbox('${escapeHtml(normalizeImageUrl(rawImg))}')"
-                  class="max-h-60 max-w-full rounded-xl cursor-pointer hover:opacity-90 transition object-cover border border-black/10 shadow-xs"
+                  class="max-h-60 max-w-full rounded-[12px] cursor-pointer hover:opacity-90 transition object-cover border border-white/20"
                   alt="Rasm" loading="lazy" />
               </div>
             ` : ''}
             ${msgText && msgText !== rawImg ? `<div class="leading-relaxed whitespace-pre-wrap select-text font-medium">${escapeHtml(msgText)}</div>` : ''}
-            <div class="text-[9px] ${isAdmin ? 'text-indigo-200' : 'text-slate-400'} text-right mt-1 flex items-center justify-end gap-1"><span>${timeStr}</span>${readMark}</div>
+            <div class="text-[10px] text-indigo-100/85 text-right mt-1 flex items-center justify-end gap-1"><span>${timeStr}</span>${readMark}</div>
+          </div>
+        `;
+      } else {
+        bubble.className = 'flex items-end gap-2 justify-start my-2';
+        const userInitial = escapeHtml((m.senderName || supportActiveUserMeta?.displayName || 'F').charAt(0).toUpperCase());
+        bubble.innerHTML = `
+          <div class="w-7 h-7 rounded-full brand-purple text-white font-bold flex items-center justify-center text-[11px] shrink-0 shadow-xs">${userInitial}</div>
+          <div class="mc-bubble-user max-w-[76%] sm:max-w-[65%] px-4 py-2.5 text-xs">
+            ${hasImage ? `
+              <div class="mb-1.5">
+                <img src="${escapeHtml(normalizeImageUrl(rawImg))}" onclick="openSupportLightbox('${escapeHtml(normalizeImageUrl(rawImg))}')"
+                  class="max-h-60 max-w-full rounded-[12px] cursor-pointer hover:opacity-90 transition object-cover border" style="border-color: var(--mc-border);"
+                  alt="Rasm" loading="lazy" />
+              </div>
+            ` : ''}
+            ${msgText && msgText !== rawImg ? `<div class="leading-relaxed whitespace-pre-wrap select-text font-medium">${escapeHtml(msgText)}</div>` : ''}
+            <div class="text-[10px] mc-text-muted mt-1 font-medium">${timeStr}</div>
           </div>
         `;
       }
@@ -7466,9 +8057,16 @@
         });
         const json = await res.json();
         if (json.success) {
-          showToast('Tarif bekor qilindi');
+          showToast('Tarif bekor qilindi', 'info');
           if (supportActiveUserMeta) supportActiveUserMeta.plan = 'FREE';
           updateSupportHeaderStatus({ ...supportActiveUserMeta, plan: 'FREE' });
+          appendSupportMessage(json.data?.supportMessage || {
+            id: `sys-revoke-${Date.now()}`,
+            senderType: 'SYSTEM',
+            type: 'system',
+            text: 'Faol tarif admin tomonidan bekor qilindi',
+            createdAt: new Date().toISOString(),
+          });
           loadUserProfileForCard(supportActiveUserId);
           loadSupportThreads(true);
         } else {
