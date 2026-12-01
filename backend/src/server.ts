@@ -45,9 +45,24 @@ server.listen(port, host, async () => {
     }
   }
 
-  // Ensure SupportThread and SupportMessage tables exist idempotently even if baseline migration skipped
+  // Ensure Plan enum, missing User columns, SupportThread and SupportMessage tables exist idempotently
   async function ensureSupportTables() {
     try {
+      await prisma.$executeRawUnsafe(`
+        DO $$ BEGIN
+          IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'Plan') THEN
+            CREATE TYPE "Plan" AS ENUM ('FREE', 'PRO', 'MAX');
+          END IF;
+        END $$;
+      `);
+      await prisma.$executeRawUnsafe(`ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "username_lower" TEXT;`);
+      await prisma.$executeRawUnsafe(`ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "new_user_discount_used_at" TIMESTAMP(3);`);
+      await prisma.$executeRawUnsafe(`ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "plan" "Plan" NOT NULL DEFAULT 'FREE';`);
+      await prisma.$executeRawUnsafe(`ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "plan_expires_at" TIMESTAMP(3);`);
+      await prisma.$executeRawUnsafe(`ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "last_active_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;`);
+      await prisma.$executeRawUnsafe(`ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "reminder_sms_enabled" BOOLEAN NOT NULL DEFAULT false;`);
+      await prisma.$executeRawUnsafe(`ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "reminder_sms_time" TEXT;`);
+      await prisma.$executeRawUnsafe(`ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "phone" TEXT;`);
       await prisma.$executeRawUnsafe(`
         CREATE TABLE IF NOT EXISTS "support_threads" (
           "id" TEXT NOT NULL,

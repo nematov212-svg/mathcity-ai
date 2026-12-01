@@ -1,3 +1,20 @@
+-- CreateEnum "Plan" idempotently
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'Plan') THEN
+        CREATE TYPE "Plan" AS ENUM ('FREE', 'PRO', 'MAX');
+    END IF;
+END $$;
+
+-- Ensure missing User columns exist
+ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "username_lower" TEXT;
+ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "new_user_discount_used_at" TIMESTAMP(3);
+ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "plan" "Plan" NOT NULL DEFAULT 'FREE';
+ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "plan_expires_at" TIMESTAMP(3);
+ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "last_active_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;
+ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "reminder_sms_enabled" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "reminder_sms_time" TEXT;
+ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "phone" TEXT;
+
 -- CreateTable (support_threads)
 CREATE TABLE IF NOT EXISTS "support_threads" (
     "id" TEXT NOT NULL,
@@ -34,6 +51,19 @@ CREATE TABLE IF NOT EXISTS "support_messages" (
     CONSTRAINT "support_messages_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable (sms_logs)
+CREATE TABLE IF NOT EXISTS "sms_logs" (
+    "id" TEXT NOT NULL,
+    "user_id" TEXT NOT NULL,
+    "phone" TEXT NOT NULL,
+    "message" TEXT NOT NULL,
+    "status" TEXT NOT NULL,
+    "provider_response" TEXT,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "sms_logs_pkey" PRIMARY KEY ("id")
+);
+
 -- AlterTable for existing support_messages tables
 ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "thread_id" TEXT;
 ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "sender_type" TEXT;
@@ -50,6 +80,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS "support_threads_user_id_key" ON "support_thre
 CREATE INDEX IF NOT EXISTS "support_threads_last_message_at_idx" ON "support_threads"("last_message_at");
 CREATE INDEX IF NOT EXISTS "support_messages_user_id_idx" ON "support_messages"("user_id");
 CREATE INDEX IF NOT EXISTS "support_messages_thread_id_idx" ON "support_messages"("thread_id");
+CREATE INDEX IF NOT EXISTS "sms_logs_user_id_idx" ON "sms_logs"("user_id");
 
 -- AddForeignKeys
 DO $$ BEGIN
@@ -73,5 +104,13 @@ DO $$ BEGIN
         SELECT 1 FROM pg_constraint WHERE conname = 'support_messages_user_id_fkey'
     ) THEN
         ALTER TABLE "support_messages" ADD CONSTRAINT "support_messages_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+    END IF;
+END $$;
+
+DO $$ BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'sms_logs_user_id_fkey'
+    ) THEN
+        ALTER TABLE "sms_logs" ADD CONSTRAINT "sms_logs_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
     END IF;
 END $$;

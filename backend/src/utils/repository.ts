@@ -562,7 +562,7 @@ class DataRepository {
         if (user.subscription) {
           user.subscription.status = 'PRO_EXPIRED';
         }
-        this.persistUserToDatabase(user).catch(() => {});
+        this.persistUserToDatabase(user).catch(() => { });
       }
       return 'FREE';
     }
@@ -657,7 +657,7 @@ class DataRepository {
     user.subscription.priceMonthlyUzs = targetPlan === 'MAX' ? 56000 : 29000;
 
     this.updateUser(user.id, user);
-    this.persistUserToDatabase(user).catch(() => {});
+    this.persistUserToDatabase(user).catch(() => { });
 
     // Broadcast real-time update to connected user sockets
     try {
@@ -671,7 +671,7 @@ class DataRepository {
           badgeText: targetPlan,
         });
       }
-    } catch (_) {}
+    } catch (_) { }
 
     return {
       success: true,
@@ -719,7 +719,7 @@ class DataRepository {
           });
           return dbThread.userId;
         }
-      } catch (_) {}
+      } catch (_) { }
     }
     return userIdOrThreadId;
   }
@@ -974,7 +974,7 @@ class DataRepository {
           };
           map.set(mapped.id, mapped);
         }
-      } catch (_) {}
+      } catch (_) { }
     }
 
     for (const m of this.supportMessages) {
@@ -1027,7 +1027,7 @@ class DataRepository {
           },
           data: senderRoleToMark === 'USER' ? { unreadForAdmin: 0 } : { unreadForUser: 0 },
         });
-      } catch (_) {}
+      } catch (_) { }
     }
   }
 
@@ -1078,7 +1078,7 @@ class DataRepository {
           });
           threadMap.set(m.userId, list);
         }
-      } catch (_) {}
+      } catch (_) { }
     }
 
     for (const [uid, memThread] of this.supportThreads.entries()) {
@@ -1198,7 +1198,7 @@ class DataRepository {
             providerResponse: providerResponse || null,
           },
         });
-      } catch (_) {}
+      } catch (_) { }
     }
 
     return item;
@@ -1213,7 +1213,7 @@ class DataRepository {
           include: { user: { select: { username: true, email: true, phone: true } } },
         });
         if (dbLogs.length > 0) return dbLogs;
-      } catch (_) {}
+      } catch (_) { }
     }
     return this.smsLogs.slice(0, limit);
   }
@@ -1570,7 +1570,9 @@ class DataRepository {
           } catch (_) { }
         }
       }
-    } catch (_) { }
+    } catch (persistErr: any) {
+      console.warn('⚠️ [Database Sync] persistUserToDatabase notice:', persistErr?.message);
+    }
   }
 
   async initFromDatabase(): Promise<void> {
