@@ -23,6 +23,7 @@ import { ragKnowledgeStore } from './ragKnowledgeStore.js';
 import { securityStore } from './securityStore.js';
 import { discountStore } from '../pricing/discountStore.js';
 import { supportSocketManager } from '../support/support.socket.js';
+import { notifyUserOnAdminSupportMessage } from '../support/supportSmsNotifier.js';
 import { loadAllExercises } from '../exercises/exercises.routes.js';
 import multer from 'multer';
 import { inspectImageMagicBytes, uploadToStorage, FILE_LIMITS } from '../../utils/cloudStorage.js';
@@ -1118,8 +1119,28 @@ adminRouter.post('/students/bulk-grant-coins', adminAuth, (req: AuthenticatedAdm
   });
 });
 
-// 4. Admin Support Threads Endpoints
-adminRouter.get('/support/threads', adminAuth, async (req: Request, res: Response) => {
+// 4. Admin Support Conversations / Threads Endpoints
+const adminSupportRateLimits = new Map<string, { count: number; resetAt: number }>();
+function checkAdminSupportRateLimit(adminKey: string): boolean {
+  const now = Date.now();
+  let b = adminSupportRateLimits.get(adminKey);
+  if (!b || now > b.resetAt) {
+    b = { count: 0, resetAt: now + 60 * 1000 };
+    adminSupportRateLimits.set(adminKey, b);
+  }
+  b.count += 1;
+  return b.count <= 60;
+}
+
+const adminSupportBodySchema = z.object({
+  text: z.string().max(2000, 'Xabar uzunligi 2000 belgidan oshmasligi kerak.').optional(),
+  message: z.string().max(2000, 'Xabar uzunligi 2000 belgidan oshmasligi kerak.').optional(),
+  body: z.string().max(2000, 'Xabar uzunligi 2000 belgidan oshmasligi kerak.').optional(),
+  content: z.string().max(2000, 'Xabar uzunligi 2000 belgidan oshmasligi kerak.').optional(),
+  imageUrl: z.string().url().optional(),
+});
+
+adminRouter.get(['/support/conversations', '/support/threads'], adminAuth, async (req: Request, res: Response) => {
   try {
     const search = typeof req.query.search === 'string' ? req.query.search : '';
     const filter = typeof req.query.filter === 'string' ? req.query.filter : 'all';
@@ -1135,57 +1156,6 @@ adminRouter.get('/support/threads', adminAuth, async (req: Request, res: Respons
   }
 });
 
-adminRouter.get(['/support/threads/:threadId', '/support/threads/:threadId/messages'], adminAuth, async (req: Request, res: Response) => {
-  const threadOrUserId = String(req.params.threadId);
-  try {
-    const userId = await repository.resolveSupportUserIdAsync(threadOrUserId);
-    const messages = await repository.getSupportMessages(userId);
-    const user = await repository.ensureUserLoaded(userId);
-    const hadUnreadUserMsgs = messages.some((m) => m.senderRole === 'USER' && m.status === 'SENT');
-    await repository.markSupportMessagesRead(userId, 'USER');
-
-    if (hadUnreadUserMsgs) {
-      supportSocketManager.sendToUser(userId, { type: 'support:messages_read', userId });
-    }
-
-    const isOnline = supportSocketManager.isUserOnline(userId) || repository.getOnlineUsers(30).users.some((u) => u.id === userId);
-    const activePlan = repository.getUserPlan(user);
-    const planExpiresAt = user?.planExpiresAt || user?.subscription?.proExpiresAt;
-
-    return res.json({
-      success: true,
-      data: {
-        threadId: messages[0]?.threadId || threadOrUserId,
-        user: user ? {
-          id: user.id,
-          username: user.username,
-          displayName: user.displayName,
-          email: user.email,
-          avatarUrl: user.avatarUrl,
-          age: user.age,
-          mode: user.mode,
-          grade: user.grade,
-          plan: activePlan,
-          planExpiresAt,
-          subscription: user.subscription,
-          coinBalance: user.coinBalance,
-          coins: user.coinBalance,
-          totalXP: user.totalXP,
-          xp: user.totalXP,
-          level: user.level,
-          isOnline,
-          lastActiveAt: user.lastActiveAt || user.createdAt,
-          createdAt: user.createdAt,
-          phone: user.phone,
-        } : null,
-        messages,
-      },
-    });
-  } catch (err: any) {
-    return res.status(500).json({ success: false, error: err.message });
-  }
-});
-
 adminRouter.get('/support/unread-count', adminAuth, async (_req: Request, res: Response) => {
   try {
     const threads = await repository.getAllSupportThreads();
@@ -1196,8 +1166,71 @@ adminRouter.get('/support/unread-count', adminAuth, async (_req: Request, res: R
   }
 });
 
+adminRouter.get(
+  ['/support/:threadId/messages', '/support/threads/:threadId/messages', '/support/threads/:threadId'],
+  adminAuth,
+  async (req: Request, res: Response) => {
+    const threadOrUserId = String(req.params.threadId);
+    const cursor = typeof req.query.cursor === 'string' ? req.query.cursor : undefined;
+    const limit = req.query.limit ? Number(req.query.limit) : undefined;
+    try {
+      const userId = await repository.resolveSupportUserIdAsync(threadOrUserId);
+      const user = await repository.ensureUserLoaded(userId);
+      const paginated = await repository.getSupportMessagesPaginated(userId, { cursor, limit });
+      const messages = paginated.messages;
+
+      const hadUnreadUserMsgs = messages.some((m) => m.senderRole === 'USER' && m.status !== 'READ');
+      if (!cursor) {
+        await repository.markSupportMessagesRead(userId, 'USER');
+        if (hadUnreadUserMsgs) {
+          supportSocketManager.sendToUser(userId, { type: 'support:messages_read', userId });
+        }
+      }
+
+      const isOnline = supportSocketManager.isUserOnline(userId) || repository.getOnlineUsers(30).users.some((u) => u.id === userId);
+      const activePlan = repository.getUserPlan(user);
+      const planExpiresAt = user?.planExpiresAt || user?.subscription?.proExpiresAt;
+
+      return res.json({
+        success: true,
+        data: {
+          conversationId: messages[0]?.threadId || threadOrUserId,
+          threadId: messages[0]?.threadId || threadOrUserId,
+          nextCursor: paginated.nextCursor,
+          hasMore: paginated.hasMore,
+          user: user ? {
+            id: user.id,
+            username: user.username,
+            displayName: user.displayName,
+            email: user.email,
+            avatarUrl: user.avatarUrl,
+            age: user.age,
+            mode: user.mode,
+            grade: user.grade,
+            plan: activePlan,
+            planExpiresAt,
+            subscription: user.subscription,
+            coinBalance: user.coinBalance,
+            coins: user.coinBalance,
+            totalXP: user.totalXP,
+            xp: user.totalXP,
+            level: user.level,
+            isOnline,
+            lastActiveAt: user.lastActiveAt || user.createdAt,
+            createdAt: user.createdAt,
+            phone: user.phone,
+          } : null,
+          messages,
+        },
+      });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err.message });
+    }
+  }
+);
+
 adminRouter.post(
-  ['/support/threads/:threadId/reply', '/support/threads/:threadId/messages'],
+  ['/support/:threadId/messages', '/support/threads/:threadId/reply', '/support/threads/:threadId/messages'],
   adminAuth,
   (req, res, next) => {
     upload.fields([
@@ -1214,6 +1247,14 @@ adminRouter.post(
     });
   },
   async (req: AuthenticatedAdminRequest, res: Response) => {
+    const adminKey = req.adminUser?.id || 'admin';
+    if (!checkAdminSupportRateLimit(adminKey)) {
+      return res.status(429).json({
+        success: false,
+        error: 'Juda ko‘p xabar yuborildi. Biroz kutib qayta urinib ko‘ring.',
+      });
+    }
+
     const threadOrUserId = String(req.params.threadId);
     const userId = await repository.resolveSupportUserIdAsync(threadOrUserId);
     const user = await repository.ensureUserLoaded(userId);
@@ -1221,22 +1262,36 @@ adminRouter.post(
       return res.status(404).json({ success: false, error: 'Foydalanuvchi topilmadi.' });
     }
 
+    const parsedBody = adminSupportBodySchema.safeParse(req.body || {});
+    if (!parsedBody.success) {
+      return res.status(400).json({
+        success: false,
+        error: parsedBody.error.issues[0]?.message || 'Yaroqsiz xabar ma’lumoti.',
+      });
+    }
+
     const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
     const file = files?.image?.[0] || files?.file?.[0] || (req as any).file;
     const hasImage = Boolean(file && file.buffer && file.buffer.length > 0);
 
-    const rawMessage = String(req.body.message || req.body.body || req.body.text || req.body.content || '').trim();
+    const rawMessage = String(
+      parsedBody.data.text ??
+      parsedBody.data.message ??
+      parsedBody.data.body ??
+      parsedBody.data.content ??
+      ''
+    ).trim();
 
-    if (!hasImage && !rawMessage) {
+    if (!hasImage && !rawMessage && !parsedBody.data.imageUrl) {
       return res.status(400).json({ success: false, error: 'Xabar matni yoki rasm biriktirilishi shart.' });
     }
 
-    let attachmentUrl: string | undefined;
+    let attachmentUrl: string | undefined = parsedBody.data.imageUrl;
     let attachmentMime: string | undefined;
     let attachmentSize: number | undefined;
     let attachmentWidth: number | undefined;
     let attachmentHeight: number | undefined;
-    let msgType: 'text' | 'image' = 'text';
+    let msgType: 'text' | 'image' = attachmentUrl ? 'image' : 'text';
 
     if (hasImage) {
       const magic = inspectImageMagicBytes(file.buffer);
@@ -1272,6 +1327,7 @@ adminRouter.post(
     try {
       const sanitized = supportSocketManager.sanitizeText(rawMessage);
       const msg = await repository.createSupportMessage(user.id, 'ADMIN', sanitized, {
+        senderId: req.adminUser?.id || 'admin',
         type: msgType,
         attachmentUrl,
         attachmentMime,
@@ -1280,22 +1336,27 @@ adminRouter.post(
         attachmentHeight,
       });
 
-      // Real-time dispatch to user over WebSocket
+      // Real-time dispatch ONLY to target user's WebSocket room (user:{userId})
       supportSocketManager.sendToUser(user.id, {
         type: 'support:new_message',
+        conversationId: msg.threadId,
         threadId: msg.threadId,
         message: msg,
         data: msg,
       });
 
-      // Real-time broadcast to all connected admins
+      // Real-time broadcast to connected Admins
       supportSocketManager.sendToAdmins({
         type: 'support_thread_updated',
+        conversationId: msg.threadId,
         threadId: msg.threadId,
         message: msg,
         data: msg,
         targetUserId: user.id,
       });
+
+      // Offline / 2-minute unread SMS alert (strictly to target user's phone, 30m cooldown, non-blocking)
+      notifyUserOnAdminSupportMessage(user, msg).catch(() => {});
 
       return res.status(201).json({ success: true, data: msg });
     } catch (err: any) {
@@ -1304,7 +1365,7 @@ adminRouter.post(
   }
 );
 
-adminRouter.post('/support/threads/:threadId/read', adminAuth, async (req: Request, res: Response) => {
+adminRouter.post(['/support/:threadId/read', '/support/threads/:threadId/read'], adminAuth, async (req: Request, res: Response) => {
   const threadOrUserId = String(req.params.threadId);
   try {
     const userId = await repository.resolveSupportUserIdAsync(threadOrUserId);
@@ -1317,7 +1378,7 @@ adminRouter.post('/support/threads/:threadId/read', adminAuth, async (req: Reque
   }
 });
 
-adminRouter.patch('/support/threads/:threadId/status', adminAuth, async (req: Request, res: Response) => {
+adminRouter.patch(['/support/:threadId/status', '/support/threads/:threadId/status'], adminAuth, async (req: Request, res: Response) => {
   const threadOrUserId = String(req.params.threadId);
   const status = String(req.body.status || 'OPEN').toUpperCase();
   const userId = await repository.resolveSupportUserIdAsync(threadOrUserId);
@@ -1573,7 +1634,8 @@ adminRouter.post(['/users/:id/gift-plan', '/students/:id/gift-plan'], adminAuth,
 
   let supportMsg = null;
   try {
-    supportMsg = await repository.createSupportMessage(user.id, 'ADMIN', giftNoticeText, {
+    supportMsg = await repository.createSupportMessage(user.id, 'SYSTEM', giftNoticeText, {
+      senderId: req.adminUser?.id || 'system',
       type: 'system',
     });
     supportSocketManager.sendToUser(user.id, {

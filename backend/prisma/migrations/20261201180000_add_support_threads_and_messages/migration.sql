@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS "support_messages" (
     "user_id" TEXT NOT NULL,
     "sender_role" TEXT NOT NULL,
     "sender_type" TEXT,
+    "sender_id" TEXT,
     "message" TEXT NOT NULL,
     "text" TEXT,
     "type" TEXT NOT NULL DEFAULT 'text',
@@ -67,6 +68,7 @@ CREATE TABLE IF NOT EXISTS "sms_logs" (
 -- AlterTable for existing support_messages tables
 ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "thread_id" TEXT;
 ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "sender_type" TEXT;
+ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "sender_id" TEXT;
 ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "text" TEXT;
 ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "type" TEXT NOT NULL DEFAULT 'text';
 ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "image_url" TEXT;

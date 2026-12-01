@@ -15,10 +15,11 @@ import '../../core/widgets/mathcity_bottom_nav.dart';
 import '../../core/widgets/xp_coin.dart';
 import '../../shared/models/student_model.dart';
 import '../../shared/providers/student_provider.dart';
+import '../../shared/providers/support_provider.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
-
+  
   @override
   ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
 }
@@ -53,6 +54,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
     _loadWeeklyActivity();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(studentProvider.notifier).startHeartbeat();
+      ref.read(supportUnreadProvider.notifier).refreshUnreadCount();
     });
 
     _entranceController = AnimationController(
@@ -1521,6 +1523,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                                 title: 'Qo‘llab-quvvatlash (Support)',
                                 subtitle: 'Admin bilan real vaqtda jonli chat',
                                 colors: colors,
+                                unreadCount: ref.watch(
+                                  supportUnreadProvider
+                                      .select((s) => s.unreadCount),
+                                ),
                                 onTap: () => context.push('/support'),
                               ),
                             ],
@@ -2298,6 +2304,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
             title: 'Qo‘llab-quvvatlash (Support)',
             subtitle: 'Admin bilan real vaqtda jonli chat',
             colors: colors,
+            unreadCount: ref.watch(
+              supportUnreadProvider.select((s) => s.unreadCount),
+            ),
             onTap: () => context.push('/support'),
           ),
         ],
@@ -2808,6 +2817,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
     required VoidCallback onTap,
     bool isLocked = false,
     String? trailingBadge,
+    int unreadCount = 0,
   }) {
     return InkWell(
       onTap: onTap,
@@ -2900,6 +2910,25 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                 ],
               ),
             ),
+            if (unreadCount > 0) ...[
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                margin: const EdgeInsets.only(right: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEF4444),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  unreadCount > 99 ? '99+' : '$unreadCount',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
             Icon(Icons.chevron_right_rounded, color: colors.inactive, size: 22),
           ],
         ),

@@ -10,6 +10,17 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 import '../../core/network/api_client.dart';
 import '../../core/storage/storage_service.dart';
 import '../../shared/providers/student_provider.dart';
+import '../../shared/providers/support_provider.dart';
+
+String _decodeHtmlEntities(String input) {
+  return input
+      .replaceAll('&amp;', '&')
+      .replaceAll('&lt;', '<')
+      .replaceAll('&gt;', '>')
+      .replaceAll('&quot;', '"')
+      .replaceAll('&#39;', "'")
+      .replaceAll('&#x27;', "'");
+}
 
 class SupportMessageItem {
   final String id;
@@ -61,9 +72,11 @@ class SupportMessageItem {
     return SupportMessageItem(
       id: json['id']?.toString() ?? '',
       senderType: sender,
-      senderName: json['senderName']?.toString() ??
-          (sender == 'ADMIN' ? 'MathCity Support' : 'Foydalanuvchi'),
-      text: rawText,
+      senderName: _decodeHtmlEntities(
+        json['senderName']?.toString() ??
+            (sender == 'ADMIN' ? 'MathCity Support' : 'Foydalanuvchi'),
+      ),
+      text: _decodeHtmlEntities(rawText),
       type: json['type']?.toString().toLowerCase() ?? (rawImg != null && rawImg.isNotEmpty ? 'image' : 'text'),
       attachmentUrl: rawImg,
       attachmentWidth: json['attachmentWidth'] is int ? json['attachmentWidth'] as int : null,
@@ -100,6 +113,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
 
   XFile? _selectedImage;
   Uint8List? _selectedImageBytes;
+  SupportUnreadNotifier? _unreadNotifier;
 
   final List<String> _quickPrompts = [
     '💳 To‘lov bo‘yicha savol',
@@ -109,8 +123,18 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
   ];
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _unreadNotifier = ref.read(supportUnreadProvider.notifier);
+  }
+
+  @override
   void initState() {
     super.initState();
+    Future.microtask(() {
+      if (!mounted) return;
+      _unreadNotifier?.setScreenActive(true);
+    });
     _loadMessages();
     _connectWebSocket();
     _pollTimer = Timer.periodic(const Duration(seconds: 5), (_) {
@@ -123,6 +147,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
 
   @override
   void dispose() {
+    Future.microtask(() => _unreadNotifier?.setScreenActive(false));
     _pollTimer?.cancel();
     _pollTimer = null;
     _disconnectWebSocket();
@@ -163,6 +188,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
             _isLoading = false;
             _errorMessage = null;
           });
+          _unreadNotifier?.clearUnread();
           if (!silent || hadNew) _scrollToBottom();
         }
         return;
@@ -255,7 +281,8 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                   }
                 });
                 _scrollToBottom();
-                if (newMsg.isAdmin) {
+                if (newMsg.isAdmin || newMsg.senderType == 'SYSTEM') {
+                  _unreadNotifier?.clearUnread();
                   unawaited(
                     ApiClient()
                         .dio
@@ -1001,7 +1028,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
   Widget _buildMessageBubble(
       SupportMessageItem msg, bool isDark, Color textPrimary) {
     final isAdmin = msg.isAdmin;
-    final isSystem = msg.type == 'system';
+    final isSystem = msg.type == 'system' || msg.senderType == 'SYSTEM';
     final timeStr =
         '${msg.createdAt.hour.toString().padLeft(2, '0')}:${msg.createdAt.minute.toString().padLeft(2, '0')}';
     final hasImg = msg.hasAttachment && msg.fullAttachmentUrl != null;

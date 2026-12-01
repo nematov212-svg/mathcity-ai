@@ -3,6 +3,7 @@ import multer from 'multer';
 import { authMiddleware, AuthenticatedRequest } from '../../middleware/auth.js';
 import { repository } from '../../utils/repository.js';
 import { supportSocketManager } from './support.socket.js';
+import { cancelSupportSmsTimersForUser } from './supportSmsNotifier.js';
 import {
   inspectImageMagicBytes,
   uploadToStorage,
@@ -57,25 +58,54 @@ function checkRateLimit(userId: string, isImage: boolean): { allowed: boolean; e
 }
 
 /**
+ * GET /api/support/unread-count
+ * Returns unread admin/system message count for the authenticated user (without marking read)
+ */
+supportRouter.get('/unread-count', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
+  const user = req.user!;
+  const requestedUserId = req.query.userId ? String(req.query.userId) : undefined;
+  if (requestedUserId && requestedUserId !== user.id) {
+    return res.status(403).json({
+      success: false,
+      error: 'Ruxsat etilmadi: Faqat o‘zingizning suhbatingizni ko‘rishingiz mumkin.',
+    });
+  }
+  try {
+    const unreadCount = await repository.getUnreadSupportCountForUser(user.id);
+    return res.json({ success: true, data: { unreadCount } });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
  * GET /api/support/messages and /api/support/thread
- * Retrieves support chat history for the authenticated user
+ * Retrieves support chat history ONLY for the authenticated user (IDOR-safe)
  */
 supportRouter.get(['/messages', '/thread'], authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
   const user = req.user!;
+  const requestedUserId = req.query.userId ? String(req.query.userId) : undefined;
+  if (requestedUserId && requestedUserId !== user.id) {
+    return res.status(403).json({
+      success: false,
+      error: 'Ruxsat etilmadi: Boshqa foydalanuvchi suhbatini ko‘rish mumkin emas.',
+    });
+  }
+
   try {
     const messages = await repository.getSupportMessages(user.id);
 
-    // Mark admin messages as read when user opens the chat
+    // Mark admin/system messages as read when user opens the chat
     await repository.markSupportMessagesRead(user.id, 'ADMIN');
-
-    const unreadCount = messages.filter((m) => m.senderRole === 'ADMIN' && m.status === 'SENT').length;
+    cancelSupportSmsTimersForUser(user.id);
+    supportSocketManager.sendToAdmins({ type: 'support:user_read', userId: user.id });
 
     return res.json({
       success: true,
       data: messages,
       thread: {
         userId: user.id,
-        unreadCount,
+        unreadCount: 0,
         lastMessage: messages.length > 0 ? messages[messages.length - 1].message : '',
       },
     });
@@ -114,6 +144,13 @@ supportRouter.post(
   },
   async (req: AuthenticatedRequest, res: Response) => {
     const user = req.user!;
+    const bodyUserId = req.body?.userId ? String(req.body.userId) : undefined;
+    if (bodyUserId && bodyUserId !== user.id) {
+      return res.status(403).json({
+        success: false,
+        error: 'Ruxsat etilmadi: Boshqa foydalanuvchi nomidan xabar yuborib bo‘lmaydi.',
+      });
+    }
 
     // Extract attached file if any
     const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
@@ -249,8 +286,17 @@ supportRouter.post(
  */
 supportRouter.post('/read', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
   const user = req.user!;
+  const bodyUserId = req.body?.userId ? String(req.body.userId) : undefined;
+  if (bodyUserId && bodyUserId !== user.id) {
+    return res.status(403).json({
+      success: false,
+      error: 'Ruxsat etilmadi: Boshqa foydalanuvchi suhbatini o‘zgartirib bo‘lmaydi.',
+    });
+  }
   try {
     await repository.markSupportMessagesRead(user.id, 'ADMIN');
+    cancelSupportSmsTimersForUser(user.id);
+    supportSocketManager.sendToAdmins({ type: 'support:user_read', userId: user.id });
     return res.json({ success: true });
   } catch (err: any) {
     return res.status(500).json({ success: false, error: err.message });

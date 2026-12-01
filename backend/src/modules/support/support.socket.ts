@@ -3,6 +3,7 @@ import { WebSocketServer, WebSocket } from 'ws';
 import jwt from 'jsonwebtoken';
 import { config } from '../../config/env.js';
 import { repository } from '../../utils/repository.js';
+import { notifyUserOnAdminSupportMessage, cancelSupportSmsTimersForUser } from './supportSmsNotifier.js';
 
 interface ClientMeta {
   ws: WebSocket;
@@ -22,7 +23,7 @@ export class SupportSocketManager {
   private adminSockets = new Set<WebSocket>();
   private clientMetaMap = new WeakMap<WebSocket, ClientMeta>();
 
-  private constructor() {}
+  private constructor() { }
 
   public static getInstance(): SupportSocketManager {
     if (!SupportSocketManager.instance) {
@@ -63,11 +64,11 @@ export class SupportSocketManager {
           const ok = this.authenticateClient(ws, token);
           if (!ok) {
             setTimeout(() => {
-              try { ws.close(4001, 'Unauthorized'); } catch (_) {}
+              try { ws.close(4001, 'Unauthorized'); } catch (_) { }
             }, 50);
           }
         }
-      } catch (_) {}
+      } catch (_) { }
 
       // Heartbeat ping-pong
       (ws as any).isAlive = true;
@@ -127,7 +128,7 @@ export class SupportSocketManager {
         const uid = String(decoded.sub || decoded.userId);
         const user = repository.getUserById(uid);
         if (!user) {
-          repository.ensureUserLoaded(uid).catch(() => {});
+          repository.ensureUserLoaded(uid).catch(() => { });
         }
         meta.userId = uid;
         meta.username = user?.username;
@@ -160,7 +161,7 @@ export class SupportSocketManager {
     } catch (_) {
       try {
         ws.send(JSON.stringify({ type: 'auth_error', message: 'Token yaroqsiz yoki muddati tugagan' }));
-      } catch (_) {}
+      } catch (_) { }
     }
     return false;
   }
@@ -259,7 +260,9 @@ export class SupportSocketManager {
       }
 
       const sanitized = this.sanitizeText(rawText);
-      const msg = await repository.createSupportMessage(targetUserId, 'ADMIN', sanitized);
+      const msg = await repository.createSupportMessage(targetUserId, 'ADMIN', sanitized, {
+        senderId: meta.userId || 'admin',
+      });
 
       // Send to Admin confirmation
       ws.send(JSON.stringify({ type: 'admin_reply_sent', data: msg, message: msg, targetUserId, threadId: msg.threadId }));
@@ -267,6 +270,7 @@ export class SupportSocketManager {
       // Broadcast to User's active sockets in REAL TIME!
       this.sendToUser(targetUserId, {
         type: 'support:new_message',
+        conversationId: msg.threadId,
         threadId: msg.threadId,
         message: msg,
         data: msg,
@@ -275,11 +279,20 @@ export class SupportSocketManager {
       // Broadcast to all other Admins so their view updates
       this.sendToAdmins({
         type: 'support_thread_updated',
+        conversationId: msg.threadId,
         threadId: msg.threadId,
         message: msg,
         data: msg,
         targetUserId,
       });
+
+      repository.ensureUserLoaded(targetUserId).then((u) => {
+        if (u) notifyUserOnAdminSupportMessage(u, msg).catch(() => { });
+      }).catch(() => { });
+
+      repository.ensureUserLoaded(targetUserId).then((u) => {
+        if (u) notifyUserOnAdminSupportMessage(u, msg).catch(() => {});
+      }).catch(() => {});
 
       return;
     }
@@ -291,7 +304,9 @@ export class SupportSocketManager {
         this.sendToAdmins({ type: 'thread_read', userId: payload.targetUserId });
       } else if (meta.userId) {
         await repository.markSupportMessagesRead(meta.userId, 'ADMIN');
+        cancelSupportSmsTimersForUser(meta.userId);
         this.sendToUser(meta.userId, { type: 'messages_read' });
+        this.sendToAdmins({ type: 'support:user_read', userId: meta.userId });
       }
       return;
     }

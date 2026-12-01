@@ -102,12 +102,14 @@ export type UserPlan = 'FREE' | 'PRO' | 'MAX';
 export interface SupportMessageModel {
   id: string;
   threadId?: string;
+  conversationId?: string;
   userId: string;
-  senderRole: 'USER' | 'ADMIN';
-  senderType?: 'USER' | 'ADMIN';
+  senderRole: 'USER' | 'ADMIN' | 'SYSTEM';
+  senderType?: 'USER' | 'ADMIN' | 'SYSTEM';
+  senderId?: string;
   message: string;
   text?: string;
-  status: 'SENT' | 'READ';
+  status: 'SENT' | 'DELIVERED' | 'READ';
   createdAt: string;
   readAt?: string;
   type?: 'text' | 'image' | 'system';
@@ -122,6 +124,7 @@ export interface SupportMessageModel {
 
 export interface SupportThreadSummary {
   id: string;
+  conversationId: string;
   threadId: string;
   userId: string;
   username: string;
@@ -133,6 +136,8 @@ export interface SupportThreadSummary {
   unreadCount: number;
   unreadForAdmin: number;
   unreadForUser: number;
+  unreadByAdmin: number;
+  unreadByUser: number;
   status: 'OPEN' | 'CLOSED';
   lastMessage: string;
   lastMessageAt: string;
@@ -826,9 +831,10 @@ class DataRepository {
 
   async createSupportMessage(
     userId: string,
-    senderRole: 'USER' | 'ADMIN',
+    senderRole: 'USER' | 'ADMIN' | 'SYSTEM',
     message: string,
     options?: {
+      senderId?: string;
       type?: 'text' | 'image' | 'system';
       attachmentUrl?: string;
       attachmentKey?: string;
@@ -853,13 +859,16 @@ class DataRepository {
       memThread.unreadForUser += 1;
     }
 
-    const msgType = options?.type || (options?.attachmentUrl ? 'image' : 'text');
+    const msgType = options?.type || (senderRole === 'SYSTEM' ? 'system' : (options?.attachmentUrl ? 'image' : 'text'));
+    const resolvedSenderId = options?.senderId || (senderRole === 'USER' ? user.id : 'admin');
     const msg: SupportMessageModel = {
       id: `sm_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
       threadId: memThread.id,
+      conversationId: memThread.id,
       userId: user.id,
       senderRole,
       senderType: senderRole,
+      senderId: resolvedSenderId,
       message: cleanText,
       text: cleanText,
       status: 'SENT',
@@ -898,7 +907,7 @@ class DataRepository {
             userId: user.id,
             lastMessageAt: nowDate,
             unreadForAdmin: senderRole === 'USER' ? 1 : 0,
-            unreadForUser: senderRole === 'ADMIN' ? 1 : 0,
+            unreadForUser: senderRole !== 'USER' ? 1 : 0,
             status: 'OPEN',
           },
         });
@@ -906,6 +915,7 @@ class DataRepository {
         memThread.unreadForAdmin = dbThread.unreadForAdmin;
         memThread.unreadForUser = dbThread.unreadForUser;
         msg.threadId = dbThread.id;
+        msg.conversationId = dbThread.id;
 
         const dbMsg = await prisma.supportMessage.create({
           data: {
@@ -914,6 +924,7 @@ class DataRepository {
             userId: user.id,
             senderRole,
             senderType: senderRole,
+            senderId: resolvedSenderId,
             message: msg.message,
             text: msg.message,
             type: msgType,
@@ -928,6 +939,7 @@ class DataRepository {
         });
         msg.id = dbMsg.id;
         msg.threadId = dbMsg.threadId || dbThread.id;
+        msg.conversationId = msg.threadId;
         msg.createdAt = dbMsg.createdAt.toISOString();
       } catch (e: any) {
         console.warn('Prisma createSupportMessage fallback:', e?.message);
@@ -935,6 +947,38 @@ class DataRepository {
     }
 
     return msg;
+  }
+
+  async getSupportMessageById(messageId: string): Promise<SupportMessageModel | undefined> {
+    if (isDatabaseHealthy()) {
+      try {
+        const m = await prisma.supportMessage.findUnique({ where: { id: messageId } });
+        if (m) {
+          const rawRole = (m.senderType || m.senderRole || 'USER').toUpperCase();
+          const role = (rawRole === 'ADMIN' ? 'ADMIN' : (rawRole === 'SYSTEM' ? 'SYSTEM' : 'USER')) as 'USER' | 'ADMIN' | 'SYSTEM';
+          const textVal = m.text ?? m.message ?? '';
+          const imgUrl = m.imageUrl || undefined;
+          return {
+            id: m.id,
+            threadId: m.threadId || undefined,
+            conversationId: m.threadId || undefined,
+            userId: m.userId,
+            senderRole: role,
+            senderType: role,
+            senderId: (m as any).senderId || undefined,
+            message: textVal,
+            text: textVal,
+            type: (m.type as any) || (imgUrl ? 'image' : 'text'),
+            imageUrl: imgUrl,
+            attachmentUrl: imgUrl,
+            status: (m.status as any) || 'SENT',
+            createdAt: m.createdAt.toISOString(),
+            readAt: m.readAt ? m.readAt.toISOString() : undefined,
+          };
+        }
+      } catch (_) {}
+    }
+    return this.supportMessages.find((m) => m.id === messageId);
   }
 
   async getSupportMessages(userIdOrThreadId: string): Promise<SupportMessageModel[]> {
@@ -950,15 +994,18 @@ class DataRepository {
           orderBy: { createdAt: 'asc' },
         });
         for (const m of dbMsgs) {
-          const role = ((m.senderType || m.senderRole || 'USER').toUpperCase() === 'ADMIN' ? 'ADMIN' : 'USER') as 'USER' | 'ADMIN';
+          const rawRole = (m.senderType || m.senderRole || 'USER').toUpperCase();
+          const role = (rawRole === 'ADMIN' ? 'ADMIN' : (rawRole === 'SYSTEM' ? 'SYSTEM' : 'USER')) as 'USER' | 'ADMIN' | 'SYSTEM';
           const textVal = m.text ?? m.message ?? '';
           const imgUrl = m.imageUrl || undefined;
           const mapped: SupportMessageModel = {
             id: m.id,
             threadId: m.threadId || undefined,
+            conversationId: m.threadId || undefined,
             userId: m.userId,
             senderRole: role,
             senderType: role,
+            senderId: (m as any).senderId || undefined,
             message: textVal,
             text: textVal,
             type: (m.type as any) || (imgUrl ? 'image' : 'text'),
@@ -990,13 +1037,48 @@ class DataRepository {
     );
   }
 
+  async getSupportMessagesPaginated(
+    userIdOrThreadId: string,
+    options?: { cursor?: string; limit?: number }
+  ): Promise<{ messages: SupportMessageModel[]; nextCursor: string | null; hasMore: boolean }> {
+    const all = await this.getSupportMessages(userIdOrThreadId);
+    const limit = Math.min(200, Math.max(1, Number(options?.limit) || 100));
+    const cursor = options?.cursor ? String(options.cursor).trim() : '';
+
+    let subset = all;
+    if (cursor) {
+      const idx = all.findIndex((m) => m.id === cursor);
+      if (idx > 0) {
+        subset = all.slice(0, idx);
+      } else if (idx === 0) {
+        return { messages: [], nextCursor: null, hasMore: false };
+      } else {
+        const cursorMs = new Date(cursor).getTime();
+        if (!isNaN(cursorMs)) {
+          subset = all.filter((m) => new Date(m.createdAt).getTime() < cursorMs);
+        }
+      }
+    }
+
+    const hasMore = subset.length > limit;
+    const page = hasMore ? subset.slice(subset.length - limit) : subset;
+    const nextCursor = hasMore && page.length > 0 ? page[0].id : null;
+    return { messages: page, nextCursor, hasMore };
+  }
+
+  async getUnreadSupportCountForUser(userId: string): Promise<number> {
+    const msgs = await this.getSupportMessages(userId);
+    return msgs.filter((m) => m.senderRole !== 'USER' && m.status !== 'READ').length;
+  }
+
   async markSupportMessagesRead(userIdOrThreadId: string, senderRoleToMark: 'USER' | 'ADMIN'): Promise<void> {
     const resolvedUserId = await this.resolveSupportUserIdAsync(userIdOrThreadId);
     const now = new Date();
     const nowIso = now.toISOString();
+    const rolesToMark = senderRoleToMark === 'USER' ? ['USER'] : ['ADMIN', 'SYSTEM'];
 
     for (const m of this.supportMessages) {
-      if ((m.userId === resolvedUserId || m.threadId === userIdOrThreadId) && m.senderRole === senderRoleToMark && m.status === 'SENT') {
+      if ((m.userId === resolvedUserId || m.threadId === userIdOrThreadId) && rolesToMark.includes(m.senderRole) && m.status !== 'READ') {
         m.status = 'READ';
         m.readAt = nowIso;
       }
@@ -1013,8 +1095,8 @@ class DataRepository {
         await prisma.supportMessage.updateMany({
           where: {
             OR: [{ userId: resolvedUserId }, { threadId: userIdOrThreadId }],
-            senderRole: senderRoleToMark,
-            status: 'SENT',
+            senderRole: { in: rolesToMark },
+            status: { not: 'READ' },
           },
           data: {
             status: 'READ',
@@ -1111,7 +1193,7 @@ class DataRepository {
       const meta = threadMetaMap.get(userId);
       const calculatedUnread = sortedMsgs.filter((m) => m.senderRole === 'USER' && m.status === 'SENT').length;
       const unreadForAdmin = sortedMsgs.length > 0 ? calculatedUnread : (meta?.unreadForAdmin ?? 0);
-      const unreadForUser = sortedMsgs.filter((m) => m.senderRole === 'ADMIN' && m.status === 'SENT').length;
+      const unreadForUser = sortedMsgs.filter((m) => m.senderRole !== 'USER' && m.status !== 'READ').length;
       const lastMsg = sortedMsgs[sortedMsgs.length - 1];
 
       let lastPreview = '';
@@ -1128,6 +1210,7 @@ class DataRepository {
 
       threads.push({
         id: threadId,
+        conversationId: threadId,
         threadId,
         userId,
         username: user?.username || 'user',
@@ -1139,6 +1222,8 @@ class DataRepository {
         unreadCount: unreadForAdmin,
         unreadForAdmin,
         unreadForUser,
+        unreadByAdmin: unreadForAdmin,
+        unreadByUser: unreadForUser,
         status: meta?.status || 'OPEN',
         lastMessage: lastPreview,
         lastMessageAt: lastMsg ? lastMsg.createdAt : (meta?.lastMessageAt || new Date().toISOString()),

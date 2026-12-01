@@ -690,8 +690,9 @@ model SupportMessage {
   thread           SupportThread? @relation(fields: [threadId], references: [id], onDelete: Cascade)
   userId           String         @map("user_id")
   user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  senderRole       String         @map("sender_role") // "USER" | "ADMIN"
-  senderType       String?        @map("sender_type") // "USER" | "ADMIN"
+  senderRole       String         @map("sender_role") // "USER" | "ADMIN" | "SYSTEM"
+  senderType       String?        @map("sender_type") // "USER" | "ADMIN" | "SYSTEM"
+  senderId         String?        @map("sender_id")
   message          String
   text             String?
   type             String         @default("text") // "text" | "image" | "system"
@@ -700,7 +701,7 @@ model SupportMessage {
   attachmentSize   Int?           @map("attachment_size")
   attachmentWidth  Int?           @map("attachment_width")
   attachmentHeight Int?           @map("attachment_height")
-  status           String         @default("SENT") // "SENT" | "READ"
+  status           String         @default("SENT") // "SENT" | "DELIVERED" | "READ"
   createdAt        DateTime       @default(now()) @map("created_at")
   readAt           DateTime?      @map("read_at")
 

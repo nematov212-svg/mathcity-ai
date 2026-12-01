@@ -100,6 +100,7 @@ server.listen(port, host, async () => {
       `);
       await prisma.$executeRawUnsafe(`ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "thread_id" TEXT;`);
       await prisma.$executeRawUnsafe(`ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "sender_type" TEXT;`);
+      await prisma.$executeRawUnsafe(`ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "sender_id" TEXT;`);
       await prisma.$executeRawUnsafe(`ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "text" TEXT;`);
       await prisma.$executeRawUnsafe(`ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "type" TEXT NOT NULL DEFAULT 'text';`);
       await prisma.$executeRawUnsafe(`ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "image_url" TEXT;`);

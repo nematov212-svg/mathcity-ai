@@ -63,9 +63,17 @@
         }
       });
       window.addEventListener('error', function (event) {
-        if (event && event.message && (event.message.indexOf('ViewInsets cannot be negative') !== -1 || event.message.indexOf('_viewInsets.isNonNegative') !== -1)) {
-          if (event.preventDefault) event.preventDefault();
-          return true;
+        if (event && event.message) {
+          var msg = String(event.message);
+          if (
+            msg.indexOf('ViewInsets cannot be negative') !== -1 ||
+            msg.indexOf('_viewInsets.isNonNegative') !== -1 ||
+            msg.indexOf("reading 'removeChild'") !== -1 ||
+            msg.indexOf("of null (reading 'removeChild')") !== -1
+          ) {
+            if (event.preventDefault) event.preventDefault();
+            return true;
+          }
         }
       });
 

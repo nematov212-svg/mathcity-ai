@@ -1787,7 +1787,7 @@
                 <div class="flex items-center gap-1 overflow-x-auto pb-0.5 text-[11px] font-bold">
                   <button type="button" onclick="setSupportFilter('all')" id="filter-tab-all" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white transition">Barchasi</button>
                   <button type="button" onclick="setSupportFilter('unread')" id="filter-tab-unread" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition">O‘qilmagan</button>
-                  <button type="button" onclick="setSupportFilter('premium')" id="filter-tab-premium" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Pro/Max</button>
+                  <button type="button" onclick="setSupportFilter('pro')" id="filter-tab-pro" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Pro/Max</button>
                 </div>
               </div>
               
@@ -1851,18 +1851,21 @@
                 </button>
               </div>
 
-              <!-- Message Input Bar with Attachment, Paste & Drag-Drop -->
-              <div id="supportInputBar" class="p-3 bg-white border-t border-slate-200 hidden">
-                <form onsubmit="handleAdminSupportSend(event)" class="flex items-center gap-2">
+              <!-- Sticky Message Input Bar (Disabled until a conversation is selected) -->
+              <div id="supportInputBar" class="p-3 bg-white border-t border-slate-200 sticky bottom-0 z-10">
+                <form onsubmit="handleAdminSupportSend(event)" class="flex items-end gap-2">
                   <input type="file" id="supportFileInput" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="handleAdminFileSelected(this.files)" />
-                  <button type="button" onclick="document.getElementById('supportFileInput').click()" title="Rasm biriktirish (max 5MB)"
-                    class="p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition shrink-0">
+                  <button type="button" id="supportAttachBtn" disabled onclick="document.getElementById('supportFileInput').click()" title="Rasm biriktirish (max 5MB)"
+                    class="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition shrink-0 disabled:opacity-40 disabled:cursor-not-allowed">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                   </button>
-                  <input id="supportReplyInput" type="text" placeholder="Foydalanuvchiga javob yozing yoki rasm tashlang (Ctrl+V)..."
-                    class="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-                  <button type="submit" id="supportSendBtn"
-                    class="brand-purple text-white px-4 py-2 rounded-xl text-xs font-bold hover:opacity-95 transition shadow-sm flex items-center gap-1 shrink-0">
+                  <textarea id="supportReplyInput" rows="1" disabled
+                    placeholder="Avval chapdagi ro‘yxatdan suhbatni tanlang..."
+                    oninput="handleSupportDraftInput(this)"
+                    onkeydown="handleAdminReplyKeydown(event)"
+                    class="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none max-h-28 leading-relaxed disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed"></textarea>
+                  <button type="submit" id="supportSendBtn" disabled
+                    class="brand-purple text-white px-4 py-2 rounded-xl text-xs font-bold hover:opacity-95 transition shadow-sm flex items-center gap-1 shrink-0 disabled:opacity-40 disabled:cursor-not-allowed">
                     <span>Yuborish</span>
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                   </button>
@@ -6385,6 +6388,7 @@
     let supportActiveThreadId = null;
     let supportActiveUserMeta = null;
     let supportThreadsList = [];
+    let supportDrafts = {};
     let supportSearchQuery = '';
     let supportActiveFilter = 'all';
     let supportSelectedFile = null;
@@ -6484,13 +6488,15 @@
               loadSupportThreads(true);
             }
             // 3. Read receipt updates
-            else if (msgType === 'support:messages_read' || msgType === 'thread_read' || msgType === 'messages_read') {
+            else if (msgType === 'support:messages_read' || msgType === 'support:user_read' || msgType === 'thread_read' || msgType === 'messages_read') {
               const uId = data.userId;
               if (supportActiveUserId && (!uId || supportActiveUserId === uId)) {
-                document.querySelectorAll('#supportMessagesContainer [data-support-status="SENT"]').forEach(el => {
-                  el.dataset.supportStatus = 'READ';
-                  el.textContent = '✓✓';
-                  el.className = 'text-amber-300 font-bold ml-1';
+                document.querySelectorAll('#supportMessagesContainer [data-support-status]').forEach(el => {
+                  if (el.dataset.supportStatus !== 'READ') {
+                    el.dataset.supportStatus = 'READ';
+                    el.textContent = 'O‘qildi ✓✓';
+                    el.className = 'text-amber-300 font-bold ml-1';
+                  }
                 });
               }
               loadSupportThreads(true);
@@ -6548,7 +6554,7 @@
         if (supportActiveFilter && supportActiveFilter !== 'all') params.set('filter', supportActiveFilter);
         const querySuffix = params.toString() ? `?${params.toString()}` : '';
 
-        const res = await apiFetch(`/api/admin/support/threads${querySuffix}`, {
+        const res = await apiFetch(`/api/admin/support/conversations${querySuffix}`, {
           headers: { 'Authorization': `Bearer ${currentToken}` }
         });
         if (!res.ok) {
@@ -6616,7 +6622,7 @@
     let supportSearchDebounce = null;
     function setSupportFilter(filter) {
       supportActiveFilter = String(filter || 'all').toLowerCase();
-      ['all', 'unread', 'premium'].forEach(f => {
+      ['all', 'unread', 'pro'].forEach(f => {
         const tab = document.getElementById(`filter-tab-${f}`);
         if (!tab) return;
         if (f === supportActiveFilter) {
@@ -6641,7 +6647,7 @@
       return supportThreadsList.filter(t => {
         // Filter by tab
         if (supportActiveFilter === 'unread' && (t.unreadCount || 0) <= 0) return false;
-        if (supportActiveFilter === 'premium' && (t.plan !== 'PRO' && t.plan !== 'MAX')) return false;
+        if ((supportActiveFilter === 'pro' || supportActiveFilter === 'premium') && (t.plan !== 'PRO' && t.plan !== 'MAX')) return false;
 
         // Filter by search query
         if (supportSearchQuery) {
@@ -6716,12 +6722,52 @@
       }
     }
 
+    function autoResizeSupportTextarea(el) {
+      if (!el) return;
+      el.style.height = 'auto';
+      el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+    }
+
+    function handleSupportDraftInput(el) {
+      if (supportActiveUserId && el) {
+        supportDrafts[supportActiveUserId] = el.value;
+      }
+      autoResizeSupportTextarea(el);
+    }
+
+    function handleAdminReplyKeydown(event) {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        handleAdminSupportSend(event);
+      }
+    }
+
+    function setSupportComposerEnabled(enabled, userId = null) {
+      const input = document.getElementById('supportReplyInput');
+      const sendBtn = document.getElementById('supportSendBtn');
+      const attachBtn = document.getElementById('supportAttachBtn');
+      if (input) {
+        input.disabled = !enabled;
+        input.placeholder = enabled
+          ? 'Foydalanuvchiga javob yozing (Enter = yuborish, Shift+Enter = yangi qator)...'
+          : 'Avval chapdagi ro‘yxatdan suhbatni tanlang...';
+        if (enabled && userId) {
+          input.value = supportDrafts[userId] || '';
+          autoResizeSupportTextarea(input);
+        } else if (!enabled) {
+          input.value = '';
+          input.style.height = 'auto';
+        }
+      }
+      if (sendBtn) sendBtn.disabled = !enabled;
+      if (attachBtn) attachBtn.disabled = !enabled;
+    }
+
     async function refreshActiveSupportMessagesSilently() {
       if (!supportActiveUserId) return;
       const targetUserId = supportActiveUserId;
-      const tKey = encodeURIComponent(supportActiveThreadId || targetUserId);
       try {
-        const res = await apiFetch(`/api/admin/support/threads/${tKey}/messages`, {
+        const res = await apiFetch(`/api/admin/support/${encodeURIComponent(targetUserId)}/messages`, {
           headers: { 'Authorization': `Bearer ${currentToken}` }
         });
         if (!res.ok) return;
@@ -6767,6 +6813,12 @@
     }
 
     async function openSupportChat(userId, username, displayName, plan, threadId = null, isOnline = false) {
+      // Save unsent draft for previous user before switching
+      const prevInput = document.getElementById('supportReplyInput');
+      if (supportActiveUserId && prevInput) {
+        supportDrafts[supportActiveUserId] = prevInput.value;
+      }
+
       supportActiveUserId = userId;
       supportActiveThreadId = threadId || userId;
       supportActiveUserMeta = { userId, threadId: supportActiveThreadId, username, displayName, plan, isOnline };
@@ -6781,14 +6833,14 @@
         chatCol.classList.remove('hidden');
       }
 
-      // Setup Header
+      // Setup Header & Composer
       document.getElementById('supportActiveAvatar').textContent = (displayName || username || 'U').charAt(0).toUpperCase();
       document.getElementById('supportActiveUsername').textContent = `@${username || 'user'}`;
       document.getElementById('supportActiveDisplayName').textContent = displayName || username || 'Foydalanuvchi';
       updateSupportHeaderStatus({ plan, isOnline });
 
       document.getElementById('supportChatActions').classList.remove('hidden');
-      document.getElementById('supportInputBar').classList.remove('hidden');
+      setSupportComposerEnabled(true, userId);
 
       const messagesContainer = document.getElementById('supportMessagesContainer');
       messagesContainer.innerHTML = '<div class="h-full flex items-center justify-center text-slate-400 text-xs">Xabarlar yuklanmoqda...</div>';
@@ -6797,8 +6849,8 @@
       loadUserProfileForCard(userId);
 
       try {
-        const tKey = encodeURIComponent(supportActiveThreadId || userId);
-        const res = await apiFetch(`/api/admin/support/threads/${tKey}/messages`, {
+        const uKey = encodeURIComponent(userId);
+        const res = await apiFetch(`/api/admin/support/${uKey}/messages`, {
           headers: { 'Authorization': `Bearer ${currentToken}` }
         });
         if (!res.ok) {
@@ -6808,8 +6860,8 @@
         const msgs = Array.isArray(json.data?.messages)
           ? json.data.messages
           : (Array.isArray(json.data) ? json.data : []);
-        if (json.data?.threadId) {
-          supportActiveThreadId = json.data.threadId;
+        if (json.data?.threadId || json.data?.conversationId) {
+          supportActiveThreadId = json.data.threadId || json.data.conversationId;
         }
         if (json.data?.user) {
           supportActiveUserMeta = { ...supportActiveUserMeta, ...json.data.user };
@@ -6818,6 +6870,7 @@
           updateSupportHeaderStatus(json.data.user);
         }
 
+        if (supportActiveUserId !== userId) return;
         messagesContainer.innerHTML = '';
         if (msgs.length === 0) {
           messagesContainer.innerHTML = '<div class="h-full flex items-center justify-center text-slate-400 text-xs">Bu foydalanuvchi bilan xabarlar yo‘q. Birinchi bo‘lib yozing!</div>';
@@ -6830,11 +6883,13 @@
         if (json.data?.user) {
           renderUserProfileCard(json.data.user);
         }
-        await apiFetch(`/api/admin/support/threads/${tKey}/read`, {
+        await apiFetch(`/api/admin/support/${uKey}/read`, {
           method: 'POST',
           headers: { 'Authorization': `Bearer ${currentToken}` }
         });
         loadSupportThreads(true);
+        const replyEl = document.getElementById('supportReplyInput');
+        if (replyEl) replyEl.focus();
       } catch (err) {
         messagesContainer.innerHTML = `
           <div class="p-6 text-center space-y-2">
@@ -7040,7 +7095,7 @@
           const statusEl = existing.querySelector('[data-support-status]');
           if (statusEl && m.status === 'READ') {
             statusEl.dataset.supportStatus = 'READ';
-            statusEl.textContent = '✓✓';
+            statusEl.textContent = 'O‘qildi ✓✓';
             statusEl.className = 'text-amber-300 font-bold ml-1';
           }
           return;
@@ -7051,7 +7106,7 @@
       if (emptyPlaceholder && emptyPlaceholder.classList.contains('h-full')) emptyPlaceholder.remove();
 
       const msgText = (m.text ?? m.message ?? '').toString();
-      const isSystem = m.type === 'system';
+      const isSystem = m.type === 'system' || m.senderType === 'SYSTEM' || m.senderRole === 'SYSTEM';
       const isAdmin = m.senderType === 'ADMIN' || m.senderRole === 'ADMIN';
       const timeStr = m.createdAt ? new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
       const rawImg = m.attachmentUrl || m.imageUrl || (m.type === 'image' ? msgText : null);
@@ -7077,9 +7132,10 @@
         const senderLabel = isAdmin
           ? 'Siz (Admin)'
           : escapeHtml(m.senderName || supportActiveUserMeta?.displayName || 'Foydalanuvchi');
-        const readMark = isAdmin
-          ? `<span data-support-status="${escapeHtml(m.status || 'SENT')}" class="${m.status === 'READ' ? 'text-amber-300 font-bold' : 'text-indigo-200/80'} ml-1">${m.status === 'READ' ? '✓✓' : '✓'}</span>`
-          : '';
+        const stCode = (m.status || 'SENT').toUpperCase();
+        const stText = stCode === 'READ' ? 'O‘qildi ✓✓' : (stCode === 'DELIVERED' ? 'Yetkazildi ✓✓' : 'Yuborildi ✓');
+        const stClass = stCode === 'READ' ? 'text-amber-300 font-bold' : (isAdmin ? 'text-indigo-200/90' : 'text-slate-400');
+        const readMark = `<span data-support-status="${escapeHtml(stCode)}" class="${stClass} ml-1">${stText}</span>`;
         bubble.innerHTML = `
           <div class="max-w-[78%] sm:max-w-[65%] rounded-2xl px-3.5 py-2.5 text-xs shadow-xs ${isAdmin
             ? 'brand-purple text-white rounded-br-none'
@@ -7094,7 +7150,7 @@
               </div>
             ` : ''}
             ${msgText && msgText !== rawImg ? `<div class="leading-relaxed whitespace-pre-wrap select-text font-medium">${escapeHtml(msgText)}</div>` : ''}
-            <div class="text-[9px] ${isAdmin ? 'text-indigo-200' : 'text-slate-400'} text-right mt-1 flex items-center justify-end gap-0.5"><span>${timeStr}</span>${readMark}</div>
+            <div class="text-[9px] ${isAdmin ? 'text-indigo-200' : 'text-slate-400'} text-right mt-1 flex items-center justify-end gap-1"><span>${timeStr}</span>${readMark}</div>
           </div>
         `;
       }
@@ -7150,7 +7206,8 @@
 
       try {
         let res;
-        const tKey = encodeURIComponent(supportActiveThreadId || supportActiveUserId);
+        const targetUserId = supportActiveUserId;
+        const uKey = encodeURIComponent(targetUserId);
         if (supportSelectedFile) {
           const fd = new FormData();
           fd.append('image', supportSelectedFile);
@@ -7160,13 +7217,13 @@
             fd.append('body', text);
           }
 
-          res = await apiFetch(`/api/admin/support/threads/${tKey}/messages`, {
+          res = await apiFetch(`/api/admin/support/${uKey}/messages`, {
             method: 'POST',
             headers: { 'Authorization': `Bearer ${currentToken}` },
             body: fd
           });
         } else {
-          res = await apiFetch(`/api/admin/support/threads/${tKey}/messages`, {
+          res = await apiFetch(`/api/admin/support/${uKey}/messages`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -7180,7 +7237,11 @@
         if (json.success && json.data) {
           appendSupportMessage(json.data);
           clearAdminSupportAttachment();
-          if (input) input.value = '';
+          delete supportDrafts[targetUserId];
+          if (input) {
+            input.value = '';
+            input.style.height = 'auto';
+          }
           loadSupportThreads(true);
         } else {
           alert('Xatolik: ' + (json.error || 'Xabar yuborilmadi'));

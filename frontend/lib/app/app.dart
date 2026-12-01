@@ -3,16 +3,40 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/constants/app_strings.dart';
 import '../core/network/api_client.dart';
 import '../core/theme/app_theme.dart';
+import '../shared/providers/student_provider.dart';
+import '../shared/providers/support_provider.dart';
 import 'router.dart';
 
-class MathCityApp extends ConsumerWidget {
+class MathCityApp extends ConsumerStatefulWidget {
   const MathCityApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MathCityApp> createState() => _MathCityAppState();
+}
+
+class _MathCityAppState extends ConsumerState<MathCityApp> {
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() {
+      if (!mounted) return;
+      final uid = ref.read(studentProvider).student?.id;
+      ref.read(supportUnreadProvider.notifier).syncUser(uid);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final themeMode = ref.watch(themeModeProvider);
+    ref.listen<String?>(
+      studentProvider.select((s) => s.student?.id),
+      (_, nextId) {
+        ref.read(supportUnreadProvider.notifier).syncUser(nextId);
+      },
+    );
 
     return MaterialApp.router(
+      scaffoldMessengerKey: rootScaffoldMessengerKey,
       title: AppStrings.appTitle,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
