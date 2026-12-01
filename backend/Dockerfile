@@ -7,6 +7,9 @@ FROM node:20-alpine AS builder
 
 WORKDIR /app
 
+# Ensure OpenSSL 3 is available so Prisma generates linux-musl-openssl-3.0.x cleanly
+RUN apk add --no-cache openssl
+
 # Install build dependencies
 COPY package*.json ./
 COPY tsconfig.json ./
@@ -18,6 +21,7 @@ RUN npm ci
 COPY src ./src
 COPY public ./public
 COPY data ./data
+COPY seed ./seed
 RUN npx prisma generate
 RUN npm run build
 
@@ -30,6 +34,9 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=4000
 
+# Install OpenSSL 3 for Prisma Client & migrations on Alpine
+RUN apk add --no-cache openssl
+
 # Security: Create non-root user
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 
@@ -41,9 +48,11 @@ RUN npm ci --only=production && npx prisma generate
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/data ./data
+COPY --from=builder /app/seed ./seed
+COPY --from=builder /app/src/data ./dist/data
 
-# Set user permissions
-RUN chown -R appuser:appgroup /app
+# Ensure uploads directory exists and set user permissions
+RUN mkdir -p /app/uploads && chown -R appuser:appgroup /app
 USER appuser
 
 # Health probe check
