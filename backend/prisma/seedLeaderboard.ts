@@ -22,7 +22,7 @@ const names = [
 
 export async function seedLeaderboard() {
   if (process.env.NODE_ENV === 'production') {
-    console.log('Skipping leaderboard seed in production.');
+    console.log('Skipping leaderboard seed in production.')
     return;
   }
 
