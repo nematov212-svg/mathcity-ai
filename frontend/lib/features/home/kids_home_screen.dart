@@ -23,6 +23,7 @@ import '../games/screens/games_section.dart';
 import '../pro_lessons/components/pro_lessons_card.dart';
 import 'kids_desktop_screen.dart';
 import 'kids_tablet_screen.dart';
+import 'widgets/home_redesign_widgets.dart';
 import 'widgets/weekly_streak_card.dart';
 
 class KidsHomeScreen extends ConsumerStatefulWidget {
@@ -246,32 +247,12 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                                       color: colors.ink,
                                     ),
                                   ),
-                                  if (student?.isPro == true) ...[
-                                    const SizedBox(width: 6),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 6, vertical: 2),
-                                      decoration: BoxDecoration(
-                                        gradient: const LinearGradient(
-                                          colors: [
-                                            Color(0xFFFFB800),
-                                            Color(0xFFFF8A00)
-                                          ],
-                                        ),
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      child: const Text(
-                                        'PRO',
-                                        style: TextStyle(
-                                          fontFamily: 'Nunito',
-                                          fontSize: 9,
-                                          fontWeight: FontWeight.w900,
-                                          color: Colors.white,
-                                          letterSpacing: 0.5,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
+                                  const SizedBox(width: 6),
+                                  HomeProHeaderBadge(
+                                    isPro: student?.isPro == true,
+                                    onTapGetPro: () =>
+                                        context.push('/kids/pro'),
+                                  ),
                                 ],
                               ),
                             ),
@@ -364,206 +345,23 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                   // ==============================================================
                   // 3. MILESTONE PILL (Level Progress with XpCoin)
                   // ==============================================================
-                  _buildMilestonePill(xp, level, colors),
-                  const SizedBox(height: 16),
-
-                  // ==============================================================
-                  // 4. MAIN HERO CARD: "MISOLLAR ISHLASH" with floating symbols
-                  // ==============================================================
-                  Container(
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(30),
-                      gradient: const LinearGradient(
-                        colors: [
-                          Color(0xFF5B3BE8),
-                          Color(0xFF7A58F8),
-                          Color(0xFF9886FE),
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      border: Border.all(
-                        color: const Color(0xFFDDD6FE).withValues(alpha: 0.4),
-                        width: 1.2,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF6C47FF).withValues(alpha: 0.4),
-                          blurRadius: 24,
-                          offset: const Offset(0, 10),
-                        ),
-                      ],
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(30),
-                      child: Stack(
-                        children: [
-                          Positioned.fill(
-                            child: RepaintBoundary(
-                              child: AnimatedBuilder(
-                                animation: _mathAnimController,
-                                builder: (context, _) {
-                                  final progress = disableAnim
-                                      ? 0.0
-                                      : _mathAnimController.value;
-                                  return CustomPaint(
-                                    painter: _FloatingMathSymbolsPainter(
-                                        progress: progress),
-                                  );
-                                },
-                              ),
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 20, vertical: 22),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Expanded(
-                                      child: Align(
-                                        alignment: Alignment.centerLeft,
-                                        child: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                                horizontal: 12, vertical: 5),
-                                            decoration: BoxDecoration(
-                                              color: Colors.white
-                                                  .withValues(alpha: 0.22),
-                                              borderRadius:
-                                                  BorderRadius.circular(999),
-                                            ),
-                                            child: const Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Icon(Icons.auto_awesome,
-                                                    color: Color(0xFFFFD66B),
-                                                    size: 14),
-                                                SizedBox(width: 5),
-                                                Text(
-                                                  'MISOLLAR ISHLASH',
-                                                  style: TextStyle(
-                                                    color: Colors.white,
-                                                    fontWeight: FontWeight.w800,
-                                                    fontSize: 11,
-                                                    letterSpacing: 1.0,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          const XpCoin(
-                                              size: 16, showGlow: false),
-                                          const SizedBox(width: 4),
-                                          const Text(
-                                            '+XP',
-                                            style: TextStyle(
-                                              color: Colors.white,
-                                              fontWeight: FontWeight.w900,
-                                              fontSize: 12,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          const CoinIcon(size: 16),
-                                          const SizedBox(width: 4),
-                                          const Text(
-                                            '+10',
-                                            style: TextStyle(
-                                              color: Colors.amberAccent,
-                                              fontWeight: FontWeight.w900,
-                                              fontSize: 12,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 16),
-                                const Text(
-                                  'Misollar ishlash',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.w900,
-                                    letterSpacing: -0.3,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  'Bilimingni sinovdan o‘tkaz va tangalar yut!',
-                                  style: TextStyle(
-                                    color: Colors.white.withValues(alpha: 0.9),
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                const SizedBox(height: 18),
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
-                                  child: ElevatedButton(
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: Colors.white,
-                                      foregroundColor: const Color(0xFF5B3BE8),
-                                      elevation: 0,
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 20, vertical: 11),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius:
-                                            BorderRadius.circular(999),
-                                      ),
-                                    ),
-                                    onPressed: () {
-                                      context.push('/kids/exercise');
-                                    },
-                                    child: const Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          'Misollarni yechish',
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.w800,
-                                            fontSize: 14,
-                                            color: Color(0xFF5B3BE8),
-                                          ),
-                                        ),
-                                        SizedBox(width: 6),
-                                        Icon(
-                                          Icons.arrow_forward_rounded,
-                                          size: 17,
-                                          color: Color(0xFF5B3BE8),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                  HomeStaggerReveal(
+                    index: 1,
+                    child: _buildMilestonePill(xp, level, colors),
                   ),
                   const SizedBox(height: 14),
 
                   // ==============================================================
-                  // 5. TWO FEATURE CARDS: "Reyting" & "Uy qurish" (Replaces Kosmik hisob)
+                  // 4. PRO DARSLAR HERO CARD (Prominent at Top)
+                  // ==============================================================
+                  HomeStaggerReveal(
+                    index: 2,
+                    child: ProLessonsCard(isPro: studentState.isPro),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // ==============================================================
+                  // 5. TWO FEATURE CARDS: "Reyting" & "Uy qurish"
                   // ==============================================================
                   Row(
                     children: [
@@ -756,221 +554,37 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                   const SizedBox(height: 14),
 
                   // ==============================================================
-                  // 6. AI USTOZ CARD (With official logo and online badge)
+                  // 6. AI USTOZ & BUGUNGI VAZIFALAR (2-Column Equal-Height Grid)
                   // ==============================================================
-                  InkWell(
-                    onTap: () => context.push('/kids/ai-tutor'),
-                    borderRadius: BorderRadius.circular(24),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 14),
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? const Color(0xFF160E36).withValues(alpha: 0.85)
-                            : colors.card,
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(
-                          color: isDark
-                              ? const Color(0xFFA855F7).withValues(alpha: 0.35)
-                              : colors.border,
-                          width: 1.3,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: isDark
-                                ? const Color(0xFF7C3AED).withValues(alpha: 0.1)
-                                : Colors.black.withValues(alpha: 0.04),
-                            blurRadius: 14,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 46,
-                            height: 46,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(14),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: const Color(0xFF7C3AED)
-                                      .withValues(alpha: 0.35),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(14),
-                              child: Image.asset(
-                                'assets/images/ai_ustoz_logo.png',
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => Container(
-                                  color: const Color(0xFF7C3AED),
-                                  child: const Icon(Icons.school_rounded,
-                                      color: Colors.white, size: 24),
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Text(
-                                      'AI Ustoz',
-                                      style: TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w900,
-                                        color: colors.ink,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Container(
-                                      width: 7,
-                                      height: 7,
-                                      decoration: const BoxDecoration(
-                                        color: Color(0xFF10B981),
-                                        shape: BoxShape.circle,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'Matematika ustozing • Har qanday misolni so‘rang',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w500,
-                                    color: colors.muted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const Icon(
-                            Icons.chat_bubble_outline_rounded,
-                            color: Color(0xFFA855F7),
-                            size: 22,
-                          ),
-                        ],
-                      ),
+                  HomeStaggerReveal(
+                    index: 4,
+                    child: HomeAiAndTasksGrid(
+                      colors: colors,
+                      completedTasksCount: _completedTasksCount,
+                      totalTasksCount: _totalTasksCount,
+                      taskProgressText: _taskProgressText,
+                      onTapAiTutor: () => context.push('/kids/ai-tutor'),
+                      onTapDailyTasks: () => context.push('/kids/daily-tasks'),
                     ),
                   ),
-                  const SizedBox(height: 14),
-
-                  // ==============================================================
-                  // 7. BUGUNGI VAZIFALAR (Daily Tasks)
-                  // ==============================================================
-                  InkWell(
-                    onTap: () => context.push('/kids/daily-tasks'),
-                    borderRadius: BorderRadius.circular(24),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 18, vertical: 16),
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? const Color(0xFF160E36).withValues(alpha: 0.85)
-                            : colors.card,
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(
-                          color: isDark
-                              ? const Color(0xFF8B5CF6).withValues(alpha: 0.25)
-                              : colors.border,
-                          width: 1.2,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: isDark
-                                ? const Color(0xFF7C3AED)
-                                    .withValues(alpha: 0.08)
-                                : Colors.black.withValues(alpha: 0.04),
-                            blurRadius: 14,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Expanded(
-                                child: Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.checklist_rounded,
-                                      color: Color(0xFF34D399),
-                                      size: 22,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        'Bugungi vazifalar',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w900,
-                                          color: colors.ink,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 10, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF065F46)
-                                      .withValues(alpha: 0.6),
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: Text(
-                                  '$_completedTasksCount / $_totalTasksCount bajarildi',
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w800,
-                                    color: Color(0xFF34D399),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            _taskProgressText,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: colors.muted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  // ==============================================================
-                  // 8. PRO DARSLAR (SAT & Mental Arifmetika Hero Card)
-                  // ==============================================================
-                  ProLessonsCard(isPro: studentState.isPro),
 
                   const SizedBox(height: 16),
 
                   // Games Section ("O‘yinlar" & "Arqon tortish")
-                  const GamesSection(),
+                  HomeStaggerReveal(
+                    index: 5,
+                    child: const GamesSection(),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // ==============================================================
+                  // 7. MAIN HERO CARD AT BOTTOM: "MISOLLAR ISHLASH"
+                  // ==============================================================
+                  HomeStaggerReveal(
+                    index: 6,
+                    child: _buildExercisesHeroCard(disableAnim),
+                  ),
 
                   const SizedBox(height: 20),
                 ],
@@ -982,6 +596,194 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
       bottomNavigationBar: KidsNavShellScope.of(context)
           ? null
           : const MathCityBottomNav(currentIndex: 0),
+    );
+  }
+
+  Widget _buildExercisesHeroCard(bool disableAnim) {
+    return HomePressableCard(
+      onTap: () => context.push('/kids/exercise'),
+      child: Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(30),
+          gradient: const LinearGradient(
+            colors: [
+              Color(0xFF5B3BE8),
+              Color(0xFF7A58F8),
+              Color(0xFF9886FE),
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          border: Border.all(
+            color: const Color(0xFFDDD6FE).withValues(alpha: 0.4),
+            width: 1.2,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF6C47FF).withValues(alpha: 0.4),
+              blurRadius: 24,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(30),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: RepaintBoundary(
+                  child: AnimatedBuilder(
+                    animation: _mathAnimController,
+                    builder: (context, _) {
+                      final progress =
+                          disableAnim ? 0.0 : _mathAnimController.value;
+                      return CustomPaint(
+                        painter: _FloatingMathSymbolsPainter(progress: progress),
+                      );
+                    },
+                  ),
+                ),
+              ),
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 5),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.22),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.auto_awesome,
+                                        color: Color(0xFFFFD66B), size: 14),
+                                    SizedBox(width: 5),
+                                    Text(
+                                      'MISOLLAR ISHLASH',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 11,
+                                        letterSpacing: 1.0,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        const FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              XpCoin(size: 16, showGlow: false),
+                              SizedBox(width: 4),
+                              Text(
+                                '+XP',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              SizedBox(width: 8),
+                              CoinIcon(size: 16),
+                              SizedBox(width: 4),
+                              Text(
+                                '+10',
+                                style: TextStyle(
+                                  color: Colors.amberAccent,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Misollar ishlash',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Bilimingni sinovdan o‘tkaz va tangalar yut!',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.9),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: const Color(0xFF5B3BE8),
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 20, vertical: 11),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                        ),
+                        onPressed: () {
+                          context.push('/kids/exercise');
+                        },
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Misollarni yechish',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 14,
+                                color: Color(0xFF5B3BE8),
+                              ),
+                            ),
+                            SizedBox(width: 6),
+                            Icon(
+                              Icons.arrow_forward_rounded,
+                              size: 17,
+                              color: Color(0xFF5B3BE8),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -1051,16 +853,76 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                   ],
                 ),
                 const SizedBox(height: 6),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    value: progress,
-                    minHeight: 6,
-                    backgroundColor: Colors.white12,
-                    valueColor:
-                        const AlwaysStoppedAnimation<Color>(Color(0xFFA855F7)),
-                  ),
-                ),
+                Builder(builder: (context) {
+                  final disableAnim =
+                      MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+                  return ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: Container(
+                      height: 8,
+                      width: double.infinity,
+                      color: isDark
+                          ? Colors.white.withValues(alpha: 0.12)
+                          : const Color(0xFFEDE9FE),
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween<double>(begin: 0.0, end: progress),
+                        duration: disableAnim
+                            ? Duration.zero
+                            : const Duration(milliseconds: 650),
+                        curve: Curves.easeOutCubic,
+                        builder: (context, animatedProgress, _) {
+                          return FractionallySizedBox(
+                            alignment: Alignment.centerLeft,
+                            widthFactor: animatedProgress.clamp(0.03, 1.0),
+                            child: Stack(
+                              children: [
+                                Container(
+                                  decoration: const BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: [
+                                        Color(0xFF7C3AED),
+                                        Color(0xFFA855F7),
+                                        Color(0xFFC084FC),
+                                      ],
+                                    ),
+                                    borderRadius:
+                                        BorderRadius.all(Radius.circular(999)),
+                                  ),
+                                ),
+                                if (!disableAnim)
+                                  AnimatedBuilder(
+                                    animation: _mathAnimController,
+                                    builder: (context, _) {
+                                      final sx = -1.5 +
+                                          ((_mathAnimController.value * 2) %
+                                                  1.0) *
+                                              3.0;
+                                      return FractionallySizedBox(
+                                        alignment: Alignment(sx, 0),
+                                        widthFactor: 0.45,
+                                        child: Container(
+                                          decoration: BoxDecoration(
+                                            gradient: LinearGradient(
+                                              colors: [
+                                                Colors.transparent,
+                                                Colors.white
+                                                    .withValues(alpha: 0.45),
+                                                Colors.transparent,
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  );
+                }),
               ],
             ),
           ),

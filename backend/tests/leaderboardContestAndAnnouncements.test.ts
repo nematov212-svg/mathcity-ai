@@ -177,4 +177,74 @@ describe('Leaderboard Contest & Announcements System Tests', () => {
         .set('Authorization', `Bearer ${adminToken}`);
     }
   });
+
+  it('5. Admin creates ad with session/repeat/audience/animation config and audience filters apply', async () => {
+    const suffix = Date.now();
+    const createRes = await request(app)
+      .post('/api/admin/announcements')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        title: `Free Promo ${suffix}`,
+        text: 'Bepul o‘quvchilar uchun maxsus taklif',
+        type: 'AD',
+        buttonText: 'PRO olish',
+        buttonRoute: '/kids/pro',
+        audience: 'free_users',
+        priority: 99,
+        delaySeconds: 10,
+        autoCloseSeconds: 7,
+        showCloseButton: true,
+        maxShowsPerSession: 2,
+        repeatIntervalMinutes: 15,
+        maxDailyShows: 4,
+        animationType: 'bottom_sheet',
+        isActive: true,
+      });
+
+    expect(createRes.status).toBe(201);
+    expect(createRes.body.success).toBe(true);
+    const ad = createRes.body.data;
+    expect(ad.audience).toBe('free_users');
+    expect(ad.maxShowsPerSession).toBe(2);
+    expect(ad.repeatIntervalMinutes).toBe(15);
+    expect(ad.maxDailyShows).toBe(4);
+    expect(ad.animationType).toBe('bottom_sheet');
+    expect(ad.showCloseButton).toBe(true);
+
+    // Free user receives the free_users ad
+    const freeRes = await request(app)
+      .get('/api/announcements/active')
+      .set('Authorization', `Bearer ${token1}`);
+    expect(freeRes.status).toBe(200);
+    expect(freeRes.body.data.some((a: any) => a.id === ad.id)).toBe(true);
+
+    // Upgrade user 2 to PRO temporarily -> free_users ad should be excluded
+    if (createdUserIds.length >= 2) {
+      const u2 = repository.getUserById(createdUserIds[1]);
+      if (u2) {
+        u2.subscription.status = 'PRO_ACTIVE';
+        u2.plan = 'PRO';
+      }
+      const proRes = await request(app)
+        .get('/api/announcements/active')
+        .set('Authorization', `Bearer ${token2}`);
+      expect(proRes.status).toBe(200);
+      expect(proRes.body.data.some((a: any) => a.id === ad.id)).toBe(false);
+    }
+
+    // Track view + click
+    const vRes = await request(app).post(`/api/announcements/${ad.id}/view`);
+    expect(vRes.status).toBe(200);
+    expect(vRes.body.views).toBe(1);
+
+    const cRes = await request(app).post(`/api/announcements/${ad.id}/click`);
+    expect(cRes.status).toBe(200);
+    expect(cRes.body.clicks).toBe(1);
+
+    // Cleanup created test ad
+    const delRes = await request(app)
+      .delete(`/api/admin/announcements/${ad.id}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(delRes.status).toBe(200);
+  });
 });

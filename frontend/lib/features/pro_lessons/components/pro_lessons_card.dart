@@ -21,6 +21,8 @@ class ProLessonsCard extends StatefulWidget {
 class _ProLessonsCardState extends State<ProLessonsCard>
     with SingleTickerProviderStateMixin {
   late final AnimationController _shimmerController;
+  bool _isPressed = false;
+  bool _isHovered = false;
 
   @override
   void initState() {
@@ -39,64 +41,82 @@ class _ProLessonsCardState extends State<ProLessonsCard>
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: () {
-        HapticFeedback.lightImpact();
-        context.push('/kids/pro-lessons');
-      },
-      borderRadius: BorderRadius.circular(24),
-      child: Container(
-        width: double.infinity,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(24),
-          gradient: const LinearGradient(
-            colors: [
-              Color(0xFF1E103A),
-              Color(0xFF38126F),
-              Color(0xFF220C47),
-            ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          border: Border.all(
-            color: const Color(0xFFFFD700).withValues(alpha: 0.45),
-            width: 1.4,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF6B21A8).withValues(alpha: 0.35),
-              blurRadius: 18,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(24),
-          child: Stack(
-            children: [
-              // Subtle Shimmer Animation sweep
-              Positioned.fill(
-                child: AnimatedBuilder(
-                  animation: _shimmerController,
-                  builder: (context, _) {
-                    return FractionallySizedBox(
-                      alignment: Alignment(-2.0 + _shimmerController.value * 4.0, 0),
-                      widthFactor: 0.4,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              Colors.transparent,
-                              Colors.white.withValues(alpha: 0.08),
-                              Colors.transparent,
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
+    final disableAnim = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final targetScale = _isPressed ? 0.97 : (_isHovered ? 1.01 : 1.0);
+
+    return MouseRegion(
+      onEnter: (_) => setState(() => _isHovered = true),
+      onExit: (_) => setState(() => _isHovered = false),
+      child: AnimatedScale(
+        scale: disableAnim ? 1.0 : targetScale,
+        duration: const Duration(milliseconds: 140),
+        curve: Curves.easeOutCubic,
+        child: GestureDetector(
+          onTapDown: (_) => setState(() => _isPressed = true),
+          onTapUp: (_) => setState(() => _isPressed = false),
+          onTapCancel: () => setState(() => _isPressed = false),
+          onTap: () {
+            HapticFeedback.lightImpact();
+            context.push('/kids/pro-lessons');
+          },
+          child: Container(
+            width: double.infinity,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              gradient: const LinearGradient(
+                colors: [
+                  Color(0xFF1A0B3B),
+                  Color(0xFF42147D),
+                  Color(0xFF280D57),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
+              border: Border.all(
+                color: const Color(0xFFFFD700).withValues(alpha: 0.65),
+                width: 1.5,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF6B21A8).withValues(alpha: 0.42),
+                  blurRadius: 22,
+                  offset: const Offset(0, 8),
+                ),
+                BoxShadow(
+                  color: const Color(0xFFFFD700).withValues(alpha: 0.14),
+                  blurRadius: 14,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(24),
+              child: Stack(
+                children: [
+                  if (!disableAnim)
+                    Positioned.fill(
+                      child: AnimatedBuilder(
+                        animation: _shimmerController,
+                        builder: (context, _) {
+                          return FractionallySizedBox(
+                            alignment: Alignment(-2.0 + _shimmerController.value * 4.0, 0),
+                            widthFactor: 0.42,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [
+                                    Colors.transparent,
+                                    const Color(0xFFFFD700).withValues(alpha: 0.12),
+                                    Colors.white.withValues(alpha: 0.08),
+                                    Colors.transparent,
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
 
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
@@ -302,6 +322,8 @@ class _ProLessonsCardState extends State<ProLessonsCard>
           ),
         ),
       ),
+    ),
+    ),
     );
   }
 }

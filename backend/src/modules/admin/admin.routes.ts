@@ -2671,11 +2671,23 @@ adminRouter.post('/announcements', adminAuth, (req: AuthenticatedAdminRequest, r
     imageUrl,
     buttonText,
     buttonRoute,
+    buttonAction,
     type,
     startDate,
+    startAt,
     endDate,
+    endAt,
     delaySeconds,
+    showDelaySeconds,
     autoCloseSeconds,
+    priority,
+    audience,
+    frequency,
+    showCloseButton,
+    maxShowsPerSession,
+    repeatIntervalMinutes,
+    maxDailyShows,
+    animationType,
     discountPercent,
     discountPrice,
     originalPrice,
@@ -2690,20 +2702,50 @@ adminRouter.post('/announcements', adminAuth, (req: AuthenticatedAdminRequest, r
     });
   }
 
+  const resolvedDelay = Number.isFinite(Number(delaySeconds))
+    ? Number(delaySeconds)
+    : Number.isFinite(Number(showDelaySeconds))
+      ? Number(showDelaySeconds)
+      : 0;
+
+  const resolvedAutoClose =
+    autoCloseSeconds === undefined || autoCloseSeconds === null || autoCloseSeconds === ''
+      ? 0
+      : Number(autoCloseSeconds);
+
   const item = repository.createAnnouncement({
     title: String(title).trim(),
     text: String(text).trim(),
     imageUrl: imageUrl ? String(imageUrl).trim() : undefined,
     buttonText: buttonText ? String(buttonText).trim() : undefined,
-    buttonRoute: buttonRoute ? String(buttonRoute).trim() : undefined,
+    buttonRoute: buttonRoute ? String(buttonRoute).trim() : (buttonAction ? String(buttonAction).trim() : undefined),
+    buttonAction: buttonAction ? String(buttonAction).trim() : (buttonRoute ? String(buttonRoute).trim() : undefined),
     type: type || 'ANNOUNCEMENT',
-    startDate: startDate || new Date().toISOString(),
-    endDate: endDate || undefined,
-    delaySeconds: typeof delaySeconds === 'number' ? delaySeconds : parseInt(delaySeconds, 10) || 0,
-    autoCloseSeconds: autoCloseSeconds ? parseInt(autoCloseSeconds, 10) : undefined,
-    discountPercent: discountPercent ? Number(discountPercent) : undefined,
-    discountPrice: discountPrice ? Number(discountPrice) : undefined,
-    originalPrice: originalPrice ? Number(originalPrice) : undefined,
+    startDate: startDate || startAt || new Date().toISOString(),
+    endDate: endDate || endAt || undefined,
+    delaySeconds: Number.isFinite(resolvedDelay) ? Math.max(0, Math.round(resolvedDelay)) : 0,
+    autoCloseSeconds: Number.isFinite(resolvedAutoClose) ? Math.max(0, Math.round(resolvedAutoClose)) : 0,
+    priority: Number.isFinite(Number(priority)) ? Math.round(Number(priority)) : 0,
+    audience: audience || design?.audience || 'all',
+    frequency: frequency || design?.dismissOptions?.frequency || 'every_open',
+    showCloseButton: showCloseButton !== false && showCloseButton !== 'false',
+    maxShowsPerSession: Number.isFinite(Number(maxShowsPerSession))
+      ? Math.max(1, Math.min(20, Math.round(Number(maxShowsPerSession))))
+      : 2,
+    repeatIntervalMinutes: Number.isFinite(Number(repeatIntervalMinutes))
+      ? Math.max(1, Math.min(1440, Math.round(Number(repeatIntervalMinutes))))
+      : 15,
+    maxDailyShows:
+      maxDailyShows === undefined || maxDailyShows === null || maxDailyShows === ''
+        ? null
+        : Math.max(1, Math.round(Number(maxDailyShows))),
+    animationType:
+      animationType === 'bottom_sheet' || animationType === 'top_slide' || animationType === 'zoom'
+        ? animationType
+        : 'zoom',
+    discountPercent: discountPercent !== undefined && discountPercent !== '' ? Number(discountPercent) : undefined,
+    discountPrice: discountPrice !== undefined && discountPrice !== '' ? Number(discountPrice) : undefined,
+    originalPrice: originalPrice !== undefined && originalPrice !== '' ? Number(originalPrice) : undefined,
     isActive: isActive !== false && isActive !== 'false',
     design: design || undefined,
   });
@@ -2726,7 +2768,24 @@ adminRouter.post('/announcements', adminAuth, (req: AuthenticatedAdminRequest, r
 adminRouter.put('/announcements/:id', adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
   const annId = String(req.params.id);
   try {
-    const item = repository.updateAnnouncement(annId, req.body);
+    const body = { ...req.body };
+    if (body.priority !== undefined) body.priority = Math.round(Number(body.priority) || 0);
+    if (body.delaySeconds !== undefined) body.delaySeconds = Math.max(0, Math.round(Number(body.delaySeconds) || 0));
+    if (body.autoCloseSeconds !== undefined && body.autoCloseSeconds !== '') {
+      body.autoCloseSeconds = Math.max(0, Math.round(Number(body.autoCloseSeconds) || 0));
+    }
+    if (body.maxShowsPerSession !== undefined) {
+      body.maxShowsPerSession = Math.max(1, Math.min(20, Math.round(Number(body.maxShowsPerSession) || 2)));
+    }
+    if (body.repeatIntervalMinutes !== undefined) {
+      body.repeatIntervalMinutes = Math.max(1, Math.min(1440, Math.round(Number(body.repeatIntervalMinutes) || 15)));
+    }
+    if (body.maxDailyShows === '' || body.maxDailyShows === null) {
+      body.maxDailyShows = null;
+    } else if (body.maxDailyShows !== undefined) {
+      body.maxDailyShows = Math.max(1, Math.round(Number(body.maxDailyShows) || 1));
+    }
+    const item = repository.updateAnnouncement(annId, body);
     adminStore.logAction({
       adminId: req.adminUser?.id || 'admin',
       adminUsername: req.adminUser?.username || 'mirzobek',

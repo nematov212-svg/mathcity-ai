@@ -724,3 +724,37 @@ model SmsLog {
   @@map("sms_logs")
 }
 
+model Announcement {
+  id                    String    @id
+  title                 String
+  text                  String
+  imageUrl              String?   @map("image_url")
+  buttonText            String    @default("Batafsil") @map("button_text")
+  buttonAction          String    @default("/kids/leaderboard") @map("button_action")
+  type                  String    @default("ANNOUNCEMENT")
+  startAt               DateTime  @default(now()) @map("start_at")
+  endAt                 DateTime? @map("end_at")
+  priority              Int       @default(0)
+  autoCloseSeconds      Int       @default(0) @map("auto_close_seconds")
+  showDelaySeconds      Int       @default(0) @map("show_delay_seconds")
+  audience              String    @default("all")
+  frequency             String    @default("every_open")
+  showCloseButton       Boolean   @default(true) @map("show_close_button")
+  maxShowsPerSession    Int       @default(2) @map("max_shows_per_session")
+  repeatIntervalMinutes Int       @default(15) @map("repeat_interval_minutes")
+  maxDailyShows         Int?      @map("max_daily_shows")
+  animationType         String    @default("zoom") @map("animation_type")
+  views                 Int       @default(0)
+  clicks                Int       @default(0)
+  discountPercent       Int?      @map("discount_percent")
+  discountPrice         Int?      @map("discount_price")
+  originalPrice         Int?      @map("original_price")
+  isActive              Boolean   @default(true) @map("is_active")
+  design                Json?
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  @@index([isActive, priority])
+  @@map("announcements")
+}
+

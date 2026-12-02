@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../network/api_client.dart';
 import '../pricing/pricing_provider.dart';
+import '../theme/app_theme.dart';
 import '../../shared/providers/student_provider.dart';
 import 'urgent_announcement_dialog.dart';
 
@@ -95,6 +96,11 @@ class AnnouncementItem {
   final int priority;
   final String frequency; // once, every_open, once_per_day
   final String audience;
+  final bool showCloseButton;
+  final int maxShowsPerSession;
+  final int repeatIntervalMinutes;
+  final int? maxDailyShows;
+  final String animationType; // zoom | bottom_sheet | top_slide
   final int? discountPercent;
   final int? discountPrice;
   final int? originalPrice;
@@ -118,6 +124,11 @@ class AnnouncementItem {
     this.priority = 0,
     this.frequency = 'every_open',
     this.audience = 'all',
+    this.showCloseButton = true,
+    this.maxShowsPerSession = 2,
+    this.repeatIntervalMinutes = 15,
+    this.maxDailyShows,
+    this.animationType = 'zoom',
     this.discountPercent,
     this.discountPrice,
     this.originalPrice,
@@ -136,6 +147,17 @@ class AnnouncementItem {
     final rewardsRaw = json['rewards'] as List?;
     final parsedRewards =
         rewardsRaw?.map((r) => Map<String, dynamic>.from(r as Map)).toList();
+    final designMap = json['design'] as Map<String, dynamic>?;
+    final parsedDesign =
+        designMap != null ? AnnouncementDesign.fromJson(designMap) : null;
+    final dismissOpts = designMap?['dismissOptions'] as Map<String, dynamic>?;
+
+    final rawAnim = (json['animationType'] ??
+            designMap?['animationType'] ??
+            (parsedDesign?.layout == 'bottom_sheet'
+                ? 'bottom_sheet'
+                : (parsedDesign?.layout == 'top_banner' ? 'top_slide' : 'zoom')))
+        .toString();
 
     return AnnouncementItem(
       id: (json['id'] ?? '').toString(),
@@ -150,13 +172,30 @@ class AnnouncementItem {
       autoCloseSeconds: (json['autoCloseSeconds'] as num?)?.toInt(),
       priority: (json['priority'] as num?)?.toInt() ?? 0,
       frequency: (json['frequency'] ?? 'every_open').toString(),
-      audience: (json['audience'] ?? 'all').toString(),
+      audience: (json['audience'] ?? designMap?['audience'] ?? 'all').toString(),
+      showCloseButton: (json['showCloseButton'] as bool?) ??
+          (dismissOpts?['showCloseButton'] as bool?) ??
+          true,
+      maxShowsPerSession: ((json['maxShowsPerSession'] ??
+                  dismissOpts?['maxShowsPerSession'] ??
+                  2) as num)
+              .toInt()
+              .clamp(1, 20),
+      repeatIntervalMinutes: ((json['repeatIntervalMinutes'] ??
+                  dismissOpts?['repeatIntervalMinutes'] ??
+                  15) as num)
+              .toInt()
+              .clamp(1, 1440),
+      maxDailyShows: ((json['maxDailyShows'] ?? dismissOpts?['maxDailyShows'])
+              as num?)
+          ?.toInt(),
+      animationType: (rawAnim == 'bottom_sheet' || rawAnim == 'top_slide')
+          ? rawAnim
+          : 'zoom',
       discountPercent: (json['discountPercent'] as num?)?.toInt(),
       discountPrice: (json['discountPrice'] as num?)?.toInt(),
       originalPrice: (json['originalPrice'] as num?)?.toInt(),
-      design: json['design'] != null
-          ? AnnouncementDesign.fromJson(json['design'] as Map<String, dynamic>)
-          : null,
+      design: parsedDesign,
       rewards: parsedRewards,
       competitionStartDate: json['competitionStartDate'] as String?,
       competitionTotalDays: (json['competitionTotalDays'] as num?)?.toInt(),
@@ -1180,5 +1219,489 @@ class _SpecialOfferDialogState extends ConsumerState<_SpecialOfferDialog>
         ],
       ],
     );
+  }
+}
+
+/// ---------------------------------------------------------------------------
+/// 3. UNIFIED ADAPTIVE AD POPUP DIALOG (Bottom Sheet / Center Zoom / Top Slide)
+/// ---------------------------------------------------------------------------
+Future<void> showDynamicAdPopupDialog(
+  BuildContext context,
+  AnnouncementItem item,
+) {
+  final disableAnim = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+  return showGeneralDialog<void>(
+    context: context,
+    barrierDismissible: item.showCloseButton,
+    barrierLabel: 'Reklama yopish',
+    barrierColor: Colors.black.withValues(alpha: 0.56),
+    transitionDuration:
+        disableAnim ? Duration.zero : const Duration(milliseconds: 340),
+    pageBuilder: (ctx, _, __) => DynamicAdPopupDialog(item: item),
+    transitionBuilder: (ctx, animation, _, child) {
+      if (disableAnim) return child;
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      );
+
+      switch (item.animationType) {
+        case 'bottom_sheet':
+          return SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0, 1),
+              end: Offset.zero,
+            ).animate(curved),
+            child: FadeTransition(opacity: curved, child: child),
+          );
+        case 'top_slide':
+          return SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0, -1),
+              end: Offset.zero,
+            ).animate(curved),
+            child: FadeTransition(opacity: curved, child: child),
+          );
+        case 'zoom':
+        default:
+          return ScaleTransition(
+            scale: Tween<double>(begin: 0.86, end: 1.0).animate(
+              CurvedAnimation(parent: animation, curve: Curves.easeOutBack),
+            ),
+            child: FadeTransition(opacity: curved, child: child),
+          );
+      }
+    },
+  );
+}
+
+class DynamicAdPopupDialog extends StatefulWidget {
+  final AnnouncementItem item;
+
+  const DynamicAdPopupDialog({super.key, required this.item});
+
+  @override
+  State<DynamicAdPopupDialog> createState() => _DynamicAdPopupDialogState();
+}
+
+class _DynamicAdPopupDialogState extends State<DynamicAdPopupDialog>
+    with SingleTickerProviderStateMixin {
+  AnimationController? _autoCloseController;
+  Timer? _countdownTick;
+  int _remainingSeconds = 0;
+  bool _isClosing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final autoSec = widget.item.autoCloseSeconds ?? 0;
+    if (autoSec > 0) {
+      _remainingSeconds = autoSec;
+      _autoCloseController = AnimationController(
+        vsync: this,
+        duration: Duration(seconds: autoSec),
+      )..forward();
+      _autoCloseController!.addStatusListener((status) {
+        if (status == AnimationStatus.completed) {
+          _closeSelf();
+        }
+      });
+      _countdownTick = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (!mounted) return;
+        setState(() {
+          if (_remainingSeconds > 0) _remainingSeconds--;
+        });
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _countdownTick?.cancel();
+    _autoCloseController?.dispose();
+    super.dispose();
+  }
+
+  void _closeSelf() {
+    if (_isClosing || !mounted) return;
+    _isClosing = true;
+    Navigator.of(context).maybePop();
+  }
+
+  void _handleRoute(String? route) {
+    final target = (route ?? '').trim();
+    _closeSelf();
+    if (target.isEmpty || target == 'dismiss') return;
+    if (target.startsWith('/')) {
+      context.push(target);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppThemeColors.of(context);
+    final isDark = colors.isDark;
+    final item = widget.item;
+    final isBottom = item.animationType == 'bottom_sheet';
+    final isTop = item.animationType == 'top_slide';
+    final normType = item.type.toUpperCase();
+    final isOffer = normType == 'SPECIAL_OFFER';
+    final isUrgent = normType == 'URGENT_ANNOUNCEMENT' || normType == 'URGENT';
+
+    final themeKey = item.design?.backgroundValue ?? 'theme-neon';
+    List<Color> gradColors;
+    Color accentColor;
+
+    if (themeKey == 'theme-fire' || isUrgent) {
+      gradColors = isDark
+          ? const [Color(0xFF2D0A14), Color(0xFF18050B)]
+          : const [Color(0xFF450A0A), Color(0xFF7F1D1D)];
+      accentColor = const Color(0xFFFB7185);
+    } else if (themeKey == 'theme-blue') {
+      gradColors = isDark
+          ? const [Color(0xFF0F172A), Color(0xFF1E293B)]
+          : const [Color(0xFF1E1B4B), Color(0xFF312E81)];
+      accentColor = const Color(0xFF60A5FA);
+    } else if (themeKey == 'theme-emerald') {
+      gradColors = isDark
+          ? const [Color(0xFF022C22), Color(0xFF064E3B)]
+          : const [Color(0xFF064E3B), Color(0xFF065F46)];
+      accentColor = const Color(0xFF34D399);
+    } else if (item.design?.backgroundType == 'solid' &&
+        item.design?.backgroundValue != null) {
+      final parsed = _parseHexColor(item.design!.backgroundValue!) ??
+          const Color(0xFF1E0E38);
+      gradColors = [parsed, parsed.withValues(alpha: 0.92)];
+      accentColor = const Color(0xFFFFD700);
+    } else {
+      gradColors = isDark
+          ? const [Color(0xFF190C36), Color(0xFF2B125E)]
+          : const [Color(0xFF3B1D8E), Color(0xFF5B3CE8)];
+      accentColor = isOffer ? const Color(0xFFFFD700) : const Color(0xFFA78BFA);
+    }
+
+    final Alignment align = isBottom
+        ? Alignment.bottomCenter
+        : (isTop ? Alignment.topCenter : Alignment.center);
+
+    final BorderRadius radius = isBottom
+        ? const BorderRadius.vertical(top: Radius.circular(28))
+        : (isTop
+            ? const BorderRadius.vertical(bottom: Radius.circular(28))
+            : BorderRadius.circular(28));
+
+    final secondaryBtn =
+        (item.design?.buttons != null && item.design!.buttons.length > 1)
+            ? item.design!.buttons[1]
+            : null;
+
+    return BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+      child: SafeArea(
+        child: Align(
+          alignment: align,
+          child: Padding(
+            padding: isBottom || isTop
+                ? const EdgeInsets.symmetric(horizontal: 12, vertical: 8)
+                : const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Material(
+                color: Colors.transparent,
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: gradColors,
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: radius,
+                    border: Border.all(
+                      color: accentColor.withValues(alpha: 0.55),
+                      width: 1.4,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.45),
+                        blurRadius: 30,
+                        offset: const Offset(0, 14),
+                      ),
+                    ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: radius,
+                    child: Stack(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(22, 24, 22, 22),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (item.imageUrl != null &&
+                                  item.imageUrl!.trim().isNotEmpty) ...[
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(18),
+                                  child: Image.network(
+                                    item.imageUrl!.trim(),
+                                    height: 145,
+                                    width: double.infinity,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) =>
+                                        const SizedBox.shrink(),
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                              ] else ...[
+                                Container(
+                                  width: 56,
+                                  height: 56,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: Colors.white.withValues(alpha: 0.14),
+                                    border: Border.all(
+                                      color: accentColor.withValues(alpha: 0.7),
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                  child: Icon(
+                                    isOffer
+                                        ? Icons.bolt_rounded
+                                        : (isUrgent
+                                            ? Icons.campaign_rounded
+                                            : Icons.auto_awesome_rounded),
+                                    color: accentColor,
+                                    size: 28,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                              ],
+
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: accentColor.withValues(alpha: 0.18),
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(
+                                    color: accentColor.withValues(alpha: 0.45),
+                                  ),
+                                ),
+                                child: Text(
+                                  isOffer
+                                      ? 'MAXSUS CHEGIRMA -${item.discountPercent ?? 30}%'
+                                      : (isUrgent
+                                          ? 'SHOSHILINCH E‘LON'
+                                          : 'MATHCITY AI'),
+                                  style: TextStyle(
+                                    color: accentColor,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 0.5,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+
+                              Text(
+                                item.title,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontFamily: 'Nunito',
+                                  color: Colors.white,
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w900,
+                                  height: 1.2,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+
+                              Text(
+                                item.text,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontFamily: 'Nunito',
+                                  color: Colors.white.withValues(alpha: 0.88),
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  height: 1.4,
+                                ),
+                              ),
+
+                              if (isOffer &&
+                                  item.originalPrice != null &&
+                                  item.discountPrice != null) ...[
+                                const SizedBox(height: 14),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 14, vertical: 8),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.25),
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        '${item.originalPrice} so‘m',
+                                        style: TextStyle(
+                                          color: Colors.white
+                                              .withValues(alpha: 0.55),
+                                          fontSize: 12.5,
+                                          decoration:
+                                              TextDecoration.lineThrough,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Text(
+                                        '${item.discountPrice} so‘m',
+                                        style: const TextStyle(
+                                          color: Color(0xFFFFD700),
+                                          fontSize: 19,
+                                          fontWeight: FontWeight.w900,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+
+                              const SizedBox(height: 18),
+
+                              SizedBox(
+                                width: double.infinity,
+                                height: 46,
+                                child: ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: accentColor,
+                                    foregroundColor: const Color(0xFF1B0E38),
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                  ),
+                                  onPressed: () {
+                                    HapticFeedback.lightImpact();
+                                    AnnouncementManager.recordClick(item.id);
+                                    _handleRoute(
+                                        item.buttonRoute ?? item.buttonAction);
+                                  },
+                                  child: Text(
+                                    item.buttonText ?? 'Batafsil',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontFamily: 'Nunito',
+                                      fontSize: 14.5,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ),
+                              ),
+
+                              if (secondaryBtn != null) ...[
+                                const SizedBox(height: 8),
+                                SizedBox(
+                                  width: double.infinity,
+                                  height: 40,
+                                  child: TextButton(
+                                    onPressed: () {
+                                      _handleRoute(secondaryBtn.route);
+                                    },
+                                    child: Text(
+                                      secondaryBtn.text,
+                                      style: TextStyle(
+                                        color: Colors.white
+                                            .withValues(alpha: 0.85),
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+
+                              if (_autoCloseController != null) ...[
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Avtomatik yopilish: ${_remainingSeconds}s',
+                                  style: TextStyle(
+                                    color: Colors.white.withValues(alpha: 0.65),
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+
+                        if (item.showCloseButton)
+                          Positioned(
+                            top: 8,
+                            right: 8,
+                            child: IconButton(
+                              tooltip: 'Yopish',
+                              constraints: const BoxConstraints(
+                                  minWidth: 44, minHeight: 44),
+                              style: IconButton.styleFrom(
+                                backgroundColor:
+                                    Colors.white.withValues(alpha: 0.14),
+                              ),
+                              icon: const Icon(
+                                Icons.close_rounded,
+                                color: Colors.white,
+                                size: 20,
+                              ),
+                              onPressed: () {
+                                HapticFeedback.selectionClick();
+                                _closeSelf();
+                              },
+                            ),
+                          ),
+
+                        if (_autoCloseController != null)
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            child: AnimatedBuilder(
+                              animation: _autoCloseController!,
+                              builder: (context, _) {
+                                return LinearProgressIndicator(
+                                  value: (1.0 - _autoCloseController!.value)
+                                      .clamp(0.0, 1.0),
+                                  minHeight: 4,
+                                  backgroundColor:
+                                      Colors.white.withValues(alpha: 0.14),
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                      accentColor),
+                                );
+                              },
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Color? _parseHexColor(String hex) {
+    final clean = hex.replaceAll('#', '').trim();
+    if (clean.length == 6) {
+      final v = int.tryParse('FF$clean', radix: 16);
+      return v != null ? Color(v) : null;
+    }
+    if (clean.length == 8) {
+      final v = int.tryParse(clean, radix: 16);
+      return v != null ? Color(v) : null;
+    }
+    return null;
   }
 }

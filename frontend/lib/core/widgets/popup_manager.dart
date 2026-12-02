@@ -1,142 +1,248 @@
 import 'dart:async';
-import 'package:dio/dio.dart';
+import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../app/router.dart';
 import '../network/api_client.dart';
 import '../../shared/providers/student_provider.dart';
+import 'ad_platform_bridge.dart';
+import 'ad_scheduler.dart';
 import 'announcement_popup.dart';
+import 'new_user_discount_dialog.dart';
 import 'urgent_announcement_dialog.dart';
-import 'promo_dialog_controller.dart';
 
-/// Centralized PopupManager for MathCity AI
-/// - Enforces strictly ONE popup visible at a time
-/// - Priority 1: New User 30% Discount (if user <= 24 hours & not Pro & not used)
-/// - Priority 2: Urgent Announcement (TOP-3 Competition)
-/// - Minimum 10 seconds delay between consecutive popups
-/// - Dashboard load delay: 1.5 seconds after skeleton disappears
-class PopupManager {
-  static bool _isPopupShowing = false;
-  static DateTime? _lastPopupClosedAt;
-  static bool _hasScheduledDashboardCheck = false;
-  static Timer? _pollingTimer;
-  static Timer? _dashboardTimer;
+/// Centralized session-aware PopupManager for MathCity AI.
+/// Enforces:
+/// - Fetch active announcements from backend on session start
+/// - Initial delay + 15-min (configurable) repeat interval up to maxShowsPerSession (default 2)
+/// - Defer during active lessons/exercises/tests until returning to idle screen
+/// - Pause active timers when backgrounded or browser tab is hidden
+/// - Priority arbitration so strictly 1 popup shows at a time
 
-  static bool get isShowing => _isPopupShowing;
 
-  /// Triggered 1.5 seconds after dashboard is loaded and rendered
-  static void onDashboardLoaded(BuildContext context, WidgetRef ref) {
-    if (_hasScheduledDashboardCheck) return;
-    _hasScheduledDashboardCheck = true;
+class PopupManager with WidgetsBindingObserver {
+  PopupManager._();
 
-    _dashboardTimer?.cancel();
-    _dashboardTimer = Timer(const Duration(milliseconds: 1500), () {
-      _hasScheduledDashboardCheck = false;
-      if (context.mounted) {
-        checkAndShowPopups(context, ref);
-      }
-    });
+  static final PopupManager _instance = PopupManager._();
+  static final AdSessionScheduler scheduler = AdSessionScheduler();
+
+  static Timer? _tickerTimer;
+  static Timer? _fetchTimer;
+  static VoidCallback? _webVisibilityUnsub;
+  static VoidCallback? _routerListener;
+  static bool _lifecycleBound = false;
+
+  static BuildContext? _latestContext;
+  static WidgetRef? _latestRef;
+
+  static List<AnnouncementItem> _cachedAds = const [];
+  static DateTime? _lastFetchAt;
+  static bool _isEvaluating = false;
+  static bool _newUserOfferShownThisSession = false;
+
+  static bool get _isFlutterTestEnv =>
+      !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+
+  /// Called when dashboard loads.
+  static Future<void> onDashboardLoaded(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    _latestContext = context;
+    _latestRef = ref;
+
+    if (_isFlutterTestEnv) return;
+
+    _ensureLifecycleAttached();
+    await _refreshActiveAds(ref);
+    await _tryShowReadyAd();
   }
 
-  /// Start background polling every 60 seconds
+  /// Starts active-time 1s scheduler tick + periodic backend ad refresh.
   static void startLivePolling(BuildContext context, WidgetRef ref) {
-    _pollingTimer?.cancel();
-    _pollingTimer = Timer.periodic(const Duration(seconds: 60), (_) {
-      if (context.mounted) {
-        checkAndShowPopups(context, ref);
+    _latestContext = context;
+    _latestRef = ref;
+
+    if (_isFlutterTestEnv) return;
+
+    _ensureLifecycleAttached();
+
+    _tickerTimer?.cancel();
+    _tickerTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      scheduler.tickSecond(1);
+      if (scheduler.activeElapsedSeconds % 2 == 0) {
+        _tryShowReadyAd();
+      }
+    });
+
+    _fetchTimer?.cancel();
+    _fetchTimer = Timer.periodic(const Duration(seconds: 60), (_) async {
+      final r = _latestRef;
+      if (r != null) {
+        await _refreshActiveAds(r);
+        await _tryShowReadyAd();
       }
     });
   }
 
   static void stopLivePolling() {
-    _pollingTimer?.cancel();
-    _pollingTimer = null;
-    _dashboardTimer?.cancel();
-    _dashboardTimer = null;
-    _hasScheduledDashboardCheck = false;
+    _tickerTimer?.cancel();
+    _tickerTimer = null;
+    _fetchTimer?.cancel();
+    _fetchTimer = null;
   }
 
-  /// Core arbitration logic
-  static Future<void> checkAndShowPopups(
-      BuildContext context, WidgetRef ref) async {
-    // 1. Check if a popup is already showing
-    if (_isPopupShowing || !context.mounted) return;
+  static void _ensureLifecycleAttached() {
+    if (_lifecycleBound) return;
+    _lifecycleBound = true;
 
-    // 2. Enforce minimum 10s cooldown after previous popup close
-    if (_lastPopupClosedAt != null) {
-      final elapsed = DateTime.now().difference(_lastPopupClosedAt!);
-      if (elapsed < const Duration(seconds: 10)) {
-        return;
+    WidgetsBinding.instance.addObserver(_instance);
+    scheduler.isPaused = !isWebTabVisible();
+
+    _webVisibilityUnsub?.call();
+    _webVisibilityUnsub = subscribeWebVisibilityChange((visible) {
+      scheduler.isPaused = !visible;
+      if (visible) {
+        _tryShowReadyAd();
       }
+    });
+
+    _routerListener = () {
+      _tryShowReadyAd();
+    };
+    appRouter.routerDelegate.addListener(_routerListener!);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final visible = state == AppLifecycleState.resumed && isWebTabVisible();
+    scheduler.isPaused = !visible;
+    if (visible) {
+      _tryShowReadyAd();
     }
+  }
 
-    final student = ref.read(studentProvider).student;
-    final isPro = student?.isPro ?? false;
+  static String _currentRoutePath() {
+    try {
+      return appRouter.routeInformationProvider.value.uri.path;
+    } catch (_) {
+      return '';
+    }
+  }
 
-    // =========================================================================
-    // PRIORITY 1: New User 30% Discount Popup (Controlled by PromoDialogController)
-    // =========================================================================
-    if (!isPro &&
-        PromoDialogController.instance.sessionShowCount < 1 &&
-        !PromoDialogController.instance.isCancelled) {
-      _isPopupShowing = true;
-      await PromoDialogController.instance.onHomeEntered(context, ref);
-      _isPopupShowing = false;
-      _lastPopupClosedAt = DateTime.now();
+  static Future<void> _refreshActiveAds(WidgetRef ref) async {
+    final now = DateTime.now();
+    if (_lastFetchAt != null &&
+        now.difference(_lastFetchAt!).inSeconds < 20 &&
+        _cachedAds.isNotEmpty) {
       return;
     }
 
-    if (!context.mounted || _isPopupShowing) return;
-
-    // =========================================================================
-    // PRIORITY 2: Urgent Announcement Popup (TOP-3 Competition)
-    // =========================================================================
     try {
-      final res = await ApiClient().dio.get(
+      final student = ref.read(studentProvider).student;
+      final queryParams = <String, dynamic>{};
+      if (student?.createdAt != null) {
+        queryParams['userCreatedAt'] = student!.createdAt;
+      }
+
+      final resp = await ApiClient().dio.get(
             '/announcements/active',
-            options: Options(
-              validateStatus: (status) => true,
-              sendTimeout: const Duration(seconds: 4),
-              receiveTimeout: const Duration(seconds: 4),
-            ),
+            queryParameters: queryParams,
           );
+      if (resp.statusCode == 200 && resp.data is Map) {
+        final body = resp.data as Map;
+        final rawList = (body['data'] as List?) ?? const [];
+        _cachedAds = rawList
+            .map((e) => AnnouncementItem.fromJson(
+                  Map<String, dynamic>.from(e as Map),
+                ))
+            .toList();
+        _lastFetchAt = now;
 
-      if (res.statusCode == 200 &&
-          res.data != null &&
-          res.data['success'] == true) {
-        final rawList = res.data['data'] as List? ?? [];
-        if (rawList.isEmpty) return;
-
-        final prefs = await SharedPreferences.getInstance();
-        final nowMs = DateTime.now().millisecondsSinceEpoch;
-
-        final urgentMap = rawList.cast<Map<String, dynamic>>().firstWhere(
-          (m) {
-            final type = (m['type'] ?? '').toString();
-            final id = (m['id'] ?? '').toString();
-
-            // 24 hour client-side check
-            final dismissedUntil = prefs.getInt('dismissed_until_$id') ?? 0;
-            if (nowMs < dismissedUntil) return false;
-
-            return type == 'urgent' ||
-                type == 'URGENT_ANNOUNCEMENT' ||
-                type == 'ANNOUNCEMENT' ||
-                type == 'info';
-          },
-          orElse: () => {},
-        );
-
-        if (urgentMap.isNotEmpty && context.mounted) {
-          final item = AnnouncementItem.fromJson(urgentMap);
-          _isPopupShowing = true;
-          await UrgentAnnouncementDialog.show(context, item);
-          _isPopupShowing = false;
-          _lastPopupClosedAt = DateTime.now();
+        // Also handle legacy newUserDiscount flag if no SPECIAL_OFFER popup fired yet
+        final meta = body['meta'] as Map?;
+        final hasNewUserDiscount = meta?['hasNewUserDiscount'] == true;
+        if (hasNewUserDiscount &&
+            !_newUserOfferShownThisSession &&
+            _cachedAds.every((a) =>
+                a.type.toUpperCase() != 'SPECIAL_OFFER' &&
+                !a.type.toLowerCase().contains('special_offer')) &&
+            !(student?.isPro ?? false)) {
+          _newUserOfferShownThisSession = true;
+          final ctx = _latestContext;
+          if (ctx != null && ctx.mounted && !scheduler.isPopupShowing) {
+            scheduler.isPopupShowing = true;
+            await NewUserDiscountDialog.show(
+              ctx,
+              expiresAt: DateTime.now().add(const Duration(days: 7)),
+            );
+            scheduler.isPopupShowing = false;
+          }
         }
       }
     } catch (_) {
-      // Fallback gracefully
+      // Keep existing cached ads on transient network issues
+    }
+  }
+
+  static Future<void> _tryShowReadyAd() async {
+    if (_isEvaluating || scheduler.isPopupShowing || scheduler.isPaused) return;
+    final ctx = _latestContext;
+    final ref = _latestRef;
+    if (ctx == null || !ctx.mounted || ref == null) return;
+    if (_cachedAds.isEmpty) return;
+
+    _isEvaluating = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final now = DateTime.now();
+      final dateStr =
+          '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+
+      final student = ref.read(studentProvider).student;
+      final userId = student?.id ?? 'guest';
+      final isPro = student?.isPro ?? false;
+      final routePath = _currentRoutePath();
+
+      final ad = scheduler.selectReadyAd(
+        candidates: _cachedAds,
+        userId: userId,
+        isUserPro: isPro,
+        prefs: prefs,
+        dateStr: dateStr,
+        currentRoute: routePath,
+      );
+
+      if (ad == null || !ctx.mounted) return;
+
+      scheduler.isPopupShowing = true;
+      await scheduler.markAdShown(
+        ad: ad,
+        userId: userId,
+        prefs: prefs,
+        dateStr: dateStr,
+      );
+      AnnouncementManager.recordView(ad.id);
+
+      final navCtx = appRouter.routerDelegate.navigatorKey.currentContext ?? ctx;
+      if (!navCtx.mounted) {
+        scheduler.isPopupShowing = false;
+        return;
+      }
+
+      if (ad.type.toUpperCase() == 'URGENT_ANNOUNCEMENT' &&
+          (ad.rewards?.isNotEmpty ?? false)) {
+        await UrgentAnnouncementDialog.show(navCtx, ad);
+      } else {
+        await showDynamicAdPopupDialog(navCtx, ad);
+      }
+    } catch (_) {
+      // Fallback safely
+    } finally {
+      scheduler.isPopupShowing = false;
+      _isEvaluating = false;
     }
   }
 }

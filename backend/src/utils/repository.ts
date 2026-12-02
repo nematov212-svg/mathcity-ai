@@ -300,6 +300,11 @@ export interface AnnouncementModel {
   delaySeconds: number; // alias
   audience: 'all' | 'new_users_within_days:3' | 'new_users_within_days:7' | 'new_users' | 'free_users' | 'pro_users';
   frequency: 'once' | 'every_open' | 'once_per_day' | 'once_per_session' | 'always';
+  showCloseButton?: boolean;
+  maxShowsPerSession?: number;
+  repeatIntervalMinutes?: number;
+  maxDailyShows?: number | null;
+  animationType?: 'bottom_sheet' | 'zoom' | 'top_slide';
   views: number;
   clicks: number;
   discountPercent?: number; // e.g. 30
@@ -492,6 +497,11 @@ class DataRepository {
       delaySeconds: 0,
       audience: 'all',
       frequency: 'every_open',
+      showCloseButton: true,
+      maxShowsPerSession: 2,
+      repeatIntervalMinutes: 15,
+      maxDailyShows: null,
+      animationType: 'zoom',
       views: 0,
       clicks: 0,
       isActive: true,
@@ -516,6 +526,11 @@ class DataRepository {
       delaySeconds: 300,
       audience: 'new_users_within_days:7',
       frequency: 'once',
+      showCloseButton: true,
+      maxShowsPerSession: 2,
+      repeatIntervalMinutes: 15,
+      maxDailyShows: null,
+      animationType: 'zoom',
       views: 0,
       clicks: 0,
       discountPercent: 30,
@@ -1817,6 +1832,55 @@ class DataRepository {
       } catch (e: any) {
         console.warn('⚠️ [Database Sync] Support preload notice:', e?.message);
       }
+
+      // 3. Load announcements from PostgreSQL (or seed defaults if table empty)
+      try {
+        const dbAnnouncements = await (prisma as any).announcement.findMany({
+          orderBy: [{ priority: 'desc' }, { createdAt: 'desc' }],
+        });
+        if (Array.isArray(dbAnnouncements) && dbAnnouncements.length > 0) {
+          this.announcements = dbAnnouncements.map((row: any) => ({
+            id: row.id,
+            title: row.title,
+            text: row.text,
+            imageUrl: row.imageUrl || undefined,
+            buttonText: row.buttonText || 'Batafsil',
+            buttonAction: row.buttonAction || '/kids/leaderboard',
+            buttonRoute: row.buttonAction || '/kids/leaderboard',
+            type: (row.type as AnnouncementType) || 'ANNOUNCEMENT',
+            startAt: row.startAt ? new Date(row.startAt).toISOString() : new Date().toISOString(),
+            startDate: row.startAt ? new Date(row.startAt).toISOString() : new Date().toISOString(),
+            endAt: row.endAt ? new Date(row.endAt).toISOString() : undefined,
+            endDate: row.endAt ? new Date(row.endAt).toISOString() : undefined,
+            priority: row.priority ?? 0,
+            autoCloseSeconds: row.autoCloseSeconds ?? 0,
+            showDelaySeconds: row.showDelaySeconds ?? 0,
+            delaySeconds: row.showDelaySeconds ?? 0,
+            audience: (row.audience as any) || 'all',
+            frequency: (row.frequency as any) || 'every_open',
+            showCloseButton: row.showCloseButton !== false,
+            maxShowsPerSession: row.maxShowsPerSession ?? 2,
+            repeatIntervalMinutes: row.repeatIntervalMinutes ?? 15,
+            maxDailyShows: row.maxDailyShows ?? null,
+            animationType: (row.animationType as any) || 'zoom',
+            views: row.views ?? 0,
+            clicks: row.clicks ?? 0,
+            discountPercent: row.discountPercent ?? undefined,
+            discountPrice: row.discountPrice ?? undefined,
+            originalPrice: row.originalPrice ?? undefined,
+            isActive: row.isActive !== false,
+            createdAt: row.createdAt ? new Date(row.createdAt).toISOString() : new Date().toISOString(),
+            updatedAt: row.updatedAt ? new Date(row.updatedAt).toISOString() : new Date().toISOString(),
+            design: row.design || undefined,
+          }));
+        } else {
+          for (const seedAnn of this.announcements) {
+            await this.persistAnnouncementToDb(seedAnn);
+          }
+        }
+      } catch (e: any) {
+        console.warn('⚠️ [Database Sync] Announcements preload notice:', e?.message);
+      }
     } catch (err: any) {
       console.warn('⚠️ [Database Sync] initFromDatabase notice:', err?.message);
     }
@@ -2991,17 +3055,41 @@ class DataRepository {
           if (!isNaN(end) && now > end) return false;
         }
 
-        // Special offer announcement check
-        if (a.type === 'SPECIAL_OFFER' || a.type === 'special_offer') {
+        // Audience targeting (all | free_users | pro_users | new_users*)
+        const audience = (a.audience || a.design?.audience || 'all') as string;
+        const userIsPro = !!user && (
+          user.subscription?.status === 'PRO_ACTIVE' ||
+          user.plan === 'PRO' ||
+          user.plan === 'MAX'
+        );
+
+        if (audience === 'free_users' && userIsPro) {
+          return false;
+        }
+        if (audience === 'pro_users' && !userIsPro) {
+          return false;
+        }
+        if (audience === 'new_users' || audience.startsWith('new_users_within_days:')) {
+          const daysLimit = audience === 'new_users_within_days:3' ? 3 : 7;
           if (user) {
-            const elig = this.isNewUserDiscountEligible(user, now);
-            if (!elig.eligible) return false;
+            if (a.type === 'SPECIAL_OFFER' || a.type === 'special_offer') {
+              const elig = this.isNewUserDiscountEligible(user, now);
+              if (!elig.eligible) return false;
+            } else {
+              const regTime = new Date(user.createdAt).getTime();
+              if (isNaN(regTime) || now - regTime > daysLimit * 24 * 3600 * 1000) {
+                return false;
+              }
+            }
           } else if (effectiveCreatedAt) {
             const regTime = new Date(effectiveCreatedAt).getTime();
-            if (isNaN(regTime) || now - regTime > 7 * 24 * 3600 * 1000) {
+            if (isNaN(regTime) || now - regTime > daysLimit * 24 * 3600 * 1000) {
               return false;
             }
           }
+        } else if (a.id === 'announcement-special-offer-01' && user) {
+          const elig = this.isNewUserDiscountEligible(user, now);
+          if (!elig.eligible) return false;
         }
 
         return true;
@@ -3019,9 +3107,9 @@ class DataRepository {
         if (a.type === 'special_offer' || a.type === 'SPECIAL_OFFER') {
           return {
             ...a,
-            discountPercent: 30,
-            discountPrice: 20300,
-            originalPrice: 29000,
+            discountPercent: a.discountPercent ?? 30,
+            discountPrice: a.discountPrice ?? 20300,
+            originalPrice: a.originalPrice ?? 29000,
           };
         }
         return a;
@@ -3115,6 +3203,73 @@ class DataRepository {
     }
   }
 
+  private async persistAnnouncementToDb(item: AnnouncementModel): Promise<void> {
+    try {
+      const startAtDate = item.startAt || item.startDate ? new Date(item.startAt || item.startDate) : new Date();
+      const endAtDate = item.endAt || item.endDate ? new Date((item.endAt || item.endDate) as string) : null;
+      await (prisma as any).announcement.upsert({
+        where: { id: item.id },
+        update: {
+          title: item.title,
+          text: item.text,
+          imageUrl: item.imageUrl ?? null,
+          buttonText: item.buttonText || 'Batafsil',
+          buttonAction: item.buttonAction || item.buttonRoute || '/kids/leaderboard',
+          type: item.type || 'ANNOUNCEMENT',
+          startAt: isNaN(startAtDate.getTime()) ? new Date() : startAtDate,
+          endAt: endAtDate && !isNaN(endAtDate.getTime()) ? endAtDate : null,
+          priority: item.priority ?? 0,
+          autoCloseSeconds: item.autoCloseSeconds ?? 0,
+          showDelaySeconds: item.showDelaySeconds ?? item.delaySeconds ?? 0,
+          audience: item.audience || 'all',
+          frequency: item.frequency || 'every_open',
+          showCloseButton: item.showCloseButton !== false,
+          maxShowsPerSession: item.maxShowsPerSession ?? 2,
+          repeatIntervalMinutes: item.repeatIntervalMinutes ?? 15,
+          maxDailyShows: item.maxDailyShows ?? null,
+          animationType: item.animationType || 'zoom',
+          views: item.views ?? 0,
+          clicks: item.clicks ?? 0,
+          discountPercent: item.discountPercent ?? null,
+          discountPrice: item.discountPrice ?? null,
+          originalPrice: item.originalPrice ?? null,
+          isActive: item.isActive !== false,
+          design: item.design ?? undefined,
+        },
+        create: {
+          id: item.id,
+          title: item.title,
+          text: item.text,
+          imageUrl: item.imageUrl ?? null,
+          buttonText: item.buttonText || 'Batafsil',
+          buttonAction: item.buttonAction || item.buttonRoute || '/kids/leaderboard',
+          type: item.type || 'ANNOUNCEMENT',
+          startAt: isNaN(startAtDate.getTime()) ? new Date() : startAtDate,
+          endAt: endAtDate && !isNaN(endAtDate.getTime()) ? endAtDate : null,
+          priority: item.priority ?? 0,
+          autoCloseSeconds: item.autoCloseSeconds ?? 0,
+          showDelaySeconds: item.showDelaySeconds ?? item.delaySeconds ?? 0,
+          audience: item.audience || 'all',
+          frequency: item.frequency || 'every_open',
+          showCloseButton: item.showCloseButton !== false,
+          maxShowsPerSession: item.maxShowsPerSession ?? 2,
+          repeatIntervalMinutes: item.repeatIntervalMinutes ?? 15,
+          maxDailyShows: item.maxDailyShows ?? null,
+          animationType: item.animationType || 'zoom',
+          views: item.views ?? 0,
+          clicks: item.clicks ?? 0,
+          discountPercent: item.discountPercent ?? null,
+          discountPrice: item.discountPrice ?? null,
+          originalPrice: item.originalPrice ?? null,
+          isActive: item.isActive !== false,
+          design: item.design ?? undefined,
+        },
+      });
+    } catch {
+      // Safe fallback when offline/unit test without Postgres
+    }
+  }
+
   getAnnouncementById(id: string): AnnouncementModel | undefined {
     return this.announcements.find((a) => a.id === id);
   }
@@ -3140,11 +3295,16 @@ class DataRepository {
       endAt: data.endAt || data.endDate,
       endDate: data.endDate || data.endAt,
       priority: typeof data.priority === 'number' ? data.priority : 0,
-      autoCloseSeconds: typeof data.autoCloseSeconds === 'number' ? data.autoCloseSeconds : 5,
+      autoCloseSeconds: typeof data.autoCloseSeconds === 'number' ? data.autoCloseSeconds : 0,
       showDelaySeconds: delay,
       delaySeconds: delay,
       audience: data.audience || 'all',
       frequency: data.frequency || 'every_open',
+      showCloseButton: data.showCloseButton !== false,
+      maxShowsPerSession: typeof data.maxShowsPerSession === 'number' ? Math.max(1, data.maxShowsPerSession) : 2,
+      repeatIntervalMinutes: typeof data.repeatIntervalMinutes === 'number' ? Math.max(1, data.repeatIntervalMinutes) : 15,
+      maxDailyShows: data.maxDailyShows ?? null,
+      animationType: data.animationType || 'zoom',
       views: typeof data.views === 'number' ? data.views : 0,
       clicks: typeof data.clicks === 'number' ? data.clicks : 0,
       discountPercent: data.discountPercent,
@@ -3156,6 +3316,7 @@ class DataRepository {
       design: data.design,
     };
     this.announcements.unshift(item);
+    void this.persistAnnouncementToDb(item);
     return item;
   }
 
@@ -3174,12 +3335,22 @@ class DataRepository {
       ...data,
       buttonAction: btnAct,
       buttonRoute: btnAct,
+      startAt: data.startAt || data.startDate || current.startAt || current.startDate,
+      startDate: data.startDate || data.startAt || current.startDate || current.startAt || current.createdAt,
+      endAt: data.endAt !== undefined ? data.endAt : (data.endDate !== undefined ? data.endDate : current.endAt),
+      endDate: data.endDate !== undefined ? data.endDate : (data.endAt !== undefined ? data.endAt : current.endDate),
       showDelaySeconds: delay,
       delaySeconds: delay,
+      showCloseButton: data.showCloseButton !== undefined ? data.showCloseButton !== false : (current.showCloseButton !== false),
+      maxShowsPerSession: data.maxShowsPerSession !== undefined ? Math.max(1, data.maxShowsPerSession) : (current.maxShowsPerSession ?? 2),
+      repeatIntervalMinutes: data.repeatIntervalMinutes !== undefined ? Math.max(1, data.repeatIntervalMinutes) : (current.repeatIntervalMinutes ?? 15),
+      maxDailyShows: data.maxDailyShows !== undefined ? data.maxDailyShows : (current.maxDailyShows ?? null),
+      animationType: data.animationType || current.animationType || 'zoom',
       id: current.id,
       updatedAt: new Date().toISOString(),
     };
     this.announcements[index] = updated;
+    void this.persistAnnouncementToDb(updated);
     return updated;
   }
 
@@ -3187,6 +3358,10 @@ class DataRepository {
     const index = this.announcements.findIndex((a) => a.id === id);
     if (index === -1) return false;
     this.announcements.splice(index, 1);
+    const model = (prisma as any).announcement;
+    if (model && typeof model.delete === 'function') {
+      void model.delete({ where: { id } }).catch(() => {});
+    }
     return true;
   }
 
@@ -3195,6 +3370,12 @@ class DataRepository {
     if (!item) return false;
     item.views = (item.views || 0) + 1;
     item.updatedAt = new Date().toISOString();
+    const model = (prisma as any).announcement;
+    if (model && typeof model.update === 'function') {
+      void model
+        .update({ where: { id }, data: { views: { increment: 1 } } })
+        .catch(() => this.persistAnnouncementToDb(item));
+    }
     return true;
   }
 
@@ -3203,6 +3384,12 @@ class DataRepository {
     if (!item) return false;
     item.clicks = (item.clicks || 0) + 1;
     item.updatedAt = new Date().toISOString();
+    const model = (prisma as any).announcement;
+    if (model && typeof model.update === 'function') {
+      void model
+        .update({ where: { id }, data: { clicks: { increment: 1 } } })
+        .catch(() => this.persistAnnouncementToDb(item));
+    }
     return true;
   }
 

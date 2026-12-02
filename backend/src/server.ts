@@ -106,6 +106,40 @@ server.listen(port, host, async () => {
       await prisma.$executeRawUnsafe(`ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "text" TEXT;`);
       await prisma.$executeRawUnsafe(`ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "type" TEXT NOT NULL DEFAULT 'text';`);
       await prisma.$executeRawUnsafe(`ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "image_url" TEXT;`);
+      await prisma.$executeRawUnsafe(`
+        CREATE TABLE IF NOT EXISTS "announcements" (
+          "id" TEXT NOT NULL,
+          "title" TEXT NOT NULL,
+          "text" TEXT NOT NULL,
+          "image_url" TEXT,
+          "button_text" TEXT NOT NULL DEFAULT 'Batafsil',
+          "button_action" TEXT NOT NULL DEFAULT '/kids/leaderboard',
+          "type" TEXT NOT NULL DEFAULT 'ANNOUNCEMENT',
+          "start_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          "end_at" TIMESTAMP(3),
+          "priority" INTEGER NOT NULL DEFAULT 0,
+          "auto_close_seconds" INTEGER NOT NULL DEFAULT 0,
+          "show_delay_seconds" INTEGER NOT NULL DEFAULT 0,
+          "audience" TEXT NOT NULL DEFAULT 'all',
+          "frequency" TEXT NOT NULL DEFAULT 'every_open',
+          "show_close_button" BOOLEAN NOT NULL DEFAULT true,
+          "max_shows_per_session" INTEGER NOT NULL DEFAULT 2,
+          "repeat_interval_minutes" INTEGER NOT NULL DEFAULT 15,
+          "max_daily_shows" INTEGER,
+          "animation_type" TEXT NOT NULL DEFAULT 'zoom',
+          "views" INTEGER NOT NULL DEFAULT 0,
+          "clicks" INTEGER NOT NULL DEFAULT 0,
+          "discount_percent" INTEGER,
+          "discount_price" INTEGER,
+          "original_price" INTEGER,
+          "is_active" BOOLEAN NOT NULL DEFAULT true,
+          "design" JSONB,
+          "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          CONSTRAINT "announcements_pkey" PRIMARY KEY ("id")
+        );
+      `);
+      await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "announcements_is_active_priority_idx" ON "announcements"("is_active", "priority");`);
     } catch (ddlErr: any) {
       console.warn('⚠️ ensureSupportTables notice:', ddlErr?.message);
     }
