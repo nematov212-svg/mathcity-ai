@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="api-base-url" content="https://mathcity-ai-api.onrender.com">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
@@ -13,6 +13,9 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
   <style>
     :root,
     :root[data-theme="light"] {
@@ -358,6 +361,7 @@
         opacity: 0;
         transform: translateY(12px) scale(0.975);
       }
+
       to {
         opacity: 1;
         transform: translateY(0) scale(1);
@@ -586,9 +590,157 @@
       }
     }
 
-    @media (max-width: 900px) {
+    /* Mobile / Tablet / Desktop Full Responsive System (320px - 1920px) */
+    html,
+    body {
+      max-width: 100%;
+      overflow-x: clip;
+      min-height: 100dvh;
+    }
+
+    /* Dark Mode compatibility for utility surfaces across all 11 views */
+    :root[data-theme="dark"] #adminApp .bg-white,
+    :root[data-theme="dark"] .mc-modal-card {
+      background-color: var(--mc-panel) !important;
+      color: var(--mc-text) !important;
+      border-color: var(--mc-border) !important;
+    }
+
+    :root[data-theme="dark"] #adminApp .bg-slate-50,
+    :root[data-theme="dark"] #adminApp .bg-slate-100 {
+      background-color: var(--mc-panel-soft) !important;
+      color: var(--mc-text) !important;
+      border-color: var(--mc-border) !important;
+    }
+
+    :root[data-theme="dark"] #adminApp .text-slate-900,
+    :root[data-theme="dark"] #adminApp .text-slate-800,
+    :root[data-theme="dark"] #adminApp .text-slate-700 {
+      color: var(--mc-text) !important;
+    }
+
+    :root[data-theme="dark"] #adminApp .text-slate-600,
+    :root[data-theme="dark"] #adminApp .text-slate-500,
+    :root[data-theme="dark"] #adminApp .text-slate-400 {
+      color: var(--mc-muted) !important;
+    }
+
+    :root[data-theme="dark"] #adminApp .border-slate-100,
+    :root[data-theme="dark"] #adminApp .border-slate-200,
+    :root[data-theme="dark"] #adminApp .border-slate-300,
+    :root[data-theme="dark"] #adminApp .divide-slate-100> :not([hidden])~ :not([hidden]) {
+      border-color: var(--mc-border) !important;
+    }
+
+    :root[data-theme="dark"] #adminApp input:not([type="checkbox"]):not([type="radio"]),
+    :root[data-theme="dark"] #adminApp select,
+    :root[data-theme="dark"] #adminApp textarea {
+      background-color: var(--mc-panel-soft) !important;
+      color: var(--mc-text) !important;
+      border-color: var(--mc-border) !important;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) #adminApp .bg-white {
+        background-color: var(--mc-panel) !important;
+        color: var(--mc-text) !important;
+        border-color: var(--mc-border) !important;
+      }
+
+      :root:not([data-theme="light"]) #adminApp .bg-slate-50,
+      :root:not([data-theme="light"]) #adminApp .bg-slate-100 {
+        background-color: var(--mc-panel-soft) !important;
+        color: var(--mc-text) !important;
+      }
+
+      :root:not([data-theme="light"]) #adminApp .text-slate-900,
+      :root:not([data-theme="light"]) #adminApp .text-slate-800,
+      :root:not([data-theme="light"]) #adminApp .text-slate-700 {
+        color: var(--mc-text) !important;
+      }
+
+      :root:not([data-theme="light"]) #adminApp .text-slate-600,
+      :root:not([data-theme="light"]) #adminApp .text-slate-500,
+      :root:not([data-theme="light"]) #adminApp .text-slate-400 {
+        color: var(--mc-muted) !important;
+      }
+
+      :root:not([data-theme="light"]) #adminApp .border-slate-100,
+      :root:not([data-theme="light"]) #adminApp .border-slate-200,
+      :root:not([data-theme="light"]) #adminApp .border-slate-300 {
+        border-color: var(--mc-border) !important;
+      }
+    }
+
+    /* Skeleton Shimmer & Revenue Animations */
+    .mc-skeleton {
+      background: linear-gradient(90deg, rgba(148, 163, 184, 0.16) 25%, rgba(148, 163, 184, 0.30) 50%, rgba(148, 163, 184, 0.16) 75%);
+      background-size: 200% 100%;
+      animation: mcShimmer 1.3s infinite linear;
+      border-radius: 8px;
+      color: transparent !important;
+      user-select: none;
+    }
+
+    @keyframes mcShimmer {
+      0% {
+        background-position: 200% 0;
+      }
+
+      100% {
+        background-position: -200% 0;
+      }
+    }
+
+    @keyframes mcPulseGreen {
+      0% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55);
+        border-color: #10b981;
+      }
+
+      50% {
+        box-shadow: 0 0 0 12px rgba(16, 185, 129, 0);
+        border-color: #34d399;
+      }
+
+      100% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+      }
+    }
+
+    .mc-revenue-pulse {
+      animation: mcPulseGreen 1.2s ease-out;
+    }
+
+    @keyframes mcFloatDelta {
+      0% {
+        opacity: 0;
+        transform: translateY(8px) scale(0.9);
+      }
+
+      20% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+
+      80% {
+        opacity: 1;
+        transform: translateY(-6px) scale(1);
+      }
+
+      100% {
+        opacity: 0;
+        transform: translateY(-16px) scale(0.95);
+      }
+    }
+
+    .mc-delta-float {
+      animation: mcFloatDelta 2.6s ease forwards;
+    }
+
+    @media (max-width: 1024px) and (min-width: 768px) {
       .mc-sidebar {
-        width: 76px !important;
+        width: 78px !important;
         position: static !important;
         transform: none !important;
       }
@@ -598,7 +750,7 @@
       }
 
       .mc-logo-img {
-        width: 46px;
+        width: 48px;
       }
 
       .mc-nav-label,
@@ -622,19 +774,87 @@
         padding: 8px 6px;
       }
 
-      .mc-topbar {
-        padding: 14px 16px 8px;
-      }
-
       .mc-support-shell {
         grid-template-columns: 270px minmax(0, 1fr);
       }
     }
 
-    @media (max-width: 720px) {
+    @media (max-width: 767px) {
+
+      /* Mobile Slide-out Drawer Sidebar */
+      .mc-sidebar {
+        position: fixed !important;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 270px !important;
+        max-width: 84vw !important;
+        z-index: 60 !important;
+        height: 100dvh;
+        box-shadow: 12px 0 40px rgba(10, 15, 45, 0.35);
+      }
+
+      .mc-sidebar.-translate-x-full {
+        transform: translateX(-100%) !important;
+      }
+
+      .mc-sidebar:not(.-translate-x-full) {
+        transform: translateX(0) !important;
+      }
+
+      .mc-logo-wrap {
+        padding: 14px 16px;
+      }
+
+      .mc-logo-img {
+        width: 108px !important;
+      }
+
+      .mc-nav-label,
+      .mc-nav-count,
+      .mc-section-title,
+      .mc-admin-meta {
+        display: block !important;
+      }
+
+      .mc-nav-btn {
+        justify-content: space-between !important;
+        padding: 10px 12px !important;
+        min-height: 44px;
+      }
+
+      .mc-nav-left {
+        justify-content: flex-start !important;
+      }
+
+      .mc-admin-card {
+        flex-direction: row !important;
+        padding: 10px 12px !important;
+      }
+
+      .mc-topbar {
+        padding: 10px 14px !important;
+        gap: 10px !important;
+      }
+
+      /* Mobile touch targets & anti-zoom 16px inputs */
+      #adminApp button,
+      #adminApp a.mc-touch {
+        min-height: 40px;
+      }
+
+      #adminApp input,
+      #adminApp select,
+      #adminApp textarea {
+        font-size: 16px !important;
+      }
+
+      /* Support Chat 1-pane Mobile Mode */
       .mc-support-shell {
-        grid-template-columns: minmax(0, 1fr);
-        height: calc(100vh - 128px);
+        grid-template-columns: minmax(0, 1fr) !important;
+        height: calc(100dvh - 156px) !important;
+        min-height: 440px !important;
+        border-radius: 18px !important;
       }
 
       #supportThreadsCol {
@@ -652,6 +872,104 @@
       .mc-support-shell.mc-show-threads #supportChatCol {
         display: none;
       }
+
+      /* Bottom safe padding so bottom nav never overlaps content */
+      main>div.flex-1 {
+        padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
+      }
+
+      /* Modals become clean mobile bottom-sheets */
+      [id$="Modal"] {
+        padding: 0 !important;
+        align-items: flex-end !important;
+      }
+
+      [id$="Modal"]>div {
+        max-width: 100% !important;
+        width: 100% !important;
+        max-height: 92dvh !important;
+        overflow-y: auto !important;
+        border-radius: 22px 22px 0 0 !important;
+        padding: 18px 16px calc(20px + env(safe-area-inset-bottom, 0px)) !important;
+      }
+
+      /* Transform ALL Data Tables cleanly into Cards on Mobile */
+      table.mc-resp-table thead {
+        display: none;
+      }
+
+      table.mc-resp-table,
+      table.mc-resp-table tbody,
+      table.mc-resp-table tr,
+      table.mc-resp-table td {
+        display: block;
+        width: 100%;
+      }
+
+      table.mc-resp-table tbody tr {
+        background: var(--mc-panel);
+        border: 1px solid var(--mc-border);
+        border-radius: 16px;
+        padding: 10px 12px;
+        margin-bottom: 10px;
+        box-shadow: var(--mc-shadow-sm);
+      }
+
+      table.mc-resp-table tbody td {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 6px 2px !important;
+        text-align: right !important;
+        border: none !important;
+        max-width: 100% !important;
+        white-space: normal !important;
+        word-break: break-word;
+      }
+
+      table.mc-resp-table tbody td::before {
+        content: attr(data-label);
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: var(--mc-muted);
+        text-align: left;
+        flex-shrink: 0;
+      }
+
+      table.mc-resp-table tbody td[colspan] {
+        justify-content: center;
+        text-align: center !important;
+      }
+
+      table.mc-resp-table tbody td[colspan]::before {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* Mobile Bottom Quick Nav Bar */
+    .mc-mobile-bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 45;
+      background: var(--mc-panel);
+      border-top: 1px solid var(--mc-border);
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+      box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.08);
     }
 
     /* Scrollbar styling */
@@ -814,7 +1132,7 @@
 
     <!-- MOBILE SIDEBAR BACKDROP -->
     <div id="mobileSidebarBackdrop" onclick="toggleMobileSidebar(false)"
-      class="fixed inset-0 bg-slate-900/50 z-30 hidden md:hidden backdrop-blur-xs"></div>
+      class="fixed inset-0 bg-slate-900/60 z-50 hidden md:hidden backdrop-blur-sm transition-opacity"></div>
 
     <!-- SIDEBAR NAVIGATION -->
     <aside id="adminSidebar"
@@ -1030,35 +1348,50 @@
 
       <!-- TOP HEADER -->
       <header class="mc-topbar sticky top-0 z-20">
-        <div class="min-w-0">
-          <div class="text-xs font-semibold mc-text-muted mb-0.5 truncate">
-            Boshqaruv paneli / <span id="pageBreadcrumbRoute" class="font-bold" style="color: var(--mc-primary);">Asosiy
-              tahlil</span>
+        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+          <button type="button" id="mobileMenuBtn" onclick="toggleMobileSidebar(true)" aria-label="Menyuni ochish"
+            class="md:hidden mc-header-pill w-11 h-11 flex items-center justify-center shrink-0 transition active:scale-95">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+              stroke-linejoin="round" viewBox="0 0 24 24">
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
+          </button>
+          <div class="min-w-0">
+            <div class="hidden sm:block text-xs font-semibold mc-text-muted mb-0.5 truncate">
+              Boshqaruv paneli / <span id="pageBreadcrumbRoute" class="font-bold"
+                style="color: var(--mc-primary);">Asosiy
+                tahlil</span>
+            </div>
+            <h1 id="pageTitle"
+              class="text-[19px] sm:text-[26px] font-extrabold mc-text-main leading-tight tracking-tight truncate">
+              Asosiy
+              tahlil</h1>
+            <p id="pageSubtitle" class="hidden sm:block text-xs sm:text-[13px] mc-text-muted mt-0.5 truncate">Real
+              vaqtdagi ta’lim va
+              moliya ko‘rsatkichlari</p>
           </div>
-          <h1 id="pageTitle"
-            class="text-[24px] sm:text-[28px] font-extrabold mc-text-main leading-tight tracking-tight truncate">Asosiy
-            tahlil</h1>
-          <p id="pageSubtitle" class="text-xs sm:text-[13px] mc-text-muted mt-0.5 truncate">Real vaqtdagi ta’lim va
-            moliya ko‘rsatkichlari</p>
         </div>
 
-        <div class="flex items-center gap-2.5 shrink-0">
+        <div class="flex items-center gap-2 sm:gap-2.5 shrink-0 relative">
           <span id="sysStatusBadge"
-            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-[14px] text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-xs">
+            class="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-2 rounded-[14px] text-[11px] sm:text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-xs">
             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span>Tizim faol</span>
+            <span class="hidden xs:inline sm:inline">Jonli</span>
+            <span class="hidden md:inline">· Tizim faol</span>
           </span>
           <span id="supportConnectionStatusBadge" class="hidden"></span>
 
           <button type="button" id="themeToggleBtn" onclick="toggleAdminTheme()" title="Kun / Tun rejimi"
-            class="mc-header-pill px-3.5 h-10 text-xs font-bold flex items-center gap-1.5 transition hover:opacity-90">
+            class="hidden sm:flex mc-header-pill px-3.5 h-10 text-xs font-bold items-center gap-1.5 transition hover:opacity-90">
             <span id="themeToggleIcon" class="flex items-center">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                 stroke-linejoin="round" viewBox="0 0 24 24">
                 <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
               </svg>
             </span>
-            <span id="themeToggleLabel" class="hidden sm:inline">Tun rejimi</span>
+            <span id="themeToggleLabel" class="hidden md:inline">Tun rejimi</span>
           </button>
 
           <button type="button" id="headerBellBtn" onclick="navigate('/support')" title="O‘qilmagan xabarlar"
@@ -1073,7 +1406,7 @@
           </button>
 
           <button type="button" onclick="refreshCurrentView()"
-            class="mc-header-pill px-4 py-2 text-xs font-bold flex items-center gap-2 transition hover:opacity-90"
+            class="hidden sm:flex mc-header-pill px-4 py-2 text-xs font-bold items-center gap-2 transition hover:opacity-90"
             title="Yangilash">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
               stroke-linejoin="round" viewBox="0 0 24 24">
@@ -1082,8 +1415,26 @@
               <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
               <path d="M16 16h5v5" />
             </svg>
-            <span>Yangilash</span>
+            <span class="hidden md:inline">Yangilash</span>
           </button>
+
+          <!-- Mobile Overflow Menu (Theme + Refresh) -->
+          <button type="button" onclick="toggleMobileTopbarOverflow()" aria-label="Qo‘shimcha amallar"
+            class="sm:hidden mc-header-pill w-10 h-10 flex items-center justify-center font-black text-base">
+            ⋮
+          </button>
+          <div id="mobileTopbarOverflow"
+            class="hidden sm:hidden absolute right-0 top-12 w-48 rounded-2xl border p-1.5 shadow-xl z-50"
+            style="background: var(--mc-panel); border-color: var(--mc-border);">
+            <button type="button" onclick="toggleAdminTheme(); toggleMobileTopbarOverflow(false);"
+              class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 hover:bg-indigo-50/50">
+              <span>🌗</span><span>Kun / Tun rejimi</span>
+            </button>
+            <button type="button" onclick="refreshCurrentView(); toggleMobileTopbarOverflow(false);"
+              class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 hover:bg-indigo-50/50">
+              <span>🔄</span><span>Ma’lumotlarni yangilash</span>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -1094,20 +1445,26 @@
              VIEW: ASOSIY TAHLIL (OVERVIEW)
              ===================================================================== -->
         <section id="view-overview" class="space-y-6">
-          <!-- Timeframe Filters -->
-          <div class="flex items-center justify-between">
+          <!-- Timeframe Filters & CSV Export -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div
-              class="flex items-center space-x-1 bg-white p-1 rounded-xl border border-slate-200 text-xs font-semibold">
+              class="flex items-center flex-wrap gap-1 bg-white p-1 rounded-xl border border-slate-200 text-xs font-semibold">
               <button onclick="setTimeframe('today')" id="tf-today"
-                class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700">Bugun</button>
+                class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">Bugun</button>
               <button onclick="setTimeframe('7d')" id="tf-7d"
                 class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">7 kun</button>
               <button onclick="setTimeframe('30d')" id="tf-30d"
                 class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">30 kun</button>
               <button onclick="setTimeframe('all')" id="tf-all"
-                class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">Barcha vaqt</button>
+                class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 font-bold">Barcha vaqt</button>
             </div>
-            <div class="text-xs text-slate-400">Hududiy vaqt: Asia/Tashkent (UTC+5)</div>
+            <div class="flex items-center flex-wrap gap-2">
+              <span class="text-[11px] text-slate-400 font-semibold">Hududiy vaqt: Asia/Tashkent (UTC+5)</span>
+              <button type="button" onclick="exportRevenueCsv()"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:border-indigo-300 shadow-xs transition">
+                <span>📥</span><span>Hisobotni yuklab olish (CSV)</span>
+              </button>
+            </div>
           </div>
 
           <!-- Top Metrics Cards -->
@@ -1119,30 +1476,35 @@
                 <span
                   class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-sm">👥</span>
               </div>
-              <div id="m-total-students" class="text-2xl font-black text-slate-900">0</div>
-              <div id="m-new-students" class="text-xs text-emerald-600 font-semibold mt-1">+0 ta yangi qo‘shildi</div>
+              <div id="m-total-students" class="text-2xl font-black text-slate-900 mc-skeleton">--</div>
+              <div id="m-new-students" class="text-xs text-emerald-600 font-semibold mt-1">Yuklanmoqda...</div>
             </div>
 
-            <!-- Faol Pro obunachilar -->
+            <!-- Faol Pro va Max obunachilar -->
             <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
               <div class="flex items-center justify-between text-slate-500 mb-2">
-                <span class="text-xs font-bold uppercase tracking-wider">Faol Pro a’zolar</span>
+                <span class="text-xs font-bold uppercase tracking-wider">Faol Pro / Max a’zolar</span>
                 <span
                   class="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center font-bold text-sm">⭐</span>
               </div>
-              <div id="m-pro-subscribers" class="text-2xl font-black text-slate-900">0</div>
-              <div class="text-xs text-purple-600 font-semibold mt-1">29 000 UZS / oy</div>
+              <div id="m-pro-subscribers" class="text-2xl font-black text-slate-900 mc-skeleton">--</div>
+              <div id="m-pro-max-sub-split" class="text-xs text-purple-600 font-semibold mt-1">PRO: — · MAX: —</div>
             </div>
 
-            <!-- Jami daromad -->
-            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <!-- Tasdiqlangan tushum (Real Paid Only + Soft Sof Tushum + Growth %) -->
+            <div id="m-revenue-card"
+              class="relative bg-white p-5 rounded-2xl border border-slate-200 shadow-sm transition-all">
+              <div id="m-revenue-delta-badge"
+                class="hidden absolute -top-2.5 right-3 px-2.5 py-0.5 rounded-full bg-emerald-500 text-white text-[11px] font-black shadow-md pointer-events-none">
+                +0 UZS
+              </div>
               <div class="flex items-center justify-between text-slate-500 mb-2">
                 <span class="text-xs font-bold uppercase tracking-wider">Tasdiqlangan tushum</span>
-                <span
-                  class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-sm">💳</span>
+                <span id="m-revenue-growth-badge"
+                  class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-black">0%</span>
               </div>
-              <div id="m-gross-revenue" class="text-2xl font-black text-slate-900">0 UZS</div>
-              <div id="m-net-revenue" class="text-xs text-slate-500 font-semibold mt-1">Sof tushum: 0 UZS</div>
+              <div id="m-gross-revenue" class="text-2xl font-black text-slate-900 mc-skeleton">--- UZS</div>
+              <div id="m-net-revenue" class="text-xs text-slate-500 font-semibold mt-1">Sof tushum: yuklanmoqda...</div>
             </div>
 
             <!-- Savollar va Darslar -->
@@ -1152,14 +1514,136 @@
                 <span
                   class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold text-sm">🎯</span>
               </div>
-              <div id="m-total-questions" class="text-2xl font-black text-slate-900">0</div>
-              <div id="m-questions-split" class="text-xs text-slate-500 font-semibold mt-1">Kids: 0 | O‘smirlar: 0</div>
+              <div id="m-total-questions" class="text-2xl font-black text-slate-900 mc-skeleton">--</div>
+              <div id="m-questions-split" class="text-xs text-slate-500 font-semibold mt-1">Kids: — | O‘smirlar: —</div>
+            </div>
+          </div>
+
+          <!-- DEDICATED PRO & MAX REAL-TIME REVENUE ANALYTICS SECTION -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <!-- PRO TARIF BLOKI -->
+            <div class="bg-white p-5 rounded-2xl border border-indigo-200/80 shadow-sm flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-3">
+                  <div class="flex items-center gap-2">
+                    <span
+                      class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 font-black text-xs flex items-center justify-center">PRO</span>
+                    <div>
+                      <h3 class="text-sm font-extrabold text-slate-900">PRO Tarif Bloki</h3>
+                      <p class="text-[11px] text-slate-400">29 000 UZS/oy · 250 000 UZS/yil</p>
+                    </div>
+                  </div>
+                  <span id="rev-pro-sales"
+                    class="text-[11px] font-black px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">0 ta
+                    sotuv</span>
+                </div>
+                <div id="rev-pro-revenue" class="text-2xl font-black text-indigo-700 mb-3 mc-skeleton">--- UZS</div>
+                <div class="grid grid-cols-2 gap-2.5 text-xs">
+                  <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                    <div class="text-[10px] text-slate-400 font-bold uppercase">Xaridorlar</div>
+                    <div id="rev-pro-buyers" class="font-black text-slate-900 text-sm mt-0.5">0 nafar</div>
+                  </div>
+                  <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                    <div class="text-[10px] text-slate-400 font-bold uppercase">O‘rtacha chek</div>
+                    <div id="rev-pro-avg" class="font-black text-slate-900 text-sm mt-0.5">0 UZS</div>
+                  </div>
+                </div>
+              </div>
+              <div class="mt-3 pt-3 border-t border-slate-100 grid grid-cols-3 gap-2 text-center text-[11px]">
+                <div class="p-1.5 rounded-lg bg-emerald-50 text-emerald-700 font-bold">
+                  <div id="rev-pro-active" class="text-sm font-black">0</div>Faol
+                </div>
+                <div class="p-1.5 rounded-lg bg-amber-50 text-amber-700 font-bold">
+                  <div id="rev-pro-expiring" class="text-sm font-black">0</div>7 kunda tugaydi
+                </div>
+                <div class="p-1.5 rounded-lg bg-rose-50 text-rose-700 font-bold">
+                  <div id="rev-pro-churned" class="text-sm font-black">0</div>Tugagan
+                </div>
+              </div>
+            </div>
+
+            <!-- MAX TARIF BLOKI -->
+            <div class="bg-white p-5 rounded-2xl border border-amber-300/80 shadow-sm flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-3">
+                  <div class="flex items-center gap-2">
+                    <span
+                      class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 font-black text-xs flex items-center justify-center">MAX</span>
+                    <div>
+                      <h3 class="text-sm font-extrabold text-slate-900">MAX Tarif Bloki</h3>
+                      <p class="text-[11px] text-slate-400">56 000 UZS/oy · 672 000 UZS/yil</p>
+                    </div>
+                  </div>
+                  <span id="rev-max-sales"
+                    class="text-[11px] font-black px-2.5 py-1 rounded-full bg-amber-50 text-amber-700">0 ta sotuv</span>
+                </div>
+                <div id="rev-max-revenue" class="text-2xl font-black text-amber-600 mb-3 mc-skeleton">--- UZS</div>
+                <div class="grid grid-cols-2 gap-2.5 text-xs">
+                  <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                    <div class="text-[10px] text-slate-400 font-bold uppercase">Xaridorlar</div>
+                    <div id="rev-max-buyers" class="font-black text-slate-900 text-sm mt-0.5">0 nafar</div>
+                  </div>
+                  <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                    <div class="text-[10px] text-slate-400 font-bold uppercase">O‘rtacha chek</div>
+                    <div id="rev-max-avg" class="font-black text-slate-900 text-sm mt-0.5">0 UZS</div>
+                  </div>
+                </div>
+              </div>
+              <div class="mt-3 pt-3 border-t border-slate-100 grid grid-cols-3 gap-2 text-center text-[11px]">
+                <div class="p-1.5 rounded-lg bg-emerald-50 text-emerald-700 font-bold">
+                  <div id="rev-max-active" class="text-sm font-black">0</div>Faol
+                </div>
+                <div class="p-1.5 rounded-lg bg-amber-50 text-amber-700 font-bold">
+                  <div id="rev-max-expiring" class="text-sm font-black">0</div>7 kunda tugaydi
+                </div>
+                <div class="p-1.5 rounded-lg bg-rose-50 text-rose-700 font-bold">
+                  <div id="rev-max-churned" class="text-sm font-black">0</div>Tugagan
+                </div>
+              </div>
+            </div>
+
+            <!-- UMUMIY JAMI DAROMAD (PRO + MAX) & TAQQOSLASH -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-[11px] font-black uppercase tracking-wider text-indigo-700">UMUMIY JAMI DAROMAD (Pro
+                    + Max)</span>
+                  <span id="rev-combined-sales"
+                    class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">0 ta
+                    to‘lov</span>
+                </div>
+                <div id="rev-combined-total" class="text-2xl font-black text-slate-900 mb-3 mc-skeleton">--- UZS</div>
+
+                <!-- Pro vs Max Ulush Bar -->
+                <div class="mb-3">
+                  <div class="flex justify-between text-[11px] font-bold mb-1">
+                    <span id="rev-pro-share-label" class="text-indigo-600">PRO: 0%</span>
+                    <span id="rev-max-share-label" class="text-amber-600">MAX: 0%</span>
+                  </div>
+                  <div class="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden flex">
+                    <div id="rev-split-bar-pro" class="h-full bg-indigo-600 transition-all duration-500"
+                      style="width: 50%"></div>
+                    <div id="rev-split-bar-max" class="h-full bg-amber-400 transition-all duration-500"
+                      style="width: 50%"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Kunlik Pro vs Max SVG Chart -->
+              <div>
+                <div class="text-[10px] font-bold text-slate-400 uppercase mb-1.5">Kunlik Pro vs Max daromad dinamikasi
+                </div>
+                <div id="rev-comparison-svg"
+                  class="h-24 w-full bg-slate-50 rounded-xl border border-slate-100 p-2 flex items-center justify-center text-[11px] text-slate-400">
+                  Grafik yuklanmoqda...
+                </div>
+              </div>
             </div>
           </div>
 
           <!-- Secondary Grid: Audience split & Payout info -->
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <!-- User Growth Dynamics (Replaces Audience Split) -->
+            <!-- User Growth Dynamics -->
             <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm lg:col-span-2">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                 <div>
@@ -1203,7 +1687,6 @@
               <!-- Interactive Visual SVG/Bar Chart -->
               <div id="growthChartContainer"
                 class="h-44 bg-slate-50 rounded-xl border border-slate-100 p-3 flex items-end gap-1.5 overflow-x-auto">
-                <!-- Dynamically rendered by renderGrowthChart() -->
               </div>
 
               <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
@@ -1246,20 +1729,20 @@
             </div>
           </div>
 
-          <!-- Pro va Max Obunachilar (Real-time Subscribers block) -->
+          <!-- Pro va Max Obunachilar va Tasdiqlangan To'lovlar -->
           <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
               <div>
                 <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-                  <span>Pro va Max tarif sotib olganlar</span>
+                  <span>Pro va Max tarif sotib olganlar (Tasdiqlangan to‘lovlar)</span>
                   <span
                     class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Jonli
                   </span>
                 </h3>
-                <p class="text-xs text-slate-400">Faol obunachilar ro‘yxati va tarif muddatlari</p>
+                <p class="text-xs text-slate-400">Faol obunachilar, sotib olingan sana, summa va to‘lov usuli</p>
               </div>
-              <div class="flex items-center gap-2">
+              <div class="flex items-center flex-wrap gap-2">
                 <span id="badgeDashProCount"
                   class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-700">
                   Pro: 0 ta
@@ -1275,7 +1758,7 @@
             </div>
 
             <!-- Subscribers Filter Pills -->
-            <div class="flex items-center gap-2 mb-3">
+            <div class="flex items-center flex-wrap gap-2 mb-3">
               <button onclick="filterDashSubscribers('ALL')" id="btnSubFilterAll"
                 class="px-3 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm transition">
                 Barchasi
@@ -1292,19 +1775,20 @@
 
             <!-- Subscribers List Container -->
             <div class="overflow-x-auto rounded-xl border border-slate-100">
-              <table class="w-full text-left text-xs">
+              <table class="w-full text-left text-xs mc-resp-table">
                 <thead class="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider">
                   <tr>
                     <th class="px-4 py-3">Foydalanuvchi</th>
                     <th class="px-4 py-3">Tarif</th>
-                    <th class="px-4 py-3">Amal qilish muddati</th>
-                    <th class="px-4 py-3">Ro‘yxatdan o‘tgan</th>
+                    <th class="px-4 py-3">Sotib olingan / Tugash</th>
+                    <th class="px-4 py-3">To‘lov usuli</th>
+                    <th class="px-4 py-3">To‘langan summa</th>
                     <th class="px-4 py-3 text-right">Holat</th>
                   </tr>
                 </thead>
                 <tbody id="dashSubscribersBody" class="divide-y divide-slate-100 font-medium text-slate-700">
                   <tr>
-                    <td colspan="5" class="px-4 py-6 text-center text-slate-400">
+                    <td colspan="6" class="px-4 py-6 text-center text-slate-400">
                       Faol obunachilar yuklanmoqda...
                     </td>
                   </tr>
@@ -1839,105 +2323,312 @@
         <section id="view-ai" class="hidden space-y-6">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h3 class="text-base font-extrabold text-slate-900">AI Matematik Ustoz Tahlili va Xotirasi</h3>
-              <p class="text-xs text-slate-500">O‘quvchilar savollari, sun’iy intellekt javoblari va bilimlar bazasi
-                (RAG)</p>
+              <h3 class="text-base font-extrabold text-slate-900">AI Matematik Ustoz Tahlili va Xotirasi (RAG)</h3>
+              <p class="text-xs text-slate-500">Bilimlar bazasi, foydalanuvchi savollari, fikr-mulohazalar va sifat
+                nazorati</p>
             </div>
-            <button onclick="loadAiAnalytics()"
-              class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold px-3.5 py-2 rounded-xl text-xs flex items-center space-x-1.5 transition">
-              <span>🔄 Yangilash</span>
-            </button>
-          </div>
-
-          <!-- Real KPI Analytics Cards (Zero Fake Metrics) -->
-          <div class="grid grid-cols-2 md:grid-cols-5 gap-3.5">
-            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-              <div class="text-[11px] text-slate-500 font-bold uppercase mb-1">Jami savollar</div>
-              <div id="ai-stat-total" class="text-2xl font-black text-indigo-600">0</div>
-              <div class="text-[10px] text-slate-400 mt-1">Haqiqiy foydalanuvchilar</div>
-            </div>
-            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-              <div class="text-[11px] text-slate-500 font-bold uppercase mb-1">Bugungi savollar</div>
-              <div id="ai-stat-today" class="text-2xl font-black text-slate-900">0</div>
-              <div class="text-[10px] text-emerald-600 font-semibold mt-1">Bugun berilgan</div>
-            </div>
-            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-              <div class="text-[11px] text-slate-500 font-bold uppercase mb-1">O‘rtacha tezlik</div>
-              <div id="ai-stat-latency" class="text-2xl font-black text-slate-900">0.0s</div>
-              <div class="text-[10px] text-slate-400 mt-1">Javob berish vaqti</div>
-            </div>
-            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-              <div class="text-[11px] text-slate-500 font-bold uppercase mb-1">Xatoliklar</div>
-              <div id="ai-stat-errors" class="text-2xl font-black text-rose-600">0</div>
-              <div class="text-[10px] text-slate-400 mt-1">Ulanish / API xatosi</div>
-            </div>
-            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-              <div class="text-[11px] text-slate-500 font-bold uppercase mb-1">Shubhali / Xavf</div>
-              <div id="ai-stat-suspicious" class="text-2xl font-black text-amber-600">0</div>
-              <div class="text-[10px] text-amber-700 font-semibold mt-1">Prompt injection</div>
+            <div class="flex items-center flex-wrap gap-2">
+              <button type="button" onclick="openRagBulkModal()"
+                class="bg-white border border-slate-200 hover:border-indigo-300 text-slate-700 font-bold px-3 py-2 rounded-xl text-xs transition">
+                📥 CSV / JSON import
+              </button>
+              <button type="button" onclick="openRagGenerateModal()"
+                class="bg-purple-50 border border-purple-200 hover:bg-purple-100 text-purple-700 font-bold px-3 py-2 rounded-xl text-xs transition">
+                ✨ AI bilan ko‘paytirish
+              </button>
+              <button type="button" onclick="seedRag200()"
+                class="bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-800 font-bold px-3 py-2 rounded-xl text-xs transition">
+                🚀 200+ Seed yuklash
+              </button>
+              <button onclick="loadAiAnalytics()"
+                class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold px-3.5 py-2 rounded-xl text-xs flex items-center space-x-1.5 transition">
+                <span>🔄 Yangilash</span>
+              </button>
             </div>
           </div>
 
-          <!-- RAG Knowledge Base Section ("Ma'lumotlar qo'shish") -->
-          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-            <div class="flex items-center justify-between mb-4 border-b border-slate-100 pb-3">
+          <!-- Real KPI Analytics Cards -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+            <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="text-[10px] text-slate-500 font-bold uppercase mb-1">Jami savollar</div>
+              <div id="ai-stat-total" class="text-xl font-black text-indigo-600">0</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">Real so‘rovlar</div>
+            </div>
+            <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="text-[10px] text-slate-500 font-bold uppercase mb-1">Bugungi</div>
+              <div id="ai-stat-today" class="text-xl font-black text-slate-900">0</div>
+              <div class="text-[10px] text-emerald-600 font-semibold mt-0.5">Bugun</div>
+            </div>
+            <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="text-[10px] text-slate-500 font-bold uppercase mb-1">Tezlik</div>
+              <div id="ai-stat-latency" class="text-xl font-black text-slate-900">0.0s</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">O‘rtacha vaqt</div>
+            </div>
+            <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="text-[10px] text-slate-500 font-bold uppercase mb-1">Bilim bazasi</div>
+              <div id="ai-stat-kb-size" class="text-xl font-black text-purple-600">0</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">Faol yozuvlar</div>
+            </div>
+            <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="text-[10px] text-slate-500 font-bold uppercase mb-1">Xotiradan javob</div>
+              <div id="ai-stat-rag-rate" class="text-xl font-black text-emerald-600">0%</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">RAG aniqligi</div>
+            </div>
+            <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="text-[10px] text-slate-500 font-bold uppercase mb-1">Foydali 👍</div>
+              <div id="ai-stat-helpful-rate" class="text-xl font-black text-teal-600">100%</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">Yoqish darajasi</div>
+            </div>
+            <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="text-[10px] text-slate-500 font-bold uppercase mb-1">Xatoliklar</div>
+              <div id="ai-stat-errors" class="text-xl font-black text-rose-600">0</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">API / Tarmoq</div>
+            </div>
+            <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="text-[10px] text-slate-500 font-bold uppercase mb-1">Shubhali / Xavf</div>
+              <div id="ai-stat-suspicious" class="text-xl font-black text-amber-600">0</div>
+              <div class="text-[10px] text-amber-700 font-semibold mt-0.5">Prompt injection</div>
+            </div>
+          </div>
+
+          <!-- 7 / 30 Day AI Queries & RAG Hit Trend Chart -->
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+              <div>
+                <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">AI Ustoz savollar & Xotira
+                  dinamikasi</h4>
+                <p class="text-[11px] text-slate-400">Umumiy savollar (indigo) va RAG bilim bazasidan topilganlar
+                  (yashil)</p>
+              </div>
+              <div class="flex items-center bg-slate-100 p-1 rounded-xl text-xs font-bold self-start sm:self-auto">
+                <button type="button" id="aiChart7dBtn" onclick="switchAiChartWindow(7)"
+                  class="px-3 py-1 rounded-lg bg-white text-indigo-700 shadow-xs">7 kun</button>
+                <button type="button" id="aiChart30dBtn" onclick="switchAiChartWindow(30)"
+                  class="px-3 py-1 rounded-lg text-slate-500">30 kun</button>
+              </div>
+            </div>
+            <div id="ai-trend-svg"
+              class="h-36 w-full bg-slate-50 rounded-xl border border-slate-100 p-2 flex items-center justify-center text-xs text-slate-400">
+              Grafik yuklanmoqda...
+            </div>
+          </div>
+
+          <!-- RAG Knowledge Base Section -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+            <div
+              class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 border-b border-slate-100 pb-3">
               <div>
                 <h4 class="text-sm font-extrabold text-slate-900">🧠 AI Xotirasi (RAG Bilimlar Bazasi)</h4>
-                <p class="text-xs text-slate-500">AI Ustoz javob berishdan oldin birinchi navbatda shu qoidalar va
-                  formulalarni o‘rganadi</p>
+                <p class="text-xs text-slate-500">AI Ustoz javob berishdan oldin birinchi navbatda shu qoidalar,
+                  formulalar va rasmlardan foydalanadi</p>
               </div>
+              <span id="ragEditingBadge"
+                class="hidden text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-800">
+                Tahrirlash rejimi
+              </span>
             </div>
 
-            <!-- Form to add new knowledge -->
-            <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 mb-6 space-y-3">
-              <div class="text-xs font-bold text-slate-800">Yangi qoida, formula yoki darslik ma’lumotini kiritish:
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
-                <div class="sm:col-span-2">
-                  <input id="ragTitle" type="text" placeholder="Sarlavha (masalan: Pifagor teoremasi yoki EKUB qoidasi)"
+            <!-- Extended Form to add/edit knowledge -->
+            <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 mb-5 space-y-3 text-xs">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+                <div class="lg:col-span-2">
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Sarlavha *</label>
+                  <input id="ragTitle" type="text" placeholder="Masalan: Pifagor teoremasi"
                     class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-slate-900 font-medium">
                 </div>
                 <div>
-                  <select id="ragCategory"
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Kategoriya</label>
+                  <select id="ragCategory" onchange="toggleRagQaFields()"
                     class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-slate-900 font-medium">
                     <option value="RULE">📐 Qoida / Teorema</option>
                     <option value="FORMULA">➗ Matematik formula</option>
+                    <option value="QA">❓ Savol-javob</option>
+                    <option value="SOLUTION">📝 Masala yechimi (qadamma-qadam)</option>
+                    <option value="EXPLANATION">💡 Tushuntirish</option>
+                    <option value="MISTAKE">⚠️ Xato va tuzatish</option>
+                    <option value="IMAGE_EXAMPLE">🖼️ Rasmli misol</option>
                     <option value="TEXTBOOK">📖 Darslik matni</option>
-                    <option value="QA">❓ Savol-javob namunasi</option>
                   </select>
                 </div>
                 <div>
-                  <input id="ragTopic" type="text" placeholder="Mavzu (Geometriya, Kasrlar...)"
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Mavzu *</label>
+                  <input id="ragTopic" type="text" placeholder="Geometriya, Kasrlar..."
                     class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-slate-900 font-medium">
                 </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Sinf (ixtiyoriy)</label>
+                  <input id="ragGrade" type="number" min="1" max="11" placeholder="1-11"
+                    class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-slate-900 font-medium">
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Til</label>
+                  <select id="ragLanguage"
+                    class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-slate-900 font-medium">
+                    <option value="uz">🇺🇿 O‘zbekcha</option>
+                    <option value="ru">🇷🇺 Ruscha</option>
+                    <option value="en">🇬🇧 Inglizcha</option>
+                  </select>
+                </div>
               </div>
+
               <div>
-                <textarea id="ragContent" rows="3" placeholder="Batafsil tushuntirish, qoida yoki formula matni..."
-                  class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 font-medium"></textarea>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Kalit so‘zlar / Teglar (vergul bilan
+                  ajrating)</label>
+                <input id="ragTags" type="text" placeholder="pifagor, uchburchak, gipotenuza, a^2+b^2=c^2"
+                  class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-slate-900 font-medium">
               </div>
-              <div class="flex justify-end">
-                <button onclick="saveRagKnowledgeDoc()"
-                  class="brand-purple text-white font-bold px-4 py-2 rounded-xl text-xs shadow-md shadow-indigo-500/20">
+
+              <!-- QA Specific Fields -->
+              <div id="ragQaFieldsBox"
+                class="hidden grid grid-cols-1 md:grid-cols-2 gap-3 p-3 rounded-xl bg-indigo-50/70 border border-indigo-200/70">
+                <div>
+                  <label class="block text-[11px] font-bold text-indigo-900 mb-1">Savol variantlari (har bir qatorda 1
+                    ta)</label>
+                  <textarea id="ragVariants" rows="2"
+                    placeholder="1/2 + 1/3 nechchi?\nYarimga uchdan birni qo‘shsa nima bo‘ladi?"
+                    class="w-full bg-white border border-indigo-200 rounded-xl px-3 py-2 text-slate-900 font-medium"></textarea>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-indigo-900 mb-1">To‘g‘ri javob</label>
+                  <textarea id="ragCorrectAnswer" rows="2" placeholder="5/6"
+                    class="w-full bg-white border border-indigo-200 rounded-xl px-3 py-2 text-slate-900 font-medium"></textarea>
+                </div>
+              </div>
+
+              <!-- Content + Live KaTeX Preview -->
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Batafsil matn va LaTeX formula
+                    (masalan: $$a^2 + b^2 = c^2$$) *</label>
+                  <textarea id="ragContent" rows="4" oninput="updateRagLatexPreview()"
+                    placeholder="Batafsil tushuntirish, qoida yoki formula matnini kiriting..."
+                    class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 font-medium"></textarea>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">KaTeX jonli ko‘rinishi
+                    (Preview)</label>
+                  <div id="ragLatexPreview"
+                    class="w-full min-h-[104px] bg-white border border-dashed border-slate-300 rounded-xl p-3 text-xs text-slate-700 overflow-x-auto">
+                    LaTeX formulalar ($x^2$ yoki $$\frac{a}{b}$$) bu yerda jonli ko‘rinadi...
+                  </div>
+                </div>
+              </div>
+
+              <!-- Multi-Image Drag & Drop Upload -->
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Rasmli misol / Chizma biriktirish
+                  (ixtiyoriy)</label>
+                <div id="ragImageDropzone" onclick="document.getElementById('ragImageInput').click()"
+                  ondragover="event.preventDefault(); this.classList.add('border-indigo-500','bg-indigo-50')"
+                  ondragleave="this.classList.remove('border-indigo-500','bg-indigo-50')"
+                  ondrop="handleRagImageDrop(event)"
+                  class="cursor-pointer border-2 border-dashed border-slate-300 hover:border-indigo-400 rounded-xl p-3 text-center text-slate-500 transition">
+                  📷 Rasm tanlash yoki shu yerga sudrab tashlang (PNG/JPG/WebP)
+                  <input id="ragImageInput" type="file" accept="image/*" multiple class="hidden"
+                    onchange="handleRagImageSelect(event)">
+                </div>
+                <div id="ragImagesPreviewList" class="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
+              </div>
+
+              <div id="ragDuplicateAlert"
+                class="hidden p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 flex flex-wrap items-center justify-between gap-2">
+                <span id="ragDuplicateText" class="font-bold"></span>
+                <button type="button" onclick="saveRagKnowledgeDoc(true)"
+                  class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold">Baribir
+                  saqlash</button>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-end gap-2">
+                <button type="button" id="ragCancelEditBtn" onclick="resetRagForm()"
+                  class="hidden px-4 py-2 rounded-xl bg-slate-200 text-slate-700 font-bold text-xs">
+                  Bekor qilish
+                </button>
+                <button type="button" id="ragSaveBtn" onclick="saveRagKnowledgeDoc(false)"
+                  class="brand-purple text-white font-bold px-5 py-2.5 rounded-xl text-xs shadow-md shadow-indigo-500/20">
                   + AI Xotirasiga saqlash
                 </button>
               </div>
             </div>
 
+            <!-- Search, Filters & Pagination Toolbar -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3 text-xs">
+              <div class="flex flex-wrap items-center gap-2 flex-1">
+                <input id="ragSearchInput" type="text" oninput="debounceLoadRag()"
+                  placeholder="🔍 Bilimlar bazasidan qidirish..."
+                  class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 flex-1 min-w-[180px]">
+                <select id="ragFilterCategory" onchange="ragPage=1; loadRagKnowledge()"
+                  class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+                  <option value="ALL">Barcha kategoriyalar</option>
+                  <option value="RULE">Qoida / Teorema</option>
+                  <option value="FORMULA">Formula</option>
+                  <option value="QA">Savol-javob</option>
+                  <option value="SOLUTION">Masala yechimi</option>
+                  <option value="EXPLANATION">Tushuntirish</option>
+                  <option value="MISTAKE">Xato va tuzatish</option>
+                  <option value="IMAGE_EXAMPLE">Rasmli misol</option>
+                </select>
+                <select id="ragFilterLanguage" onchange="ragPage=1; loadRagKnowledge()"
+                  class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+                  <option value="ALL">Barcha tillar</option>
+                  <option value="uz">O‘zbekcha</option>
+                  <option value="ru">Ruscha</option>
+                  <option value="en">Inglizcha</option>
+                </select>
+              </div>
+              <div id="ragMetaLabel" class="text-[11px] font-bold text-slate-500">Jami: 0 ta yozuv</div>
+            </div>
+
             <!-- RAG Knowledge List Table -->
             <div class="overflow-x-auto">
-              <table class="w-full text-left text-xs">
+              <table class="w-full text-left text-xs mc-resp-table">
                 <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold">
                   <tr>
                     <th class="px-4 py-3">Sarlavha & Mavzu</th>
                     <th class="px-4 py-3">Kategoriya</th>
-                    <th class="px-4 py-3">Matn / Qoida mazmuni</th>
-                    <th class="px-4 py-3">Qo‘shgan</th>
+                    <th class="px-4 py-3">Mazmun & Ishlatilishi</th>
+                    <th class="px-4 py-3">Holat</th>
                     <th class="px-4 py-3 text-right">Amal</th>
                   </tr>
                 </thead>
-                <tbody id="ragKnowledgeTableBody" class="divide-y divide-slate-100 font-medium text-slate-700">
-                  <!-- Populated via loadRagKnowledge() -->
-                </tbody>
+                <tbody id="ragKnowledgeTableBody" class="divide-y divide-slate-100 font-medium text-slate-700"></tbody>
+              </table>
+            </div>
+
+            <div class="mt-3 flex items-center justify-between text-xs">
+              <button type="button" onclick="changeRagPage(-1)" id="ragPrevPageBtn"
+                class="px-3 py-1.5 rounded-lg bg-slate-100 font-bold text-slate-700">← Oldingi</button>
+              <span id="ragPageIndicator" class="font-bold text-slate-500">1 / 1</span>
+              <button type="button" onclick="changeRagPage(1)" id="ragNextPageBtn"
+                class="px-3 py-1.5 rounded-lg bg-slate-100 font-bold text-slate-700">Keyingi →</button>
+            </div>
+          </div>
+
+          <!-- Review Queue: Disliked & Uncovered Questions -->
+          <div class="bg-white rounded-2xl border border-amber-200 overflow-hidden shadow-sm">
+            <div
+              class="p-4 border-b border-amber-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-amber-50/40">
+              <div>
+                <h4 class="text-xs font-extrabold text-amber-900 uppercase tracking-wider">👎 Javobsiz va Yoqmagan
+                  Savollar Navbati</h4>
+                <p class="text-[11px] text-amber-700">Admin bu savollarga to‘g‘ri yechim yozib, 1 klik bilan AI
+                  xotirasiga qo‘shishi mumkin</p>
+              </div>
+              <span id="aiReviewQueueBadge"
+                class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-black self-start sm:self-auto">0
+                ta</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs mc-resp-table">
+                <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-bold">
+                  <tr>
+                    <th class="px-4 py-3">O‘quvchi</th>
+                    <th class="px-4 py-3">Savol</th>
+                    <th class="px-4 py-3">AI Javobi</th>
+                    <th class="px-4 py-3">Sabab</th>
+                    <th class="px-4 py-3 text-right">Amal</th>
+                  </tr>
+                </thead>
+                <tbody id="aiReviewQueueBody" class="divide-y divide-slate-100 font-medium text-slate-700"></tbody>
               </table>
             </div>
           </div>
@@ -1949,7 +2640,7 @@
                 <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">AI Savollar Jurnali</h4>
                 <p class="text-[11px] text-slate-400">O‘quvchilar tomonidan berilgan haqiqiy so‘rovlar</p>
               </div>
-              <div class="flex items-center space-x-2">
+              <div class="flex flex-wrap items-center gap-2">
                 <input id="aiLogSearchInput" onkeyup="filterAiLogsTable()" type="text"
                   placeholder="Savol yoki o‘quvchi qidirish..."
                   class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs w-48 focus:bg-white">
@@ -1958,28 +2649,133 @@
                     class="rounded text-indigo-600">
                   <span>Faqat shubhali</span>
                 </label>
+                <label class="flex items-center space-x-1.5 text-xs text-slate-600 font-semibold cursor-pointer">
+                  <input id="aiOnlyDisliked" onchange="loadAiAnalytics()" type="checkbox" class="rounded text-rose-600">
+                  <span>Faqat 👎</span>
+                </label>
               </div>
             </div>
             <div class="overflow-x-auto">
-              <table class="w-full text-left text-xs">
+              <table class="w-full text-left text-xs mc-resp-table">
                 <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold">
                   <tr>
                     <th class="px-5 py-3">Vaqt</th>
                     <th class="px-5 py-3">O‘quvchi</th>
                     <th class="px-5 py-3">Savol matni</th>
                     <th class="px-5 py-3">AI Javobi</th>
-                    <th class="px-5 py-3">Mavzu</th>
-                    <th class="px-5 py-3">Tezlik</th>
+                    <th class="px-5 py-3">Mavzu / RAG</th>
+                    <th class="px-5 py-3">Tezlik & Baho</th>
                     <th class="px-5 py-3 text-right">Holat</th>
                   </tr>
                 </thead>
-                <tbody id="aiLogsTableBody" class="divide-y divide-slate-100 font-medium text-slate-700">
-                  <!-- Populated dynamically -->
-                </tbody>
+                <tbody id="aiLogsTableBody" class="divide-y divide-slate-100 font-medium text-slate-700"></tbody>
               </table>
             </div>
           </div>
         </section>
+
+        <!-- MODAL: BULK RAG IMPORT (CSV / JSON) -->
+        <div id="ragBulkModal"
+          class="fixed inset-0 z-50 bg-slate-900/60 hidden items-center justify-center p-4 backdrop-blur-sm">
+          <div class="bg-white max-w-2xl w-full p-6 rounded-3xl shadow-2xl border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h4 class="text-base font-extrabold text-slate-900">📥 Ommaviy Bilim Yuklash (CSV / JSON)</h4>
+              <button type="button" onclick="closeRagBulkModal()"
+                class="text-slate-400 text-xl font-bold">&times;</button>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <input id="ragBulkFile" type="file" accept=".csv,.json" onchange="previewRagBulkFile(event)"
+                class="text-xs">
+              <button type="button" onclick="downloadSampleRagCsv()"
+                class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 font-bold">
+                📄 Namuna CSV yuklab olish
+              </button>
+            </div>
+            <textarea id="ragBulkPreviewText" rows="5"
+              placeholder='CSV (title,category,topic,content,correctAnswer) yoki JSON array kiriting...'
+              class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-mono"></textarea>
+            <div id="ragBulkStatus" class="text-xs text-slate-500"></div>
+            <div class="flex justify-end gap-2">
+              <button type="button" onclick="closeRagBulkModal()"
+                class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-xs">Yopish</button>
+              <button type="button" onclick="submitRagBulkImport()"
+                class="brand-purple text-white px-5 py-2 rounded-xl font-bold text-xs">Import qilish</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODAL: AI TOPIC GENERATOR -->
+        <div id="ragGenerateModal"
+          class="fixed inset-0 z-50 bg-slate-900/60 hidden items-center justify-center p-4 backdrop-blur-sm">
+          <div class="bg-white max-w-2xl w-full p-6 rounded-3xl shadow-2xl border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h4 class="text-base font-extrabold text-slate-900">✨ AI Yordamida Mavzu Bo‘yicha Bilim Ko‘paytirish</h4>
+              <button type="button" onclick="closeRagGenerateModal()"
+                class="text-slate-400 text-xl font-bold">&times;</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <input id="ragGenTopic" type="text" placeholder="Mavzu (masalan: Kvadrat tenglamalar)"
+                class="sm:col-span-2 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-medium">
+              <input id="ragGenCount" type="number" min="5" max="50" value="20"
+                class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold">
+            </div>
+            <div class="flex justify-end">
+              <button type="button" onclick="runRagGenerate()" id="btnRunRagGen"
+                class="brand-purple text-white font-bold px-4 py-2 rounded-xl text-xs">Generatsiya qilish</button>
+            </div>
+            <div id="ragGenResultsList" class="max-h-64 overflow-y-auto space-y-2 text-xs"></div>
+            <div class="flex justify-end gap-2">
+              <button type="button" onclick="closeRagGenerateModal()"
+                class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-xs">Bekor qilish</button>
+              <button type="button" id="btnApproveRagGen" onclick="approveGeneratedRag()"
+                class="hidden bg-emerald-600 text-white px-4 py-2 rounded-xl font-bold text-xs">
+                Barchasini tasdiqlab saqlash
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODAL: RESOLVE REVIEW LOG TO RAG -->
+        <div id="ragResolveModal"
+          class="fixed inset-0 z-50 bg-slate-900/60 hidden items-center justify-center p-4 backdrop-blur-sm">
+          <div class="bg-white max-w-lg w-full p-6 rounded-3xl shadow-2xl border border-slate-200 space-y-3 text-xs">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h4 class="text-base font-extrabold text-slate-900">✏️ Tuzatib AI Xotirasiga Qo‘shish</h4>
+              <button type="button" onclick="closeRagResolveModal()"
+                class="text-slate-400 text-xl font-bold">&times;</button>
+            </div>
+            <input type="hidden" id="resLogId">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Sarlavha / Asl savol</label>
+              <input id="resTitle" type="text"
+                class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold">
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Mavzu</label>
+                <input id="resTopic" type="text"
+                  class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">To‘g‘ri javob</label>
+                <input id="resAnswer" type="text"
+                  class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2">
+              </div>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">To‘liq tushuntirish (AI endi shunday javob
+                beradi)</label>
+              <textarea id="resContent" rows="4"
+                class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2"></textarea>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" onclick="closeRagResolveModal()"
+                class="px-4 py-2 rounded-xl bg-slate-100 font-bold">Bekor qilish</button>
+              <button type="button" onclick="submitResolveToRag()"
+                class="brand-purple text-white px-5 py-2 rounded-xl font-bold">Saqlash va yopish</button>
+            </div>
+          </div>
+        </div>
 
 
         <!-- =====================================================================
@@ -2049,6 +2845,49 @@
                   class="mt-3 w-full bg-amber-400 hover:bg-amber-300 text-amber-950 font-black px-4 py-2 rounded-xl transition shadow text-xs">
                   Saqlash
                 </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Platform AI, RAG & Commission Settings Card -->
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+            <div
+              class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900">⚙️ AI Ustoz (RAG), Rasm Limiti va To‘lov Komissiyasi
+                  Sozlamalari</h3>
+                <p class="text-xs text-slate-500">AI xotira sezgirligi, kunlik rasm yechish limiti va Click/Payme
+                  komissiyasini boshqaring</p>
+              </div>
+              <button type="button" onclick="savePlatformSettings()"
+                class="brand-purple text-white font-bold px-4 py-2 rounded-xl text-xs shadow-sm hover:opacity-95 shrink-0">
+                Parametrlarni saqlash
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                <label class="block font-bold text-slate-700 mb-1">RAG o‘xshashlik chegarasi (0.05 – 0.95)</label>
+                <input type="number" step="0.05" min="0.05" max="0.95" id="setRagThreshold" value="0.25"
+                  class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-900">
+                <p class="text-[10px] text-slate-400 mt-1">Qancha past bo‘lsa, shuncha ko‘p bilim topiladi</p>
+              </div>
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                <label class="block font-bold text-slate-700 mb-1">Free kunlik rasm limiti (ta/kun)</label>
+                <input type="number" min="0" max="500" id="setFreeImageLimit" value="5"
+                  class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-900">
+                <p class="text-[10px] text-slate-400 mt-1">Oddiy foydalanuvchilar uchun kunlik rasm cheklovi</p>
+              </div>
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                <label class="block font-bold text-slate-700 mb-1">PRO/MAX kunlik rasm limiti</label>
+                <input type="number" min="0" max="5000" id="setProImageLimit" value="0"
+                  class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-900">
+                <p class="text-[10px] text-slate-400 mt-1">0 = cheksiz (tavsiya etiladi)</p>
+              </div>
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                <label class="block font-bold text-slate-700 mb-1">To‘lov komissiyasi (%)</label>
+                <input type="number" step="0.1" min="0" max="25" id="setCommissionPercent" value="2"
+                  class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-900">
+                <p class="text-[10px] text-slate-400 mt-1">Click/Payme/Uzcard sof tushumni hisoblash uchun</p>
               </div>
             </div>
           </div>
@@ -2288,14 +3127,18 @@
           <!-- Header -->
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h3 class="text-lg font-extrabold tracking-tight" style="color: var(--mc-text)">Reklamalar va E‘lonlar</h3>
+              <h3 class="text-lg font-extrabold tracking-tight" style="color: var(--mc-text)">Reklamalar va E‘lonlar
+              </h3>
               <p class="text-xs mt-0.5" style="color: var(--mc-muted)">
                 Ilovada chiqadigan popuplar, maxsus takliflar, auditoriya nishoni va real vaqt statistikasi
               </p>
             </div>
             <button onclick="openAnnouncementModal()"
               class="brand-purple hover:opacity-95 active:scale-[0.98] text-white font-bold text-xs px-4 py-2.5 rounded-2xl transition shadow-lg shadow-indigo-500/25 inline-flex items-center justify-center gap-2 whitespace-nowrap">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
               <span>Yangi reklama qo‘shish</span>
             </button>
           </div>
@@ -2305,20 +3148,33 @@
             <div class="xl:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div class="mc-ad-stat">
                 <div class="flex items-center justify-between">
-                  <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--mc-muted)">Jami</span>
-                  <span class="w-7 h-7 rounded-xl inline-flex items-center justify-center" style="background: rgba(91,76,240,0.14); color: #7c6bff">
-                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+                  <span class="text-[11px] font-bold uppercase tracking-wider"
+                    style="color: var(--mc-muted)">Jami</span>
+                  <span class="w-7 h-7 rounded-xl inline-flex items-center justify-center"
+                    style="background: rgba(91,76,240,0.14); color: #7c6bff">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round">
+                      <path d="m3 11 18-5v12L3 14v-3z" />
+                      <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+                    </svg>
                   </span>
                 </div>
                 <div id="adStatTotal" class="text-2xl font-extrabold mt-2" style="color: var(--mc-text)">0</div>
-                <div id="adStatActiveSub" class="text-[11px] font-semibold mt-0.5" style="color: #10b981">0 ta faol</div>
+                <div id="adStatActiveSub" class="text-[11px] font-semibold mt-0.5" style="color: #10b981">0 ta faol
+                </div>
               </div>
 
               <div class="mc-ad-stat">
                 <div class="flex items-center justify-between">
-                  <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--mc-muted)">Ko‘rishlar</span>
-                  <span class="w-7 h-7 rounded-xl inline-flex items-center justify-center" style="background: rgba(14,165,233,0.14); color: #0ea5e9">
-                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <span class="text-[11px] font-bold uppercase tracking-wider"
+                    style="color: var(--mc-muted)">Ko‘rishlar</span>
+                  <span class="w-7 h-7 rounded-xl inline-flex items-center justify-center"
+                    style="background: rgba(14,165,233,0.14); color: #0ea5e9">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
                   </span>
                 </div>
                 <div id="adStatViews" class="text-2xl font-extrabold mt-2" style="color: var(--mc-text)">0</div>
@@ -2327,9 +3183,18 @@
 
               <div class="mc-ad-stat">
                 <div class="flex items-center justify-between">
-                  <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--mc-muted)">Bosishlar</span>
-                  <span class="w-7 h-7 rounded-xl inline-flex items-center justify-center" style="background: rgba(124,58,237,0.14); color: #8b5cf6">
-                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 9 5 12 1.8-5.2L21 14Z"/><path d="M7.2 2.2 8 5.1"/><path d="m5.1 8-2.9-.8"/><path d="M14 4.1 12 6"/><path d="m6 12-1.9 2"/></svg>
+                  <span class="text-[11px] font-bold uppercase tracking-wider"
+                    style="color: var(--mc-muted)">Bosishlar</span>
+                  <span class="w-7 h-7 rounded-xl inline-flex items-center justify-center"
+                    style="background: rgba(124,58,237,0.14); color: #8b5cf6">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round">
+                      <path d="m9 9 5 12 1.8-5.2L21 14Z" />
+                      <path d="M7.2 2.2 8 5.1" />
+                      <path d="m5.1 8-2.9-.8" />
+                      <path d="M14 4.1 12 6" />
+                      <path d="m6 12-1.9 2" />
+                    </svg>
                   </span>
                 </div>
                 <div id="adStatClicks" class="text-2xl font-extrabold mt-2" style="color: var(--mc-text)">0</div>
@@ -2338,9 +3203,15 @@
 
               <div class="mc-ad-stat">
                 <div class="flex items-center justify-between">
-                  <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--mc-muted)">O‘rtacha CTR</span>
-                  <span class="w-7 h-7 rounded-xl inline-flex items-center justify-center" style="background: rgba(245,158,11,0.16); color: #f59e0b">
-                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+                  <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--mc-muted)">O‘rtacha
+                    CTR</span>
+                  <span class="w-7 h-7 rounded-xl inline-flex items-center justify-center"
+                    style="background: rgba(245,158,11,0.16); color: #f59e0b">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M3 3v18h18" />
+                      <path d="m19 9-5 5-4-4-3 3" />
+                    </svg>
                   </span>
                 </div>
                 <div id="adStatCtr" class="text-2xl font-extrabold mt-2" style="color: var(--mc-text)">0.0%</div>
@@ -2352,12 +3223,15 @@
             <div class="xl:col-span-5 mc-ad-stat flex flex-col justify-between">
               <div class="flex items-center justify-between mb-2">
                 <div>
-                  <div class="text-xs font-extrabold" style="color: var(--mc-text)">Ko‘rishlar va Bosishlar dinamikasi</div>
+                  <div class="text-xs font-extrabold" style="color: var(--mc-text)">Ko‘rishlar va Bosishlar dinamikasi
+                  </div>
                   <div class="text-[11px]" style="color: var(--mc-muted)">Eng ko‘p ko‘rilgan e‘lonlar taqqoslovi</div>
                 </div>
                 <div class="flex items-center gap-3 text-[10px] font-bold" style="color: var(--mc-muted)">
-                  <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-indigo-500"></span>Ko‘rish</span>
-                  <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400"></span>Bosish</span>
+                  <span class="inline-flex items-center gap-1"><span
+                      class="w-2 h-2 rounded-full bg-indigo-500"></span>Ko‘rish</span>
+                  <span class="inline-flex items-center gap-1"><span
+                      class="w-2 h-2 rounded-full bg-amber-400"></span>Bosish</span>
                 </div>
               </div>
               <div id="adStatsMiniChart" class="space-y-2 mt-1">
@@ -2371,40 +3245,67 @@
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" onclick="filterAnnouncementsByType('ALL')" id="btnAnnFilter-ALL"
                 class="mc-ad-filter-btn is-active">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                  <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                  <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                  <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                </svg>
                 <span>Barchasi</span>
               </button>
-              <button type="button" onclick="filterAnnouncementsByType('URGENT_ANNOUNCEMENT')" id="btnAnnFilter-URGENT_ANNOUNCEMENT"
-                class="mc-ad-filter-btn">
-                <svg class="w-3.5 h-3.5 text-rose-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+              <button type="button" onclick="filterAnnouncementsByType('URGENT_ANNOUNCEMENT')"
+                id="btnAnnFilter-URGENT_ANNOUNCEMENT" class="mc-ad-filter-btn">
+                <svg class="w-3.5 h-3.5 text-rose-500" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+                  <path d="M12 9v4" />
+                  <path d="M12 17h.01" />
+                </svg>
                 <span>Shoshilinch</span>
               </button>
               <button type="button" onclick="filterAnnouncementsByType('SPECIAL_OFFER')" id="btnAnnFilter-SPECIAL_OFFER"
                 class="mc-ad-filter-btn">
-                <svg class="w-3.5 h-3.5 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                <svg class="w-3.5 h-3.5 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" />
+                </svg>
                 <span>Chegirma / Taklif</span>
               </button>
               <button type="button" onclick="filterAnnouncementsByType('ANNOUNCEMENT')" id="btnAnnFilter-ANNOUNCEMENT"
                 class="mc-ad-filter-btn">
-                <svg class="w-3.5 h-3.5 text-indigo-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+                <svg class="w-3.5 h-3.5 text-indigo-500" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m3 11 18-5v12L3 14v-3z" />
+                  <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+                </svg>
                 <span>E‘lon</span>
               </button>
               <button type="button" onclick="filterAnnouncementsByType('AD')" id="btnAnnFilter-AD"
                 class="mc-ad-filter-btn">
-                <svg class="w-3.5 h-3.5 text-sky-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+                <svg class="w-3.5 h-3.5 text-sky-500" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10" />
+                  <circle cx="12" cy="12" r="6" />
+                  <circle cx="12" cy="12" r="2" />
+                </svg>
                 <span>Reklama</span>
               </button>
             </div>
 
             <div class="flex items-center gap-2.5 w-full lg:w-auto">
               <div class="relative flex-1 lg:w-64">
-                <svg class="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style="color: var(--mc-muted)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                <input type="text" id="annSearchInput" oninput="filterAnnouncementsByType(currentAnnouncementTypeFilter)"
-                  placeholder="Nom, matn yoki yo‘nalish qidirish..."
-                  class="mc-ad-input pl-8" />
+                <svg class="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  style="color: var(--mc-muted)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" />
+                </svg>
+                <input type="text" id="annSearchInput"
+                  oninput="filterAnnouncementsByType(currentAnnouncementTypeFilter)"
+                  placeholder="Nom, matn yoki yo‘nalish qidirish..." class="mc-ad-input pl-8" />
               </div>
-              <span id="announcementsCountBadge"
-                class="text-xs font-bold px-3 py-1.5 rounded-xl whitespace-nowrap"
+              <span id="announcementsCountBadge" class="text-xs font-bold px-3 py-1.5 rounded-xl whitespace-nowrap"
                 style="background: rgba(91,76,240,0.12); color: #7c6bff">0 ta</span>
             </div>
           </div>
@@ -2434,10 +3335,10 @@
           <!-- Filter & Search Toolbar -->
           <div
             class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-2">
-              <label class="text-xs font-bold text-slate-600">Kategoriya:</label>
+            <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto min-w-0">
+              <label class="text-xs font-bold text-slate-600 shrink-0">Kategoriya:</label>
               <select id="houseCategoryFilter" onchange="filterHouseCatalog()"
-                class="text-xs border border-slate-300 rounded-xl px-3 py-1.5 font-semibold text-slate-800">
+                class="w-full sm:w-auto max-w-full text-xs border border-slate-300 rounded-xl px-3 py-1.5 font-semibold text-slate-800">
                 <option value="all">Barcha kategoriyalar</option>
                 <option value="foundation">🧱 Poydevor (foundation)</option>
                 <option value="walls">🏠 Devorlar (walls)</option>
@@ -2450,10 +3351,10 @@
                 <option value="extras">✨ Qo'shimcha (extras)</option>
               </select>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 w-full sm:w-auto">
               <input type="text" id="houseSearchInput" oninput="filterHouseCatalog()"
                 placeholder="Buyum nomini qidirish..."
-                class="text-xs border border-slate-300 rounded-xl px-3 py-1.5 w-64 text-slate-800">
+                class="w-full sm:w-64 text-xs border border-slate-300 rounded-xl px-3 py-1.5 text-slate-800">
             </div>
           </div>
 
@@ -2775,6 +3676,30 @@
 
       </div>
     </main>
+
+    <!-- MOBILE BOTTOM QUICK NAVIGATION (< 768px) -->
+    <nav class="mc-mobile-bottom-nav md:hidden grid grid-cols-4 gap-1" aria-label="Mobil navigatsiya">
+      <button type="button" onclick="navigate('/analytics')" id="mnav-overview"
+        class="flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-bold text-slate-600">
+        <span class="text-base leading-none mb-0.5">📊</span>
+        <span class="truncate">Asosiy</span>
+      </button>
+      <button type="button" onclick="navigate('/users')" id="mnav-students"
+        class="flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-bold text-slate-600">
+        <span class="text-base leading-none mb-0.5">👥</span>
+        <span class="truncate">O‘quvchilar</span>
+      </button>
+      <button type="button" onclick="navigate('/support')" id="mnav-support"
+        class="relative flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-bold text-slate-600">
+        <span class="text-base leading-none mb-0.5">💬</span>
+        <span class="truncate">Support</span>
+      </button>
+      <button type="button" onclick="toggleMobileSidebar(true)" id="mnav-more"
+        class="flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-bold text-slate-600">
+        <span class="text-base leading-none mb-0.5">☰</span>
+        <span class="truncate">Ko‘proq</span>
+      </button>
+    </nav>
   </div>
 
   <!-- =========================================================================
@@ -2786,42 +3711,71 @@
       <!-- Modal Header -->
       <div class="flex items-center justify-between pb-4 mb-4" style="border-bottom: 1px solid var(--mc-border)">
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-2xl brand-purple text-white flex items-center justify-center shadow-md shadow-indigo-500/25">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+          <div
+            class="w-10 h-10 rounded-2xl brand-purple text-white flex items-center justify-center shadow-md shadow-indigo-500/25">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="m3 11 18-5v12L3 14v-3z" />
+              <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+            </svg>
           </div>
           <div>
-            <h3 id="annModalTitle" class="text-lg font-black" style="color: var(--mc-text)">Yangi reklama / e‘lon qo‘shish</h3>
-            <p class="text-xs" style="color: var(--mc-muted)">Ilova ichidagi popuplar, cheklovlar, auditoriya nishoni va jonli ko‘rinish</p>
+            <h3 id="annModalTitle" class="text-lg font-black" style="color: var(--mc-text)">Yangi reklama / e‘lon
+              qo‘shish</h3>
+            <p class="text-xs" style="color: var(--mc-muted)">Ilova ichidagi popuplar, cheklovlar, auditoriya nishoni va
+              jonli ko‘rinish</p>
           </div>
         </div>
         <button onclick="closeAnnouncementModal()" aria-label="Yopish"
           class="w-9 h-9 rounded-full flex items-center justify-center transition hover:opacity-80"
           style="background: var(--mc-panel-soft); color: var(--mc-muted); border: 1px solid var(--mc-border)">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
         </button>
       </div>
 
       <!-- Quick Preset Templates Bar -->
       <div class="flex items-center gap-2 mb-4 overflow-x-auto pb-3" style="border-bottom: 1px solid var(--mc-border)">
-        <span class="text-[11px] font-bold uppercase tracking-wider whitespace-nowrap" style="color: var(--mc-muted)">Shablonlar:</span>
-        <button type="button" onclick="applyAnnouncementPreset('DISCOUNT')"
-          class="mc-ad-action-btn whitespace-nowrap">
-          <svg class="w-3.5 h-3.5 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        <span class="text-[11px] font-bold uppercase tracking-wider whitespace-nowrap"
+          style="color: var(--mc-muted)">Shablonlar:</span>
+        <button type="button" onclick="applyAnnouncementPreset('DISCOUNT')" class="mc-ad-action-btn whitespace-nowrap">
+          <svg class="w-3.5 h-3.5 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" />
+          </svg>
           <span>30% Chegirma</span>
         </button>
         <button type="button" onclick="applyAnnouncementPreset('COMPETITION')"
           class="mc-ad-action-btn whitespace-nowrap">
-          <svg class="w-3.5 h-3.5 text-rose-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+          <svg class="w-3.5 h-3.5 text-rose-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+            <path d="M4 22h16" />
+            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+          </svg>
           <span>Musobaqa</span>
         </button>
-        <button type="button" onclick="applyAnnouncementPreset('NEWS')"
-          class="mc-ad-action-btn whitespace-nowrap">
-          <svg class="w-3.5 h-3.5 text-indigo-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+        <button type="button" onclick="applyAnnouncementPreset('NEWS')" class="mc-ad-action-btn whitespace-nowrap">
+          <svg class="w-3.5 h-3.5 text-indigo-500" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m3 11 18-5v12L3 14v-3z" />
+            <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+          </svg>
           <span>Yangilik</span>
         </button>
-        <button type="button" onclick="applyAnnouncementPreset('WARNING')"
-          class="mc-ad-action-btn whitespace-nowrap">
-          <svg class="w-3.5 h-3.5 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+        <button type="button" onclick="applyAnnouncementPreset('WARNING')" class="mc-ad-action-btn whitespace-nowrap">
+          <svg class="w-3.5 h-3.5 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+            <path d="M12 9v4" />
+            <path d="M12 17h.01" />
+          </svg>
           <span>Ogohlantirish</span>
         </button>
       </div>
@@ -2842,8 +3796,7 @@
             </div>
             <div>
               <label class="block mb-1" style="color: var(--mc-text)">E‘lon turi *</label>
-              <select id="annType" onchange="handleTypeChange(); updateLivePreview();"
-                class="mc-ad-input font-bold">
+              <select id="annType" onchange="handleTypeChange(); updateLivePreview();" class="mc-ad-input font-bold">
                 <option value="SPECIAL_OFFER">Maxsus taklif (Chegirma)</option>
                 <option value="URGENT_ANNOUNCEMENT">Shoshilinch e‘lon (Popup)</option>
                 <option value="ANNOUNCEMENT">Oddiy e‘lon</option>
@@ -2856,8 +3809,7 @@
           <div>
             <label class="block mb-1" style="color: var(--mc-text)">Asosiy matn / Tavsifi *</label>
             <textarea id="annText" rows="2" placeholder="Foydalanuvchilarga ko‘rinadigan xabar..."
-              oninput="updateLivePreview()"
-              class="mc-ad-input"></textarea>
+              oninput="updateLivePreview()" class="mc-ad-input"></textarea>
           </div>
 
           <div>
@@ -2869,8 +3821,10 @@
           <!-- Dizayn, Joylashuv & Animatsiya -->
           <div class="mc-ad-subbox p-3.5 space-y-3">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-black uppercase tracking-wider" style="color: var(--mc-text)">Dizayn va Animatsiya</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background: rgba(91,76,240,0.12); color: #7c6bff">Ilova bilan sinxron</span>
+              <span class="text-xs font-black uppercase tracking-wider" style="color: var(--mc-text)">Dizayn va
+                Animatsiya</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                style="background: rgba(91,76,240,0.12); color: #7c6bff">Ilova bilan sinxron</span>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -2910,7 +3864,8 @@
               <div>
                 <label class="block mb-1" style="color: var(--mc-muted)">Asosiy fon rangi</label>
                 <div class="flex items-center space-x-2">
-                  <input type="color" id="annCustomBg" value="#261245" oninput="document.getElementById('annCustomBgText').value=this.value; updateLivePreview()"
+                  <input type="color" id="annCustomBg" value="#261245"
+                    oninput="document.getElementById('annCustomBgText').value=this.value; updateLivePreview()"
                     class="w-8 h-8 rounded-lg cursor-pointer border-0">
                   <input type="text" id="annCustomBgText" value="#261245"
                     oninput="document.getElementById('annCustomBg').value=this.value; updateLivePreview();"
@@ -2920,7 +3875,8 @@
               <div>
                 <label class="block mb-1" style="color: var(--mc-muted)">Matn rangi</label>
                 <div class="flex items-center space-x-2">
-                  <input type="color" id="annCustomText" value="#FFFFFF" oninput="document.getElementById('annCustomTextColor').value=this.value; updateLivePreview()"
+                  <input type="color" id="annCustomText" value="#FFFFFF"
+                    oninput="document.getElementById('annCustomTextColor').value=this.value; updateLivePreview()"
                     class="w-8 h-8 rounded-lg cursor-pointer border-0">
                   <input type="text" id="annCustomTextColor" value="#FFFFFF"
                     oninput="document.getElementById('annCustomText').value=this.value; updateLivePreview();"
@@ -2986,11 +3942,21 @@
               </div>
             </div>
             <div class="flex flex-wrap gap-1.5">
-              <button type="button" onclick="setAnnRoute('/kids/pro')" class="px-2 py-0.5 rounded-lg text-[10px] font-bold" style="background: var(--mc-panel-soft); color: var(--mc-muted); border: 1px solid var(--mc-border)">/kids/pro</button>
-              <button type="button" onclick="setAnnRoute('/kids/pro-lessons')" class="px-2 py-0.5 rounded-lg text-[10px] font-bold" style="background: var(--mc-panel-soft); color: var(--mc-muted); border: 1px solid var(--mc-border)">/kids/pro-lessons</button>
-              <button type="button" onclick="setAnnRoute('/kids/leaderboard')" class="px-2 py-0.5 rounded-lg text-[10px] font-bold" style="background: var(--mc-panel-soft); color: var(--mc-muted); border: 1px solid var(--mc-border)">/kids/leaderboard</button>
-              <button type="button" onclick="setAnnRoute('/kids/ai-tutor')" class="px-2 py-0.5 rounded-lg text-[10px] font-bold" style="background: var(--mc-panel-soft); color: var(--mc-muted); border: 1px solid var(--mc-border)">/kids/ai-tutor</button>
-              <button type="button" onclick="setAnnRoute('/kids/house')" class="px-2 py-0.5 rounded-lg text-[10px] font-bold" style="background: var(--mc-panel-soft); color: var(--mc-muted); border: 1px solid var(--mc-border)">/kids/house</button>
+              <button type="button" onclick="setAnnRoute('/kids/pro')"
+                class="px-2 py-0.5 rounded-lg text-[10px] font-bold"
+                style="background: var(--mc-panel-soft); color: var(--mc-muted); border: 1px solid var(--mc-border)">/kids/pro</button>
+              <button type="button" onclick="setAnnRoute('/kids/pro-lessons')"
+                class="px-2 py-0.5 rounded-lg text-[10px] font-bold"
+                style="background: var(--mc-panel-soft); color: var(--mc-muted); border: 1px solid var(--mc-border)">/kids/pro-lessons</button>
+              <button type="button" onclick="setAnnRoute('/kids/leaderboard')"
+                class="px-2 py-0.5 rounded-lg text-[10px] font-bold"
+                style="background: var(--mc-panel-soft); color: var(--mc-muted); border: 1px solid var(--mc-border)">/kids/leaderboard</button>
+              <button type="button" onclick="setAnnRoute('/kids/ai-tutor')"
+                class="px-2 py-0.5 rounded-lg text-[10px] font-bold"
+                style="background: var(--mc-panel-soft); color: var(--mc-muted); border: 1px solid var(--mc-border)">/kids/ai-tutor</button>
+              <button type="button" onclick="setAnnRoute('/kids/house')"
+                class="px-2 py-0.5 rounded-lg text-[10px] font-bold"
+                style="background: var(--mc-panel-soft); color: var(--mc-muted); border: 1px solid var(--mc-border)">/kids/house</button>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
@@ -3009,7 +3975,8 @@
 
           <!-- Auditoriya, Prioritet & Sana oralig'i -->
           <div class="mc-ad-subbox p-3.5 space-y-3">
-            <div class="text-xs font-black uppercase tracking-wider" style="color: var(--mc-text)">Ko‘rsatish qoidalari va Cheklovlar</div>
+            <div class="text-xs font-black uppercase tracking-wider" style="color: var(--mc-text)">Ko‘rsatish qoidalari
+              va Cheklovlar</div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label class="block mb-1" style="color: var(--mc-muted)">Auditoriya</label>
@@ -3026,22 +3993,26 @@
               </div>
               <div>
                 <label class="block mb-1" style="color: var(--mc-muted)">Kechikish (soniya)</label>
-                <input type="number" id="annDelaySeconds" value="0" min="0" oninput="updateLivePreview()" class="mc-ad-input font-bold" />
+                <input type="number" id="annDelaySeconds" value="0" min="0" oninput="updateLivePreview()"
+                  class="mc-ad-input font-bold" />
               </div>
             </div>
 
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div>
                 <label class="block mb-1" style="color: var(--mc-muted)">Avto-yopilish (soniya)</label>
-                <input type="number" id="annAutoCloseSeconds" value="0" min="0" placeholder="0 = qo‘lda" oninput="updateLivePreview()" class="mc-ad-input" />
+                <input type="number" id="annAutoCloseSeconds" value="0" min="0" placeholder="0 = qo‘lda"
+                  oninput="updateLivePreview()" class="mc-ad-input" />
               </div>
               <div>
                 <label class="block mb-1" style="color: var(--mc-muted)">Sessiyada maks.</label>
-                <input type="number" id="annMaxShowsPerSession" value="2" min="1" max="20" class="mc-ad-input font-bold" />
+                <input type="number" id="annMaxShowsPerSession" value="2" min="1" max="20"
+                  class="mc-ad-input font-bold" />
               </div>
               <div>
                 <label class="block mb-1" style="color: var(--mc-muted)">Takrorlash (daq.)</label>
-                <input type="number" id="annRepeatIntervalMinutes" value="15" min="1" max="1440" class="mc-ad-input font-bold" />
+                <input type="number" id="annRepeatIntervalMinutes" value="15" min="1" max="1440"
+                  class="mc-ad-input font-bold" />
               </div>
               <div>
                 <label class="block mb-1" style="color: var(--mc-muted)">Kunlik limit</label>
@@ -3065,15 +4036,21 @@
           <div class="flex items-center space-x-2.5 pt-1">
             <input type="checkbox" id="annIsActive" checked
               class="w-4 h-4 text-indigo-600 rounded focus:ring-indigo-500" />
-            <label for="annIsActive" class="text-xs font-bold" style="color: var(--mc-text)">Ushbu e‘lon darhol ilovada faol bo‘lsin</label>
+            <label for="annIsActive" class="text-xs font-bold" style="color: var(--mc-text)">Ushbu e‘lon darhol ilovada
+              faol bo‘lsin</label>
           </div>
         </div>
 
         <!-- RIGHT COLUMN: Real-Time Live Phone Mockup Preview (5 cols) -->
-        <div class="lg:col-span-5 bg-slate-950 p-4 rounded-3xl border border-slate-800 flex flex-col items-center shadow-inner">
+        <div
+          class="lg:col-span-5 bg-slate-950 p-4 rounded-3xl border border-slate-800 flex flex-col items-center shadow-inner">
           <div class="w-full flex items-center justify-between pb-3 mb-3 border-b border-slate-800">
             <span class="text-xs font-black text-amber-400 flex items-center gap-1.5">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+                <path d="M12 18h.01" />
+              </svg>
               <span>Jonli Mobil Preview</span>
             </span>
             <div class="flex items-center space-x-1">
@@ -3089,7 +4066,8 @@
           <!-- Phone Frame Container -->
           <div id="phoneFrame"
             class="w-[310px] min-h-[470px] bg-slate-900 rounded-[34px] border-[5px] border-slate-700 shadow-2xl relative overflow-hidden flex flex-col justify-center p-3 text-center transition-all duration-200">
-            <div class="absolute top-2 left-1/2 -translate-x-1/2 w-20 h-4 bg-black rounded-full z-20 flex items-center justify-center">
+            <div
+              class="absolute top-2 left-1/2 -translate-x-1/2 w-20 h-4 bg-black rounded-full z-20 flex items-center justify-center">
               <div class="w-2 h-2 rounded-full bg-slate-800 mr-2"></div>
               <div class="w-1.5 h-1.5 rounded-full bg-indigo-950"></div>
             </div>
@@ -3104,14 +4082,20 @@
               </div>
 
               <!-- Optional image preview -->
-              <div id="previewImageWrap" class="hidden mb-2.5 rounded-xl overflow-hidden border border-white/15 max-h-28">
+              <div id="previewImageWrap"
+                class="hidden mb-2.5 rounded-xl overflow-hidden border border-white/15 max-h-28">
                 <img id="previewImageEl" src="" alt="Preview" class="w-full h-24 object-cover" />
               </div>
 
               <!-- Mascot section -->
               <div id="previewMascotWrap" class="relative w-14 h-14 mx-auto mb-2 flex items-center justify-center">
-                <div class="w-12 h-12 rounded-full bg-gradient-to-tr from-purple-800 to-indigo-700 border-2 border-amber-400/70 shadow-lg flex items-center justify-center text-xl">
-                  <svg class="w-6 h-6 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                <div
+                  class="w-12 h-12 rounded-full bg-gradient-to-tr from-purple-800 to-indigo-700 border-2 border-amber-400/70 shadow-lg flex items-center justify-center text-xl">
+                  <svg class="w-6 h-6 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path
+                      d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+                  </svg>
                 </div>
               </div>
 
@@ -3186,10 +4170,11 @@
 
       <!-- Modal Footer -->
       <div class="flex items-center justify-end space-x-3 pt-4 mt-4" style="border-top: 1px solid var(--mc-border)">
-        <button type="button" onclick="closeAnnouncementModal()"
-          class="mc-ad-action-btn px-5 py-2.5">Bekor qilish</button>
+        <button type="button" onclick="closeAnnouncementModal()" class="mc-ad-action-btn px-5 py-2.5">Bekor
+          qilish</button>
         <button type="button" onclick="saveAnnouncementSubmit()"
-          class="brand-purple hover:opacity-95 text-white font-black px-7 py-2.5 rounded-2xl transition shadow-md shadow-indigo-500/20 text-xs">Saqlash va Chiqarish</button>
+          class="brand-purple hover:opacity-95 text-white font-black px-7 py-2.5 rounded-2xl transition shadow-md shadow-indigo-500/20 text-xs">Saqlash
+          va Chiqarish</button>
       </div>
     </div>
   </div>
@@ -3203,7 +4188,11 @@
       <button onclick="closeAnnouncementPreviewModal()" aria-label="Yopish"
         class="w-8 h-8 rounded-full absolute top-4 right-4 flex items-center justify-center text-sm font-bold"
         style="background: var(--mc-panel-soft); color: var(--mc-muted)">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 6 6 18" />
+          <path d="m6 6 12 12" />
+        </svg>
       </button>
       <div class="text-xs font-black text-amber-500 mb-3">Mobil ko‘rinish preview</div>
       <div id="quickPreviewContainer" class="w-full">
@@ -4065,6 +5054,54 @@
       }
     }
 
+    function toggleMobileTopbarOverflow(forceOpen) {
+      const menu = document.getElementById('mobileTopbarOverflow');
+      if (!menu) return;
+      const open = typeof forceOpen === 'boolean' ? forceOpen : menu.classList.contains('hidden');
+      menu.classList.toggle('hidden', !open);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        toggleMobileSidebar(false);
+        toggleMobileTopbarOverflow(false);
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      const overflow = document.getElementById('mobileTopbarOverflow');
+      if (overflow && !overflow.classList.contains('hidden')) {
+        if (!e.target.closest('#mobileTopbarOverflow') && !e.target.closest('[onclick*="toggleMobileTopbarOverflow"]')) {
+          overflow.classList.add('hidden');
+        }
+      }
+    });
+
+    function syncResponsiveTables() {
+      document.querySelectorAll('#adminApp table').forEach(tbl => {
+        if (!tbl.classList.contains('mc-resp-table')) tbl.classList.add('mc-resp-table');
+        const headers = Array.from(tbl.querySelectorAll('thead th')).map(th => th.textContent.trim());
+        if (!headers.length) return;
+        tbl.querySelectorAll('tbody tr').forEach(tr => {
+          Array.from(tr.children).forEach((td, idx) => {
+            if (td.tagName === 'TD' && !td.hasAttribute('colspan')) {
+              td.setAttribute('data-label', headers[idx] || '');
+            }
+          });
+        });
+      });
+    }
+
+    let tableObserverScheduled = false;
+    const mcTableObserver = new MutationObserver(() => {
+      if (tableObserverScheduled) return;
+      tableObserverScheduled = true;
+      requestAnimationFrame(() => {
+        tableObserverScheduled = false;
+        syncResponsiveTables();
+      });
+    });
+
     function clearViewDom(viewKey) {
       const clearIdsMap = {
         overview: ['growthChartContainer', 'dashSubscribersBody'],
@@ -4074,7 +5111,7 @@
         announcements: ['announcementsTableBody'],
         finance: ['financeTableBody', 'bonusTableBody'],
         reports: ['repTransactionsTableBody'],
-        ai: ['ragKnowledgeTableBody', 'aiLogsTableBody'],
+        ai: ['ragKnowledgeTableBody', 'aiLogsTableBody', 'aiReviewQueueBody'],
         settings: ['auditTableBody', 'blockedIpsTableBody', 'securityLogsTableBody'],
         house: ['houseCatalogTableBody'],
         support: [],
@@ -4091,6 +5128,11 @@
       const savedTheme = localStorage.getItem('mathcity_admin_theme');
       applyAdminTheme(savedTheme === 'dark' || savedTheme === 'light' ? savedTheme : null, false);
       updateGradeOptionsForQuestion();
+      const adminMain = document.getElementById('adminApp');
+      if (adminMain) {
+        mcTableObserver.observe(adminMain, { childList: true, subtree: true });
+      }
+      syncResponsiveTables();
 
       // Enter key listeners
       const uField = document.getElementById('loginUsername');
@@ -4120,16 +5162,22 @@
     });
 
     let realtimePollingInterval = null;
+    let revenueBackupInterval = null;
     let supportPollingInterval = null;
     function startRealtimePolling() {
       if (realtimePollingInterval) clearInterval(realtimePollingInterval);
+      if (revenueBackupInterval) clearInterval(revenueBackupInterval);
       if (supportPollingInterval) clearInterval(supportPollingInterval);
       realtimePollingInterval = setInterval(() => {
         if (!currentToken) return;
-        if (currentView === 'overview') loadDashboardData(true);
         if (currentView === 'settings') loadOnlineUsers();
         if (currentView === 'students') loadStudents(true);
-      }, 3000);
+      }, 5000);
+      // 30-second backup revenue polling in case WS disconnects
+      revenueBackupInterval = setInterval(() => {
+        if (!currentToken) return;
+        if (currentView === 'overview') loadDashboardData(true);
+      }, 30000);
       // 5-second backup polling for Support Chat (even if WS drops)
       supportPollingInterval = setInterval(() => {
         if (!currentToken) return;
@@ -4376,6 +5424,17 @@
       if (subEl) subEl.textContent = route.subtitle;
       if (crumbEl) crumbEl.textContent = route.breadcrumb || route.title;
 
+      ['overview', 'students', 'support'].forEach(k => {
+        const mb = document.getElementById(`mnav-${k}`);
+        if (mb) {
+          if (route.key === k) {
+            mb.className = 'flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-extrabold text-indigo-600 bg-indigo-50/70';
+          } else {
+            mb.className = 'flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-bold text-slate-600';
+          }
+        }
+      });
+
       if (typeof route.load === 'function') {
         route.load();
       }
@@ -4449,6 +5508,52 @@
       renderDashSubscribers(cachedSubscribersList);
     }
 
+    let currentOverviewRange = 'all';
+    let lastKnownGrossRevenue = null;
+
+    function formatUzs(val) {
+      return `${Math.round(Number(val) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} UZS`;
+    }
+
+    function animateCountUp(el, targetVal, suffix = '') {
+      if (!el) return;
+      el.classList.remove('mc-skeleton');
+      const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const prevVal = Number(el.dataset.numVal);
+      el.dataset.numVal = String(Math.round(targetVal));
+      if (prefersReduced || Number.isNaN(prevVal) || prevVal === targetVal) {
+        el.textContent = suffix === ' UZS' ? formatUzs(targetVal) : `${Math.round(targetVal)}${suffix}`;
+        return;
+      }
+      const start = performance.now();
+      const duration = 550;
+      function frame(now) {
+        const p = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - p, 3);
+        const cur = Math.round(prevVal + (targetVal - prevVal) * eased);
+        el.textContent = suffix === ' UZS' ? formatUzs(cur) : `${cur}${suffix}`;
+        if (p < 1) requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function triggerRevenuePulse(deltaAmount) {
+      const card = document.getElementById('m-revenue-card');
+      const badge = document.getElementById('m-revenue-delta-badge');
+      if (card) {
+        card.classList.remove('mc-revenue-pulse');
+        void card.offsetWidth;
+        card.classList.add('mc-revenue-pulse');
+      }
+      if (badge && deltaAmount > 0) {
+        badge.textContent = `+${formatUzs(deltaAmount)}`;
+        badge.classList.remove('hidden', 'mc-delta-float');
+        void badge.offsetWidth;
+        badge.classList.add('mc-delta-float');
+        setTimeout(() => badge.classList.add('hidden'), 2600);
+      }
+    }
+
     function renderDashSubscribers(list) {
       cachedSubscribersList = list || [];
       const tbody = document.getElementById('dashSubscribersBody');
@@ -4456,27 +5561,31 @@
 
       const filtered = currentSubFilter === 'ALL'
         ? cachedSubscribersList
-        : cachedSubscribersList.filter(s => s.plan === currentSubFilter);
+        : cachedSubscribersList.filter(s => s.plan === currentSubFilter || s.planTier === currentSubFilter);
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">Hozircha ${currentSubFilter === 'ALL' ? '' : currentSubFilter + ' '}faol obunachilar mavjud emas</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400">Hozircha ${currentSubFilter === 'ALL' ? '' : currentSubFilter + ' '}to‘langan obunachilar mavjud emas</td></tr>`;
         return;
       }
 
       tbody.innerHTML = filtered.map(s => {
-        const isMax = s.plan === 'MAX';
+        const tier = s.planTier || s.plan || 'PRO';
+        const isMax = tier === 'MAX';
         const badge = isMax
-          ? '<span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 font-black text-[10px]">MAX TARIF</span>'
+          ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-black text-[10px]">MAX TARIF</span>'
           : '<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-black text-[10px]">PRO TARIF</span>';
         const initial = (s.displayName || s.username || 'F').charAt(0).toUpperCase();
-        const expiryStr = s.planExpiresAt ? new Date(s.planExpiresAt).toLocaleDateString() : 'Cheksiz';
-        const createdStr = s.createdAt ? new Date(s.createdAt).toLocaleDateString() : '-';
+        const purchasedStr = (s.purchasedAt || s.createdAt) ? new Date(s.purchasedAt || s.createdAt).toLocaleDateString('uz-UZ') : '—';
+        const expiryStr = (s.expiresAt || s.planExpiresAt) ? new Date(s.expiresAt || s.planExpiresAt).toLocaleDateString('uz-UZ') : 'Cheksiz';
+        const methodStr = s.method ? escapeHtml(s.method) : 'OBUNA';
+        const amtStr = s.amountUzs !== undefined ? formatUzs(s.amountUzs) : '—';
+        const isActive = s.status ? s.status === 'ACTIVE' : true;
 
         return `
           <tr class="hover:bg-slate-50 transition">
             <td class="px-4 py-3">
               <div class="flex items-center gap-2">
-                <div class="w-7 h-7 rounded-full ${isMax ? 'bg-purple-100 text-purple-700' : 'bg-indigo-100 text-indigo-700'} font-bold flex items-center justify-center text-xs">
+                <div class="w-7 h-7 rounded-full ${isMax ? 'bg-amber-100 text-amber-800' : 'bg-indigo-100 text-indigo-700'} font-bold flex items-center justify-center text-xs shrink-0">
                   ${initial}
                 </div>
                 <div>
@@ -4486,11 +5595,15 @@
               </div>
             </td>
             <td class="px-4 py-3">${badge}</td>
-            <td class="px-4 py-3 font-semibold text-slate-700">${expiryStr}</td>
-            <td class="px-4 py-3 text-slate-500">${createdStr}</td>
+            <td class="px-4 py-3 text-slate-600">
+              <div class="font-semibold text-slate-800">${purchasedStr}</div>
+              <div class="text-[10px] text-slate-400">Tugash: ${expiryStr}</div>
+            </td>
+            <td class="px-4 py-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold text-[10px]">${methodStr}</span></td>
+            <td class="px-4 py-3 font-black text-emerald-700">${amtStr}</td>
             <td class="px-4 py-3 text-right">
-              <span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Faol
+              <span class="inline-flex items-center gap-1 text-[10px] font-bold ${isActive ? 'text-emerald-600 bg-emerald-50' : 'text-rose-600 bg-rose-50'} px-2 py-0.5 rounded-full">
+                <span class="w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-500' : 'bg-rose-500'}"></span> ${isActive ? 'Faol' : 'Tugagan'}
               </span>
             </td>
           </tr>
@@ -4498,56 +5611,173 @@
       }).join('');
     }
 
-    // --- 1. OVERVIEW DATA ---
-    async function loadDashboardData() {
+    function renderRevenueComparisonSvg(dailyChart) {
+      const wrap = document.getElementById('rev-comparison-svg');
+      if (!wrap) return;
+      if (!Array.isArray(dailyChart) || dailyChart.length === 0) {
+        wrap.innerHTML = '<span class="text-[11px] text-slate-400">Hali to‘lov grafigi yo‘q</span>';
+        return;
+      }
+      const maxTotal = Math.max(...dailyChart.map(p => (p.proRevenue || 0) + (p.maxRevenue || 0)), 1);
+      const bars = dailyChart.map(pt => {
+        const proH = Math.round(((pt.proRevenue || 0) / maxTotal) * 62);
+        const maxH = Math.round(((pt.maxRevenue || 0) / maxTotal) * 62);
+        return `
+          <div class="flex-1 min-w-[16px] flex flex-col items-center justify-end h-full gap-0.5" title="${pt.label}: PRO ${formatUzs(pt.proRevenue)} | MAX ${formatUzs(pt.maxRevenue)}">
+            <div class="flex items-end gap-0.5 h-[66px] w-full justify-center">
+              <div class="w-2 rounded-t bg-indigo-500 transition-all" style="height:${Math.max(pt.proRevenue > 0 ? 6 : 2, proH)}px"></div>
+              <div class="w-2 rounded-t bg-amber-400 transition-all" style="height:${Math.max(pt.maxRevenue > 0 ? 6 : 2, maxH)}px"></div>
+            </div>
+            <span class="text-[8px] text-slate-400 truncate max-w-full">${pt.label}</span>
+          </div>
+        `;
+      }).join('');
+      wrap.innerHTML = `<div class="flex items-end w-full h-full gap-1">${bars}</div>`;
+    }
+
+    function applyOverviewPayload(d, silent = false) {
+      if (!d) return;
+      const totStudents = document.getElementById('m-total-students');
+      animateCountUp(totStudents, d.totalRegisteredStudents || 0, '');
+      const newStudents = document.getElementById('m-new-students');
+      if (newStudents) newStudents.textContent = `+${d.newUsersToday || 0} ta yangi qo‘shildi`;
+
+      const proSubEl = document.getElementById('m-pro-subscribers');
+      animateCountUp(proSubEl, (d.proSubscribers || 0) + (d.maxSubscribers || 0), '');
+      const splitEl = document.getElementById('m-pro-max-sub-split');
+      if (splitEl) splitEl.textContent = `PRO: ${d.proSubscribers || 0} · MAX: ${d.maxSubscribers || 0}`;
+
+      const rev = d.revenueOverview || {};
+      const grossVal = rev.totalRevenueUzs !== undefined ? rev.totalRevenueUzs : (d.verifiedRevenueUzs || 0);
+      const netVal = rev.netRevenueUzs !== undefined ? rev.netRevenueUzs : (d.netProceedsUzs || 0);
+      const commPct = rev.commissionPercent !== undefined ? rev.commissionPercent : 2;
+      const growthPct = rev.growthPercent !== undefined ? rev.growthPercent : 0;
+
+      if (lastKnownGrossRevenue !== null && grossVal > lastKnownGrossRevenue && silent) {
+        triggerRevenuePulse(grossVal - lastKnownGrossRevenue);
+      }
+      lastKnownGrossRevenue = grossVal;
+
+      animateCountUp(document.getElementById('m-gross-revenue'), grossVal, ' UZS');
+      const netEl = document.getElementById('m-net-revenue');
+      if (netEl) netEl.textContent = `Sof tushum (${commPct}% komissiyasiz): ${formatUzs(netVal)}`;
+
+      const growthBadge = document.getElementById('m-revenue-growth-badge');
+      if (growthBadge) {
+        growthBadge.textContent = `${growthPct >= 0 ? '+' : ''}${growthPct}%`;
+        growthBadge.className = `px-2 py-0.5 rounded-full text-[10px] font-black ${growthPct >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`;
+      }
+
+      animateCountUp(document.getElementById('m-total-questions'), d.totalQuestions || 0, '');
+      const qSplit = document.getElementById('m-questions-split');
+      if (qSplit) qSplit.textContent = `Kids: ${d.kidsQuestionsCount || 0} | O‘smirlar: ${d.teensQuestionsCount || 0}`;
+
+      // PRO & MAX Tariff Blocks
+      const pro = rev.pro || { buyersCount: 0, salesCount: 0, revenueUzs: 0, avgCheckUzs: 0, activeCount: d.proSubscribers || 0, expiringSoonCount: 0, churnedCount: 0 };
+      const max = rev.max || { buyersCount: 0, salesCount: 0, revenueUzs: 0, avgCheckUzs: 0, activeCount: d.maxSubscribers || 0, expiringSoonCount: 0, churnedCount: 0 };
+
+      animateCountUp(document.getElementById('rev-pro-revenue'), pro.revenueUzs || 0, ' UZS');
+      const pSales = document.getElementById('rev-pro-sales'); if (pSales) pSales.textContent = `${pro.salesCount || 0} ta sotuv`;
+      const pBuy = document.getElementById('rev-pro-buyers'); if (pBuy) pBuy.textContent = `${pro.buyersCount || 0} nafar`;
+      const pAvg = document.getElementById('rev-pro-avg'); if (pAvg) pAvg.textContent = formatUzs(pro.avgCheckUzs || 0);
+      const pAct = document.getElementById('rev-pro-active'); if (pAct) pAct.textContent = pro.activeCount || 0;
+      const pExp = document.getElementById('rev-pro-expiring'); if (pExp) pExp.textContent = pro.expiringSoonCount || 0;
+      const pChu = document.getElementById('rev-pro-churned'); if (pChu) pChu.textContent = pro.churnedCount || 0;
+
+      animateCountUp(document.getElementById('rev-max-revenue'), max.revenueUzs || 0, ' UZS');
+      const mSales = document.getElementById('rev-max-sales'); if (mSales) mSales.textContent = `${max.salesCount || 0} ta sotuv`;
+      const mBuy = document.getElementById('rev-max-buyers'); if (mBuy) mBuy.textContent = `${max.buyersCount || 0} nafar`;
+      const mAvg = document.getElementById('rev-max-avg'); if (mAvg) mAvg.textContent = formatUzs(max.avgCheckUzs || 0);
+      const mAct = document.getElementById('rev-max-active'); if (mAct) mAct.textContent = max.activeCount || 0;
+      const mExp = document.getElementById('rev-max-expiring'); if (mExp) mExp.textContent = max.expiringSoonCount || 0;
+      const mChu = document.getElementById('rev-max-churned'); if (mChu) mChu.textContent = max.churnedCount || 0;
+
+      animateCountUp(document.getElementById('rev-combined-total'), grossVal, ' UZS');
+      const cSales = document.getElementById('rev-combined-sales'); if (cSales) cSales.textContent = `${rev.totalSalesCount || 0} ta to‘lov`;
+      const proPct = rev.proSharePercent !== undefined ? rev.proSharePercent : 0;
+      const maxPct = rev.maxSharePercent !== undefined ? rev.maxSharePercent : 0;
+      const lblPro = document.getElementById('rev-pro-share-label'); if (lblPro) lblPro.textContent = `PRO: ${proPct}%`;
+      const lblMax = document.getElementById('rev-max-share-label'); if (lblMax) lblMax.textContent = `MAX: ${maxPct}%`;
+      const barPro = document.getElementById('rev-split-bar-pro'); if (barPro) barPro.style.width = `${proPct}%`;
+      const barMax = document.getElementById('rev-split-bar-max'); if (barMax) barMax.style.width = `${maxPct}%`;
+      renderRevenueComparisonSvg(rev.dailyChart || []);
+
+      // Badges in sidebar
+      const bl = document.getElementById('badge-total-lessons'); if (bl) bl.textContent = d.totalLessons || 0;
+      const bq = document.getElementById('badge-total-questions'); if (bq) bq.textContent = d.totalQuestions || 0;
+
+      // User Growth Metrics & Charts
+      const growth30Total = d.addedLast30Days || d.growth30d?.total || 0;
+      const growth12Total = d.addedLast12Months || d.growth12m?.total || 0;
+      const stat30 = document.getElementById('statGrowth30d'); if (stat30) stat30.textContent = `+${growth30Total} ta`;
+      const stat12 = document.getElementById('statGrowth12m'); if (stat12) stat12.textContent = `+${growth12Total} ta`;
+      const statToday = document.getElementById('statGrowthToday'); if (statToday) statToday.textContent = `+${d.newUsersToday || 0} ta`;
+
+      cachedGrowthData = {
+        days30: d.growth30d?.days || [],
+        months12: d.growth12m?.months || [],
+      };
+      renderGrowthChart(currentGrowthRange === '12m' ? cachedGrowthData.months12 : cachedGrowthData.days30, currentGrowthRange);
+
+      const badgePro = document.getElementById('badgeDashProCount'); if (badgePro) badgePro.textContent = `Pro: ${d.proSubscribers || 0} ta`;
+      const badgeMax = document.getElementById('badgeDashMaxCount'); if (badgeMax) badgeMax.textContent = `Max: ${d.maxSubscribers || 0} ta`;
+      const tableRows = (rev.transactions && rev.transactions.length > 0) ? rev.transactions : (d.subscribersList || []);
+      renderDashSubscribers(tableRows);
+
+      if (d.payoutDestination && d.payoutDestination.maskedCard) {
+        const cm = document.getElementById('card-masked-number');
+        if (cm) cm.textContent = d.payoutDestination.maskedCard;
+      }
+    }
+
+    // --- 1. OVERVIEW DATA (Stale-While-Revalidate + No 0 Flash) ---
+    async function loadDashboardData(silent = false) {
+      const cacheKey = `mathcity_overview_cache_${currentOverviewRange}`;
+      if (!silent) {
+        try {
+          const cachedRaw = localStorage.getItem(cacheKey);
+          if (cachedRaw) {
+            const cached = JSON.parse(cachedRaw);
+            applyOverviewPayload(cached, false);
+          }
+        } catch (_) { }
+      }
+
       try {
-        const res = await apiFetch('/api/admin/dashboard', {
+        const res = await apiFetch(`/api/admin/dashboard?range=${encodeURIComponent(currentOverviewRange)}`, {
           headers: { 'Authorization': `Bearer ${currentToken}` }
         });
         const json = await res.json();
         if (json.success && json.data) {
-          const d = json.data;
-          document.getElementById('m-total-students').textContent = d.totalRegisteredStudents;
-          document.getElementById('m-new-students').textContent = `+${d.newUsersToday} ta yangi qo‘shildi`;
-          document.getElementById('m-pro-subscribers').textContent = d.proSubscribers;
-          document.getElementById('m-gross-revenue').textContent = `${d.verifiedRevenueUzs.toLocaleString()} UZS`;
-          document.getElementById('m-net-revenue').textContent = `Sof tushum: ${d.netProceedsUzs.toLocaleString()} UZS`;
-          document.getElementById('m-total-questions').textContent = d.totalQuestions;
-          document.getElementById('m-questions-split').textContent = `Kids: ${d.kidsQuestionsCount} | O‘smirlar: ${d.teensQuestionsCount}`;
-
-          // Badges in sidebar
-          document.getElementById('badge-total-lessons').textContent = d.totalLessons;
-          document.getElementById('badge-total-questions').textContent = d.totalQuestions;
-
-          // User Growth Metrics & Charts
-          const growth30Total = d.addedLast30Days || d.growth30d?.total || 0;
-          const growth12Total = d.addedLast12Months || d.growth12m?.total || 0;
-          const stat30 = document.getElementById('statGrowth30d');
-          const stat12 = document.getElementById('statGrowth12m');
-          const statToday = document.getElementById('statGrowthToday');
-          if (stat30) stat30.textContent = `+${growth30Total} ta`;
-          if (stat12) stat12.textContent = `+${growth12Total} ta`;
-          if (statToday) statToday.textContent = `+${d.newUsersToday || 0} ta`;
-
-          cachedGrowthData = {
-            days30: d.growth30d?.days || [],
-            months12: d.growth12m?.months || [],
-          };
-          renderGrowthChart(currentGrowthRange === '12m' ? cachedGrowthData.months12 : cachedGrowthData.days30, currentGrowthRange);
-
-          // Pro & Max Subscribers
-          const badgePro = document.getElementById('badgeDashProCount');
-          const badgeMax = document.getElementById('badgeDashMaxCount');
-          if (badgePro) badgePro.textContent = `Pro: ${d.proSubscribers || 0} ta`;
-          if (badgeMax) badgeMax.textContent = `Max: ${d.maxSubscribers || 0} ta`;
-          renderDashSubscribers(d.subscribersList || []);
-
-          if (d.payoutDestination && d.payoutDestination.maskedCard) {
-            document.getElementById('card-masked-number').textContent = d.payoutDestination.maskedCard;
-          }
+          try { localStorage.setItem(cacheKey, JSON.stringify(json.data)); } catch (_) { }
+          applyOverviewPayload(json.data, silent);
         }
       } catch (err) {
         console.error('loadDashboardData error:', err);
+      }
+    }
+
+    async function exportRevenueCsv() {
+      try {
+        const res = await apiFetch(`/api/admin/revenue/export.csv?range=${encodeURIComponent(currentOverviewRange)}`, {
+          headers: { 'Authorization': `Bearer ${currentToken}` }
+        });
+        if (!res.ok) {
+          showToast('CSV hisobotni yuklab bo‘lmadi', 'error');
+          return;
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `mathcity-revenue-${currentOverviewRange}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('CSV hisobot yuklab olindi');
+      } catch (err) {
+        showToast('CSV xatosi: ' + (err.message || ''), 'error');
       }
     }
 
@@ -5834,10 +7064,51 @@
     // 6. AI USTOZ TAHLILI & RAG XOTIRASI (Section 8)
     // =========================================================================
     let aiLogsList = [];
+    let aiChartDays = 7;
+    let ragPage = 1;
+    let ragTotalPages = 1;
+    let ragEditingId = null;
+    let ragAttachedImages = [];
+    let ragSearchDebounce = null;
+    let generatedRagCandidates = [];
+
+    function switchAiChartWindow(days) {
+      aiChartDays = days === 30 ? 30 : 7;
+      const b7 = document.getElementById('aiChart7dBtn');
+      const b30 = document.getElementById('aiChart30dBtn');
+      if (b7 && b30) {
+        b7.className = aiChartDays === 7 ? 'px-3 py-1 rounded-lg bg-white text-indigo-700 shadow-xs' : 'px-3 py-1 rounded-lg text-slate-500';
+        b30.className = aiChartDays === 30 ? 'px-3 py-1 rounded-lg bg-white text-indigo-700 shadow-xs' : 'px-3 py-1 rounded-lg text-slate-500';
+      }
+      loadAiAnalytics();
+    }
+
+    function renderAiTrendSvg(series) {
+      const box = document.getElementById('ai-trend-svg');
+      if (!box) return;
+      if (!Array.isArray(series) || series.length === 0) {
+        box.innerHTML = '<span class="text-xs text-slate-400">Hozircha grafik ma’lumoti yo‘q</span>';
+        return;
+      }
+      const maxVal = Math.max(...series.map(s => s.count || 0), 1);
+      box.innerHTML = `<div class="flex items-end gap-1.5 w-full h-full overflow-x-auto px-1">${series.map(s => {
+        const hTot = Math.max(4, Math.round(((s.count || 0) / maxVal) * 86));
+        const hRag = Math.max(s.ragCount > 0 ? 4 : 0, Math.round(((s.ragCount || 0) / maxVal) * 86));
+        return `
+          <div class="flex-1 min-w-[18px] flex flex-col items-center justify-end h-full" title="${s.label}: Jami ${s.count}, RAG ${s.ragCount} (${s.ragRate}%)">
+            <div class="flex items-end gap-0.5 h-[90px] w-full justify-center">
+              <div class="w-2.5 rounded-t bg-indigo-500" style="height:${hTot}px"></div>
+              <div class="w-2 rounded-t bg-emerald-500" style="height:${hRag}px"></div>
+            </div>
+            <span class="text-[9px] text-slate-400 mt-1 truncate">${s.label}</span>
+          </div>
+        `;
+      }).join('')}</div>`;
+    }
 
     async function loadAiAnalytics() {
       try {
-        const res = await apiFetch('/api/admin/ai/analytics', {
+        const res = await apiFetch(`/api/admin/ai/analytics?days=${aiChartDays}`, {
           headers: { 'Authorization': `Bearer ${currentToken}` }
         });
         const json = await res.json();
@@ -5848,47 +7119,180 @@
           document.getElementById('ai-stat-latency').textContent = `${(s.avgLatencySeconds || 0).toFixed(1)}s`;
           document.getElementById('ai-stat-errors').textContent = s.totalErrors || 0;
           document.getElementById('ai-stat-suspicious').textContent = s.totalSuspicious || 0;
+          const kbEl = document.getElementById('ai-stat-kb-size');
+          if (kbEl) kbEl.textContent = s.knowledgeBaseSize || 0;
+          const ragRateEl = document.getElementById('ai-stat-rag-rate');
+          if (ragRateEl) ragRateEl.textContent = `${s.knowledgeHitRate || 0}%`;
+          const helpfulEl = document.getElementById('ai-stat-helpful-rate');
+          if (helpfulEl) helpfulEl.textContent = `${s.helpfulRate !== undefined ? s.helpfulRate : 100}%`;
+          renderAiTrendSvg(s.dailyChart || []);
         }
 
         loadRagKnowledge();
+        loadAiReviewQueue();
         loadAiLogs();
       } catch (err) {
         console.error('loadAiAnalytics error:', err);
       }
     }
 
+    function toggleRagQaFields() {
+      const cat = document.getElementById('ragCategory')?.value;
+      const box = document.getElementById('ragQaFieldsBox');
+      if (box) {
+        box.classList.toggle('hidden', cat !== 'QA');
+      }
+    }
+
+    function updateRagLatexPreview() {
+      const txt = document.getElementById('ragContent')?.value || '';
+      const prev = document.getElementById('ragLatexPreview');
+      if (!prev) return;
+      if (!txt.trim()) {
+        prev.textContent = 'LaTeX formulalar ($x^2$ yoki $$\\frac{a}{b}$$) bu yerda jonli ko‘rinadi...';
+        return;
+      }
+      prev.innerHTML = escapeHtml(txt).replace(/\n/g, '<br>');
+      if (typeof window.renderMathInElement === 'function') {
+        try {
+          window.renderMathInElement(prev, {
+            delimiters: [
+              { left: '$$', right: '$$', display: true },
+              { left: '$', right: '$', display: false },
+              { left: '\\(', right: '\\)', display: false },
+              { left: '\\[', right: '\\]', display: true },
+            ],
+            throwOnError: false,
+          });
+        } catch (_) { }
+      }
+    }
+
+    function handleRagImageDrop(e) {
+      e.preventDefault();
+      const dz = document.getElementById('ragImageDropzone');
+      if (dz) dz.classList.remove('border-indigo-500', 'bg-indigo-50');
+      if (e.dataTransfer?.files?.length) uploadRagFiles(e.dataTransfer.files);
+    }
+
+    function handleRagImageSelect(e) {
+      if (e.target?.files?.length) uploadRagFiles(e.target.files);
+      e.target.value = '';
+    }
+
+    async function uploadRagFiles(fileList) {
+      for (const file of Array.from(fileList)) {
+        const fd = new FormData();
+        fd.append('image', file);
+        try {
+          const res = await apiFetch('/api/admin/ai/knowledge/upload-image', {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${currentToken}` },
+            body: fd,
+          });
+          const json = await res.json();
+          if (json.success && json.data?.url) {
+            ragAttachedImages.push({ url: json.data.url, caption: '' });
+            renderRagImagesPreview();
+          } else {
+            showToast(json.error || 'Rasm yuklashda xatolik', 'error');
+          }
+        } catch (err) {
+          showToast('Rasm yuklash xatosi', 'error');
+        }
+      }
+    }
+
+    function renderRagImagesPreview() {
+      const wrap = document.getElementById('ragImagesPreviewList');
+      if (!wrap) return;
+      wrap.innerHTML = ragAttachedImages.map((img, i) => `
+        <div class="p-2 rounded-xl bg-white border border-slate-200 flex items-center gap-2">
+          <img src="${normalizeImageUrl(img.url)}" class="w-12 h-12 rounded-lg object-cover shrink-0 border border-slate-100" />
+          <input type="text" value="${escapeHtml(img.caption || '')}" placeholder="Rasmga izoh..."
+            oninput="ragAttachedImages[${i}].caption = this.value"
+            class="flex-1 text-[11px] bg-slate-50 border border-slate-200 rounded-lg px-2 py-1" />
+          <button type="button" onclick="ragAttachedImages.splice(${i},1); renderRagImagesPreview()"
+            class="text-rose-500 font-black px-1.5">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function debounceLoadRag() {
+      clearTimeout(ragSearchDebounce);
+      ragSearchDebounce = setTimeout(() => {
+        ragPage = 1;
+        loadRagKnowledge();
+      }, 260);
+    }
+
+    function changeRagPage(delta) {
+      const next = ragPage + delta;
+      if (next < 1 || next > ragTotalPages) return;
+      ragPage = next;
+      loadRagKnowledge();
+    }
+
     async function loadRagKnowledge() {
       try {
-        const res = await apiFetch('/api/admin/ai/knowledge', {
+        const q = document.getElementById('ragSearchInput')?.value || '';
+        const cat = document.getElementById('ragFilterCategory')?.value || 'ALL';
+        const lang = document.getElementById('ragFilterLanguage')?.value || 'ALL';
+        const url = `/api/admin/ai/knowledge?search=${encodeURIComponent(q)}&category=${encodeURIComponent(cat)}&language=${encodeURIComponent(lang)}&page=${ragPage}&limit=20`;
+        const res = await apiFetch(url, {
           headers: { 'Authorization': `Bearer ${currentToken}` }
         });
         const json = await res.json();
         const tbody = document.getElementById('ragKnowledgeTableBody');
         tbody.innerHTML = '';
+
+        const meta = json.meta || {};
+        ragTotalPages = meta.totalPages || 1;
+        const metaEl = document.getElementById('ragMetaLabel');
+        if (metaEl) metaEl.textContent = `Jami: ${meta.total ?? (json.data?.length || 0)} ta yozuv (${meta.chunkCount || 0} chunk)`;
+        const pgEl = document.getElementById('ragPageIndicator');
+        if (pgEl) pgEl.textContent = `${ragPage} / ${ragTotalPages}`;
+
         if (json.success && Array.isArray(json.data)) {
           if (json.data.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">AI bilimlar bazasi bo‘sh. Yuqoridagi formadan yangi qoida yoki formula qo‘shing.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">Mos ma’lumot topilmadi. Yuqoridan qo‘shing yoki "200+ Seed yuklash" bosing.</td></tr>`;
             return;
           }
+          const catMap = {
+            'RULE': '📐 Qoida / Teorema',
+            'FORMULA': '➗ Formula',
+            'QA': '❓ Savol-javob',
+            'SOLUTION': '📝 Masala yechimi',
+            'EXPLANATION': '💡 Tushuntirish',
+            'MISTAKE': '⚠️ Xato va tuzatish',
+            'IMAGE_EXAMPLE': '🖼️ Rasmli misol',
+            'TEXTBOOK': '📖 Darslik'
+          };
           json.data.forEach(item => {
             const tr = document.createElement('tr');
             tr.className = 'hover:bg-slate-50 transition';
-            const catMap = {
-              'RULE': '📐 Qoida / Teorema',
-              'FORMULA': '➗ Matematik formula',
-              'TEXTBOOK': '📖 Darslik matni',
-              'QA': '❓ Savol-javob'
-            };
+            const isActive = item.isActive !== false;
+            const lastUsed = item.lastUsedAt ? new Date(item.lastUsedAt).toLocaleDateString('uz-UZ') : 'Hali yo‘q';
+            const imgBadge = (item.images && item.images.length) ? `<span class="ml-1 text-[10px] text-purple-600 font-bold">🖼️ ${item.images.length}</span>` : '';
             tr.innerHTML = `
               <td class="px-4 py-3 font-bold text-slate-900">
-                <div>${item.title}</div>
-                <div class="text-[10px] text-indigo-600 font-semibold">${item.topic || 'Umumiy'}</div>
+                <div>${escapeHtml(item.title)} ${imgBadge}</div>
+                <div class="text-[10px] text-indigo-600 font-semibold">${escapeHtml(item.topic || 'Umumiy')} · ${(item.language || 'uz').toUpperCase()}${item.grade ? ` · ${item.grade}-sinf` : ''}</div>
               </td>
               <td class="px-4 py-3"><span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-medium text-[10px]">${catMap[item.category] || item.category}</span></td>
-              <td class="px-4 py-3 text-slate-600 max-w-xs truncate" title="${item.content}">${item.content}</td>
-              <td class="px-4 py-3 text-slate-400 text-[11px]">${item.createdBy || 'admin'}</td>
-              <td class="px-4 py-3 text-right">
-                <button onclick="deleteRagKnowledgeDoc('${item.id}')" class="text-rose-600 hover:text-rose-800 font-bold px-2 py-1 rounded hover:bg-rose-50 text-[11px]">O‘chirish</button>
+              <td class="px-4 py-3 text-slate-600 max-w-xs">
+                <div class="truncate" title="${escapeHtml(item.content)}">${escapeHtml(item.content)}</div>
+                <div class="text-[10px] text-slate-400 mt-0.5">Ishlatilgan: <b>${item.usageCount || 0}</b> marta · Oxirgi: ${lastUsed}</div>
+              </td>
+              <td class="px-4 py-3">
+                <button type="button" onclick="toggleRagActive('${item.id}', ${!isActive})"
+                  class="px-2.5 py-1 rounded-full text-[10px] font-bold ${isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">
+                  ${isActive ? '● Faol' : '○ O‘chiq'}
+                </button>
+              </td>
+              <td class="px-4 py-3 text-right whitespace-nowrap">
+                <button type="button" onclick='editRagDoc(${JSON.stringify(item).replace(/'/g, "&#39;")})' class="text-indigo-600 hover:underline font-bold px-2 py-1 text-[11px]">Tahrirlash</button>
+                <button type="button" onclick="deleteRagKnowledgeDoc('${item.id}')" class="text-rose-600 hover:text-rose-800 font-bold px-2 py-1 rounded hover:bg-rose-50 text-[11px]">O‘chirish</button>
               </td>
             `;
             tbody.appendChild(tr);
@@ -5899,39 +7303,104 @@
       }
     }
 
-    async function saveRagKnowledgeDoc() {
-      const title = document.getElementById('ragTitle').value.trim();
-      const category = document.getElementById('ragCategory').value;
-      const topic = document.getElementById('ragTopic').value.trim();
-      const content = document.getElementById('ragContent').value.trim();
+    function editRagDoc(item) {
+      ragEditingId = item.id;
+      document.getElementById('ragTitle').value = item.title || '';
+      document.getElementById('ragCategory').value = item.category || 'RULE';
+      document.getElementById('ragTopic').value = item.topic || '';
+      document.getElementById('ragGrade').value = item.grade || '';
+      document.getElementById('ragLanguage').value = item.language || 'uz';
+      document.getElementById('ragTags').value = (item.tags || []).join(', ');
+      document.getElementById('ragVariants').value = (item.questionVariants || []).join('\n');
+      document.getElementById('ragCorrectAnswer').value = item.correctAnswer || '';
+      document.getElementById('ragContent').value = item.content || '';
+      ragAttachedImages = Array.isArray(item.images) ? [...item.images] : [];
+      renderRagImagesPreview();
+      toggleRagQaFields();
+      updateRagLatexPreview();
+      document.getElementById('ragEditingBadge')?.classList.remove('hidden');
+      document.getElementById('ragCancelEditBtn')?.classList.remove('hidden');
+      document.getElementById('ragSaveBtn').textContent = '💾 O‘zgarishlarni saqlash';
+      document.getElementById('ragTitle').focus();
+    }
 
-      if (!title || !content) {
-        alert('Iltimos, sarlavha va qoida/formula mazmunini kiriting.');
+    function resetRagForm() {
+      ragEditingId = null;
+      ['ragTitle', 'ragTopic', 'ragGrade', 'ragTags', 'ragVariants', 'ragCorrectAnswer', 'ragContent'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      ragAttachedImages = [];
+      renderRagImagesPreview();
+      updateRagLatexPreview();
+      document.getElementById('ragDuplicateAlert')?.classList.add('hidden');
+      document.getElementById('ragEditingBadge')?.classList.add('hidden');
+      document.getElementById('ragCancelEditBtn')?.classList.add('hidden');
+      document.getElementById('ragSaveBtn').textContent = '+ AI Xotirasiga saqlash';
+    }
+
+    async function saveRagKnowledgeDoc(force = false) {
+      const payload = {
+        title: document.getElementById('ragTitle').value.trim(),
+        category: document.getElementById('ragCategory').value,
+        topic: document.getElementById('ragTopic').value.trim() || 'Umumiy matematika',
+        grade: document.getElementById('ragGrade').value ? Number(document.getElementById('ragGrade').value) : undefined,
+        language: document.getElementById('ragLanguage').value || 'uz',
+        tags: document.getElementById('ragTags').value.split(',').map(s => s.trim()).filter(Boolean),
+        questionVariants: document.getElementById('ragVariants').value.split('\n').map(s => s.trim()).filter(Boolean),
+        correctAnswer: document.getElementById('ragCorrectAnswer').value.trim() || undefined,
+        content: document.getElementById('ragContent').value.trim(),
+        images: ragAttachedImages,
+        force: Boolean(force),
+      };
+
+      if (!payload.title || !payload.content) {
+        showToast('Sarlavha va matn bo‘sh bo‘lmasligi kerak.', 'error');
         return;
       }
 
       try {
-        const res = await apiFetch('/api/admin/ai/knowledge', {
-          method: 'POST',
+        const endpoint = ragEditingId ? `/api/admin/ai/knowledge/${ragEditingId}` : '/api/admin/ai/knowledge';
+        const method = ragEditingId ? 'PUT' : 'POST';
+        const res = await apiFetch(endpoint, {
+          method,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${currentToken}`
           },
-          body: JSON.stringify({ title, category, topic, content })
+          body: JSON.stringify(payload)
         });
         const json = await res.json();
+        if (res.status === 409 && json.isDuplicate) {
+          const dupBox = document.getElementById('ragDuplicateAlert');
+          const dupText = document.getElementById('ragDuplicateText');
+          if (dupBox && dupText) {
+            dupText.textContent = json.error || 'Takroriy yozuv topildi.';
+            dupBox.classList.remove('hidden');
+          }
+          return;
+        }
         if (json.success) {
-          document.getElementById('ragTitle').value = '';
-          document.getElementById('ragTopic').value = '';
-          document.getElementById('ragContent').value = '';
-          alert('Muvaffaqiyatli saqlandi! AI Ustoz ushbu qoidani biladi.');
-          loadRagKnowledge();
+          resetRagForm();
+          showToast('Saqlandi! AI Ustoz xotirasi yangilandi.');
+          loadAiAnalytics();
         } else {
-          alert(json.error || 'Saqlashda xatolik yuz berdi');
+          showToast(json.error || 'Saqlashda xatolik', 'error');
         }
       } catch (err) {
-        alert(err.message || 'Xatolik');
+        showToast(err.message || 'Xatolik', 'error');
       }
+    }
+
+    async function toggleRagActive(id, nextState) {
+      try {
+        const res = await apiFetch(`/api/admin/ai/knowledge/${id}/toggle`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
+          body: JSON.stringify({ isActive: nextState }),
+        });
+        if (res.ok) loadRagKnowledge();
+      } catch (_) { }
     }
 
     async function deleteRagKnowledgeDoc(id) {
@@ -5943,19 +7412,237 @@
         });
         const json = await res.json();
         if (json.success) {
-          loadRagKnowledge();
+          loadAiAnalytics();
         } else {
-          alert(json.error || 'O‘chirishda xatolik');
+          showToast(json.error || 'O‘chirishda xatolik', 'error');
         }
       } catch (err) {
-        alert(err.message || 'Xatolik');
+        showToast(err.message || 'Xatolik', 'error');
+      }
+    }
+
+    function openRagBulkModal() {
+      const m = document.getElementById('ragBulkModal');
+      if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+    }
+    function closeRagBulkModal() {
+      const m = document.getElementById('ragBulkModal');
+      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+    }
+    function downloadSampleRagCsv() {
+      const csv = 'title,category,topic,content,correctAnswer\n"Pifagor teoremasi","FORMULA","Geometriya","To‘g‘ri burchakli uchburchakda a^2 + b^2 = c^2","c = sqrt(a^2+b^2)"\n"25% ni hisoblash","QA","Foizlar","Sonning 25% ini topish uchun uni 4 ga bo‘ling.","Son / 4"\n';
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'rag-namuna.csv'; a.click();
+      URL.revokeObjectURL(url);
+    }
+    function previewRagBulkFile(e) {
+      const file = e.target?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        document.getElementById('ragBulkPreviewText').value = String(reader.result || '');
+      };
+      reader.readAsText(file);
+    }
+    function parseCsvLinesToObjects(rawText) {
+      const trimmed = rawText.trim();
+      if (!trimmed) return [];
+      if (trimmed.startsWith('[')) return JSON.parse(trimmed);
+      const lines = trimmed.split(/\r?\n/).filter(Boolean);
+      if (lines.length < 2) return [];
+      const parseRow = (line) => {
+        const res = []; let cur = ''; let inQ = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') { inQ = !inQ; continue; }
+          if (ch === ',' && !inQ) { res.push(cur.trim()); cur = ''; continue; }
+          cur += ch;
+        }
+        res.push(cur.trim());
+        return res;
+      };
+      const headers = parseRow(lines[0]);
+      return lines.slice(1).map(l => {
+        const vals = parseRow(l);
+        const obj = {};
+        headers.forEach((h, i) => { obj[h] = vals[i] || ''; });
+        return obj;
+      });
+    }
+    async function submitRagBulkImport() {
+      try {
+        const items = parseCsvLinesToObjects(document.getElementById('ragBulkPreviewText').value);
+        if (!items.length) {
+          showToast('Yaroqli CSV yoki JSON yozuv topilmadi', 'error');
+          return;
+        }
+        const res = await apiFetch('/api/admin/ai/knowledge/bulk-import', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
+          body: JSON.stringify({ items }),
+        });
+        const json = await res.json();
+        if (json.success) {
+          showToast(json.message);
+          closeRagBulkModal();
+          loadAiAnalytics();
+        } else {
+          showToast(json.error || 'Import xatosi', 'error');
+        }
+      } catch (err) {
+        showToast('Format xatosi: ' + (err.message || ''), 'error');
+      }
+    }
+
+    async function seedRag200() {
+      try {
+        const res = await apiFetch('/api/admin/ai/knowledge/seed-200', {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${currentToken}` },
+        });
+        const json = await res.json();
+        if (json.success) {
+          showToast(json.message);
+          loadAiAnalytics();
+        } else {
+          showToast(json.error || 'Seed xatosi', 'error');
+        }
+      } catch (err) {
+        showToast('Xatolik', 'error');
+      }
+    }
+
+    function openRagGenerateModal() {
+      generatedRagCandidates = [];
+      document.getElementById('ragGenResultsList').innerHTML = '';
+      document.getElementById('btnApproveRagGen').classList.add('hidden');
+      const m = document.getElementById('ragGenerateModal');
+      if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+    }
+    function closeRagGenerateModal() {
+      const m = document.getElementById('ragGenerateModal');
+      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+    }
+    async function runRagGenerate() {
+      const topic = document.getElementById('ragGenTopic').value.trim() || 'Matematika';
+      const count = Number(document.getElementById('ragGenCount').value) || 20;
+      const btn = document.getElementById('btnRunRagGen');
+      btn.disabled = true; btn.textContent = 'Generatsiya qilinmoqda...';
+      try {
+        const res = await apiFetch('/api/admin/ai/knowledge/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
+          body: JSON.stringify({ topic, count }),
+        });
+        const json = await res.json();
+        if (json.success && Array.isArray(json.data)) {
+          generatedRagCandidates = json.data;
+          document.getElementById('ragGenResultsList').innerHTML = generatedRagCandidates.map((c, idx) => `
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between gap-2">
+              <div>
+                <div class="font-bold text-slate-900">${idx + 1}. ${escapeHtml(c.title)}</div>
+                <div class="text-[11px] text-slate-600">${escapeHtml(c.content)}</div>
+              </div>
+              <button type="button" onclick="generatedRagCandidates.splice(${idx},1); this.parentElement.remove()" class="text-rose-500 font-bold shrink-0">✕</button>
+            </div>
+          `).join('');
+          document.getElementById('btnApproveRagGen').classList.remove('hidden');
+        }
+      } catch (_) { }
+      btn.disabled = false; btn.textContent = 'Generatsiya qilish';
+    }
+    async function approveGeneratedRag() {
+      if (!generatedRagCandidates.length) return;
+      const res = await apiFetch('/api/admin/ai/knowledge/bulk-import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
+        body: JSON.stringify({ items: generatedRagCandidates }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        showToast(json.message);
+        closeRagGenerateModal();
+        loadAiAnalytics();
+      }
+    }
+
+    async function loadAiReviewQueue() {
+      try {
+        const res = await apiFetch('/api/admin/ai/review-queue', {
+          headers: { 'Authorization': `Bearer ${currentToken}` }
+        });
+        const json = await res.json();
+        const tbody = document.getElementById('aiReviewQueueBody');
+        const badge = document.getElementById('aiReviewQueueBadge');
+        if (!tbody) return;
+        const items = (json.success && Array.isArray(json.data)) ? json.data : [];
+        if (badge) badge.textContent = `${items.length} ta`;
+        if (!items.length) {
+          tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-5 text-center text-slate-400">Hozircha tuzatiladigan 👎 yoki javobsiz savol yo‘q!</td></tr>';
+          return;
+        }
+        tbody.innerHTML = items.slice(0, 25).map(l => `
+          <tr class="hover:bg-amber-50/40">
+            <td class="px-4 py-3 font-bold">${escapeHtml(l.studentUsername || l.displayName || 'O‘quvchi')}</td>
+            <td class="px-4 py-3 max-w-xs truncate" title="${escapeHtml(l.prompt)}">${escapeHtml(l.prompt)}</td>
+            <td class="px-4 py-3 max-w-xs truncate text-slate-500" title="${escapeHtml(l.answer)}">${escapeHtml(l.answer)}</td>
+            <td class="px-4 py-3">${l.feedback === 'DOWN' ? '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold text-[10px]">👎 Yoqmadi</span>' : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">RAG topilmadi</span>'}</td>
+            <td class="px-4 py-3 text-right">
+              <button type="button" onclick='openRagResolveModal(${JSON.stringify(l).replace(/'/g, "&#39;")})'
+                class="px-3 py-1 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px]">
+                ✏️ Tuzatib bazaga qo‘shish
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      } catch (_) { }
+    }
+
+    function openRagResolveModal(log) {
+      document.getElementById('resLogId').value = log.id;
+      document.getElementById('resTitle').value = (log.prompt || '').slice(0, 120);
+      document.getElementById('resTopic').value = log.topic || 'Matematika';
+      document.getElementById('resAnswer').value = '';
+      document.getElementById('resContent').value = log.answer || '';
+      const m = document.getElementById('ragResolveModal');
+      if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+    }
+    function closeRagResolveModal() {
+      const m = document.getElementById('ragResolveModal');
+      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+    }
+    async function submitResolveToRag() {
+      const logId = document.getElementById('resLogId').value;
+      const res = await apiFetch(`/api/admin/ai/review-queue/${encodeURIComponent(logId)}/resolve`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
+        body: JSON.stringify({
+          title: document.getElementById('resTitle').value.trim(),
+          category: 'QA',
+          topic: document.getElementById('resTopic').value.trim() || 'Matematika',
+          correctAnswer: document.getElementById('resAnswer').value.trim(),
+          content: document.getElementById('resContent').value.trim(),
+          force: true,
+        }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        closeRagResolveModal();
+        showToast('Tuzatildi va AI xotirasiga qo‘shildi!');
+        loadAiAnalytics();
+      } else {
+        showToast(json.error || 'Saqlashda xatolik', 'error');
       }
     }
 
     async function loadAiLogs() {
       try {
-        const onlySuspicious = document.getElementById('aiOnlySuspicious') ? document.getElementById('aiOnlySuspicious').checked : false;
-        const res = await apiFetch(`/api/admin/ai/logs?onlySuspicious=${onlySuspicious}`, {
+        const onlySuspicious = document.getElementById('aiOnlySuspicious')?.checked || false;
+        const onlyDisliked = document.getElementById('aiOnlyDisliked')?.checked || false;
+        const url = `/api/admin/ai/logs?suspicious=${onlySuspicious}${onlyDisliked ? '&feedback=DOWN' : ''}`;
+        const res = await apiFetch(url, {
           headers: { 'Authorization': `Bearer ${currentToken}` }
         });
         const json = await res.json();
@@ -5978,13 +7665,15 @@
       list.forEach(log => {
         const tr = document.createElement('tr');
         tr.className = `hover:bg-slate-50 transition ${log.isSuspicious ? 'bg-amber-50/50' : ''}`;
+        const fbBadge = log.feedback === 'UP' ? '<span class="ml-1 text-emerald-600 font-black">👍</span>' : log.feedback === 'DOWN' ? '<span class="ml-1 text-rose-600 font-black">👎</span>' : '';
+        const ragBadge = log.fromKnowledgeBase ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[9px]">RAG</span>' : '';
         tr.innerHTML = `
           <td class="px-5 py-3 text-slate-400 text-[11px] whitespace-nowrap">${new Date(log.timestamp).toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</td>
-          <td class="px-5 py-3 font-bold text-slate-900">${log.studentUsername || 'Mehmon'}</td>
-          <td class="px-5 py-3 text-slate-700 max-w-xs truncate" title="${log.prompt}">${log.prompt}</td>
-          <td class="px-5 py-3 text-slate-600 max-w-xs truncate" title="${log.answer}">${log.answer}</td>
-          <td class="px-5 py-3 text-indigo-700 font-semibold text-[11px]">${log.topic || 'Matematika'}</td>
-          <td class="px-5 py-3 text-slate-500 font-mono text-[11px]">${((log.latencyMs || 0) / 1000).toFixed(2)}s</td>
+          <td class="px-5 py-3 font-bold text-slate-900">${escapeHtml(log.studentUsername || 'Mehmon')}</td>
+          <td class="px-5 py-3 text-slate-700 max-w-xs truncate" title="${escapeHtml(log.prompt)}">${escapeHtml(log.prompt)}</td>
+          <td class="px-5 py-3 text-slate-600 max-w-xs truncate" title="${escapeHtml(log.answer)}">${escapeHtml(log.answer)}</td>
+          <td class="px-5 py-3 text-indigo-700 font-semibold text-[11px]">${escapeHtml(log.topic || 'Matematika')} ${ragBadge}</td>
+          <td class="px-5 py-3 text-slate-500 font-mono text-[11px]">${((log.latencyMs || 0) / 1000).toFixed(2)}s ${fbBadge}</td>
           <td class="px-5 py-3 text-right">
             ${log.isSuspicious ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">⚠️ Shubhali</span>' :
             log.isError ? '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold text-[10px]">❌ Xatolik</span>' :
@@ -6010,6 +7699,42 @@
       renderAiLogsTable(filtered);
     }
 
+    async function loadPlatformSettings() {
+      try {
+        const res = await apiFetch('/api/admin/settings/platform', {
+          headers: { 'Authorization': `Bearer ${currentToken}` }
+        });
+        const json = await res.json();
+        if (json.success && json.data) {
+          const s = json.data;
+          const rt = document.getElementById('setRagThreshold'); if (rt) rt.value = s.ragSimilarityThreshold ?? 0.25;
+          const fl = document.getElementById('setFreeImageLimit'); if (fl) fl.value = s.freeImageDailyLimit ?? 5;
+          const pl = document.getElementById('setProImageLimit'); if (pl) pl.value = s.proImageDailyLimit ?? 0;
+          const cm = document.getElementById('setCommissionPercent'); if (cm) cm.value = s.paymentCommissionPercent ?? 2;
+        }
+      } catch (_) { }
+    }
+
+    async function savePlatformSettings() {
+      try {
+        const res = await apiFetch('/api/admin/settings/platform', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
+          body: JSON.stringify({
+            ragSimilarityThreshold: Number(document.getElementById('setRagThreshold')?.value || 0.25),
+            freeImageDailyLimit: Number(document.getElementById('setFreeImageLimit')?.value || 5),
+            proImageDailyLimit: Number(document.getElementById('setProImageLimit')?.value || 0),
+            paymentCommissionPercent: Number(document.getElementById('setCommissionPercent')?.value || 2),
+          }),
+        });
+        const json = await res.json();
+        if (json.success) showToast('Platforma sozlamalari saqlandi!');
+        else showToast(json.error || 'Saqlashda xatolik', 'error');
+      } catch (err) {
+        showToast('Xatolik: ' + (err.message || ''), 'error');
+      }
+    }
+
     // =========================================================================
     // 7. SOZLAMALAR VA KIBER XAVFSIZLIK (Section 9)
     // =========================================================================
@@ -6017,8 +7742,8 @@
 
     async function loadSettings() {
       try {
-        // 0. Discount Settings (Stage 1 & 4)
         await loadDiscountSettings();
+        await loadPlatformSettings();
 
         // 1. Audit logs
         const res = await apiFetch('/api/admin/audit-logs', {
@@ -7433,11 +9158,12 @@
     }
 
     function setTimeframe(tf) {
+      currentOverviewRange = (tf === 'today' || tf === '7d' || tf === '30d' || tf === 'all') ? tf : 'all';
       ['today', '7d', '30d', 'all'].forEach(x => {
         const btn = document.getElementById(`tf-${x}`);
         if (btn) btn.className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 font-semibold';
       });
-      const act = document.getElementById(`tf-${tf}`);
+      const act = document.getElementById(`tf-${currentOverviewRange}`);
       if (act) act.className = 'px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 font-bold';
       loadDashboardData();
     }
@@ -7597,19 +9323,31 @@
               }
               loadSupportThreads(true);
             }
-            // 4. User update (coins, plan, etc.)
+            // 4. Real-time Revenue Update Event
+            else if (msgType === 'revenue:updated') {
+              const deltaAmt = Number(data.data?.amountUzs || 0);
+              const tierLbl = data.data?.planTier || 'PRO';
+              if (deltaAmt > 0) {
+                triggerRevenuePulse(deltaAmt);
+                showToast(`Yangi ${tierLbl} to‘lovi: +${formatUzs(deltaAmt)} 💳`);
+              }
+              loadDashboardData(true);
+              if (currentView === 'reports') loadReports();
+              if (currentView === 'finance') loadFinance();
+            }
+            // 5. User update (coins, plan, etc.)
             else if (msgType === 'user_updated') {
               const uId = data.userId || data.id;
               if (supportActiveUserId && (!uId || supportActiveUserId === uId)) {
                 loadUserProfileForCard(supportActiveUserId);
               }
               loadSupportThreads(true);
-              loadDashboardData();
+              loadDashboardData(true);
             }
-            // 5. Real-time User Registration Event
+            // 6. Real-time User Registration Event
             else if (msgType === 'user.created' || msgType === 'user_created') {
               console.log('⚡ Yangi foydalanuvchi qo‘shildi:', data.data);
-              loadDashboardData();
+              loadDashboardData(true);
               if (currentView === 'students') {
                 loadStudents(true);
               }

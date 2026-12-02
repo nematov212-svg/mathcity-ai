@@ -6,6 +6,10 @@ import { repository } from './utils/repository.js';
 import { backupPostgresDatabase } from './db/backupPostgres.js';
 import { supportSocketManager } from './modules/support/support.socket.js';
 import { initSmsReminderScheduler } from './modules/reminders/smsScheduler.js';
+import { platformConfigStore } from './modules/admin/platformConfigStore.js';
+import { ragKnowledgeStore } from './modules/admin/ragKnowledgeStore.js';
+import { aiAnalyticsStore } from './modules/admin/aiAnalyticsStore.js';
+import { paymentDataStore } from './modules/payments/paymentStore.js';
 import { exec } from 'child_process';
 import util from 'util';
 
@@ -140,6 +144,94 @@ server.listen(port, host, async () => {
         );
       `);
       await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "announcements_is_active_priority_idx" ON "announcements"("is_active", "priority");`);
+      await prisma.$executeRawUnsafe(`
+        CREATE TABLE IF NOT EXISTS "rag_knowledge_docs" (
+          "id" TEXT NOT NULL,
+          "title" TEXT NOT NULL,
+          "category" TEXT NOT NULL DEFAULT 'RULE',
+          "topic" TEXT NOT NULL DEFAULT 'Umumiy',
+          "content" TEXT NOT NULL,
+          "question_variants" JSONB,
+          "correct_answer" TEXT,
+          "images" JSONB,
+          "tags" JSONB,
+          "grade" INTEGER,
+          "language" TEXT NOT NULL DEFAULT 'uz',
+          "is_active" BOOLEAN NOT NULL DEFAULT true,
+          "usage_count" INTEGER NOT NULL DEFAULT 0,
+          "last_used_at" TIMESTAMP(3),
+          "added_by" TEXT NOT NULL DEFAULT 'Administrator',
+          "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          CONSTRAINT "rag_knowledge_docs_pkey" PRIMARY KEY ("id")
+        );
+      `);
+      await prisma.$executeRawUnsafe(`
+        CREATE TABLE IF NOT EXISTS "rag_knowledge_chunks" (
+          "id" TEXT NOT NULL,
+          "doc_id" TEXT NOT NULL REFERENCES "rag_knowledge_docs"("id") ON DELETE CASCADE,
+          "chunk_index" INTEGER NOT NULL,
+          "content" TEXT NOT NULL,
+          "embedding" JSONB NOT NULL,
+          "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          CONSTRAINT "rag_knowledge_chunks_pkey" PRIMARY KEY ("id")
+        );
+      `);
+      await prisma.$executeRawUnsafe(`
+        CREATE TABLE IF NOT EXISTS "ai_query_logs" (
+          "id" TEXT NOT NULL,
+          "user_id" TEXT NOT NULL,
+          "display_name" TEXT NOT NULL DEFAULT 'O‘quvchi',
+          "username" TEXT NOT NULL DEFAULT '—',
+          "conversation_id" TEXT,
+          "prompt" TEXT NOT NULL,
+          "answer" TEXT NOT NULL,
+          "latency_ms" INTEGER NOT NULL DEFAULT 120,
+          "topic" TEXT NOT NULL DEFAULT 'Umumiy matematika',
+          "status" TEXT NOT NULL DEFAULT 'SUCCESS',
+          "is_suspicious" BOOLEAN NOT NULL DEFAULT false,
+          "suspicious_reason" TEXT,
+          "from_knowledge_base" BOOLEAN NOT NULL DEFAULT false,
+          "matched_doc_ids" JSONB,
+          "feedback" TEXT,
+          "image_url" TEXT,
+          "resolved_to_knowledge_id" TEXT,
+          "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          CONSTRAINT "ai_query_logs_pkey" PRIMARY KEY ("id")
+        );
+      `);
+      await prisma.$executeRawUnsafe(`
+        CREATE TABLE IF NOT EXISTS "payments" (
+          "id" TEXT NOT NULL,
+          "user_id" TEXT NOT NULL,
+          "plan_tier" TEXT NOT NULL,
+          "billing_cycle" TEXT NOT NULL DEFAULT 'MONTHLY',
+          "amount_uzs" INTEGER NOT NULL,
+          "currency" TEXT NOT NULL DEFAULT 'UZS',
+          "fee_uzs" INTEGER NOT NULL DEFAULT 0,
+          "net_amount_uzs" INTEGER NOT NULL DEFAULT 0,
+          "method" TEXT NOT NULL DEFAULT 'CLICK',
+          "provider" TEXT NOT NULL DEFAULT 'CLICK',
+          "status" TEXT NOT NULL DEFAULT 'CONFIRMED',
+          "transaction_id" TEXT NOT NULL,
+          "order_id" TEXT,
+          "masked_card" TEXT,
+          "paid_at" TIMESTAMP(3),
+          "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          CONSTRAINT "payments_pkey" PRIMARY KEY ("id")
+        );
+      `);
+      await prisma.$executeRawUnsafe(`CREATE UNIQUE INDEX IF NOT EXISTS "payments_transaction_id_key" ON "payments"("transaction_id");`);
+      await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "payments_plan_tier_status_paid_at_idx" ON "payments"("plan_tier", "status", "paid_at");`);
+      await prisma.$executeRawUnsafe(`
+        CREATE TABLE IF NOT EXISTS "platform_configs" (
+          "key" TEXT NOT NULL,
+          "value" JSONB NOT NULL,
+          "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          CONSTRAINT "platform_configs_pkey" PRIMARY KEY ("key")
+        );
+      `);
     } catch (ddlErr: any) {
       console.warn('⚠️ ensureSupportTables notice:', ddlErr?.message);
     }
@@ -149,7 +241,14 @@ server.listen(port, host, async () => {
   onDatabaseConnected(async () => {
     try {
       await ensureSupportTables();
+      await platformConfigStore.initFromDatabase();
       await repository.initFromDatabase();
+      await ragKnowledgeStore.initFromDatabase();
+      await aiAnalyticsStore.initFromDatabase();
+      await paymentDataStore.initFromDatabase(
+        repository.getAllUsers(),
+        (u) => repository.getUserPlan(u)
+      );
     } catch (e: any) {
       console.error('Error syncing repository from database:', e?.message);
     }
@@ -191,7 +290,7 @@ server.listen(port, host, async () => {
               u.subscription.status = 'PRO_EXPIRED';
             }
             repository.updateUser(u.id, u);
-            repository.persistUserToDatabase(u).catch(() => {});
+            repository.persistUserToDatabase(u).catch(() => { });
             console.log(`⏱️ Foydalanuvchi ${u.id} (${u.username || 'user'}) tarifi muddati tugadi, avtomatik bepul (FREE) tarifiga o‘tkazildi.`);
           }
         }

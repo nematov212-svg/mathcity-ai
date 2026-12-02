@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { authMiddleware, AuthenticatedRequest } from '../../middleware/auth.js';
 import { repository } from '../../utils/repository.js';
 import { supportSocketManager } from '../support/support.socket.js';
+import { paymentDataStore } from '../payments/paymentStore.js';
 
 export const subscriptionsRouter = Router();
 
@@ -67,6 +68,23 @@ subscriptionsRouter.post('/purchase', authMiddleware, (req: AuthenticatedRequest
     const priceMonthlyUzs = isMax
       ? (planType === 'YEARLY' ? 672000 : 56000)
       : (planType === 'YEARLY' ? 250000 : 29000);
+
+    const txId = orderId || purchaseToken || `sub_${platform}_${user.id}_${Date.now()}`;
+    const method = platform === 'app_store' ? 'APPLE' : (platform === 'google_play' ? 'GOOGLE' : 'CLICK');
+    paymentDataStore.recordTransaction({
+      orderId: txId,
+      transactionId: txId,
+      userId: user.id,
+      planTier: targetTier,
+      billingCycle: planType,
+      amountUzs: priceMonthlyUzs,
+      feeUzs: 0,
+      netAmountUzs: priceMonthlyUzs,
+      status: 'SUCCESS',
+      paymentMethod: method,
+      maskedCard: platform.toUpperCase(),
+      settled: true,
+    });
 
     return res.json({
       success: true,

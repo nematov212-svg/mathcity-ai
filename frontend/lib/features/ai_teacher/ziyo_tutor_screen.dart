@@ -58,6 +58,10 @@ class MessageItem {
   final List<String>? suggestedActions;
   final String inputType; // 'TEXT', 'IMAGE', 'VOICE'
   final Uint8List? imagePreviewBytes;
+  final String? logId;
+  final String? feedback; // 'UP' | 'DOWN' | null
+  final bool isError;
+  final VoidCallback? onRetry;
   final DateTime timestamp;
 
   MessageItem({
@@ -70,9 +74,42 @@ class MessageItem {
     this.suggestedActions,
     this.inputType = 'TEXT',
     this.imagePreviewBytes,
+    this.logId,
+    this.feedback,
+    this.isError = false,
+    this.onRetry,
     DateTime? timestamp,
   })  : id = id ?? const Uuid().v4(),
         timestamp = timestamp ?? DateTime.now();
+
+  MessageItem copyWith({
+    String? text,
+    String? formulaLatex,
+    List<SolutionStep>? steps,
+    String? finalAnswer,
+    List<String>? suggestedActions,
+    String? logId,
+    String? feedback,
+    bool? isError,
+    VoidCallback? onRetry,
+  }) {
+    return MessageItem(
+      id: id,
+      text: text ?? this.text,
+      isUser: isUser,
+      formulaLatex: formulaLatex ?? this.formulaLatex,
+      steps: steps ?? this.steps,
+      finalAnswer: finalAnswer ?? this.finalAnswer,
+      suggestedActions: suggestedActions ?? this.suggestedActions,
+      inputType: inputType,
+      imagePreviewBytes: imagePreviewBytes,
+      logId: logId ?? this.logId,
+      feedback: feedback ?? this.feedback,
+      isError: isError ?? this.isError,
+      onRetry: onRetry ?? this.onRetry,
+      timestamp: timestamp,
+    );
+  }
 }
 
 class ConversationSummary {
@@ -513,7 +550,7 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
         if (!mounted || result == null || result.files.isEmpty) return;
         final bytes = result.files.first.bytes;
         if (bytes != null) {
-          if (bytes.lengthInBytes > 2 * 1024 * 1024) {
+          if (bytes.lengthInBytes > 5 * 1024 * 1024) {
             _showImageSizeError();
             return;
           }
@@ -530,7 +567,7 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
       );
       if (!mounted || image == null) return;
       final fileBytes = await image.readAsBytes();
-      if (fileBytes.lengthInBytes > 2 * 1024 * 1024) {
+      if (fileBytes.lengthInBytes > 5 * 1024 * 1024) {
         _showImageSizeError();
         return;
       }
@@ -553,7 +590,7 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Rasm hajmi 2 MB dan oshmasligi kerak.'),
+        content: Text('Rasm hajmi 5 MB dan oshmasligi kerak.'),
         backgroundColor: Color(0xFFDC2626),
       ),
     );
@@ -961,18 +998,27 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
         .toList();
 
     try {
+      final reqOpts = Options(
+        sendTimeout: const Duration(seconds: 30),
+        receiveTimeout: const Duration(seconds: 30),
+      );
+
       if (hasImage) {
-        // Send image analysis request
+        // Send image analysis request (30s timeout)
         final base64Img = base64Encode(imageBytesToSend!);
-        final res = await ApiClient().dio.post('/ai/chat/image', data: {
-          'messageId': messageId,
-          'current_question': text.isNotEmpty ? text : null,
-          'imageBase64': base64Img,
-          'mimeType': 'image/jpeg',
-          'fileName': 'matematika_surati.jpg',
-          'prompt': text.isNotEmpty ? text : null,
-          'conversationId': _activeConversationId,
-        });
+        final res = await ApiClient().dio.post(
+          '/ai/chat/image',
+          data: {
+            'messageId': messageId,
+            'current_question': text.isNotEmpty ? text : null,
+            'imageBase64': base64Img,
+            'mimeType': 'image/jpeg',
+            'fileName': 'matematika_surati.jpg',
+            'prompt': text.isNotEmpty ? text : null,
+            'conversationId': _activeConversationId,
+          },
+          options: reqOpts,
+        );
 
         if (!mounted) return;
 
@@ -991,57 +1037,188 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
               formulaLatex: solution != null ? solution['formulaLatex'] : null,
               finalAnswer: solution != null ? solution['finalAnswer'] : null,
               inputType: 'IMAGE',
+              logId: data['logId']?.toString(),
+              suggestedActions: const ['Yana tushuntir', 'O‘xshash misol ber'],
             ));
           });
           _fetchConversations();
           _fetchQuotaStatus();
         }
       } else {
-        // Send regular text chat request with history and level
-        final res = await ApiClient().dio.post('/ai/chat', data: {
-          'messageId': messageId,
-          'current_question': text,
-          'message': text,
-          'action': action,
-          'step': _currentStep,
-          'conversationId': _activeConversationId,
-          'level': currentLevel,
-          'history': recentHistory,
-        });
+        // Try SSE streaming endpoint first with word-by-word reveal
+        bool streamHandled = false;
+        try {
+          final streamRes = await ApiClient().dio.post<ResponseBody>(
+            '/ai/chat/stream',
+            data: {
+              'messageId': messageId,
+              'current_question': text,
+              'message': text,
+              'action': action,
+              'step': _currentStep,
+              'conversationId': _activeConversationId,
+              'level': currentLevel,
+              'history': recentHistory,
+            },
+            options: Options(
+              responseType: ResponseType.stream,
+              sendTimeout: const Duration(seconds: 30),
+              receiveTimeout: const Duration(seconds: 30),
+              headers: {'Accept': 'text/event-stream'},
+            ),
+          );
 
-        if (!mounted) return;
+          final bodyStream = streamRes.data?.stream;
+          if (bodyStream != null) {
+            final assistantId = const Uuid().v4();
+            bool addedBubble = false;
+            final StringBuffer buffer = StringBuffer();
+            String lineCarry = '';
 
-        if (res.data['success'] == true) {
-          final data = res.data['data'];
-          final convId = data['conversationId'];
-          if (convId != null) _activeConversationId = convId;
+            await for (final chunk in bodyStream.cast<List<int>>().transform(utf8.decoder)) {
+              if (!mounted) break;
+              lineCarry += chunk;
+              final lines = lineCarry.split('\n');
+              lineCarry = lines.removeLast();
 
-          final reply = data['reply'] as String;
-          final formula = data['formulaLatex'] as String?;
-          final finalAns = data['finalAnswer'] as String?;
-          final rawSteps = data['steps'] as List<dynamic>?;
-          final steps = rawSteps?.map((s) => SolutionStep.fromJson(s)).toList();
-          final actions = (data['suggestedActions'] as List<dynamic>?)
-              ?.map((e) => e.toString())
-              .toList();
+              for (final rawLine in lines) {
+                final trimmed = rawLine.trim();
+                if (!trimmed.startsWith('data:')) continue;
+                final payloadStr = trimmed.substring(5).trim();
+                if (payloadStr.isEmpty) continue;
+                try {
+                  final parsed = jsonDecode(payloadStr) as Map<String, dynamic>;
+                  if (parsed['done'] == true && parsed['data'] is Map) {
+                    final data = Map<String, dynamic>.from(parsed['data'] as Map);
+                    final convId = data['conversationId'];
+                    if (convId != null) _activeConversationId = convId.toString();
 
-          setState(() {
-            _messages.add(MessageItem(
-              text: reply,
-              isUser: false,
-              formulaLatex: formula,
-              steps: steps,
-              finalAnswer: finalAns,
-              suggestedActions: actions,
-              inputType: 'TEXT',
-            ));
-            _currentStep = data['step'] ?? (_currentStep + 1);
-            if (!_isPro && data['remainingQuota'] != null) {
-              _remainingQuota = data['remainingQuota'];
+                    final replyText = (data['reply'] ?? buffer.toString()).toString();
+                    final formula = data['formulaLatex'] as String?;
+                    final finalAns = data['finalAnswer'] as String?;
+                    final rawSteps = data['steps'] as List<dynamic>?;
+                    final steps = rawSteps?.map((s) => SolutionStep.fromJson(s)).toList();
+                    final actions = (data['suggestedActions'] as List<dynamic>?)
+                        ?.map((e) => e.toString())
+                        .toList();
+
+                    if (mounted) {
+                      setState(() {
+                        final item = MessageItem(
+                          id: assistantId,
+                          text: replyText,
+                          isUser: false,
+                          formulaLatex: formula,
+                          steps: steps,
+                          finalAnswer: finalAns,
+                          suggestedActions: actions,
+                          inputType: 'TEXT',
+                          logId: data['logId']?.toString(),
+                        );
+                        if (addedBubble) {
+                          final idx = _messages.indexWhere((m) => m.id == assistantId);
+                          if (idx >= 0) _messages[idx] = item;
+                        } else {
+                          _messages.add(item);
+                          addedBubble = true;
+                        }
+                        _isLoading = false;
+                        _currentStep = data['step'] ?? (_currentStep + 1);
+                        if (!_isPro && data['remainingQuota'] != null) {
+                          _remainingQuota = data['remainingQuota'];
+                        }
+                      });
+                    }
+                    streamHandled = true;
+                  } else if (parsed['delta'] != null) {
+                    buffer.write(parsed['delta'].toString());
+                    if (mounted) {
+                      setState(() {
+                        _isLoading = false;
+                        if (!addedBubble) {
+                          _messages.add(MessageItem(
+                            id: assistantId,
+                            text: buffer.toString(),
+                            isUser: false,
+                            inputType: 'TEXT',
+                          ));
+                          addedBubble = true;
+                        } else {
+                          final idx = _messages.indexWhere((m) => m.id == assistantId);
+                          if (idx >= 0) {
+                            _messages[idx] = _messages[idx].copyWith(text: buffer.toString());
+                          }
+                        }
+                      });
+                      _scrollToBottom();
+                    }
+                    streamHandled = true;
+                  }
+                } catch (_) {}
+              }
             }
-          });
-          _fetchConversations();
+          }
+        } catch (streamErr) {
+          if (streamErr is DioException &&
+              (streamErr.type == DioExceptionType.receiveTimeout ||
+                  streamErr.type == DioExceptionType.connectionTimeout ||
+                  streamErr.response?.statusCode == 429)) {
+            rethrow;
+          }
         }
+
+        if (!streamHandled) {
+          // Fallback to non-streaming /ai/chat
+          final res = await ApiClient().dio.post(
+            '/ai/chat',
+            data: {
+              'messageId': messageId,
+              'current_question': text,
+              'message': text,
+              'action': action,
+              'step': _currentStep,
+              'conversationId': _activeConversationId,
+              'level': currentLevel,
+              'history': recentHistory,
+            },
+            options: reqOpts,
+          );
+
+          if (!mounted) return;
+
+          if (res.data['success'] == true) {
+            final data = res.data['data'];
+            final convId = data['conversationId'];
+            if (convId != null) _activeConversationId = convId;
+
+            final reply = data['reply'] as String;
+            final formula = data['formulaLatex'] as String?;
+            final finalAns = data['finalAnswer'] as String?;
+            final rawSteps = data['steps'] as List<dynamic>?;
+            final steps = rawSteps?.map((s) => SolutionStep.fromJson(s)).toList();
+            final actions = (data['suggestedActions'] as List<dynamic>?)
+                ?.map((e) => e.toString())
+                .toList();
+
+            setState(() {
+              _messages.add(MessageItem(
+                text: reply,
+                isUser: false,
+                formulaLatex: formula,
+                steps: steps,
+                finalAnswer: finalAns,
+                suggestedActions: actions,
+                inputType: 'TEXT',
+                logId: data['logId']?.toString(),
+              ));
+              _currentStep = data['step'] ?? (_currentStep + 1);
+              if (!_isPro && data['remainingQuota'] != null) {
+                _remainingQuota = data['remainingQuota'];
+              }
+            });
+          }
+        }
+        _fetchConversations();
       }
     } catch (e) {
       if (!mounted) return;
@@ -1062,6 +1239,22 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
     }
   }
 
+  Future<void> _submitFeedback(MessageItem msg, String rating) async {
+    if (msg.logId == null || msg.logId!.isEmpty) return;
+    final idx = _messages.indexWhere((m) => m.id == msg.id);
+    if (idx >= 0) {
+      setState(() {
+        _messages[idx] = _messages[idx].copyWith(feedback: rating);
+      });
+    }
+    try {
+      await ApiClient().dio.post('/ai/feedback', data: {
+        'logId': msg.logId,
+        'rating': rating,
+      });
+    } catch (_) {}
+  }
+
   void _handleTextSendError(
     dynamic e, {
     required String customText,
@@ -1072,16 +1265,21 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
 
     if (e is DioException && e.response?.statusCode == 429) {
       final responseData = e.response?.data;
-      final isQuotaLimit = responseData is Map &&
-          (responseData['code'] == 'AI_QUOTA_EXCEEDED' ||
-              responseData['error']?.toString().contains('bepul') == true);
+      final mapData = responseData is Map ? responseData : null;
+      final isImageLimit = mapData?['code'] == 'AI_IMAGE_LIMIT_EXCEEDED' ||
+          mapData?['code'] == 'AI_IMAGE_QUOTA_EXCEEDED';
+      final isQuotaLimit = isImageLimit ||
+          mapData?['code'] == 'AI_QUOTA_EXCEEDED' ||
+          mapData?['error']?.toString().contains('bepul') == true;
 
       if (isQuotaLimit) {
         _showQuotaExceededDialog();
+        final errText = mapData?['error'] != null
+            ? mapData!['error'].toString()
+            : 'Bugungi bepul AI so‘rovingiz tugadi. Cheksiz foydalanish uchun MathCity Pro ga o‘ting!';
         setState(() {
           _messages.add(MessageItem(
-            text:
-                'Bugungi 5 ta bepul AI so‘rovingiz tugadi. Limit 24 soatlik muddat asosida yangilanadi.\nCheksiz savollar berish uchun MathCity Pro ga obuna bo‘ling!',
+            text: errText,
             isUser: false,
             suggestedActions: ['Pro tarifiga o‘tish (Cheksiz savollar)'],
           ));
@@ -1089,10 +1287,8 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
         return;
       }
 
-      // Upstream busy / rate limit: exponential backoff up to 2 retries (1.5s, 3s)
-      if (retryCount < 2) {
-        final backoffMs = retryCount == 0 ? 1500 : 3000;
-        Future.delayed(Duration(milliseconds: backoffMs), () {
+      if (retryCount < 1) {
+        Future.delayed(const Duration(milliseconds: 1500), () {
           if (mounted) {
             _sendMessage(
                 customText: customText,
@@ -1103,18 +1299,30 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
       } else {
         setState(() {
           _messages.add(MessageItem(
-            text: 'Ustoz biroz band, 10 soniyadan keyin urinib ko‘ring.',
+            text: 'Ustoz biroz band, qayta urinib ko‘ring.',
             isUser: false,
+            isError: true,
+            onRetry: () => _sendMessage(
+                customText: customText, action: action, retryCount: 0),
           ));
         });
       }
     } else {
       debugPrint('🚨 [ZiyoTutor] Xatolik: $e');
+      final isTimeout = e is DioException &&
+          (e.type == DioExceptionType.receiveTimeout ||
+              e.type == DioExceptionType.connectionTimeout);
       setState(() {
         _messages.add(MessageItem(
-          text:
-              'Savolingiz qabul qilindi. Matematika qoidalari bo‘yicha qadam-baqam yechim tayyorlanmoqda.',
+          text: isTimeout
+              ? 'So‘rov 30 soniyadan oshdi. Internet aloqasini tekshirib, qayta urinib ko‘ring.'
+              : 'Server bilan bog‘lanishda xatolik yuz berdi. Qayta urinib ko‘ring.',
           isUser: false,
+          isError: true,
+          onRetry: customText.isNotEmpty
+              ? () => _sendMessage(
+                  customText: customText, action: action, retryCount: 0)
+              : null,
         ));
       });
     }
@@ -2151,6 +2359,71 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
                       customText: 'Yana bir shunga o‘xshash misol ber',
                       action: 'similar_example'),
                 ),
+                if (msg.isError && msg.onRetry != null)
+                  ActionChip(
+                    backgroundColor: const Color(0xFFFEF2F2),
+                    side: const BorderSide(color: Color(0xFFFCA5A5)),
+                    avatar: const Icon(Icons.replay_rounded,
+                        size: 15, color: Color(0xFFDC2626)),
+                    label: const Text(
+                      'Qayta urinish',
+                      style: TextStyle(
+                        fontFamily: 'Nunito',
+                        fontSize: 12,
+                        color: Color(0xFFDC2626),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    onPressed: msg.onRetry,
+                  ),
+                if (msg.logId != null && msg.logId!.isNotEmpty) ...[
+                  ActionChip(
+                    backgroundColor: msg.feedback == 'UP'
+                        ? const Color(0xFFDCFCE7)
+                        : (isDark ? Colors.white.withOpacity(0.08) : colors.field),
+                    side: BorderSide(
+                        color: msg.feedback == 'UP'
+                            ? const Color(0xFF16A34A)
+                            : (isDark
+                                ? Colors.white.withOpacity(0.14)
+                                : colors.border)),
+                    label: Text(
+                      msg.feedback == 'UP' ? '👍 Foydali' : '👍',
+                      style: TextStyle(
+                        fontFamily: 'Nunito',
+                        fontSize: 12,
+                        color: msg.feedback == 'UP'
+                            ? const Color(0xFF15803D)
+                            : (isDark ? Colors.white : colors.ink),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    onPressed: () => _submitFeedback(msg, 'UP'),
+                  ),
+                  ActionChip(
+                    backgroundColor: msg.feedback == 'DOWN'
+                        ? const Color(0xFFFEE2E2)
+                        : (isDark ? Colors.white.withOpacity(0.08) : colors.field),
+                    side: BorderSide(
+                        color: msg.feedback == 'DOWN'
+                            ? const Color(0xFFDC2626)
+                            : (isDark
+                                ? Colors.white.withOpacity(0.14)
+                                : colors.border)),
+                    label: Text(
+                      msg.feedback == 'DOWN' ? '👎 Yoqmadi' : '👎',
+                      style: TextStyle(
+                        fontFamily: 'Nunito',
+                        fontSize: 12,
+                        color: msg.feedback == 'DOWN'
+                            ? const Color(0xFFB91C1C)
+                            : (isDark ? Colors.white : colors.ink),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    onPressed: () => _submitFeedback(msg, 'DOWN'),
+                  ),
+                ],
                 if (msg.suggestedActions != null)
                   ...msg.suggestedActions!.map((act) {
                     return ActionChip(

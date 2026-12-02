@@ -313,30 +313,29 @@ paymentsRouter.post('/click/complete', (req: Request, res: Response) => {
     return res.json({ error: -1, error_note: 'SIGN CHECK FAILED' });
   }
 
-  // Calculate fees (Click 2% standard business tariff)
-  const amountUzs = parseFloat(amount);
-  const feeUzs = Math.round(amountUzs * 0.02); // 580 UZS
-  const netAmountUzs = amountUzs - feeUzs; // 28,420 UZS
+  // Calculate fees dynamically (configurable from Admin Settings, default 2%)
+  const amountUzs = Math.round(parseFloat(amount));
+  const isMaxTier = amountUzs >= 39000 && amountUzs !== 175000 && amountUzs !== 250000;
+  const isYearly = amountUzs >= 170000;
+  const targetTier: 'PRO' | 'MAX' = isMaxTier ? 'MAX' : 'PRO';
+  const planType: 'MONTHLY' | 'YEARLY' = isYearly ? 'YEARLY' : 'MONTHLY';
 
-  // Record authoritative transaction
+  // Record authoritative transaction (idempotent by clickTransId)
   paymentDataStore.recordTransaction({
     orderId: `order_${merchant_trans_id}`,
+    transactionId: click_trans_id?.toString(),
     userId: user.id,
     clickTransId: click_trans_id?.toString(),
+    planTier: targetTier,
+    billingCycle: planType,
     amountUzs,
-    feeUzs,
-    netAmountUzs,
+    feeUzs: -1, // computed inside recordTransaction from Admin commission %
+    netAmountUzs: 0,
     status: 'SUCCESS',
     paymentMethod: 'CLICK',
     maskedCard: 'Click Wallet / Karta',
     settled: false,
   });
-
-  // Authoritatively activate Pro or Max subscription
-  const isMaxTier = amountUzs >= 39000 && amountUzs !== 175000 && amountUzs !== 250000;
-  const isYearly = amountUzs >= 170000;
-  const targetTier = isMaxTier ? 'MAX' : 'PRO';
-  const planType = isYearly ? 'YEARLY' : 'MONTHLY';
 
   repository.upgradeUserPlan(user.id, targetTier, planType, {
     provider: 'CLICK',
@@ -412,14 +411,17 @@ paymentsRouter.post('/confirm-order', authMiddleware, (req: AuthenticatedRequest
   // Update order status to PAID
   paymentDataStore.updateOrderStatus(order.id, 'PAID');
 
-  // Record completed transaction
+  // Record completed transaction (idempotent by order.id)
   const chosenProvider = (order.provider === 'PAYME' || provider === 'PAYME') ? 'PAYME' : 'CLICK';
   paymentDataStore.recordTransaction({
     orderId: order.id,
+    transactionId: order.id,
     userId: user.id,
+    planTier: targetTier,
+    billingCycle: billingCycle,
     amountUzs: order.amountUzs,
-    feeUzs: Math.round(order.amountUzs * 0.02),
-    netAmountUzs: Math.round(order.amountUzs * 0.98),
+    feeUzs: -1,
+    netAmountUzs: 0,
     status: 'SUCCESS',
     paymentMethod: chosenProvider,
     maskedCard: '8600 **** **** 8821',

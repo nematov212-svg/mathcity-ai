@@ -20,6 +20,7 @@ import { config } from '../../config/env.js';
 import { bonusStore } from './bonusStore.js';
 import { aiAnalyticsStore } from './aiAnalyticsStore.js';
 import { ragKnowledgeStore } from './ragKnowledgeStore.js';
+import { platformConfigStore } from './platformConfigStore.js';
 import { securityStore } from './securityStore.js';
 import { discountStore } from '../pricing/discountStore.js';
 import { supportSocketManager } from '../support/support.socket.js';
@@ -370,17 +371,23 @@ adminRouter.get('/dashboard', adminAuth, (req: Request, res: Response) => {
 
   activeUsersToday = totalStudents; // In local development test environment
 
+  const rawRange = ((req.query.range || req.query.timeframe || 'all') as string).toLowerCase();
+  const revRange: 'today' | '7d' | '30d' | 'all' =
+    rawRange === 'today' || rawRange === '7d' || rawRange === '30d' ? rawRange : 'all';
+
+  const revenueOverview = paymentDataStore.getRevenueOverview(revRange, users, (u) => repository.getUserPlan(u));
+  const todayRevOverview =
+    revRange === 'today'
+      ? revenueOverview
+      : paymentDataStore.getRevenueOverview('today', users, (u) => repository.getUserPlan(u));
+
+  const verifiedRevenueUzs = revenueOverview.totalRevenueUzs;
+  const totalFeesUzs = revenueOverview.totalFeesUzs;
+  const netProceedsUzs = revenueOverview.netRevenueUzs;
+  const revenueTodayUzs = todayRevOverview.totalRevenueUzs;
+
   const transactions = paymentDataStore.getAllTransactions();
-  const successfulTx = transactions.filter((t) => t.status === 'SUCCESS' && t.paymentMethod !== 'GIFT' && t.amountUzs > 0);
   const failedTx = transactions.filter((t) => t.status === 'FAILED');
-
-  const totalCardRevenue = successfulTx.reduce((sum, t) => sum + t.amountUzs, 0);
-  const verifiedRevenueUzs = totalCardRevenue;
-  const totalFeesUzs = Math.round(verifiedRevenueUzs * 0.02);
-  const netProceedsUzs = verifiedRevenueUzs - totalFeesUzs;
-
-  const todayTransactions = successfulTx.filter((t) => t.createdAt && t.createdAt.startsWith(todayStr));
-  const revenueTodayUzs = todayTransactions.reduce((sum, t) => sum + t.amountUzs, 0);
 
   const activeQuestions = mathQuestionBank.filter((q) => q.isPublished);
   const kidsQuestions = activeQuestions;
@@ -417,8 +424,9 @@ adminRouter.get('/dashboard', adminAuth, (req: Request, res: Response) => {
       verifiedRevenueUzs,
       totalFeesUzs,
       netProceedsUzs,
-      successfulTransactionsCount: successfulTx.length,
+      successfulTransactionsCount: revenueOverview.totalSalesCount,
       failedTransactionsCount: failedTx.length,
+      revenueOverview,
       totalLessons: lessons.length,
       completedLessonsCount,
       totalQuestions: activeQuestions.length,
@@ -1858,9 +1866,10 @@ adminRouter.get('/finance/overview', adminAuth, (req: Request, res: Response) =>
   const successfulTx = transactions.filter((t) => t.status === 'SUCCESS' && t.paymentMethod !== 'GIFT' && t.amountUzs > 0);
   const failedTx = transactions.filter((t) => t.status === 'FAILED');
 
+  const commissionPct = platformConfigStore.getSettings().paymentCommissionPercent;
   const totalCardRevenue = successfulTx.reduce((sum, t) => sum + t.amountUzs, 0);
   const verifiedRevenueUzs = totalCardRevenue;
-  const totalFeesUzs = Math.round(verifiedRevenueUzs * 0.02);
+  const totalFeesUzs = Math.round((verifiedRevenueUzs * commissionPct) / 100);
   const netProceedsUzs = verifiedRevenueUzs - totalFeesUzs;
 
   // Admin-granted statistics (distinct from organic customer payments)
@@ -1874,6 +1883,7 @@ adminRouter.get('/finance/overview', adminAuth, (req: Request, res: Response) =>
       verifiedRevenueUzs,
       totalFeesUzs,
       netProceedsUzs,
+      commissionPercent: commissionPct,
       proSubscribers,
       maxSubscribers,
       totalSubscribers: proSubscribers + maxSubscribers,
@@ -1889,6 +1899,139 @@ adminRouter.get('/finance/overview', adminAuth, (req: Request, res: Response) =>
       },
     },
   });
+});
+
+// Real-Time PRO & MAX Revenue Analytics Endpoints
+adminRouter.get('/revenue/overview', adminAuth, (req: Request, res: Response) => {
+  const rawRange = ((req.query.range || 'all') as string).toLowerCase();
+  const range: 'today' | '7d' | '30d' | 'all' =
+    rawRange === 'today' || rawRange === '7d' || rawRange === '30d' ? rawRange : 'all';
+  const users = repository.getAllUsers();
+  const overview = paymentDataStore.getRevenueOverview(range, users, (u) => repository.getUserPlan(u));
+  return res.json({
+    success: true,
+    data: overview,
+  });
+});
+
+adminRouter.post('/revenue/transactions', adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
+  const {
+    userId,
+    transactionId,
+    planTier,
+    billingCycle,
+    amountUzs,
+    paymentMethod,
+    status,
+    maskedCard,
+  } = req.body || {};
+
+  if (!userId || amountUzs === undefined) {
+    return res.status(400).json({ success: false, error: 'userId va amountUzs majburiy.' });
+  }
+  const user = repository.getUserById(userId);
+  if (!user) {
+    return res.status(404).json({ success: false, error: 'Foydalanuvchi topilmadi.' });
+  }
+
+  const tier: 'PRO' | 'MAX' = String(planTier || 'PRO').toUpperCase() === 'MAX' ? 'MAX' : 'PRO';
+  const cycle: 'MONTHLY' | 'YEARLY' = String(billingCycle || 'MONTHLY').toUpperCase() === 'YEARLY' ? 'YEARLY' : 'MONTHLY';
+  const txStatus = (String(status || 'SUCCESS').toUpperCase() as any);
+  const method = (String(paymentMethod || 'CLICK').toUpperCase() as any);
+  const txKey = transactionId ? String(transactionId) : `tx_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+
+  const tx = paymentDataStore.recordTransaction({
+    orderId: `ord_adm_${Date.now()}`,
+    transactionId: txKey,
+    userId: user.id,
+    planTier: tier,
+    billingCycle: cycle,
+    amountUzs: Math.round(Number(amountUzs) || 0),
+    feeUzs: -1,
+    netAmountUzs: 0,
+    status: txStatus === 'CONFIRMED' ? 'SUCCESS' : txStatus,
+    paymentMethod: method,
+    maskedCard: maskedCard || 'Click / Karta',
+    settled: txStatus === 'SUCCESS' || txStatus === 'CONFIRMED',
+  });
+
+  if ((tx.status === 'SUCCESS') && method !== 'GIFT' && tx.amountUzs > 0) {
+    repository.upgradeUserPlan(user.id, tier, cycle, {
+      provider: method,
+      orderId: tx.transactionId || tx.id,
+    });
+  }
+
+  adminStore.logAction({
+    adminId: req.adminUser?.id || 'admin',
+    adminUsername: req.adminUser?.username || 'admin',
+    action: 'RECORD_PAYMENT_TRANSACTION',
+    targetType: 'PAYMENT',
+    targetId: tx.transactionId || tx.id,
+    details: { planTier: tier, amountUzs: tx.amountUzs, status: tx.status },
+  });
+
+  return res.json({ success: true, data: tx });
+});
+
+adminRouter.post('/revenue/transactions/:txId/status', adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
+  const txId = String(req.params.txId || '');
+  const nextStatus = String(req.body?.status || '').toUpperCase();
+  const allowed = ['SUCCESS', 'CONFIRMED', 'PENDING', 'FAILED', 'REVERSED', 'REFUNDED', 'CANCELED'];
+  if (!allowed.includes(nextStatus)) {
+    return res.status(400).json({ success: false, error: 'Noto‘g‘ri tranzaksiya holati.' });
+  }
+  const normalizedStatus = (nextStatus === 'CONFIRMED' ? 'SUCCESS' : nextStatus) as any;
+  const updated = paymentDataStore.updateTransactionStatus(txId, normalizedStatus);
+  if (!updated) {
+    return res.status(404).json({ success: false, error: 'Tranzaksiya topilmadi.' });
+  }
+  return res.json({ success: true, data: updated });
+});
+
+adminRouter.get('/revenue/export.csv', adminAuth, (req: Request, res: Response) => {
+  const rawRange = ((req.query.range || 'all') as string).toLowerCase();
+  const range: 'today' | '7d' | '30d' | 'all' =
+    rawRange === 'today' || rawRange === '7d' || rawRange === '30d' ? rawRange : 'all';
+  const users = repository.getAllUsers();
+  const overview = paymentDataStore.getRevenueOverview(range, users, (u) => repository.getUserPlan(u));
+
+  const esc = (v: any) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const header = [
+    'Tranzaksiya ID',
+    'Foydalanuvchi',
+    'Username',
+    'Tarif',
+    'Davr',
+    'Summa (UZS)',
+    'Komissiya (UZS)',
+    'Sof tushum (UZS)',
+    'To‘lov usuli',
+    'Sana',
+    'Tugash sanasi',
+    'Holat',
+  ].join(',');
+
+  const rows = overview.transactions.map((t) =>
+    [
+      esc(t.transactionId),
+      esc(t.displayName),
+      esc(`@${t.username}`),
+      esc(t.planTier),
+      esc(t.billingCycle),
+      t.amountUzs,
+      t.feeUzs,
+      t.netAmountUzs,
+      esc(t.method),
+      esc(t.purchasedAt),
+      esc(t.expiresAt || ''),
+      esc(t.status),
+    ].join(',')
+  );
+
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="mathcity-revenue-${range}.csv"`);
+  return res.send(`\uFEFF${header}\n${rows.join('\n')}`);
 });
 
 adminRouter.get('/payments/transactions', adminAuth, (req: Request, res: Response) => {
@@ -2879,10 +3022,11 @@ adminRouter.post('/contest/finalize', adminAuth, (req: AuthenticatedAdminRequest
 // ---------------------------------------------------------------------------
 // 9. AI USTOZ ANALYTICS & RAG KNOWLEDGE REPOSITORY
 // ---------------------------------------------------------------------------
-adminRouter.get('/ai/analytics', adminAuth, (_req: Request, res: Response) => {
+adminRouter.get('/ai/analytics', adminAuth, (req: Request, res: Response) => {
+  const days = Number(req.query.days) === 30 ? 30 : 7;
   return res.json({
     success: true,
-    data: aiAnalyticsStore.getAnalyticsSummary(),
+    data: aiAnalyticsStore.getAnalyticsSummary(days),
   });
 });
 
@@ -2890,9 +3034,13 @@ adminRouter.get('/ai/logs', adminAuth, (req: Request, res: Response) => {
   const search = req.query.search as string | undefined;
   const onlySuspicious = req.query.suspicious === 'true';
   const topic = req.query.topic as string | undefined;
+  const feedback = (req.query.feedback === 'UP' || req.query.feedback === 'DOWN' ? req.query.feedback : undefined) as
+    | 'UP'
+    | 'DOWN'
+    | undefined;
   const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 100;
 
-  const logs = aiAnalyticsStore.getAllLogs({ search, onlySuspicious, topic, limit });
+  const logs = aiAnalyticsStore.getAllLogs({ search, onlySuspicious, topic, feedback, limit });
   return res.json({
     success: true,
     total: logs.length,
@@ -2900,25 +3048,162 @@ adminRouter.get('/ai/logs', adminAuth, (req: Request, res: Response) => {
   });
 });
 
-adminRouter.get('/ai/knowledge', adminAuth, (_req: Request, res: Response) => {
+adminRouter.get('/ai/review-queue', adminAuth, (_req: Request, res: Response) => {
+  const items = aiAnalyticsStore.getReviewQueue();
   return res.json({
     success: true,
-    data: ragKnowledgeStore.getAllDocs(),
+    total: items.length,
+    data: items,
   });
 });
 
-adminRouter.post('/ai/knowledge', adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
-  const { title, category, grade, topic, content } = req.body;
-  if (!title || !content || !topic) {
-    return res.status(400).json({ success: false, error: 'Sarlavha, mavzu va matn kiritilishi shart.' });
+adminRouter.post('/ai/review-queue/:logId/resolve', adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
+  const logId = String(req.params.logId || '');
+  const { title, category, topic, content, questionVariants, correctAnswer, tags, grade, language, force } = req.body || {};
+
+  const check = ragKnowledgeStore.validateDocInput({ title, content, force: Boolean(force) });
+  if (!check.valid) {
+    return res.status(check.isDuplicate ? 409 : 400).json({
+      success: false,
+      isDuplicate: Boolean(check.isDuplicate),
+      duplicateTitle: check.duplicateTitle,
+      error: check.error,
+    });
   }
 
   const created = ragKnowledgeStore.addDoc({
-    title: title.trim(),
+    title: String(title).trim(),
+    category: category || 'QA',
+    topic: String(topic || 'Umumiy matematika').trim(),
+    content: String(content).trim(),
+    questionVariants: Array.isArray(questionVariants) ? questionVariants : [],
+    correctAnswer: correctAnswer ? String(correctAnswer).trim() : undefined,
+    tags: Array.isArray(tags) ? tags : [],
+    grade: grade ? Number(grade) : undefined,
+    language: language || 'uz',
+    isActive: true,
+    addedBy: req.adminUser?.username || 'Administrator',
+  });
+
+  aiAnalyticsStore.markResolvedToKnowledge(logId, created.id);
+  return res.json({
+    success: true,
+    message: 'Savol tuzatildi va AI xotirasiga qo‘shildi.',
+    data: created,
+  });
+});
+
+adminRouter.get('/ai/knowledge', adminAuth, (req: Request, res: Response) => {
+  const search = req.query.search as string | undefined;
+  const category = req.query.category as string | undefined;
+  const topic = req.query.topic as string | undefined;
+  const language = req.query.language as string | undefined;
+  const page = req.query.page ? parseInt(req.query.page as string, 10) : 1;
+  const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 50;
+
+  const result = ragKnowledgeStore.queryDocs({ search, category, topic, language, page, limit });
+  return res.json({
+    success: true,
+    data: result.items,
+    meta: {
+      total: result.total,
+      page: result.page,
+      limit: result.limit,
+      totalPages: result.totalPages,
+      chunkCount: result.chunkCount,
+    },
+  });
+});
+
+adminRouter.post('/ai/knowledge/upload-image', adminAuth, upload.single('image'), async (req: Request, res: Response) => {
+  try {
+    let buffer: Buffer | null = req.file?.buffer || null;
+    let fileName = req.file?.originalname || `rag_${Date.now()}.png`;
+    let mimeType = req.file?.mimetype || 'image/png';
+
+    if (!buffer && typeof req.body?.base64 === 'string') {
+      const cleaned = req.body.base64.replace(/^data:image\/\w+;base64,/, '');
+      buffer = Buffer.from(cleaned, 'base64');
+      fileName = req.body.fileName || fileName;
+      mimeType = req.body.mimeType || mimeType;
+    }
+
+    if (!buffer || buffer.length === 0) {
+      return res.status(400).json({ success: false, error: 'Rasm fayli yuborilmadi.' });
+    }
+
+    const magic = inspectImageMagicBytes(buffer);
+    if (!magic.valid && req.file) {
+      return res.status(400).json({ success: false, error: magic.error || 'Faqat PNG/JPG/WebP rasm yuklash mumkin.' });
+    }
+
+    const uploaded = await uploadToStorage(buffer, fileName, mimeType);
+    const fullUrl = uploaded.url.startsWith('http')
+      ? uploaded.url
+      : `${resolvePublicBaseUrl(req)}${uploaded.url.startsWith('/') ? '' : '/'}${uploaded.url}`;
+    return res.json({
+      success: true,
+      data: {
+        url: fullUrl,
+        fileName: uploaded.sanitizedName,
+        driver: uploaded.storageProvider,
+      },
+    });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err?.message || 'Rasm yuklashda xatolik.' });
+  }
+});
+
+adminRouter.post('/ai/knowledge', adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
+  const {
+    title,
+    category,
+    grade,
+    topic,
+    content,
+    questionVariants,
+    correctAnswer,
+    images,
+    tags,
+    language,
+    isActive,
+    force,
+  } = req.body || {};
+
+  const check = ragKnowledgeStore.validateDocInput({ title, content, force: Boolean(force) });
+  if (!check.valid) {
+    return res.status(check.isDuplicate ? 409 : 400).json({
+      success: false,
+      isDuplicate: Boolean(check.isDuplicate),
+      duplicateTitle: check.duplicateTitle,
+      error: check.error,
+    });
+  }
+
+  const parsedTags = Array.isArray(tags)
+    ? tags.map(String)
+    : typeof tags === 'string'
+      ? tags.split(',').map((t) => t.trim()).filter(Boolean)
+      : [];
+
+  const parsedVariants = Array.isArray(questionVariants)
+    ? questionVariants.map(String).filter(Boolean)
+    : typeof questionVariants === 'string'
+      ? questionVariants.split('\n').map((q) => q.trim()).filter(Boolean)
+      : [];
+
+  const created = ragKnowledgeStore.addDoc({
+    title: String(title).trim(),
     category: category || 'RULE',
     grade: grade ? Number(grade) : undefined,
-    topic: topic.trim(),
-    content: content.trim(),
+    topic: String(topic || 'Umumiy matematika').trim(),
+    content: String(content).trim(),
+    questionVariants: parsedVariants,
+    correctAnswer: correctAnswer ? String(correctAnswer).trim() : undefined,
+    images: Array.isArray(images) ? images : [],
+    tags: parsedTags,
+    language: language || 'uz',
+    isActive: isActive !== false,
     addedBy: req.adminUser?.username || 'Administrator',
   });
 
@@ -2935,6 +3220,123 @@ adminRouter.post('/ai/knowledge', adminAuth, (req: AuthenticatedAdminRequest, re
     success: true,
     message: 'AI Ustoz xotirasiga yangi ma’lumot muvaffaqiyatli qo‘shildi.',
     data: created,
+  });
+});
+
+adminRouter.put('/ai/knowledge/:id', adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
+  const id = String(req.params.id || '');
+  const {
+    title,
+    category,
+    grade,
+    topic,
+    content,
+    questionVariants,
+    correctAnswer,
+    images,
+    tags,
+    language,
+    isActive,
+    force,
+  } = req.body || {};
+
+  const existing = ragKnowledgeStore.getDocById(id);
+  if (!existing) {
+    return res.status(404).json({ success: false, error: 'Ma’lumot topilmadi.' });
+  }
+
+  const check = ragKnowledgeStore.validateDocInput({
+    title: title ?? existing.title,
+    content: content ?? existing.content,
+    idToExclude: id,
+    force: Boolean(force),
+  });
+  if (!check.valid) {
+    return res.status(check.isDuplicate ? 409 : 400).json({
+      success: false,
+      isDuplicate: Boolean(check.isDuplicate),
+      duplicateTitle: check.duplicateTitle,
+      error: check.error,
+    });
+  }
+
+  const parsedTags = Array.isArray(tags)
+    ? tags.map(String)
+    : typeof tags === 'string'
+      ? tags.split(',').map((t) => t.trim()).filter(Boolean)
+      : existing.tags;
+
+  const parsedVariants = Array.isArray(questionVariants)
+    ? questionVariants.map(String).filter(Boolean)
+    : typeof questionVariants === 'string'
+      ? questionVariants.split('\n').map((q) => q.trim()).filter(Boolean)
+      : existing.questionVariants;
+
+  const updated = ragKnowledgeStore.updateDoc(id, {
+    title: title !== undefined ? String(title).trim() : existing.title,
+    category: category || existing.category,
+    grade: grade !== undefined ? (grade ? Number(grade) : undefined) : existing.grade,
+    topic: topic !== undefined ? String(topic).trim() : existing.topic,
+    content: content !== undefined ? String(content).trim() : existing.content,
+    questionVariants: parsedVariants,
+    correctAnswer: correctAnswer !== undefined ? String(correctAnswer).trim() : existing.correctAnswer,
+    images: Array.isArray(images) ? images : existing.images,
+    tags: parsedTags,
+    language: language || existing.language,
+    isActive: isActive !== undefined ? Boolean(isActive) : existing.isActive,
+  });
+
+  return res.json({
+    success: true,
+    message: 'Ma’lumot yangilandi va vektor indeksi qayta qurildi.',
+    data: updated,
+  });
+});
+
+adminRouter.patch('/ai/knowledge/:id/toggle', adminAuth, (req: Request, res: Response) => {
+  const id = String(req.params.id || '');
+  const existing = ragKnowledgeStore.getDocById(id);
+  if (!existing) {
+    return res.status(404).json({ success: false, error: 'Ma’lumot topilmadi.' });
+  }
+  const nextActive = req.body?.isActive !== undefined ? Boolean(req.body.isActive) : existing.isActive === false;
+  const updated = ragKnowledgeStore.updateDoc(id, { isActive: nextActive });
+  return res.json({ success: true, data: updated });
+});
+
+adminRouter.post('/ai/knowledge/bulk-import', adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
+  const { items } = req.body || {};
+  if (!Array.isArray(items) || items.length === 0) {
+    return res.status(400).json({ success: false, error: 'Import uchun kamida 1 ta yozuv yuboring.' });
+  }
+  const result = ragKnowledgeStore.bulkImport(items, req.adminUser?.username || 'Bulk Import');
+  return res.json({
+    success: true,
+    message: `${result.added.length} ta qo‘shildi, ${result.skipped} ta takroriy o‘tkazib yuborildi.`,
+    data: {
+      addedCount: result.added.length,
+      skippedCount: result.skipped,
+      errors: result.errors,
+    },
+  });
+});
+
+adminRouter.post('/ai/knowledge/seed-200', adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
+  const result = ragKnowledgeStore.seed200(req.adminUser?.username || '200+ Seed');
+  return res.json({
+    success: true,
+    message: `${result.addedCount} ta tayyor matematik bilim yuklandi (jami: ${result.totalCount} ta).`,
+    data: result,
+  });
+});
+
+adminRouter.post('/ai/knowledge/generate', adminAuth, async (req: Request, res: Response) => {
+  const topic = String(req.body?.topic || 'Matematika').trim();
+  const count = Number(req.body?.count) || 20;
+  const candidates = await ragKnowledgeStore.generateCandidatesByTopic(topic, count);
+  return res.json({
+    success: true,
+    data: candidates,
   });
 });
 
@@ -3090,6 +3492,38 @@ adminRouter.put('/settings/discount', adminAuth, (req: AuthenticatedAdminRequest
   return res.json({
     success: true,
     message: 'Chegirma sozlamalari muvaffaqiyatli saqlandi.',
+    data: updated,
+  });
+});
+
+// --- Platform AI, RAG & Payment Commission Settings ---
+adminRouter.get('/settings/platform', adminAuth, (_req: Request, res: Response) => {
+  return res.json({
+    success: true,
+    data: platformConfigStore.getSettings(),
+  });
+});
+
+adminRouter.put('/settings/platform', adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
+  const { ragSimilarityThreshold, freeImageDailyLimit, proImageDailyLimit, paymentCommissionPercent } = req.body || {};
+  const updated = platformConfigStore.updateSettings({
+    ragSimilarityThreshold: ragSimilarityThreshold !== undefined ? Number(ragSimilarityThreshold) : undefined,
+    freeImageDailyLimit: freeImageDailyLimit !== undefined ? Number(freeImageDailyLimit) : undefined,
+    proImageDailyLimit: proImageDailyLimit !== undefined ? Number(proImageDailyLimit) : undefined,
+    paymentCommissionPercent: paymentCommissionPercent !== undefined ? Number(paymentCommissionPercent) : undefined,
+  });
+
+  adminStore.logAction({
+    adminId: req.adminUser?.id || 'admin',
+    adminUsername: req.adminUser?.username || 'admin',
+    action: 'UPDATE_PLATFORM_SETTINGS',
+    targetType: 'SYSTEM_SETTINGS',
+    details: updated,
+  });
+
+  return res.json({
+    success: true,
+    message: 'Platforma sozlamalari saqlandi.',
     data: updated,
   });
 });

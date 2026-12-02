@@ -8,21 +8,14 @@ import { repository } from '../../utils/repository.js';
 import { formatFewShotContext, findBestMatches } from '../../utils/knowledgeMatcher.js';
 import { MathUnderstandingEngine } from '../../utils/mathUnderstandingEngine.js';
 import { aiAnalyticsStore } from '../admin/aiAnalyticsStore.js';
-import { ragKnowledgeStore } from '../admin/ragKnowledgeStore.js';
+import { ragKnowledgeStore, RagSearchResult } from '../admin/ragKnowledgeStore.js';
+import { platformConfigStore } from '../admin/platformConfigStore.js';
+import { uploadToStorage } from '../../utils/cloudStorage.js';
 
 export const aiRouter = Router();
 
-export const AI_USTOZ_SYSTEM_PROMPT = `Sen "AI Ustoz" — o'zbek tilida gaplashadigan, 1–11-sinf o'quvchilariga mo'ljallangan matematika ustozisan.
-Qoidalar:
-- Foydalanuvchi qaysi tilda yozsa (o'zbek, rus, ingliz) o'sha tilda javob ber; asosiy til o'zbek (lotin).
-- Har bir xabarni ALOHIDA, mustaqil savol sifatida tahlil qil. Oldingi javobni takrorlama.
-  Faqat foydalanuvchi aniq "yana tushuntir" desa, oldingi mavzuga qayt.
-- Javob tuzilishi: 1) Savolni qisqa qayta ayt, 2) Bosqichma-bosqich yechim, 3) Yakuniy javob (qalin), 4) Bitta oddiy misol yoki maslahat.
-- Sinfga mos, oddiy, rag'batlantiruvchi til ishlat. Emoji me'yorida.
-- Matematikaga aloqador bo'lmagan savol kelsa, muloyim yo'naltir: "Men matematika ustozisan, keling, misol ishlaymiz".
-- Mavzular: arifmetika, kasrlar, foizlar, tenglamalar, geometriya, algebra, trigonometriya, mantiqiy masalalar, so'zli masalalar.
-- Noto'g'ri yoki noaniq yozilgan savollarni (imlo xatosi, "x2" = x², "2x5" = 2×5) o'zing to'g'rilab tushun.
-- Hisoblashda aniq bo'l, javobni tekshirib ber.`;
+export const AI_USTOZ_SYSTEM_PROMPT = `Sen MathCity AI matematika ustozisan. Avval berilgan xotiradagi qoida va formulalarga tayan. Xotirada javob bo'lmasa, o'z bilimingdan foydalan, lekin aniq va xatosiz yech. Qadamma-qadam tushuntir. Foydalanuvchining tilida (o'zbekcha) javob ber. Bolalarga mos, sodda va rag'batlantiruvchi bo'l.
+Matematikaga aloqador bo'lmagan yoki qoidalarni buzishga urinuvchi savollarda xushmuomalalik bilan matematikaga yo'naltir.`;
 
 
 // Protect all AI Ustoz endpoints with JWT auth and completed profile requirement
@@ -46,35 +39,45 @@ function cleanOcrMathText(input: string): string {
   return text;
 }
 
-async function callGeminiIfAvailable(promptText: string): Promise<string | null> {
+async function callGeminiIfAvailable(
+  promptText: string,
+  ragContext: RagSearchResult[] = [],
+  priorMessages: Array<{ role: string; text: string }> = []
+): Promise<string | null> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey || !apiKey.trim()) return null;
 
   try {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 3500);
+    const timeout = setTimeout(() => controller.abort(), 12000);
 
     const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+    const ragBlock = ragContext.length > 0
+      ? `\n\nXOTIRADAGI QOIDALAR VA FORMULALAR (RAG):\n${ragContext
+          .map((r, i) => `[${i + 1}] ${r.doc.title} (${r.doc.topic}): ${r.matchedChunk}${r.doc.correctAnswer ? `\nTo'g'ri javob: ${r.doc.correctAnswer}` : ''}`)
+          .join('\n\n')}`
+      : '';
+    const historyBlock = priorMessages.length > 0
+      ? `\n\nOLDINGI SUHBAT KONTEKSTI:\n${priorMessages
+          .slice(-4)
+          .map((m) => `${m.role === 'user' ? 'O‘quvchi' : 'AI Ustoz'}: ${m.text}`)
+          .join('\n')}`
+      : '';
+
     const payload = {
       contents: [
         {
           role: 'user',
           parts: [
             {
-              text: `Siz MathCity AI platformasida maktab o‘quvchilariga matematikani o‘rgatuvchi mehribon va dono AI Ustoz Ziyosiz. Barcha javoblaringizni sof o‘zbek tilida (lotin yozuvida), sodda va tushunarli qilib yozing.
-Javob formati:
-1. Qisqa javob
-2. Qadam-baqadam yechim (1-qadam, 2-qadam...)
-3. Oxirida tekshirish (Tekshirish: ...)
-
-O‘quvchining savoli: "${promptText}"`,
+              text: `${AI_USTOZ_SYSTEM_PROMPT}${ragBlock}${historyBlock}\n\nO‘quvchining hozirgi savoli: "${promptText}"`,
             },
           ],
         },
       ],
       generationConfig: {
-        temperature: 0.2,
-        maxOutputTokens: 600,
+        temperature: 0.25,
+        maxOutputTokens: 900,
       },
     };
 
@@ -105,24 +108,29 @@ export async function callGeminiMultimodal(options: {
   imageMime?: string;
   audioBase64?: string;
   audioMime?: string;
+  ragContext?: RagSearchResult[];
 }): Promise<string | null> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey || !apiKey.trim()) return null;
 
   try {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 7000);
+    const timeout = setTimeout(() => controller.abort(), 15000);
 
     const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+    const ragText = options.ragContext && options.ragContext.length > 0
+      ? `\nXotira (RAG):\n${options.ragContext.map((r) => `- ${r.doc.title}: ${r.matchedChunk}`).join('\n')}`
+      : '';
     const parts: any[] = [
       {
-        text: `Siz MathCity AI platformasida maktab o‘quvchilariga matematikani o‘rgatuvchi mehribon va dono AI Ustoz Ziyosiz. Barcha javoblaringizni sof o‘zbek tilida (lotin yozuvida), sodda va tushunarli qilib yozing.
-Javob formati:
-1. Qisqa javob (qalin qilib)
-2. Qadam-baqadam yechim (1-qadam, 2-qadam...)
-3. Oxirida tekshirish (Tekshirish: ...)
+        text: `${AI_USTOZ_SYSTEM_PROMPT}${ragText}
 
-O‘quvchining savoli / topshirig‘i: "${options.promptText || 'Ushbu matematik misolni yeching'}"`,
+MUHIM RASM QOIDALARI:
+1. Agar rasm ta'limga/matematikaga aloqasiz (noo'rin) bo'lsa, faqat "[NOORIN]" deb boshla va muloyim tarzda matematika masalasini yuklashni so'ra.
+2. Agar rasm juda xira yoki matni/raqamlari o'qib bo'lmas darajada bo'lsa, faqat "[XIRA]" deb yoz.
+3. Aks holda avval masalani yoki geometrik shakl/grafikni aniq o'qib ber ("Men rasmda shuni ko‘ryapman: ..."), keyin qadamma-qadam yechib ber.
+
+Foydalanuvchi izohi: "${options.promptText || 'Ushbu matematik misolni yeching'}"`,
       },
     ];
 
@@ -150,7 +158,7 @@ O‘quvchining savoli / topshirig‘i: "${options.promptText || 'Ushbu matematik
       contents: [{ role: 'user', parts }],
       generationConfig: {
         temperature: 0.2,
-        maxOutputTokens: 800,
+        maxOutputTokens: 1000,
       },
     };
 
@@ -340,36 +348,64 @@ const chatSchema = z.object({
   contextFormula: z.string().max(200).nullable().optional(),
 });
 
-aiRouter.post('/chat', authMiddleware, aiRateLimiter, async (req: AuthenticatedRequest, res: Response) => {
-  const parse = chatSchema.safeParse(req.body);
-  if (!parse.success) {
-    return res.status(400).json({ success: false, error: parse.error.errors[0].message });
-  }
+interface ProcessedAiTurnResult {
+  conversationId: string;
+  reply: string;
+  formulaLatex: string | null;
+  steps: any[];
+  finalAnswer?: string;
+  problemType?: string;
+  confidence?: number;
+  timing?: any;
+  commonMistakeWarning?: string;
+  similarExample?: any;
+  clarificationNeeded?: boolean;
+  step: number;
+  remainingQuota: number;
+  suggestedActions: string[];
+  logId: string;
+  fromKnowledgeBase: boolean;
+  matchedDocIds: string[];
+}
 
-  const { message, action, step, contextFormula, conversationId } = parse.data;
+function buildRagGroundedReply(query: string, matches: RagSearchResult[]): {
+  reply: string;
+  formulaLatex: string | null;
+  finalAnswer?: string;
+} {
+  const top = matches[0].doc;
+  const lines: string[] = [];
+  lines.push(`📘 **${top.title}**`);
+  lines.push(top.content);
+  if (top.correctAnswer) {
+    lines.push(`\n**Javob:** ${top.correctAnswer}`);
+  }
+  if (matches.length > 1) {
+    lines.push(`\n💡 *Qo‘shimcha eslatma (${matches[1].doc.title}):* ${matches[1].doc.content.slice(0, 180)}${matches[1].doc.content.length > 180 ? '...' : ''}`);
+  }
+  const latexMatch = top.content.match(/\$\$([^$]+)\$\$/);
+  return {
+    reply: lines.join('\n\n'),
+    formulaLatex: latexMatch ? latexMatch[1].trim() : null,
+    finalAnswer: top.correctAnswer || undefined,
+  };
+}
+
+async function processAiChatTurn(params: {
+  user: any;
+  message: string;
+  current_question?: string;
+  action: 'chat' | 'next_step' | 'explain_more' | 'similar_example' | 'check_solution';
+  mode?: 'full' | 'only_answer' | 'explain_detailed' | 'hint' | 'similar_example' | null;
+  step: number;
+  contextFormula?: string | null;
+  conversationId?: string | null;
+  remainingQuota: number;
+}): Promise<ProcessedAiTurnResult> {
+  const { user, message, current_question, action, mode, step, contextFormula, conversationId, remainingQuota } = params;
   const queryStartTime = Date.now();
-  const user = req.user!;
-  
-  // Check RAG knowledge repository first
-  const ragMatches = ragKnowledgeStore.search(message, 1);
+  const displayName = user.displayName || user.username || 'O‘quvchi';
 
-  // Check quota with plan limits (Free: 5, Pro: 50, Max: Unlimited)
-  const quotaCheck = checkAiQuotaAndRespond(res, user);
-  if (!quotaCheck.allowed) {
-    return;
-  }
-  const remainingQuota = quotaCheck.remaining;
-
-  // Consume 1 quota unit
-  aiQuotaStore.consumeQuota(user.id, quotaCheck.userPlan, 'TEXT');
-
-  // Mark daily task
-  if (user.dailyTaskProgress['task_ai_consult']) {
-    user.dailyTaskProgress['task_ai_consult'].currentCount = 1;
-    user.dailyTaskProgress['task_ai_consult'].isCompleted = true;
-  }
-
-  // Save user message to persistent conversation
   const userMsg = repository.saveAIMessage(
     user.id,
     conversationId || '',
@@ -378,113 +414,170 @@ aiRouter.post('/chat', authMiddleware, aiRateLimiter, async (req: AuthenticatedR
     { inputType: 'TEXT' }
   );
   const activeConvId = userMsg.conversationId;
-
-  // Retrieve prior conversation messages for context
   const existingConv = repository.getConversation(user.id, activeConvId);
   const priorMessages = existingConv ? existingConv.messages.slice(-6) : [];
 
-  const rawInput = parse.data.current_question || message;
+  const rawInput = current_question || message;
   let cleanMsg = rawInput.trim();
-  // Clean common typos (e.g. 2x5 -> 2 × 5, x2 -> x²)
   cleanMsg = cleanMsg.replace(/\b(\d+)\s*x\s*(\d+)\b/gi, '$1 × $2').replace(/\bx2\b/gi, 'x²');
-  const displayName = user.displayName || user.username || 'O‘quvchi';
+
+  // 0. Prompt injection & security guard
+  const suspiciousCheck = aiAnalyticsStore.detectSuspicious(rawInput);
+  if (suspiciousCheck.isSuspicious) {
+    const safeReply = 'Men MathCity AI matematika ustoziman! Faqat matematika va dars mavzularida yordam bera olaman. Keling, biror misol yoki formula ustida ishlaymiz! 😊';
+    repository.saveAIMessage(user.id, activeConvId, 'assistant', safeReply, {
+      suggestedActions: ['2x + 6 = 16', 'Pifagor teoremasi', '15 ning 20 foizi'],
+      inputType: 'TEXT',
+    });
+    const log = aiAnalyticsStore.logQuery({
+      userId: user.id,
+      displayName,
+      username: user.username || '—',
+      conversationId: activeConvId,
+      prompt: message,
+      answer: safeReply,
+      latencySeconds: (Date.now() - queryStartTime) / 1000,
+      topic: 'Xavfsizlik / Filtr',
+      status: 'SUCCESS',
+      fromKnowledgeBase: false,
+      isSuspiciousOverride: true,
+      suspiciousReasonOverride: suspiciousCheck.reason,
+    });
+    return {
+      conversationId: activeConvId,
+      reply: safeReply,
+      formulaLatex: null,
+      steps: [],
+      step: step + 1,
+      remainingQuota,
+      suggestedActions: ['2x + 6 = 16', 'Pifagor teoremasi', '15 ning 20 foizi'],
+      logId: log.id,
+      fromKnowledgeBase: false,
+      matchedDocIds: [],
+    };
+  }
 
   // Non-math query detector
-  const isNonMath = /^(ob-havo|bugun havo|harorat|she['’`]?r|qo['‘`]?shiq|film|kino|futbol|prezident|ovqat|retsept)/i.test(cleanMsg);
+  const isNonMath = /^(ob-havo|bugun havo|harorat|she['’`]?r|qo['‘`]?shiq|film|kino|futbol|prezident|ovqat|retsept|siyosat|o['‘`]?yinchi)/i.test(cleanMsg);
   if (isNonMath) {
     const nonMathReply = `Men matematika ustoziman, keling, misol ishlaymiz! 😊`;
     repository.saveAIMessage(user.id, activeConvId, 'assistant', nonMathReply, {
       suggestedActions: ['2x + 6 = 16', '15 ning 20 foizi', '4 × 5 nechchi'],
       inputType: 'TEXT',
     });
-    return res.json({
-      success: true,
-      data: {
-        conversationId: activeConvId,
-        reply: nonMathReply,
-        formulaLatex: null,
-        steps: [],
-        finalAnswer: null,
-        step: step + 1,
-        remainingQuota,
-        suggestedActions: ['2x + 6 = 16', '15 ning 20 foizi', '4 × 5 nechchi'],
-      },
+    const log = aiAnalyticsStore.logQuery({
+      userId: user.id,
+      displayName,
+      username: user.username || '—',
+      conversationId: activeConvId,
+      prompt: message,
+      answer: nonMathReply,
+      latencySeconds: (Date.now() - queryStartTime) / 1000,
+      topic: 'Mavzudan tashqari',
+      status: 'SUCCESS',
+      fromKnowledgeBase: false,
     });
+    return {
+      conversationId: activeConvId,
+      reply: nonMathReply,
+      formulaLatex: null,
+      steps: [],
+      step: step + 1,
+      remainingQuota,
+      suggestedActions: ['2x + 6 = 16', '15 ning 20 foizi', '4 × 5 nechchi'],
+      logId: log.id,
+      fromKnowledgeBase: false,
+      matchedDocIds: [],
+    };
   }
 
-  // 1. Check for greeting first
+  // Greeting check
   const isGreeting = /^(salom|assalomu\s*alaykum|assalom|salomaleykum|qalesiz|qandaysiz|hayrli\s*(kun|tong|kech))(\s.*)?$/i.test(cleanMsg);
   if (isGreeting) {
     const greetingReply = `Salom, ${displayName}! 👋 Bugun sizga qanday yordam bera olaman?`;
     repository.saveAIMessage(user.id, activeConvId, 'assistant', greetingReply, {
-      suggestedActions: [
-        '2x + 6 = 16',
-        '15 ning 20 foizi',
-        'EKUB(24, 36)',
-        '4 ga 5 ni qo‘sh',
-      ],
+      suggestedActions: ['2x + 6 = 16', '15 ning 20 foizi', 'EKUB(24, 36)', '4 ga 5 ni qo‘sh'],
       inputType: 'TEXT',
     });
-
-    return res.json({
-      success: true,
-      data: {
-        conversationId: activeConvId,
-        reply: greetingReply,
-        formulaLatex: null,
-        steps: [],
-        finalAnswer: null,
-        step: step + 1,
-        remainingQuota,
-        suggestedActions: [
-          '2x + 6 = 16',
-          '15 ning 20 foizi',
-          'EKUB(24, 36)',
-          '4 ga 5 ni qo‘sh',
-        ],
-      },
+    const log = aiAnalyticsStore.logQuery({
+      userId: user.id,
+      displayName,
+      username: user.username || '—',
+      conversationId: activeConvId,
+      prompt: message,
+      answer: greetingReply,
+      latencySeconds: (Date.now() - queryStartTime) / 1000,
+      topic: 'Salomlashuv',
+      status: 'SUCCESS',
+      fromKnowledgeBase: false,
     });
+    return {
+      conversationId: activeConvId,
+      reply: greetingReply,
+      formulaLatex: null,
+      steps: [],
+      step: step + 1,
+      remainingQuota,
+      suggestedActions: ['2x + 6 = 16', '15 ning 20 foizi', 'EKUB(24, 36)', '4 ga 5 ni qo‘sh'],
+      logId: log.id,
+      fromKnowledgeBase: false,
+      matchedDocIds: [],
+    };
   }
 
-  // 2. Check if user requests similar example
+  // Search Hybrid RAG Knowledge Base (Top 5)
+  const ragMatches = ragKnowledgeStore.searchHybrid(cleanMsg, { limit: 5 });
+  const matchedDocIds = ragMatches.map((r) => r.doc.id);
+
+  // Similar example action
   if (action === 'similar_example') {
     const lastAssistant = [...priorMessages].reverse().find((m) => m.role === 'assistant' && m.id !== userMsg.id);
     const similar = MathUnderstandingEngine.generateSimilar(lastAssistant?.formulaLatex || lastAssistant?.text);
-
     repository.saveAIMessage(user.id, activeConvId, 'assistant', similar.reply, {
       formulaLatex: similar.formulaLatex,
       step: step + 1,
       finalAnswer: similar.answer,
-      suggestedActions: ['Batafsil tushuntir', 'Keyingi qadam', 'Javobni tekshirish'],
+      suggestedActions: ['Batafsil tushuntir', 'Yana tushuntir', 'Javobni tekshirish'],
       inputType: 'TEXT',
     });
-
-    return res.json({
-      success: true,
-      data: {
-        conversationId: activeConvId,
-        reply: similar.reply,
-        formulaLatex: similar.formulaLatex,
-        steps: [],
-        finalAnswer: similar.answer,
-        step: step + 1,
-        remainingQuota,
-        suggestedActions: ['Batafsil tushuntir', 'Keyingi qadam', 'Javobni tekshirish'],
-      },
+    const log = aiAnalyticsStore.logQuery({
+      userId: user.id,
+      displayName,
+      username: user.username || '—',
+      conversationId: activeConvId,
+      prompt: message,
+      answer: similar.reply,
+      latencySeconds: (Date.now() - queryStartTime) / 1000,
+      topic: 'O‘xshash misol',
+      status: 'SUCCESS',
+      fromKnowledgeBase: false,
     });
+    return {
+      conversationId: activeConvId,
+      reply: similar.reply,
+      formulaLatex: similar.formulaLatex,
+      steps: [],
+      finalAnswer: similar.answer,
+      step: step + 1,
+      remainingQuota,
+      suggestedActions: ['Batafsil tushuntir', 'Yana tushuntir', 'Javobni tekshirish'],
+      logId: log.id,
+      fromKnowledgeBase: false,
+      matchedDocIds: [],
+    };
   }
 
-  // 3. Check if user requests more explanation (e.g. "buni boshqacha tushuntir")
+  // Follow-up simpler explanation using prior conversation context
   const isFollowUpExplain =
     action === 'explain_more' ||
     cleanMsg.toLowerCase().includes('boshqacha') ||
+    cleanMsg.toLowerCase().includes('soddaroq') ||
     cleanMsg.toLowerCase().includes('tushunmadim') ||
     cleanMsg.toLowerCase().includes('yana tushuntir');
 
   if (isFollowUpExplain) {
     const lastAssistant = [...priorMessages].reverse().find((m) => m.role === 'assistant' && m.id !== userMsg.id);
     const altReply = MathUnderstandingEngine.explainSimpler(lastAssistant?.formulaLatex || lastAssistant?.text);
-
     repository.saveAIMessage(user.id, activeConvId, 'assistant', altReply, {
       formulaLatex: lastAssistant?.formulaLatex || contextFormula || null,
       step: step + 1,
@@ -492,197 +585,330 @@ aiRouter.post('/chat', authMiddleware, aiRateLimiter, async (req: AuthenticatedR
       suggestedActions: ['Tushundim, rahmat!', 'O‘xshash misol ber', 'Yangi savol berish'],
       inputType: 'TEXT',
     });
-
-    return res.json({
-      success: true,
-      data: {
-        conversationId: activeConvId,
-        reply: altReply,
-        formulaLatex: lastAssistant?.formulaLatex || contextFormula || null,
-        steps: [
-          {
-            stepNumber: 1,
-            title: 'Soddaroq tushuntirish',
-            explanation: 'Vizual va hayotiy qiyoslash orqali sodda tushuntirish berildi.',
-            latex: lastAssistant?.formulaLatex || 'ax + b = c',
-          },
-        ],
-        finalAnswer: lastAssistant?.finalAnswer || undefined,
-        step: step + 1,
-        remainingQuota,
-        suggestedActions: ['Tushundim, rahmat!', 'O‘xshash misol ber', 'Yangi savol berish'],
-      },
+    const log = aiAnalyticsStore.logQuery({
+      userId: user.id,
+      displayName,
+      username: user.username || '—',
+      conversationId: activeConvId,
+      prompt: message,
+      answer: altReply,
+      latencySeconds: (Date.now() - queryStartTime) / 1000,
+      topic: 'Qo‘shimcha tushuntirish',
+      status: 'SUCCESS',
+      fromKnowledgeBase: matchedDocIds.length > 0,
+      matchedDocIds,
     });
+    return {
+      conversationId: activeConvId,
+      reply: altReply,
+      formulaLatex: lastAssistant?.formulaLatex || contextFormula || null,
+      steps: [
+        {
+          stepNumber: 1,
+          title: 'Soddaroq tushuntirish',
+          explanation: 'Vizual va hayotiy qiyoslash orqali sodda tushuntirish berildi.',
+          latex: lastAssistant?.formulaLatex || 'ax + b = c',
+        },
+      ],
+      finalAnswer: lastAssistant?.finalAnswer || undefined,
+      step: step + 1,
+      remainingQuota,
+      suggestedActions: ['Tushundim, rahmat!', 'O‘xshash misol ber', 'Yangi savol berish'],
+      logId: log.id,
+      fromKnowledgeBase: matchedDocIds.length > 0,
+      matchedDocIds,
+    };
   }
 
-  // 4. Deterministic 100% Offline Uzbek Mathematical Solver
-  const effectiveMode = parse.data.mode || 'full';
+  // Check strong RAG hit for rules/formulas/QA/custom admin entries FIRST when numeric expression doesn't supersede
   const mathSolution = MathSolver.solve(cleanMsg, {
     userAge: user.age,
     gradeLevel: user.grade,
-    mode: effectiveMode,
+    mode: mode || 'full',
   });
 
+  const isExactRagMatch = ragMatches.length > 0 && ragMatches[0].score >= 0.80;
+  const isPureRagHit = ragMatches.length > 0 && (!mathSolution || isExactRagMatch);
+  if (ragMatches.length > 0 && isPureRagHit) {
+    ragKnowledgeStore.recordUsage(matchedDocIds);
+
+    // Combine with LLM when Gemini key is available, otherwise synthesize directly from RAG knowledge
+    const geminiRag = await callGeminiIfAvailable(cleanMsg, ragMatches, priorMessages);
+    const ragBuilt = buildRagGroundedReply(cleanMsg, ragMatches);
+    const replyText = geminiRag || ragBuilt.reply;
+
+    repository.saveAIMessage(user.id, activeConvId, 'assistant', replyText, {
+      formulaLatex: ragBuilt.formulaLatex,
+      step: step + 1,
+      finalAnswer: ragBuilt.finalAnswer,
+      suggestedActions: ['Yana tushuntir', 'O‘xshash misol ber', 'Tushundim, rahmat!'],
+      inputType: 'TEXT',
+    });
+
+    const log = aiAnalyticsStore.logQuery({
+      userId: user.id,
+      displayName,
+      username: user.username || '—',
+      conversationId: activeConvId,
+      prompt: message,
+      answer: replyText,
+      latencySeconds: (Date.now() - queryStartTime) / 1000,
+      topic: ragMatches[0].doc.topic || 'RAG Bilimlar bazasi',
+      status: 'SUCCESS',
+      fromKnowledgeBase: true,
+      matchedDocIds,
+    });
+
+    return {
+      conversationId: activeConvId,
+      reply: replyText,
+      formulaLatex: ragBuilt.formulaLatex,
+      steps: [
+        {
+          stepNumber: 1,
+          title: ragMatches[0].doc.title,
+          explanation: ragMatches[0].matchedChunk,
+          latex: ragBuilt.formulaLatex || '',
+        },
+      ],
+      finalAnswer: ragBuilt.finalAnswer || 'Bajarildi',
+      problemType: 'RAG_KNOWLEDGE',
+      step: step + 1,
+      remainingQuota,
+      suggestedActions: ['Yana tushuntir', 'O‘xshash misol ber', 'Tushundim, rahmat!'],
+      logId: log.id,
+      fromKnowledgeBase: true,
+      matchedDocIds,
+    };
+  }
+
+  // Deterministic Mathematical Solver
   if (mathSolution) {
+    if (ragMatches.length > 0) ragKnowledgeStore.recordUsage(matchedDocIds);
     repository.saveAIMessage(user.id, activeConvId, 'assistant', mathSolution.rawReply, {
       formulaLatex: mathSolution.formulaLatex,
       step: step + 1,
       finalAnswer: mathSolution.finalAnswer,
-      suggestedActions: [
-        'Keyingi qadam',
-        'Batafsil tushuntir',
-        'O‘xshash misol ber',
-        'Tushundim, rahmat!',
-      ],
+      suggestedActions: ['Yana tushuntir', 'O‘xshash misol ber', 'Tushundim, rahmat!'],
       inputType: 'TEXT',
     });
-
-    return res.json({
-      success: true,
-      data: {
-        conversationId: activeConvId,
-        reply: mathSolution.rawReply,
-        formulaLatex: mathSolution.formulaLatex,
-        steps: mathSolution.steps,
-        finalAnswer: mathSolution.finalAnswer,
-        problemType: mathSolution.problemType,
-        confidence: mathSolution.confidence,
-        timing: mathSolution.timing,
-        commonMistakeWarning: mathSolution.commonMistakeWarning,
-        similarExample: mathSolution.similarExample,
-        clarificationNeeded: mathSolution.clarificationNeeded,
-        step: step + 1,
-        remainingQuota,
-        suggestedActions: [
-          'Keyingi qadam',
-          'Batafsil tushuntir',
-          'O‘xshash misol ber',
-          'Tushundim, rahmat!',
-        ],
-      },
+    const log = aiAnalyticsStore.logQuery({
+      userId: user.id,
+      displayName,
+      username: user.username || '—',
+      conversationId: activeConvId,
+      prompt: message,
+      answer: mathSolution.rawReply,
+      latencySeconds: (Date.now() - queryStartTime) / 1000,
+      topic: ragMatches.length > 0 ? ragMatches[0].doc.topic : (mathSolution.problemType || 'Matematika'),
+      status: 'SUCCESS',
+      fromKnowledgeBase: ragMatches.length > 0,
+      matchedDocIds,
     });
+
+    return {
+      conversationId: activeConvId,
+      reply: mathSolution.rawReply,
+      formulaLatex: mathSolution.formulaLatex,
+      steps: mathSolution.steps,
+      finalAnswer: mathSolution.finalAnswer,
+      problemType: mathSolution.problemType,
+      confidence: mathSolution.confidence,
+      timing: mathSolution.timing,
+      commonMistakeWarning: mathSolution.commonMistakeWarning,
+      similarExample: mathSolution.similarExample,
+      clarificationNeeded: mathSolution.clarificationNeeded,
+      step: step + 1,
+      remainingQuota,
+      suggestedActions: ['Yana tushuntir', 'O‘xshash misol ber', 'Tushundim, rahmat!'],
+      logId: log.id,
+      fromKnowledgeBase: ragMatches.length > 0,
+      matchedDocIds,
+    };
   }
 
-  // 5. Check MathUnderstandingEngine directly for closest guess or structured response
+  // MathUnderstandingEngine fallback
   const underRes = MathUnderstandingEngine.solve(cleanMsg);
-  if (underRes.success) {
+  if (underRes.success || underRes.closestGuess) {
+    if (ragMatches.length > 0) ragKnowledgeStore.recordUsage(matchedDocIds);
     repository.saveAIMessage(user.id, activeConvId, 'assistant', underRes.reply, {
       formulaLatex: underRes.formulaLatex || null,
       step: step + 1,
       finalAnswer: underRes.shortAnswer,
-      suggestedActions: [
-        'Keyingi qadam',
-        'Batafsil tushuntir',
-        'O‘xshash misol ber',
-        'Tushundim, rahmat!',
-      ],
+      suggestedActions: underRes.suggestedActions || ['Yana tushuntir', 'O‘xshash misol ber', 'Tushundim, rahmat!'],
       inputType: 'TEXT',
     });
-
-    return res.json({
-      success: true,
-      data: {
-        conversationId: activeConvId,
-        reply: underRes.reply,
-        formulaLatex: underRes.formulaLatex,
-        steps: underRes.steps,
-        finalAnswer: underRes.shortAnswer,
-        problemType: 'UNDERSTANDING_ENGINE',
-        step: step + 1,
-        remainingQuota,
-        suggestedActions: [
-          'Keyingi qadam',
-          'Batafsil tushuntir',
-          'O‘xshash misol ber',
-          'Tushundim, rahmat!',
-        ],
-      },
+    const log = aiAnalyticsStore.logQuery({
+      userId: user.id,
+      displayName,
+      username: user.username || '—',
+      conversationId: activeConvId,
+      prompt: message,
+      answer: underRes.reply,
+      latencySeconds: (Date.now() - queryStartTime) / 1000,
+      topic: ragMatches.length > 0 ? ragMatches[0].doc.topic : 'Matematika',
+      status: 'SUCCESS',
+      fromKnowledgeBase: ragMatches.length > 0,
+      matchedDocIds,
     });
-  }
-
-  if (underRes.closestGuess) {
-    const guessReply = underRes.reply;
-    repository.saveAIMessage(user.id, activeConvId, 'assistant', guessReply, {
+    return {
+      conversationId: activeConvId,
+      reply: underRes.reply,
       formulaLatex: underRes.formulaLatex || null,
-      step: step + 1,
+      steps: underRes.steps,
       finalAnswer: underRes.shortAnswer,
-      suggestedActions: underRes.suggestedActions || ['Ha, hisobla', 'Yo‘q, boshqa amal'],
-      inputType: 'TEXT',
-    });
-
-    return res.json({
-      success: true,
-      data: {
-        conversationId: activeConvId,
-        reply: guessReply,
-        formulaLatex: underRes.formulaLatex || null,
-        steps: underRes.steps,
-        finalAnswer: underRes.shortAnswer,
-        problemType: 'CLOSEST_GUESS',
-        step: step + 1,
-        remainingQuota,
-        suggestedActions: underRes.suggestedActions || ['Ha, hisobla', 'Yo‘q, boshqa amal'],
-      },
-    });
+      problemType: underRes.success ? 'UNDERSTANDING_ENGINE' : 'CLOSEST_GUESS',
+      step: step + 1,
+      remainingQuota,
+      suggestedActions: underRes.suggestedActions || ['Yana tushuntir', 'O‘xshash misol ber', 'Tushundim, rahmat!'],
+      logId: log.id,
+      fromKnowledgeBase: ragMatches.length > 0,
+      matchedDocIds,
+    };
   }
 
-  // 6. Try Gemini if API key is configured, else use friendly constructive fallback
-  repository.logUnrecognizedQuery(cleanMsg, user.id);
+  // Gemini LLM with full RAG context + history, else log to unrecognized review queue
+  const geminiReply = await callGeminiIfAvailable(cleanMsg, ragMatches, priorMessages);
+  if (!geminiReply && ragMatches.length === 0) {
+    repository.logUnrecognizedQuery(cleanMsg, user.id);
+  }
+  if (ragMatches.length > 0) ragKnowledgeStore.recordUsage(matchedDocIds);
 
-  const geminiReply = await callGeminiIfAvailable(cleanMsg);
   const finalFallbackReply = geminiReply ||
-    `Savolingiz qabul qilindi! Menga aniq misol yoki ifodani yozing (masalan: "2 × 5 nechchi bo‘ladi?", "5 ga 6 ni qo‘shib ber", "Kasrlarni qanday qo‘shamiz?", "15 ning 20 foizi", "2x + 6 = 16") yoki darslikdagi misol rasmini yuboring — darhol qadam-baqadam yechib beraman!`;
+    `Savolingiz qabul qilindi! Bu mavzu bo‘yicha aniqroq yechim olish uchun misol yoki ifodani to‘liq yozing (masalan: "2x + 6 = 16", "Pifagor teoremasi", "15 ning 20 foizi") yoki darslikdagi misol rasmini yuboring — darhol qadamma-qadam tushuntiraman!`;
 
   repository.saveAIMessage(user.id, activeConvId, 'assistant', finalFallbackReply, {
     formulaLatex: null,
     step: step + 1,
-    suggestedActions: [
-      '2 × 5 nechchi bo‘ladi?',
-      '5 ga 6 ni qo‘shib ber',
-      'Kasrlarni qanday qo‘shamiz?',
-      'Foizlarni tushuntirib ber',
-      '2x + 6 = 16',
-    ],
+    suggestedActions: ['Yana tushuntir', 'O‘xshash misol ber', '2x + 6 = 16'],
     inputType: 'TEXT',
   });
 
-  aiAnalyticsStore.logQuery({
+  const log = aiAnalyticsStore.logQuery({
     userId: user.id,
-    displayName: user.displayName || user.username || 'O‘quvchi',
+    displayName,
     username: user.username || '—',
+    conversationId: activeConvId,
     prompt: message,
     answer: finalFallbackReply,
     latencySeconds: (Date.now() - queryStartTime) / 1000,
-    topic: ragMatches.length > 0 ? ragMatches[0].topic : 'Umumiy matematika',
+    topic: ragMatches.length > 0 ? ragMatches[0].doc.topic : 'Umumiy matematika',
     status: 'SUCCESS',
+    fromKnowledgeBase: ragMatches.length > 0,
+    matchedDocIds,
   });
 
+  return {
+    conversationId: activeConvId,
+    reply: finalFallbackReply,
+    formulaLatex: null,
+    steps: [
+      {
+        stepNumber: 1,
+        title: 'Yechim va tushuntirish',
+        explanation: finalFallbackReply,
+        latex: '',
+      },
+    ],
+    finalAnswer: 'Bajarildi',
+    problemType: geminiReply ? 'GEMINI_AI' : 'CONVERSATIONAL_ASSISTANT',
+    step: step + 1,
+    remainingQuota,
+    suggestedActions: ['Yana tushuntir', 'O‘xshash misol ber', '2x + 6 = 16'],
+    logId: log.id,
+    fromKnowledgeBase: ragMatches.length > 0,
+    matchedDocIds,
+  };
+}
+
+aiRouter.post('/chat', authMiddleware, aiRateLimiter, async (req: AuthenticatedRequest, res: Response) => {
+  const parse = chatSchema.safeParse(req.body);
+  if (!parse.success) {
+    return res.status(400).json({ success: false, error: parse.error.errors[0].message });
+  }
+
+  const user = req.user!;
+  const quotaCheck = checkAiQuotaAndRespond(res, user);
+  if (!quotaCheck.allowed) return;
+  aiQuotaStore.consumeQuota(user.id, quotaCheck.userPlan, 'TEXT');
+
+  if (user.dailyTaskProgress['task_ai_consult']) {
+    user.dailyTaskProgress['task_ai_consult'].currentCount = 1;
+    user.dailyTaskProgress['task_ai_consult'].isCompleted = true;
+  }
+
+  const data = await processAiChatTurn({
+    user,
+    message: parse.data.message,
+    current_question: parse.data.current_question,
+    action: parse.data.action,
+    mode: parse.data.mode,
+    step: parse.data.step,
+    contextFormula: parse.data.contextFormula,
+    conversationId: parse.data.conversationId,
+    remainingQuota: quotaCheck.remaining,
+  });
+
+  return res.json({ success: true, data });
+});
+
+// Word-by-word Server-Sent Events (SSE) Streaming Chat Endpoint
+aiRouter.post('/chat/stream', authMiddleware, aiRateLimiter, async (req: AuthenticatedRequest, res: Response) => {
+  const parse = chatSchema.safeParse(req.body);
+  if (!parse.success) {
+    return res.status(400).json({ success: false, error: parse.error.errors[0].message });
+  }
+
+  const user = req.user!;
+  const quotaCheck = checkAiQuotaAndRespond(res, user);
+  if (!quotaCheck.allowed) return;
+  aiQuotaStore.consumeQuota(user.id, quotaCheck.userPlan, 'TEXT');
+
+  const data = await processAiChatTurn({
+    user,
+    message: parse.data.message,
+    current_question: parse.data.current_question,
+    action: parse.data.action,
+    mode: parse.data.mode,
+    step: parse.data.step,
+    contextFormula: parse.data.contextFormula,
+    conversationId: parse.data.conversationId,
+    remainingQuota: quotaCheck.remaining,
+  });
+
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+
+  const tokens = data.reply.split(/(\s+)/);
+  for (let i = 0; i < tokens.length; i += 3) {
+    const chunk = tokens.slice(i, i + 3).join('');
+    if (chunk) {
+      res.write(`data: ${JSON.stringify({ delta: chunk, done: false })}\n\n`);
+    }
+  }
+  res.write(`data: ${JSON.stringify({ done: true, data })}\n\n`);
+  res.end();
+});
+
+// Feedback 👍/👎 endpoint
+const feedbackSchema = z.object({
+  logId: z.string().min(1),
+  rating: z.enum(['UP', 'DOWN']),
+});
+
+aiRouter.post('/feedback', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
+  const parse = feedbackSchema.safeParse(req.body);
+  if (!parse.success) {
+    return res.status(400).json({ success: false, error: 'Baho parametrlari noto‘g‘ri.' });
+  }
+  const updated = aiAnalyticsStore.setFeedback(parse.data.logId, parse.data.rating);
+  if (!updated) {
+    return res.status(404).json({ success: false, error: 'Savol jurnali topilmadi.' });
+  }
   return res.json({
     success: true,
-    data: {
-      conversationId: activeConvId,
-      reply: finalFallbackReply,
-      formulaLatex: null,
-      steps: [
-        {
-          stepNumber: 1,
-          title: 'Yechim va tushuntirish',
-          explanation: finalFallbackReply,
-          latex: 'a + b = c',
-        },
-      ],
-      finalAnswer: 'Bajarildi',
-      problemType: geminiReply ? 'GEMINI_AI' : 'CONVERSATIONAL_ASSISTANT',
-      step: step + 1,
-      remainingQuota,
-      suggestedActions: [
-        '2 × 5 nechchi bo‘ladi?',
-        '5 ga 6 ni qo‘shib ber',
-        'Kasrlarni qanday qo‘shamiz?',
-        'Foizlarni tushuntirib ber',
-        '2x + 6 = 16',
-      ],
-    },
+    data: { logId: updated.id, feedback: updated.feedback },
   });
 });
 
@@ -704,9 +930,9 @@ const handleImageSolve = async (req: AuthenticatedRequest, res: Response) => {
     return res.status(400).json({ success: false, error: 'Rasm ma’lumoti kiritilmadi.' });
   }
 
+  const queryStartTime = Date.now();
   const { extractedText, imageBase64, mimeType, fileName, conversationId, prompt } = parse.data;
 
-  // Validate MIME type
   const allowedMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
   const effectiveMime = (mimeType || 'image/jpeg').toLowerCase();
   if (imageBase64 && !allowedMimes.includes(effectiveMime)) {
@@ -716,9 +942,9 @@ const handleImageSolve = async (req: AuthenticatedRequest, res: Response) => {
     });
   }
 
-  // Validate size limit (max 5 MB)
   if (imageBase64) {
-    const approximateBytes = Math.round((imageBase64.length * 3) / 4);
+    const cleanB64 = imageBase64.replace(/^data:image\/[a-zA-Z]+;base64,/, '');
+    const approximateBytes = Math.round((cleanB64.length * 3) / 4);
     if (approximateBytes > 5 * 1024 * 1024) {
       return res.status(400).json({
         success: false,
@@ -729,49 +955,165 @@ const handleImageSolve = async (req: AuthenticatedRequest, res: Response) => {
 
   const user = req.user!;
   const quotaCheck = checkAiQuotaAndRespond(res, user);
-  if (!quotaCheck.allowed) {
-    return;
+  if (!quotaCheck.allowed) return;
+
+  // Check dedicated daily image limit from Admin Settings
+  const cfg = platformConfigStore.getSettings();
+  const imgQuota = aiQuotaStore.checkImageQuota(
+    user.id,
+    quotaCheck.userPlan,
+    cfg.freeImageDailyLimit,
+    cfg.proImageDailyLimit
+  );
+  if (!imgQuota.allowed) {
+    return res.status(429).json({
+      success: false,
+      code: 'AI_IMAGE_LIMIT_EXCEEDED',
+      error: `Bugungi rasm yuborish limiti (${imgQuota.limit} ta) tugadi. Cheksiz rasm tahlili uchun PRO tarifiga o‘ting!`,
+      upgradeToPro: true,
+    });
   }
-  const remainingQuota = quotaCheck.remaining;
 
   aiQuotaStore.consumeQuota(user.id, quotaCheck.userPlan, 'IMAGE');
 
-  // Save message with attachment metadata only (do NOT persist raw base64 data)
+  // Safely store image in cloud/local storage if provided
+  let storedImageUrl: string | null = null;
+  if (imageBase64) {
+    try {
+      const cleanB64 = imageBase64.replace(/^data:image\/[a-zA-Z]+;base64,/, '');
+      const buf = Buffer.from(cleanB64, 'base64');
+      const uploaded = await uploadToStorage(buf, fileName || 'ai_math.jpg', effectiveMime);
+      storedImageUrl = uploaded.url;
+    } catch (_) {}
+  }
+
   const approxSize = imageBase64 ? Math.round((imageBase64.length * 3) / 4) : 1024;
   const userMsgText = prompt
-    ? `📷 [Galereyadan rasm yuklandi: ${fileName} (${effectiveMime})]: ${prompt}`
-    : `📷 [Galereyadan matematika masalasi surati yuklandi: ${fileName}]`;
+    ? `📷 [Surat yuklandi: ${fileName}]: ${prompt}`
+    : `📷 [Matematika masalasi surati yuklandi: ${fileName}]`;
 
-  const userMsg = repository.saveAIMessage(
-    user.id,
-    conversationId || '',
-    'user',
-    userMsgText,
-    {
-      inputType: 'IMAGE',
-      fileName: fileName || 'photo.jpg',
-      mimeType: effectiveMime,
-      sizeBytes: approxSize,
-    }
-  );
+  const userMsg = repository.saveAIMessage(user.id, conversationId || '', 'user', userMsgText, {
+    inputType: 'IMAGE',
+    fileName: fileName || 'photo.jpg',
+    mimeType: effectiveMime,
+    sizeBytes: approxSize,
+  });
   const activeConvId = userMsg.conversationId;
 
-  // Process text using offline OCR normalization + MathSolver
-  const rawInput = extractedText || prompt || '';
+  const rawInput = (extractedText || prompt || '').trim();
   if (!rawInput && !imageBase64) {
     return res.json({
       success: true,
       data: {
         conversationId: activeConvId,
-        reply: 'Rasm aniq emas, qayta oling.',
+        reply: 'Rasm tiniq emas, yana bir bor aniqroq suratga oling.',
         solution: null,
       },
     });
   }
-  const cleanInput = cleanOcrMathText(rawInput || (imageBase64 ? '2x + 6 = 16' : ''));
-  let solution = MathSolver.solve(cleanInput);
 
-  if (!solution) {
+  // Run RAG lookup on extracted/prompt text
+  const initialRag = rawInput ? ragKnowledgeStore.searchHybrid(rawInput, { limit: 5 }) : [];
+  const matchedDocIds = initialRag.map((r) => r.doc.id);
+
+  // Try Vision LLM first when image is uploaded & API key configured
+  let visionReply: string | null = null;
+  if (imageBase64) {
+    visionReply = await callGeminiMultimodal({
+      promptText: prompt || extractedText || 'Rasmdagi matematik misol yoki geometrik shaklni o‘qib, bosqichma-bosqich yeching.',
+      imageBase64,
+      imageMime: effectiveMime,
+      ragContext: initialRag,
+    });
+  }
+
+  if (visionReply) {
+    if (visionReply.includes('[XIRA]')) {
+      const blurryMsg = 'Rasm tiniq emas, yana bir bor aniqroq suratga oling 📷';
+      repository.saveAIMessage(user.id, activeConvId, 'assistant', blurryMsg, { inputType: 'IMAGE' });
+      const log = aiAnalyticsStore.logQuery({
+        userId: user.id,
+        displayName: user.displayName || user.username || 'O‘quvchi',
+        username: user.username || '—',
+        conversationId: activeConvId,
+        prompt: userMsgText,
+        answer: blurryMsg,
+        latencySeconds: (Date.now() - queryStartTime) / 1000,
+        topic: 'Rasmli masala',
+        status: 'SUCCESS',
+        fromKnowledgeBase: false,
+        imageUrl: storedImageUrl,
+      });
+      return res.json({
+        success: true,
+        data: { conversationId: activeConvId, reply: blurryMsg, logId: log.id, solution: null },
+      });
+    }
+    if (visionReply.includes('[NOORIN]')) {
+      const rejectMsg = 'Men MathCity AI matematika ustoziman! Iltimos, faqat matematika darsligi, misol yoki geometrik chizma suratini yuklang 😊';
+      repository.saveAIMessage(user.id, activeConvId, 'assistant', rejectMsg, { inputType: 'IMAGE' });
+      const log = aiAnalyticsStore.logQuery({
+        userId: user.id,
+        displayName: user.displayName || user.username || 'O‘quvchi',
+        username: user.username || '—',
+        conversationId: activeConvId,
+        prompt: userMsgText,
+        answer: rejectMsg,
+        latencySeconds: (Date.now() - queryStartTime) / 1000,
+        topic: 'Noo‘rin rasm rad etildi',
+        status: 'SUCCESS',
+        fromKnowledgeBase: false,
+        imageUrl: storedImageUrl,
+        isSuspiciousOverride: true,
+        suspiciousReasonOverride: 'Ta’limga aloqasiz rasm yuklandi',
+      });
+      return res.json({
+        success: true,
+        data: { conversationId: activeConvId, reply: rejectMsg, logId: log.id, solution: null },
+      });
+    }
+
+    // Re-run RAG against Vision recognized text
+    const secondRag = ragKnowledgeStore.searchHybrid(visionReply.slice(0, 350), { limit: 5 });
+    const allRagIds = Array.from(new Set([...matchedDocIds, ...secondRag.map((r) => r.doc.id)]));
+    if (allRagIds.length > 0) ragKnowledgeStore.recordUsage(allRagIds);
+
+    repository.saveAIMessage(user.id, activeConvId, 'assistant', visionReply, { inputType: 'IMAGE' });
+    const log = aiAnalyticsStore.logQuery({
+      userId: user.id,
+      displayName: user.displayName || user.username || 'O‘quvchi',
+      username: user.username || '—',
+      conversationId: activeConvId,
+      prompt: userMsgText,
+      answer: visionReply,
+      latencySeconds: (Date.now() - queryStartTime) / 1000,
+      topic: secondRag[0]?.doc.topic || initialRag[0]?.doc.topic || 'Rasmli masala (Vision)',
+      status: 'SUCCESS',
+      fromKnowledgeBase: allRagIds.length > 0,
+      matchedDocIds: allRagIds,
+      imageUrl: storedImageUrl,
+    });
+
+    return res.json({
+      success: true,
+      data: {
+        conversationId: activeConvId,
+        recognizedText: rawInput || 'Rasm tahlili',
+        reply: visionReply,
+        logId: log.id,
+        fromKnowledgeBase: allRagIds.length > 0,
+        matchedDocIds: allRagIds,
+        solution: null,
+        message: 'Rasm AI Vision yordamida muvaffaqiyatli tahlil qilindi.',
+      },
+    });
+  }
+
+  // Deterministic Offline OCR + MathSolver + RAG fallback
+  const cleanInput = cleanOcrMathText(rawInput || (imageBase64 ? '' : ''));
+  let solution = cleanInput ? MathSolver.solve(cleanInput) : null;
+
+  if (!solution && cleanInput) {
     const under = MathUnderstandingEngine.solve(cleanInput);
     if (under.success) {
       solution = {
@@ -796,11 +1138,21 @@ const handleImageSolve = async (req: AuthenticatedRequest, res: Response) => {
   }
 
   let replyText = '';
+  let fromKb = false;
   if (solution) {
-    replyText = `📷 Suratdagi matematika masalasi aniqlandi: $${solution.formulaLatex}$\n\n${solution.rawReply}`;
+    if (initialRag.length > 0) {
+      ragKnowledgeStore.recordUsage(matchedDocIds);
+      fromKb = true;
+    }
+    replyText = `📷 Men rasmda shuni ko‘ryapman: $${solution.formulaLatex}$\n\n${solution.rawReply}`;
+  } else if (initialRag.length > 0) {
+    ragKnowledgeStore.recordUsage(matchedDocIds);
+    fromKb = true;
+    const built = buildRagGroundedReply(cleanInput, initialRag);
+    replyText = `📷 Men rasmda shuni ko‘ryapman: **${cleanInput}**\n\n${built.reply}`;
   } else {
-    repository.logUnrecognizedQuery(rawInput, user.id);
-    replyText = `📷 Suratdagi masala qabul qilindi!\n\nAgar rasm xiraroq bo‘lsa, iltimos masalani matn ko‘rinishida ham yozing (masalan: "2x + 6 = 16", "15 * 12", "EKUB(24, 36)") — darhol qadam-baqadam yechib beraman!`;
+    repository.logUnrecognizedQuery(rawInput || 'Rasmli savol (matnsiz)', user.id);
+    replyText = `📷 Suratingiz qabul qilindi!\n\nHozir rasmdagi matnni avtomatik ajratish uchun qo‘shimcha izoh kiriting (masalan: "2x + 6 = 16" yoki "shu 5-misolni yech") — darhol qadamma-qadam yechib beraman!`;
   }
 
   repository.saveAIMessage(user.id, activeConvId, 'assistant', replyText, {
@@ -809,12 +1161,30 @@ const handleImageSolve = async (req: AuthenticatedRequest, res: Response) => {
     inputType: 'IMAGE',
   });
 
+  const log = aiAnalyticsStore.logQuery({
+    userId: user.id,
+    displayName: user.displayName || user.username || 'O‘quvchi',
+    username: user.username || '—',
+    conversationId: activeConvId,
+    prompt: userMsgText,
+    answer: replyText,
+    latencySeconds: (Date.now() - queryStartTime) / 1000,
+    topic: initialRag[0]?.doc.topic || 'Rasmli masala',
+    status: 'SUCCESS',
+    fromKnowledgeBase: fromKb,
+    matchedDocIds,
+    imageUrl: storedImageUrl,
+  });
+
   return res.json({
     success: true,
     data: {
       conversationId: activeConvId,
       recognizedText: cleanInput,
       reply: replyText,
+      logId: log.id,
+      fromKnowledgeBase: fromKb,
+      matchedDocIds,
       solution: solution
         ? solution
         : {
@@ -825,7 +1195,7 @@ const handleImageSolve = async (req: AuthenticatedRequest, res: Response) => {
         },
       message: solution
         ? 'Rasm orqali matematika masalasi muvaffaqiyatli tahlil qilindi.'
-        : 'Rasm matni qabul qilindi, ammo formula to‘liq tushunilmadi.',
+        : 'Rasm matni qabul qilindi.',
     },
   });
 };

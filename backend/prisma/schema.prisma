@@ -758,3 +758,98 @@ model Announcement {
   @@map("announcements")
 }
 
+model RagKnowledgeDoc {
+  id               String              @id
+  title            String
+  category         String              @default("RULE")
+  topic            String              @default("Umumiy")
+  content          String
+  questionVariants Json?               @map("question_variants")
+  correctAnswer    String?             @map("correct_answer")
+  images           Json?
+  tags             Json?
+  grade            Int?
+  language         String              @default("uz")
+  isActive         Boolean             @default(true) @map("is_active")
+  usageCount       Int                 @default(0) @map("usage_count")
+  lastUsedAt       DateTime?           @map("last_used_at")
+  addedBy          String              @default("Administrator") @map("added_by")
+  chunks           RagKnowledgeChunk[]
+  createdAt        DateTime            @default(now()) @map("created_at")
+  updatedAt        DateTime            @updatedAt @map("updated_at")
+
+  @@index([category, isActive])
+  @@map("rag_knowledge_docs")
+}
+
+model RagKnowledgeChunk {
+  id         String          @id
+  docId      String          @map("doc_id")
+  doc        RagKnowledgeDoc @relation(fields: [docId], references: [id], onDelete: Cascade)
+  chunkIndex Int             @map("chunk_index")
+  content    String
+  embedding  Json
+  createdAt  DateTime        @default(now()) @map("created_at")
+
+  @@index([docId])
+  @@map("rag_knowledge_chunks")
+}
+
+model AiQueryLog {
+  id                    String   @id
+  userId                String   @map("user_id")
+  displayName           String   @default("O‘quvchi") @map("display_name")
+  username              String   @default("—")
+  conversationId        String?  @map("conversation_id")
+  prompt                String
+  answer                String
+  latencyMs             Int      @default(120) @map("latency_ms")
+  topic                 String   @default("Umumiy matematika")
+  status                String   @default("SUCCESS")
+  isSuspicious          Boolean  @default(false) @map("is_suspicious")
+  suspiciousReason      String?  @map("suspicious_reason")
+  fromKnowledgeBase     Boolean  @default(false) @map("from_knowledge_base")
+  matchedDocIds         Json?    @map("matched_doc_ids")
+  feedback              String?
+  imageUrl              String?  @map("image_url")
+  resolvedToKnowledgeId String?  @map("resolved_to_knowledge_id")
+  createdAt             DateTime @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@index([feedback])
+  @@index([fromKnowledgeBase])
+  @@map("ai_query_logs")
+}
+
+model PaymentRecord {
+  id            String    @id
+  userId        String    @map("user_id")
+  planTier      String    @map("plan_tier") // "PRO" | "MAX"
+  billingCycle  String    @default("MONTHLY") @map("billing_cycle")
+  amountUzs     Int       @map("amount_uzs")
+  currency      String    @default("UZS")
+  feeUzs        Int       @default(0) @map("fee_uzs")
+  netAmountUzs  Int       @default(0) @map("net_amount_uzs")
+  method        String    @default("CLICK")
+  provider      String    @default("CLICK")
+  status        String    @default("CONFIRMED") // "CONFIRMED" | "PENDING" | "CANCELED" | "REFUNDED" | "FAILED"
+  transactionId String    @unique @map("transaction_id")
+  orderId       String?   @map("order_id")
+  maskedCard    String?   @map("masked_card")
+  paidAt        DateTime? @map("paid_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  @@index([userId, status])
+  @@index([planTier, status, paidAt])
+  @@map("payments")
+}
+
+model PlatformConfig {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("platform_configs")
+}
+

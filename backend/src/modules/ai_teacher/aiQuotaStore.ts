@@ -128,6 +128,27 @@ class AiQuotaStore {
   }
 
   /**
+   * Checks dedicated daily image solve limit (configurable from Admin Settings).
+   * A limit <= 0 means unlimited.
+   */
+  public checkImageQuota(
+    userId: string,
+    plan: AiUserPlan,
+    freeImageLimit: number = 5,
+    proImageLimit: number = 0
+  ): { allowed: boolean; used: number; limit: number } {
+    if (plan === 'MAX') return { allowed: true, used: 0, limit: 0 };
+    const effectiveLimit = plan === 'PRO' ? proImageLimit : freeImageLimit;
+    const todayStart = getTashkentTodayStartMs();
+    const used = this.requestLogs.filter(
+      (l) => l.userId === userId && l.type === 'IMAGE' && l.timestamp >= todayStart
+    ).length;
+
+    if (effectiveLimit <= 0) return { allowed: true, used, limit: 0 };
+    return { allowed: used < effectiveLimit, used, limit: effectiveLimit };
+  }
+
+  /**
    * Resets quota for a given user (useful for tests or admin override)
    */
   public resetQuota(userId: string): void {
