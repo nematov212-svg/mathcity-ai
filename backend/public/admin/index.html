@@ -11237,7 +11237,7 @@
           }
         };
 
-        adminSupportWs.onmessage = (event) => {
+        adminSupportWs.onmessage = async (event) => {
           try {
             const data = JSON.parse(event.data);
             const msgType = data.type;
@@ -11247,9 +11247,21 @@
               const uId = data.userId || data.user?.id || data.data?.userId || data.message?.userId;
               const msgObj = data.message || data.data;
               if (supportActiveUserId && supportActiveUserId === uId && msgObj) {
+                msgObj.status = 'READ';
+                msgObj.readAt = msgObj.readAt || new Date().toISOString();
                 appendSupportMessage(msgObj);
+                const tr = supportThreadsList.find(x => x.userId === uId);
+                if (tr) {
+                  tr.unreadCount = 0;
+                  tr.unreadForAdmin = 0;
+                  tr.unreadByAdmin = 0;
+                  tr.lastMessage = msgObj.text || msgObj.message || '📷 Rasm';
+                  tr.lastMessageAt = msgObj.createdAt || new Date().toISOString();
+                  renderSupportThreads(getFilteredSupportThreads());
+                  updateSupportUnreadCounters();
+                }
                 const tKey = encodeURIComponent(supportActiveThreadId || uId);
-                apiFetch(`/api/admin/support/threads/${tKey}/read`, {
+                await apiFetch(`/api/admin/support/threads/${tKey}/read`, {
                   method: 'POST',
                   headers: { 'Authorization': `Bearer ${currentToken}` }
                 }).catch(() => { });
@@ -11270,8 +11282,18 @@
               loadSupportThreads(true);
             }
             // 3. Read receipt updates
-            else if (msgType === 'support:messages_read' || msgType === 'support:user_read' || msgType === 'thread_read' || msgType === 'messages_read') {
+            else if (msgType === 'support:messages_read' || msgType === 'support:user_read' || msgType === 'thread_read' || msgType === 'messages_read' || msgType === 'read') {
               const uId = data.userId;
+              if (uId && Array.isArray(supportThreadsList) && (msgType === 'thread_read' || msgType === 'read')) {
+                const tr = supportThreadsList.find(x => x.userId === uId);
+                if (tr) {
+                  tr.unreadCount = 0;
+                  tr.unreadForAdmin = 0;
+                  tr.unreadByAdmin = 0;
+                  renderSupportThreads(getFilteredSupportThreads());
+                  updateSupportUnreadCounters(typeof data.totalUnread === 'number' ? data.totalUnread : null);
+                }
+              }
               if (supportActiveUserId && (!uId || supportActiveUserId === uId)) {
                 document.querySelectorAll('#supportMessagesContainer [data-support-status]').forEach(el => {
                   if (el.dataset.supportStatus !== 'READ') {
@@ -11353,6 +11375,32 @@
       }
     }
 
+    function updateSupportUnreadCounters(totalUnreadOverride = null) {
+      const totalUnread = (typeof totalUnreadOverride === 'number' && !Number.isNaN(totalUnreadOverride))
+        ? totalUnreadOverride
+        : supportThreadsList.reduce((acc, t) => acc + (t.unreadCount || 0), 0);
+      const badge = document.getElementById('badge-support-unread');
+      if (badge) {
+        if (totalUnread > 0) {
+          badge.textContent = totalUnread > 99 ? '99+' : totalUnread;
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      }
+      const bellDot = document.getElementById('headerBellDot');
+      if (bellDot) {
+        if (totalUnread > 0) bellDot.classList.remove('hidden');
+        else bellDot.classList.add('hidden');
+      }
+      const unreadTab = document.getElementById('filter-tab-unread');
+      if (unreadTab) {
+        unreadTab.innerHTML = totalUnread > 0
+          ? `O‘qilmagan <span class="bg-red-500 text-white rounded-full px-1.5 py-0.5 text-[10px] leading-none">${totalUnread}</span>`
+          : `O‘qilmagan`;
+      }
+    }
+
     async function loadSupportThreads(silent = false) {
       const listContainer = document.getElementById('supportThreadsList');
       if (!silent && listContainer && !supportLoadedOnce) {
@@ -11389,28 +11437,8 @@
           supportThreadsList = json.data;
           renderSupportThreads(getFilteredSupportThreads());
 
-          // Update unread badge in sidebar, header bell & tab
-          const totalUnread = supportThreadsList.reduce((acc, t) => acc + (t.unreadCount || 0), 0);
-          const badge = document.getElementById('badge-support-unread');
-          if (badge) {
-            if (totalUnread > 0) {
-              badge.textContent = totalUnread > 99 ? '99+' : totalUnread;
-              badge.classList.remove('hidden');
-            } else {
-              badge.classList.add('hidden');
-            }
-          }
-          const bellDot = document.getElementById('headerBellDot');
-          if (bellDot) {
-            if (totalUnread > 0) bellDot.classList.remove('hidden');
-            else bellDot.classList.add('hidden');
-          }
-          const unreadTab = document.getElementById('filter-tab-unread');
-          if (unreadTab) {
-            unreadTab.innerHTML = totalUnread > 0
-              ? `O‘qilmagan <span class="bg-red-500 text-white rounded-full px-1.5 py-0.5 text-[10px] leading-none">${totalUnread}</span>`
-              : `O‘qilmagan`;
-          }
+          // Update unread badge in sidebar, header bell & tab using global totalUnread
+          updateSupportUnreadCounters(typeof json.totalUnread === 'number' ? json.totalUnread : null);
         } else {
           if (listContainer && (!silent || !supportLoadedOnce)) {
             listContainer.innerHTML = `
@@ -11711,15 +11739,19 @@
           messagesContainer.scrollTop = messagesContainer.scrollHeight;
         }
 
-        // Refresh user card & threads unread counts
+        // Refresh user card & threads unread counts immediately (single GET /messages marked readAt on server)
         if (json.data?.user) {
           renderUserProfileCard(json.data.user);
         }
-        await apiFetch(`/api/admin/support/${uKey}/read`, {
-          method: 'POST',
-          headers: { 'Authorization': `Bearer ${currentToken}` }
-        });
-        loadSupportThreads(true);
+        const localThread = supportThreadsList.find(x => x.userId === userId || x.threadId === supportActiveThreadId);
+        if (localThread) {
+          localThread.unreadCount = 0;
+          localThread.unreadForAdmin = 0;
+          localThread.unreadByAdmin = 0;
+          renderSupportThreads(getFilteredSupportThreads());
+        }
+        updateSupportUnreadCounters(typeof json.data?.totalUnread === 'number' ? json.data.totalUnread : null);
+        await loadSupportThreads(true);
         const replyEl = document.getElementById('supportReplyInput');
         if (replyEl) replyEl.focus();
       } catch (err) {

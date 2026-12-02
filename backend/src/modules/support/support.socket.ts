@@ -300,12 +300,15 @@ export class SupportSocketManager {
     // 4. Mark read
     if (payload.type === 'mark_read') {
       if (meta.isAdmin && payload.targetUserId) {
-        await repository.markSupportMessagesRead(payload.targetUserId, 'USER');
-        this.sendToAdmins({ type: 'thread_read', userId: payload.targetUserId });
+        const markRes = await repository.markSupportMessagesRead(payload.targetUserId, 'USER');
+        this.sendToUser(payload.targetUserId, { type: 'support:messages_read', userId: payload.targetUserId, readAt: markRes.readAt });
+        this.sendToUser(payload.targetUserId, { type: 'read', userId: payload.targetUserId, readAt: markRes.readAt });
+        this.sendToAdmins({ type: 'thread_read', userId: payload.targetUserId, unreadCount: 0, readAt: markRes.readAt });
       } else if (meta.userId) {
         await repository.markSupportMessagesRead(meta.userId, 'ADMIN');
         cancelSupportSmsTimersForUser(meta.userId);
         this.sendToUser(meta.userId, { type: 'messages_read' });
+        this.sendToUser(meta.userId, { type: 'read' });
         this.sendToAdmins({ type: 'support:user_read', userId: meta.userId });
       }
       return;

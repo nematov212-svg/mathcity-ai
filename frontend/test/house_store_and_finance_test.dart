@@ -5,6 +5,7 @@ import 'package:mathcity_ai/features/ai_teacher/widgets/ai_limit_sheet.dart';
 import 'package:mathcity_ai/features/games/models/store_item.dart';
 import 'package:mathcity_ai/features/games/screens/store_sheet.dart';
 import 'package:mathcity_ai/features/games/widgets/store_item_detail_sheet.dart';
+import 'package:mathcity_ai/features/support/support_screen.dart';
 import 'package:mathcity_ai/shared/models/student_model.dart';
 
 void main() {
@@ -277,6 +278,30 @@ void main() {
 
       expect(find.text('Bugungi limit tugadi'), findsNothing);
       expect(find.text('AI Ustoz Max — Cheksiz foydalanish (∞)'), findsOneWidget);
+    });
+  });
+
+  group('SupportMessageItem Read Status Tests', () {
+    test('Marks message READ when readAt is present, SENT when readAt is null', () {
+      final unread = SupportMessageItem.fromJson({
+        'id': 'm1',
+        'senderType': 'USER',
+        'text': 'Salom',
+        'status': 'SENT',
+        'readAt': null,
+        'createdAt': DateTime.now().toIso8601String(),
+      });
+      expect(unread.status, 'SENT');
+
+      final read = SupportMessageItem.fromJson({
+        'id': 'm2',
+        'senderType': 'USER',
+        'text': 'Salom',
+        'status': 'SENT',
+        'readAt': DateTime.now().toIso8601String(),
+        'createdAt': DateTime.now().toIso8601String(),
+      });
+      expect(read.status, 'READ');
     });
   });
 }

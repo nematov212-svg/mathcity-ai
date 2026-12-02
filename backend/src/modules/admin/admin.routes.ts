@@ -1284,12 +1284,16 @@ adminRouter.get(['/support/conversations', '/support/threads'], adminAuth, async
     const search = typeof req.query.search === 'string' ? req.query.search : '';
     const filter = typeof req.query.filter === 'string' ? req.query.filter : 'all';
     const rawThreads = await repository.getAllSupportThreads({ search, filter });
+    const allThreads = (!search && (!filter || filter === 'all'))
+      ? rawThreads
+      : await repository.getAllSupportThreads();
+    const totalUnread = allThreads.reduce((acc, t) => acc + (t.unreadCount || 0), 0);
     const onlineIds = new Set(repository.getOnlineUsers(30).users.map((u) => u.id));
     const threads = rawThreads.map((t) => ({
       ...t,
       isOnline: supportSocketManager.isUserOnline(t.userId) || onlineIds.has(t.userId),
     }));
-    return res.json({ success: true, data: threads });
+    return res.json({ success: true, data: threads, totalUnread });
   } catch (err: any) {
     return res.status(500).json({ success: false, error: err.message });
   }
@@ -1318,13 +1322,28 @@ adminRouter.get(
       const paginated = await repository.getSupportMessagesPaginated(userId, { cursor, limit });
       const messages = paginated.messages;
 
-      const hadUnreadUserMsgs = messages.some((m) => m.senderRole === 'USER' && m.status !== 'READ');
+      const hadUnreadUserMsgs = messages.some((m) => m.senderRole === 'USER' && (!m.readAt || m.status !== 'READ'));
+      let markedCount = 0;
+      let readAtIso: string | undefined;
       if (!cursor) {
-        await repository.markSupportMessagesRead(userId, 'USER');
-        if (hadUnreadUserMsgs) {
-          supportSocketManager.sendToUser(userId, { type: 'support:messages_read', userId });
+        const markRes = await repository.markSupportMessagesRead(userId, 'USER');
+        markedCount = markRes.markedCount;
+        readAtIso = markRes.readAt;
+        for (const msg of messages) {
+          if (msg.senderRole === 'USER' && (!msg.readAt || msg.status !== 'READ')) {
+            msg.status = 'READ';
+            msg.readAt = readAtIso;
+          }
+        }
+        if (hadUnreadUserMsgs || markedCount > 0) {
+          supportSocketManager.sendToUser(userId, { type: 'support:messages_read', userId, readAt: readAtIso });
+          supportSocketManager.sendToUser(userId, { type: 'read', userId, readAt: readAtIso });
+          supportSocketManager.sendToAdmins({ type: 'thread_read', userId, unreadCount: 0, readAt: readAtIso });
         }
       }
+
+      const allThreads = await repository.getAllSupportThreads();
+      const totalUnread = allThreads.reduce((acc, t) => acc + (t.unreadCount || 0), 0);
 
       const isOnline = supportSocketManager.isUserOnline(userId) || repository.getOnlineUsers(30).users.some((u) => u.id === userId);
       const activePlan = repository.getUserPlan(user);
@@ -1337,6 +1356,10 @@ adminRouter.get(
           threadId: messages[0]?.threadId || threadOrUserId,
           nextCursor: paginated.nextCursor,
           hasMore: paginated.hasMore,
+          unreadCount: 0,
+          markedCount,
+          readAt: readAtIso,
+          totalUnread,
           user: user ? {
             id: user.id,
             username: user.username,
@@ -1509,10 +1532,23 @@ adminRouter.post(['/support/:threadId/read', '/support/threads/:threadId/read'],
   const threadOrUserId = String(req.params.threadId);
   try {
     const userId = await repository.resolveSupportUserIdAsync(threadOrUserId);
-    await repository.markSupportMessagesRead(userId, 'USER');
-    supportSocketManager.sendToUser(userId, { type: 'support:messages_read', userId });
-    supportSocketManager.sendToAdmins({ type: 'thread_read', userId });
-    return res.json({ success: true });
+    const markRes = await repository.markSupportMessagesRead(userId, 'USER');
+    const allThreads = await repository.getAllSupportThreads();
+    const totalUnread = allThreads.reduce((acc, t) => acc + (t.unreadCount || 0), 0);
+
+    supportSocketManager.sendToUser(userId, { type: 'support:messages_read', userId, readAt: markRes.readAt });
+    supportSocketManager.sendToUser(userId, { type: 'read', userId, readAt: markRes.readAt });
+    supportSocketManager.sendToAdmins({ type: 'thread_read', userId, unreadCount: 0, readAt: markRes.readAt, totalUnread });
+    return res.json({
+      success: true,
+      data: {
+        userId,
+        markedCount: markRes.markedCount,
+        readAt: markRes.readAt,
+        unreadCount: 0,
+        totalUnread,
+      },
+    });
   } catch (err: any) {
     return res.status(500).json({ success: false, error: err.message });
   }

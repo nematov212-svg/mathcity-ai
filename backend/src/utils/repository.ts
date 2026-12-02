@@ -1336,19 +1336,28 @@ class DataRepository {
 
   async getUnreadSupportCountForUser(userId: string): Promise<number> {
     const msgs = await this.getSupportMessages(userId);
-    return msgs.filter((m) => m.senderRole !== 'USER' && m.status !== 'READ').length;
+    return msgs.filter((m) => m.senderRole !== 'USER' && !m.readAt && m.status !== 'READ').length;
   }
 
-  async markSupportMessagesRead(userIdOrThreadId: string, senderRoleToMark: 'USER' | 'ADMIN'): Promise<void> {
+  async markSupportMessagesRead(
+    userIdOrThreadId: string,
+    senderRoleToMark: 'USER' | 'ADMIN'
+  ): Promise<{ markedCount: number; readAt: string }> {
     const resolvedUserId = await this.resolveSupportUserIdAsync(userIdOrThreadId);
     const now = new Date();
     const nowIso = now.toISOString();
     const rolesToMark = senderRoleToMark === 'USER' ? ['USER'] : ['ADMIN', 'SYSTEM'];
+    let markedCount = 0;
 
     for (const m of this.supportMessages) {
-      if ((m.userId === resolvedUserId || m.threadId === userIdOrThreadId) && rolesToMark.includes(m.senderRole) && m.status !== 'READ') {
+      if (
+        (m.userId === resolvedUserId || m.threadId === userIdOrThreadId) &&
+        rolesToMark.includes(m.senderRole) &&
+        (!m.readAt || m.status !== 'READ')
+      ) {
         m.status = 'READ';
         m.readAt = nowIso;
+        markedCount++;
       }
     }
 
@@ -1359,26 +1368,64 @@ class DataRepository {
     }
 
     if (isDatabaseHealthy()) {
+      const dbRoles =
+        senderRoleToMark === 'USER'
+          ? ['USER', 'user']
+          : ['ADMIN', 'SYSTEM', 'admin', 'system'];
+      const msgWhere = {
+        AND: [
+          { OR: [{ userId: resolvedUserId }, { threadId: userIdOrThreadId }] },
+          { senderRole: { in: dbRoles } },
+          { OR: [{ status: { not: 'READ' } }, { readAt: null }] },
+        ],
+      };
       try {
-        await prisma.supportMessage.updateMany({
-          where: {
-            OR: [{ userId: resolvedUserId }, { threadId: userIdOrThreadId }],
-            senderRole: { in: rolesToMark },
-            status: { not: 'READ' },
-          },
+        const dbRes = await prisma.supportMessage.updateMany({
+          where: msgWhere,
           data: {
             status: 'READ',
             readAt: now,
           },
         });
+        markedCount = Math.max(markedCount, dbRes.count || 0);
+      } catch (err: any) {
+        console.warn('⚠️ [Support Read] updateMany readAt fallback:', err?.message);
+        try {
+          await prisma.$executeRawUnsafe(
+            `ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "read_at" TIMESTAMP(3);`
+          );
+          const retryRes = await prisma.supportMessage.updateMany({
+            where: msgWhere,
+            data: { status: 'READ', readAt: now },
+          });
+          markedCount = Math.max(markedCount, retryRes.count || 0);
+        } catch (_) {
+          await prisma.supportMessage
+            .updateMany({
+              where: {
+                AND: [
+                  { OR: [{ userId: resolvedUserId }, { threadId: userIdOrThreadId }] },
+                  { senderRole: { in: dbRoles } },
+                  { status: { not: 'READ' } },
+                ],
+              },
+              data: { status: 'READ' },
+            })
+            .catch(() => {});
+        }
+      }
+
+      try {
         await prisma.supportThread.updateMany({
           where: {
             OR: [{ userId: resolvedUserId }, { id: userIdOrThreadId }],
           },
           data: senderRoleToMark === 'USER' ? { unreadForAdmin: 0 } : { unreadForUser: 0 },
         });
-      } catch (_) { }
+      } catch (_) {}
     }
+
+    return { markedCount, readAt: nowIso };
   }
 
   async getAllSupportThreads(options?: { search?: string; filter?: string }): Promise<SupportThreadSummary[]> {
@@ -1449,9 +1496,13 @@ class DataRepository {
 
     for (const m of this.supportMessages) {
       const list = threadMap.get(m.userId) || [];
-      if (!list.some((existing) => existing.id === m.id)) {
+      const existing = list.find((item) => item.id === m.id);
+      if (!existing) {
         list.push(m);
         threadMap.set(m.userId, list);
+      } else if ((m.status === 'READ' || m.readAt) && (!existing.readAt || existing.status !== 'READ')) {
+        existing.status = 'READ';
+        existing.readAt = m.readAt || existing.readAt;
       }
     }
 
@@ -1462,9 +1513,13 @@ class DataRepository {
         (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
       );
       const meta = threadMetaMap.get(userId);
-      const calculatedUnread = sortedMsgs.filter((m) => m.senderRole === 'USER' && m.status === 'SENT').length;
+      const calculatedUnread = sortedMsgs.filter(
+        (m) => m.senderRole === 'USER' && !m.readAt && m.status !== 'READ'
+      ).length;
       const unreadForAdmin = sortedMsgs.length > 0 ? calculatedUnread : (meta?.unreadForAdmin ?? 0);
-      const unreadForUser = sortedMsgs.filter((m) => m.senderRole !== 'USER' && m.status !== 'READ').length;
+      const unreadForUser = sortedMsgs.filter(
+        (m) => m.senderRole !== 'USER' && !m.readAt && m.status !== 'READ'
+      ).length;
       const lastMsg = sortedMsgs[sortedMsgs.length - 1];
 
       let lastPreview = '';
@@ -2039,6 +2094,9 @@ class DataRepository {
 
       // Also preload support threads and messages from PostgreSQL
       try {
+        await prisma.$executeRawUnsafe(
+          `ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "read_at" TIMESTAMP(3);`
+        ).catch(() => {});
         const dbThreads = await prisma.supportThread.findMany({ orderBy: { lastMessageAt: 'desc' } });
         for (const t of dbThreads) {
           this.supportThreads.set(t.userId, {
@@ -2053,7 +2111,8 @@ class DataRepository {
         const dbMsgs = await prisma.supportMessage.findMany({ orderBy: { createdAt: 'asc' } });
         for (const m of dbMsgs) {
           if (!this.supportMessages.some((existing) => existing.id === m.id)) {
-            const role = ((m.senderType || m.senderRole || 'USER').toUpperCase() === 'ADMIN' ? 'ADMIN' : 'USER') as 'USER' | 'ADMIN';
+            const rawRole = (m.senderType || m.senderRole || 'USER').toUpperCase();
+            const role = (rawRole === 'ADMIN' ? 'ADMIN' : (rawRole === 'SYSTEM' ? 'SYSTEM' : 'USER')) as 'USER' | 'ADMIN' | 'SYSTEM';
             const textVal = m.text ?? m.message ?? '';
             const imgUrl = m.imageUrl
             ? m.imageUrl.replace(/^http:\/\/(?!(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/|$))/i, 'https://')

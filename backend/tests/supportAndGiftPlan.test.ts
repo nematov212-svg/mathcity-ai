@@ -672,4 +672,113 @@ describe('Support Chat & Gift Plan Full-Stack Flow', () => {
       .send({});
     expect(doubleRevoke.status).toBe(400);
   });
+
+  it('10. Support Chat unread count (1 & 3 messages), readAt=now in single GET /messages, filter/sidebar decrease, refresh persistence & WS read event', async () => {
+    const uniq = `${Date.now()}_read`;
+    const rUser = await request(app)
+      .post('/api/auth/register')
+      .send({
+        displayName: 'Unread Badge User',
+        username: `unread_${uniq}`,
+        loginOrEmail: `unread_${uniq}@mathcity.ai`,
+        password: 'Password123!',
+        confirmPassword: 'Password123!',
+      });
+    expect(rUser.status).toBe(201);
+    const rToken = rUser.body.data.token;
+    const rUserId = rUser.body.data.user.id;
+    const rUsername = rUser.body.data.user.username;
+
+    // 1. User sends 1st message -> readAt must be undefined/null, unreadCount === 1
+    const m1 = await request(app)
+      .post('/api/support/messages')
+      .set('Authorization', `Bearer ${rToken}`)
+      .send({ message: 'Birinchi savol' });
+    expect(m1.status).toBe(200);
+    expect(m1.body.data.readAt).toBeUndefined();
+
+    const list1 = await request(app)
+      .get(`/api/admin/support/threads?search=${encodeURIComponent(rUsername)}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(list1.body.data[0].unreadCount).toBe(1);
+
+    // 2. User sends 2 more messages -> total unread === 3
+    await request(app)
+      .post('/api/support/messages')
+      .set('Authorization', `Bearer ${rToken}`)
+      .send({ message: 'Ikkinchi savol' });
+    await request(app)
+      .post('/api/support/messages')
+      .set('Authorization', `Bearer ${rToken}`)
+      .send({ message: 'Uchinchi savol' });
+
+    const list3 = await request(app)
+      .get(`/api/admin/support/threads?search=${encodeURIComponent(rUsername)}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(list3.body.data[0].unreadCount).toBe(3);
+
+    const unreadFilterBefore = await request(app)
+      .get('/api/admin/support/threads?filter=unread')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(unreadFilterBefore.body.data.some((t: any) => t.userId === rUserId)).toBe(true);
+    const totalBefore = unreadFilterBefore.body.totalUnread;
+    expect(totalBefore).toBeGreaterThanOrEqual(3);
+
+    // 3. Connect real-time user WebSocket client to listen for 'read' / 'support:messages_read'
+    const userWs = new WebSocket(`ws://127.0.0.1:${wsPort}/ws?token=${encodeURIComponent(rToken)}`);
+    await new Promise<void>((resolve, reject) => {
+      const timeout = setTimeout(() => reject(new Error('User WS auth timeout')), 5000);
+      userWs.on('message', (raw) => {
+        const msg = JSON.parse(raw.toString());
+        if (msg.type === 'auth_ok') {
+          clearTimeout(timeout);
+          resolve();
+        }
+      });
+    });
+
+    const readEvents: Record<string, any> = {};
+    const waitReadWs = new Promise<void>((resolve, reject) => {
+      const timeout = setTimeout(() => reject(new Error(`Missing WS read events: ${Object.keys(readEvents).join(',')}`)), 5000);
+      userWs.on('message', (raw) => {
+        const msg = JSON.parse(raw.toString());
+        if (msg.type === 'read' || msg.type === 'support:messages_read') {
+          readEvents[msg.type] = msg;
+        }
+        if (readEvents['read'] && readEvents['support:messages_read']) {
+          clearTimeout(timeout);
+          resolve();
+        }
+      });
+    });
+
+    // 4. Admin opens thread in ONE request -> marks all 3 unread messages readAt=now & emits WS 'read'
+    const openRes = await request(app)
+      .get(`/api/admin/support/${rUserId}/messages`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(openRes.status).toBe(200);
+    expect(openRes.body.data.markedCount).toBe(3);
+    expect(openRes.body.data.unreadCount).toBe(0);
+    expect(openRes.body.data.readAt).toBeTruthy();
+    const returnedMsgs = openRes.body.data.messages.filter((m: any) => m.senderRole === 'USER');
+    expect(returnedMsgs.length).toBe(3);
+    expect(returnedMsgs.every((m: any) => m.status === 'READ' && Boolean(m.readAt))).toBe(true);
+
+    await waitReadWs;
+    userWs.close();
+    expect(readEvents['read'].readAt).toBeTruthy();
+    expect(readEvents['support:messages_read'].userId).toBe(rUserId);
+
+    // 5. Simulate page refresh: threads list has unreadCount=0, unread filter excludes user, totalUnread decreased by 3
+    const listAfterRefresh = await request(app)
+      .get(`/api/admin/support/threads?search=${encodeURIComponent(rUsername)}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(listAfterRefresh.body.data[0].unreadCount).toBe(0);
+    expect(listAfterRefresh.body.totalUnread).toBe(totalBefore - 3);
+
+    const unreadFilterAfter = await request(app)
+      .get('/api/admin/support/threads?filter=unread')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(unreadFilterAfter.body.data.some((t: any) => t.userId === rUserId)).toBe(false);
+  });
 });

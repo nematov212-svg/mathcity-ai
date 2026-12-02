@@ -92,7 +92,10 @@ class SupportMessageItem {
       attachmentUrl: rawImg,
       attachmentWidth: json['attachmentWidth'] is int ? json['attachmentWidth'] as int : null,
       attachmentHeight: json['attachmentHeight'] is int ? json['attachmentHeight'] as int : null,
-      status: (json['status']?.toString() ?? 'SENT').toUpperCase(),
+      status: (json['status']?.toString().toUpperCase() == 'READ' ||
+              (json['readAt'] != null && json['readAt'].toString().isNotEmpty))
+          ? 'READ'
+          : (json['status']?.toString() ?? 'SENT').toUpperCase(),
       createdAt: json['createdAt'] != null
           ? DateTime.tryParse(json['createdAt'].toString()) ?? DateTime.now()
           : DateTime.now(),
@@ -414,7 +417,9 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
                   });
                 }
               }
-            } else if (type == 'messages_read' || type == 'support:messages_read') {
+            } else if (type == 'messages_read' ||
+                type == 'support:messages_read' ||
+                type == 'read') {
               if (mounted) {
                 setState(() {
                   for (var i = 0; i < _messages.length; i++) {
