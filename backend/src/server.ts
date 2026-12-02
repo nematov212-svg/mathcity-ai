@@ -15,6 +15,8 @@ const port = Number(process.env.PORT || config.port || (config.isProduction ? 10
 const host = '0.0.0.0';
 
 const server = http.createServer(app);
+// Initialize Real-time Support WebSockets (/ws) immediately so cold starts don't drop /ws upgrades
+supportSocketManager.init(server);
 
 server.listen(port, host, async () => {
   console.log(`=================================================`);
@@ -136,9 +138,6 @@ server.listen(port, host, async () => {
   } catch (err: any) {
     console.error(`❌ PostgreSQL connection check error: ${err?.message}`);
   }
-
-  // Initialize Real-time Support WebSockets (/ws)
-  supportSocketManager.init(server);
 
   // Initialize background SMS Reminder scheduler (quiet hours 23:00-08:00, 5-hour inactivity)
   initSmsReminderScheduler();
