@@ -626,7 +626,7 @@ adminRouter.get('/reports/plans', adminAuth, async (req: Request, res: Response)
         if (ev.metadata) {
           try {
             meta = JSON.parse(ev.metadata);
-          } catch (_) {}
+          } catch (_) { }
         }
         const planStr = (ev.planName || '').toUpperCase();
         const planType: 'PRO' | 'MAX' = (planStr.includes('MAX') || ev.amountUzs >= 56000) ? 'MAX' : 'PRO';
@@ -958,39 +958,30 @@ adminRouter.post('/students/:id/bonus', adminAuth, (req: AuthenticatedAdminReque
     });
   }
 
+  if (maxDaysAdded > 0 || proDaysAdded > 0) {
+    const tariffPlan: 'PRO' | 'MAX' = maxDaysAdded > 0 ? 'MAX' : 'PRO';
+    const targetDays = maxDaysAdded > 0 ? maxDaysAdded : proDaysAdded;
+    const targetPeriod: 'MONTHLY' | 'YEARLY' = targetDays >= 360 ? 'YEARLY' : 'MONTHLY';
+    try {
+      repository.applyTariff(user.id, tariffPlan, targetPeriod, {
+        customDays: targetDays,
+        adminGranted: true,
+        source: 'BONUS',
+        reason: String(reason).trim(),
+      });
+    } catch (tariffErr: any) {
+      return res.status(400).json({
+        success: false,
+        error: tariffErr?.message || 'Tarifni qo‘llab bo‘lmadi.',
+      });
+    }
+  }
+
   if (coinsAdded > 0) {
     repository.creditCoins(user.id, coinsAdded, String(reason).trim());
   }
   if (xpAdded > 0) {
     repository.addXP(user.id, xpAdded);
-  }
-  if (maxDaysAdded > 0) {
-    const now = Date.now();
-    const currentExpiry =
-      user.planExpiresAt && new Date(user.planExpiresAt).getTime() > now
-        ? new Date(user.planExpiresAt).getTime()
-        : now;
-    const newExpiry = new Date(currentExpiry + maxDaysAdded * 24 * 3600 * 1000).toISOString();
-    user.plan = 'MAX';
-    user.planExpiresAt = newExpiry;
-    user.subscription.status = 'PRO_ACTIVE';
-    user.subscription.proExpiresAt = newExpiry;
-    user.subscription.planName = 'Admin Bonus MAX';
-    user.subscription.priceMonthlyUzs = 0;
-  } else if (proDaysAdded > 0) {
-    const now = Date.now();
-    const baseExp = user.planExpiresAt || user.subscription.proExpiresAt;
-    let currentExpiry = now;
-    if ((user.subscription.status === 'PRO_ACTIVE' || user.plan === 'PRO') && baseExp) {
-      currentExpiry = Math.max(now, new Date(baseExp).getTime());
-    }
-    const newExpiry = new Date(currentExpiry + proDaysAdded * 24 * 3600 * 1000).toISOString();
-    if (user.plan !== 'MAX') user.plan = 'PRO';
-    user.planExpiresAt = newExpiry;
-    user.subscription.status = 'PRO_ACTIVE';
-    user.subscription.proExpiresAt = newExpiry;
-    user.subscription.planName = 'Admin Bonus PRO';
-    user.subscription.priceMonthlyUzs = 0;
   }
 
   repository.updateUser(user.id, {
@@ -1053,7 +1044,7 @@ adminRouter.post('/students/:id/bonus', adminAuth, (req: AuthenticatedAdminReque
       type: 'revenue:updated',
       data: { kind: 'bonus_granted', bonusId: record.id },
     });
-  } catch (_) {}
+  } catch (_) { }
 
   return res.json({
     success: true,
@@ -1069,25 +1060,37 @@ adminRouter.post('/students/:id/bonus', adminAuth, (req: AuthenticatedAdminReque
   });
 });
 
-// 1. Grant Plan (Pro / Max: 1 month / 1 year)
-adminRouter.post('/students/:id/grant-plan', adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
+// 1. Grant Plan (Pro / Max: 1 month / 1 year) via unified applyTariff()
+adminRouter.post(['/students/:id/grant-plan', '/users/:id/subscription'], adminAuth, async (req: AuthenticatedAdminRequest, res: Response) => {
   const studentId = String(req.params.id);
   const user = repository.getUserById(studentId);
   if (!user) {
     return res.status(404).json({ success: false, error: 'O‘quvchi hisobi topilmadi.' });
   }
 
-  const { plan, duration, customDays, reason } = req.body;
-  const targetPlan: 'PRO' | 'MAX' = plan === 'MAX' ? 'MAX' : 'PRO';
-  const isYearly = duration === '1_YEAR' || duration === 'YEARLY';
-  const durationType = isYearly ? 'YEARLY' : 'MONTHLY';
-  const effectiveReason = (reason || `Admin tomonidan berilgan ${targetPlan} obunasi`).trim();
+  const rawPlan = String(req.body.plan || req.body.tier || 'PRO').toUpperCase();
+  const targetPlan: 'PRO' | 'MAX' = rawPlan === 'MAX' ? 'MAX' : 'PRO';
+  const rawPeriod = String(req.body.period || req.body.planType || req.body.duration || 'MONTHLY').toUpperCase();
+  const durationType: 'MONTHLY' | 'YEARLY' = rawPeriod.includes('YEAR') ? 'YEARLY' : 'MONTHLY';
+  const effectiveReason = String(req.body.reason || `Admin tomonidan berilgan ${targetPlan} obunasi`).trim();
 
-  const days = customDays ? Number(customDays) : (isYearly ? 365 : 30);
-  const result = repository.upgradeUserPlan(user.id, targetPlan, durationType, {
-    customDays: days,
-    adminGranted: true,
-  });
+  const customDays = req.body.customDays ? Number(req.body.customDays) : undefined;
+  const days = customDays || (durationType === 'YEARLY' ? 365 : 30);
+
+  let result;
+  try {
+    result = repository.applyTariff(user.id, targetPlan, durationType, {
+      customDays: customDays ? days : undefined,
+      adminGranted: true,
+      source: 'ADMIN',
+      reason: effectiveReason,
+    });
+  } catch (err: any) {
+    return res.status(400).json({
+      success: false,
+      error: err?.message || 'Tarifni faollashtirib bo‘lmadi.',
+    });
+  }
 
   bonusStore.recordBonus({
     userId: user.id,
@@ -1097,7 +1100,8 @@ adminRouter.post('/students/:id/grant-plan', adminAuth, (req: AuthenticatedAdmin
     adminUsername: req.adminUser?.username || 'mirzobek',
     coinsGranted: 0,
     xpGranted: 0,
-    proDaysGranted: days,
+    proDaysGranted: targetPlan === 'PRO' ? days : 0,
+    maxDaysGranted: targetPlan === 'MAX' ? days : 0,
     reason: `[ADMIN_GRANT_${targetPlan}] ${effectiveReason}`,
   });
 
@@ -1107,15 +1111,26 @@ adminRouter.post('/students/:id/grant-plan', adminAuth, (req: AuthenticatedAdmin
     action: targetPlan === 'MAX' ? 'GRANT_MAX_PLAN' : 'GRANT_PRO_PLAN',
     targetType: 'USER',
     targetId: user.id,
-    details: { plan: targetPlan, duration: durationType, days, reason: effectiveReason },
+    details: { plan: targetPlan, duration: durationType, days, reason: effectiveReason, expiresAt: result.planExpiresAt },
   });
+
+  try {
+    await repository.createSupportMessage(
+      user.id,
+      'ADMIN',
+      `Sizga administrator tomonidan MathCity ${targetPlan} (${durationType === 'YEARLY' ? '1 Yillik' : '1 Oylik'}) tarifi taqdim etildi 🎉`,
+      { type: 'system' }
+    );
+  } catch (_) { }
 
   // Real-time WebSocket emission to user's app
   supportSocketManager.sendToUser(user.id, {
     type: 'plan_granted',
     plan: targetPlan,
+    period: durationType,
     planExpiresAt: result.planExpiresAt,
     daysRemaining: result.daysRemaining,
+    totalDays: result.totalDays,
     badgeText: targetPlan,
     message: `Tabriklaymiz! Sizga admin tomonidan MathCity ${targetPlan === 'MAX' ? 'Max' : 'Pro'} tarifi taqdim etildi! 🎉`,
   });
@@ -1126,8 +1141,10 @@ adminRouter.post('/students/:id/grant-plan', adminAuth, (req: AuthenticatedAdmin
     data: {
       userId: user.id,
       plan: targetPlan,
+      period: durationType,
       planExpiresAt: result.planExpiresAt,
       daysRemaining: result.daysRemaining,
+      totalDays: result.totalDays,
       proratedDaysAdded: result.proratedDaysAdded,
     },
   });
@@ -1479,7 +1496,7 @@ adminRouter.post(
       });
 
       // Offline / 2-minute unread SMS alert (strictly to target user's phone, 30m cooldown, non-blocking)
-      notifyUserOnAdminSupportMessage(user, msg).catch(() => {});
+      notifyUserOnAdminSupportMessage(user, msg).catch(() => { });
 
       return res.status(201).json({ success: true, data: msg });
     } catch (err: any) {
@@ -1511,7 +1528,7 @@ adminRouter.patch(['/support/:threadId/status', '/support/threads/:threadId/stat
         where: { OR: [{ userId }, { id: threadOrUserId }] },
         data: { status },
       });
-    } catch (_) {}
+    } catch (_) { }
   }
   return res.json({ success: true, status, userId });
 });
@@ -1621,67 +1638,7 @@ adminRouter.post(['/users/:id/xp', '/students/:id/xp'], adminAuth, async (req: A
   });
 });
 
-// 3. Grant Plan (Pro / Max)
-adminRouter.post(['/users/:id/subscription', '/students/:id/grant-plan'], adminAuth, async (req: AuthenticatedAdminRequest, res: Response) => {
-  const userId = String(req.params.id);
-  const user = repository.getUserById(userId);
-  if (!user) return res.status(404).json({ success: false, error: 'Foydalanuvchi topilmadi.' });
-
-  const rawPlan = String(req.body.plan || req.body.tier || 'PRO').toUpperCase();
-  const plan: 'PRO' | 'MAX' = rawPlan === 'MAX' ? 'MAX' : 'PRO';
-  const rawPeriod = String(req.body.period || req.body.planType || 'MONTHLY').toUpperCase();
-  const period: 'MONTHLY' | 'YEARLY' = rawPeriod.includes('YEAR') ? 'YEARLY' : 'MONTHLY';
-  const reason = String(req.body.reason || 'Admin tomonidan taqdim etildi').trim();
-
-  const result = repository.upgradeUserPlan(user.id, plan, period, {
-    adminGranted: true,
-    provider: 'ADMIN',
-  });
-
-  adminStore.logAction({
-    adminId: req.adminUser?.id || 'admin',
-    adminUsername: req.adminUser?.username || 'admin',
-    action: 'GRANT_SUBSCRIPTION',
-    targetType: 'USER',
-    targetId: user.id,
-    details: { plan, period, reason, expiresAt: result.planExpiresAt },
-  });
-
-  // Real-time broadcast to user client
-  supportSocketManager.sendToUser(user.id, {
-    type: 'user_updated',
-    data: {
-      plan,
-      isProActive: true,
-      isMaxActive: plan === 'MAX',
-      planExpiresAt: result.planExpiresAt,
-    },
-  });
-
-  // Optional: add a system message in support chat
-  try {
-    await repository.createSupportMessage(
-      user.id,
-      'ADMIN',
-      `Sizga administrator tomonidan MathCity ${plan} (${period === 'YEARLY' ? '1 Yillik' : '1 Oylik'}) tarifi taqdim etildi 🎉`,
-      { type: 'system' }
-    );
-  } catch (_) { }
-
-  return res.json({
-    success: true,
-    data: {
-      userId: user.id,
-      plan,
-      period,
-      planExpiresAt: result.planExpiresAt,
-      daysRemaining: result.daysRemaining,
-      message: `MathCity ${plan} (${period === 'YEARLY' ? '1 yillik' : '1 oylik'}) muvaffaqiyatli taqdim etildi!`,
-    },
-  });
-});
-
-// 3B. Gift Plan (Pro / Max with custom days, recorded as GIFT transaction with 0 revenue)
+// 3B. Gift Plan (Pro / Max with custom days via unified applyTariff(), recorded as GIFT 0 UZS)
 adminRouter.post(['/users/:id/gift-plan', '/students/:id/gift-plan'], adminAuth, async (req: AuthenticatedAdminRequest, res: Response) => {
   const userId = String(req.params.id);
   const user = await repository.ensureUserLoaded(userId);
@@ -1710,11 +1667,21 @@ adminRouter.post(['/users/:id/gift-plan', '/students/:id/gift-plan'], adminAuth,
   const period: 'MONTHLY' | 'YEARLY' = days >= 360 ? 'YEARLY' : 'MONTHLY';
   const reason = String(req.body.reason || 'Admin tomonidan sovg‘a qilindi').trim();
 
-  const result = repository.upgradeUserPlan(user.id, plan, period, {
-    customDays: days,
-    adminGranted: true,
-    provider: 'GIFT',
-  });
+  let result;
+  try {
+    result = repository.applyTariff(user.id, plan, period, {
+      customDays: days,
+      adminGranted: true,
+      source: 'GIFT',
+      provider: 'GIFT',
+      reason,
+    });
+  } catch (err: any) {
+    return res.status(400).json({
+      success: false,
+      error: err?.message || 'Tarif sovg‘a qilib bo‘lmadi.',
+    });
+  }
 
   // Record in payments ledger as GIFT (0 UZS — strictly excluded from paid revenue)
   const giftTx = paymentDataStore.recordTransaction({
@@ -1774,7 +1741,7 @@ adminRouter.post(['/users/:id/gift-plan', '/students/:id/gift-plan'], adminAuth,
       data: supportMsg,
       targetUserId: user.id,
     });
-  } catch (_) {}
+  } catch (_) { }
 
   supportSocketManager.sendToUser(user.id, {
     type: 'plan_granted',
@@ -2113,10 +2080,13 @@ adminRouter.post('/revenue/transactions', adminAuth, (req: AuthenticatedAdminReq
   });
 
   if ((tx.status === 'SUCCESS') && method !== 'GIFT' && tx.amountUzs > 0) {
-    repository.upgradeUserPlan(user.id, tier, cycle, {
-      provider: method,
-      orderId: tx.transactionId || tx.id,
-    });
+    try {
+      repository.applyTariff(user.id, tier, cycle, {
+        provider: method,
+        orderId: tx.transactionId || tx.id,
+        source: 'PAYMENT',
+      });
+    } catch (_) { }
   }
 
   adminStore.logAction({
@@ -3840,36 +3810,27 @@ adminRouter.post('/finance/bonuses', adminAuth, (req: AuthenticatedAdminRequest,
   } else if (normalizedType === 'XP') {
     xpAdded = numAmount;
     repository.addXP(user.id, xpAdded);
-  } else if (normalizedType === 'PRO_DAYS') {
+  } else if (normalizedType === 'PRO_DAYS' || normalizedType === 'MAX_DAYS') {
     if (numAmount > cfg.bonusMaxDaysLimit) {
-      return res.status(400).json({ success: false, error: `Maksimal Pro bonus kuni: ${cfg.bonusMaxDaysLimit}` });
+      return res.status(400).json({ success: false, error: `Maksimal bonus kuni: ${cfg.bonusMaxDaysLimit}` });
     }
-    proDaysAdded = numAmount;
-    const now = Date.now();
-    const baseExp = user.planExpiresAt || user.subscription.proExpiresAt;
-    const currentExp = baseExp && new Date(baseExp).getTime() > now ? new Date(baseExp).getTime() : now;
-    const nextExp = new Date(currentExp + proDaysAdded * 24 * 3600 * 1000).toISOString();
-    if (user.plan !== 'MAX') user.plan = 'PRO';
-    user.planExpiresAt = nextExp;
-    user.subscription.status = 'PRO_ACTIVE';
-    user.subscription.proExpiresAt = nextExp;
-    user.subscription.planName = 'Admin Bonus PRO';
-    user.subscription.priceMonthlyUzs = 0;
-  } else if (normalizedType === 'MAX_DAYS') {
-    if (numAmount > cfg.bonusMaxDaysLimit) {
-      return res.status(400).json({ success: false, error: `Maksimal Max bonus kuni: ${cfg.bonusMaxDaysLimit}` });
+    const tariffPlan: 'PRO' | 'MAX' = normalizedType === 'MAX_DAYS' ? 'MAX' : 'PRO';
+    if (tariffPlan === 'MAX') maxDaysAdded = numAmount;
+    else proDaysAdded = numAmount;
+
+    try {
+      repository.applyTariff(user.id, tariffPlan, numAmount >= 360 ? 'YEARLY' : 'MONTHLY', {
+        customDays: numAmount,
+        adminGranted: true,
+        source: 'BONUS',
+        reason: cleanReason,
+      });
+    } catch (tariffErr: any) {
+      return res.status(400).json({
+        success: false,
+        error: tariffErr?.message || 'Tarif bonusini qo‘llab bo‘lmadi.',
+      });
     }
-    maxDaysAdded = numAmount;
-    const now = Date.now();
-    const baseExp = user.planExpiresAt || user.subscription.proExpiresAt;
-    const currentExp = baseExp && new Date(baseExp).getTime() > now ? new Date(baseExp).getTime() : now;
-    const nextExp = new Date(currentExp + maxDaysAdded * 24 * 3600 * 1000).toISOString();
-    user.plan = 'MAX';
-    user.planExpiresAt = nextExp;
-    user.subscription.status = 'PRO_ACTIVE';
-    user.subscription.proExpiresAt = nextExp;
-    user.subscription.planName = 'Admin Bonus MAX';
-    user.subscription.priceMonthlyUzs = 0;
   } else {
     return res.status(400).json({ success: false, error: 'Noto‘g‘ri bonus turi.' });
   }
@@ -3928,7 +3889,7 @@ adminRouter.post('/finance/bonuses', adminAuth, (req: AuthenticatedAdminRequest,
       type: 'revenue:updated',
       data: { kind: 'bonus_granted', bonusId: record.id },
     });
-  } catch (_) {}
+  } catch (_) { }
 
   return res.json({
     success: true,
@@ -4553,10 +4514,10 @@ adminRouter.post('/games/house/catalog/import', adminAuth, (req: AuthenticatedAd
     const name = String(raw.name || '').trim();
     const id = String(
       raw.id ||
-        name
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '_')
-          .replace(/^_+|_+$/g, '')
+      name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '')
     ).trim();
     if (!id || !name) {
       errors.push({ index: i, id, error: 'id va name majburiy' });

@@ -94,7 +94,7 @@ describe('MathCity AI — Unified Plans, Authoritative Rewards, AI Quota & Histo
       expect(res.body.error).toContain('Sizda Max faol, Pro kerak emas');
     });
 
-    it('Converts remaining PRO days into bonus MAX days cleanly', async () => {
+    it('Replaces active PRO cleanly with fresh 30-day MAX (no Pro days carryover)', async () => {
       const tempPro = await registerUser('pro_to_max');
       await request(app)
         .post('/api/subscriptions/purchase')
@@ -107,8 +107,9 @@ describe('MathCity AI — Unified Plans, Authoritative Rewards, AI Quota & Histo
         .send({ platform: 'web', plan: 'MAX', planType: 'MONTHLY' });
       expect(upRes.status).toBe(200);
       expect(upRes.body.data.plan).toBe('MAX');
-      // 30 base MAX days + ~15 converted days (> 30)
-      expect(upRes.body.data.proDaysRemaining).toBeGreaterThan(30);
+      // Fresh 30 days from activation; Pro's remaining days are NOT added
+      expect(upRes.body.data.proDaysRemaining).toBe(30);
+      expect(upRes.body.data.totalDays).toBe(30);
     });
 
     it('Auto-reverts expired plan to FREE and emits 3-day / 1-day warning before expiry', async () => {

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mathcity_ai/core/widgets/plan_widgets.dart';
 import 'package:mathcity_ai/features/games/models/store_item.dart';
 import 'package:mathcity_ai/features/games/screens/store_sheet.dart';
 import 'package:mathcity_ai/features/games/widgets/store_item_detail_sheet.dart';
+import 'package:mathcity_ai/shared/models/student_model.dart';
 
 void main() {
   group('House Store Live API Model & Widget Tests', () {
@@ -102,6 +104,94 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Misol yechib coin yig‘ing'), findsOneWidget);
+    });
+  });
+
+  group('Tariff 30-Day Progress, Expiry & PlanStatusCard Tests', () {
+    test('StudentModel calculates 30-day monthly base accurately and auto-expires to FREE', () {
+      final exp30 = DateTime.now().add(const Duration(days: 30)).toIso8601String();
+      final maxStudent = StudentModel.fromJson({
+        'id': 'u1',
+        'email': 'u1@example.com',
+        'displayName': 'Max User',
+        'age': 12,
+        'mode': 'KIDS',
+        'grade': 5,
+        'coinBalance': 100,
+        'totalXP': 200,
+        'level': 2,
+        'cityLevel': 1,
+        'plan': 'MAX',
+        'planExpiresAt': exp30,
+        'subscription': {
+          'plan': 'MAX',
+          'planName': 'MathCity Max 1 Oylik',
+          'planPeriod': 'MONTHLY',
+          'totalDays': 30,
+          'status': 'PRO_ACTIVE',
+          'isProActive': true,
+          'isMaxActive': true,
+          'proExpiresAt': exp30,
+        },
+      });
+
+      expect(maxStudent.effectivePlan, 'MAX');
+      expect(maxStudent.proDaysRemaining, 30);
+      expect(maxStudent.planTotalDays, 30);
+
+      // Expired tariff automatically reverts to FREE in UI model
+      final pastExp = DateTime.now().subtract(const Duration(minutes: 5)).toIso8601String();
+      final expiredStudent = StudentModel.fromJson({
+        'id': 'u2',
+        'email': 'u2@example.com',
+        'displayName': 'Expired Max',
+        'age': 12,
+        'mode': 'KIDS',
+        'grade': 5,
+        'coinBalance': 100,
+        'totalXP': 200,
+        'level': 2,
+        'cityLevel': 1,
+        'plan': 'MAX',
+        'planExpiresAt': pastExp,
+        'subscription': {
+          'plan': 'MAX',
+          'status': 'PRO_ACTIVE',
+          'isProActive': true,
+          'isMaxActive': true,
+          'proExpiresAt': pastExp,
+        },
+      });
+
+      expect(expiredStudent.effectivePlan, 'FREE');
+      expect(expiredStudent.isMax, isFalse);
+      expect(expiredStudent.proDaysRemaining, 0);
+    });
+
+    testWidgets('PlanStatusCard renders "MathCity Max faol" with 30 kun qoldi on 30-day base', (tester) async {
+      final exp30 = DateTime.now().add(const Duration(days: 30)).toIso8601String();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PlanStatusCard(
+              plan: 'MAX',
+              planName: 'MathCity Max 1 Oylik',
+              expiresAt: exp30,
+              daysRemaining: 30,
+              totalDays: 30,
+            ),
+          ),
+        ),
+      );
+      // Max badge uses a repeating shimmer animation, so pump a bounded frame
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(find.text('MathCity Max faol'), findsOneWidget);
+      expect(find.textContaining('30 kun qoldi'), findsWidgets);
+      final progressBar = tester.widget<LinearProgressIndicator>(
+        find.byType(LinearProgressIndicator),
+      );
+      expect(progressBar.value, closeTo(1.0, 0.01));
     });
   });
 }

@@ -337,10 +337,15 @@ paymentsRouter.post('/click/complete', (req: Request, res: Response) => {
     settled: false,
   });
 
-  repository.upgradeUserPlan(user.id, targetTier, planType, {
-    provider: 'CLICK',
-    orderId: click_trans_id?.toString(),
-  });
+  try {
+    repository.applyTariff(user.id, targetTier, planType, {
+      provider: 'CLICK',
+      orderId: click_trans_id?.toString(),
+      source: 'PAYMENT',
+    });
+  } catch (err: any) {
+    return res.json({ error: -5, error_note: err?.message || 'Sizda Max faol, Pro kerak emas' });
+  }
 
   if (repository.isNewUserDiscountEligible(user).eligible || amountUzs < 29000 || (isMaxTier && amountUzs < 56000)) {
     repository.markNewUserDiscountUsed(user.id);
@@ -428,11 +433,20 @@ paymentsRouter.post('/confirm-order', authMiddleware, (req: AuthenticatedRequest
     settled: true,
   });
 
-  // Activate Plan on user account
-  const result = repository.upgradeUserPlan(user.id, targetTier, billingCycle, {
-    provider: chosenProvider,
-    orderId: order.id,
-  });
+  // Activate Plan on user account via unified applyTariff
+  let result;
+  try {
+    result = repository.applyTariff(user.id, targetTier, billingCycle, {
+      provider: chosenProvider,
+      orderId: order.id,
+      source: 'PAYMENT',
+    });
+  } catch (err: any) {
+    return res.status(409).json({
+      success: false,
+      error: err?.message || 'Sizda Max faol, Pro kerak emas',
+    });
+  }
   if (order.isDiscountApplied || repository.isNewUserDiscountEligible(user).eligible) {
     repository.markNewUserDiscountUsed(user.id);
   }

@@ -107,6 +107,19 @@ export interface UserSubscription {
 
 export type UserPlan = 'FREE' | 'PRO' | 'MAX';
 
+export interface TariffRecord {
+  id: string;
+  userId: string;
+  plan: 'PRO' | 'MAX';
+  period: 'MONTHLY' | 'YEARLY';
+  status: 'ACTIVE' | 'REPLACED' | 'EXPIRED' | 'CANCELED';
+  activatedAt: string;
+  expiresAt: string;
+  source: 'PAYMENT' | 'ADMIN' | 'GIFT' | 'BONUS' | 'MIGRATION';
+  orderId?: string;
+  reason?: string;
+}
+
 export interface SupportMessageModel {
   id: string;
   threadId?: string;
@@ -553,6 +566,7 @@ class DataRepository {
   private houseCatalog: HouseCatalogItem[] = INITIAL_HOUSE_CATALOG.map((item, idx) =>
     enrichHouseCatalogItem(item, idx, INITIAL_HOUSE_CATALOG)
   );
+  private tariffHistory: Map<string, TariffRecord[]> = new Map();
   public activeGameSessions = new Map<string, { sessionId: string; userId: string; gameId: string; startedAt: number; completed: boolean }>();
   private supportThreads = new Map<
     string,
@@ -583,15 +597,17 @@ class DataRepository {
     if (!user) return 'FREE';
     const now = Date.now();
 
-    // Check expiration
+    // Automatic expiration check on every read/request
     const expiryStr = user.planExpiresAt || user.subscription?.proExpiresAt;
-    if (expiryStr && new Date(expiryStr).getTime() < now) {
+    if (expiryStr && new Date(expiryStr).getTime() <= now) {
       if (user.plan && user.plan !== 'FREE') {
         user.plan = 'FREE';
         user.planExpiresAt = undefined;
         if (user.subscription) {
           user.subscription.status = 'PRO_EXPIRED';
+          user.subscription.proExpiresAt = undefined;
         }
+        this.markUserActiveTariffsInactive(user.id, 'EXPIRED');
         this.persistUserToDatabase(user).catch(() => { });
       }
       return 'FREE';
@@ -605,6 +621,63 @@ class DataRepository {
     }
 
     return 'FREE';
+  }
+
+  private markUserActiveTariffsInactive(
+    userId: string,
+    newStatus: 'REPLACED' | 'EXPIRED' | 'CANCELED'
+  ): void {
+    const history = this.tariffHistory.get(userId);
+    if (history) {
+      for (const rec of history) {
+        if (rec.status === 'ACTIVE') {
+          rec.status = newStatus;
+        }
+      }
+    }
+    if (isDatabaseHealthy() && (prisma as any).tariffHistory) {
+      void (prisma as any).tariffHistory
+        .updateMany({
+          where: { userId, status: 'ACTIVE' },
+          data: { status: newStatus },
+        })
+        .catch(() => {});
+    }
+  }
+
+  getUserTariffHistory(userId: string): TariffRecord[] {
+    return [...(this.tariffHistory.get(userId) || [])].sort(
+      (a, b) => new Date(b.activatedAt).getTime() - new Date(a.activatedAt).getTime()
+    );
+  }
+
+  getActiveTariffRecord(userId: string): TariffRecord | undefined {
+    const user = this.getUserById(userId);
+    if (user) {
+      const activePlan = this.getUserPlan(user);
+      if (activePlan === 'FREE') return undefined;
+    }
+    return (this.tariffHistory.get(userId) || []).find((r) => r.status === 'ACTIVE');
+  }
+
+  expireElapsedTariffs(): number {
+    let expiredCount = 0;
+    const seen = new Set<string>();
+    const now = Date.now();
+    for (const u of this.users.values()) {
+      if (seen.has(u.id)) continue;
+      seen.add(u.id);
+      const expiryStr = u.planExpiresAt || u.subscription?.proExpiresAt;
+      if (
+        (u.plan === 'PRO' || u.plan === 'MAX' || u.subscription?.status === 'PRO_ACTIVE') &&
+        expiryStr &&
+        new Date(expiryStr).getTime() <= now
+      ) {
+        this.getUserPlan(u);
+        expiredCount++;
+      }
+    }
+    return expiredCount;
   }
 
   isUserPro(user: UserAccount | null | undefined): boolean {
@@ -675,6 +748,193 @@ class DataRepository {
     };
   }
 
+  /**
+   * Unified Single-Entry Tariff Activation Function.
+   * All payment, admin grant/gift, bonus, and IAP paths MUST go through applyTariff().
+   */
+  applyTariff(
+    userId: string,
+    targetPlan: 'PRO' | 'MAX',
+    period: 'MONTHLY' | 'YEARLY' = 'MONTHLY',
+    options?: {
+      provider?: string;
+      orderId?: string;
+      customDays?: number;
+      adminGranted?: boolean;
+      source?: 'PAYMENT' | 'ADMIN' | 'GIFT' | 'BONUS';
+      reason?: string;
+    }
+  ): {
+    success: boolean;
+    plan: 'PRO' | 'MAX';
+    period: 'MONTHLY' | 'YEARLY';
+    planExpiresAt: string;
+    activatedAt: string;
+    daysRemaining: number;
+    totalDays: number;
+    proratedDaysAdded: number;
+    replacedPreviousPlan: boolean;
+    message: string;
+  } {
+    const user = this.getUserById(userId);
+    if (!user) throw new Error('Foydalanuvchi topilmadi');
+
+    const currentPlan = this.getUserPlan(user);
+
+    // 1. Strict downgrade block: MAX active user CANNOT be downgraded to PRO (even by admin)
+    if (currentPlan === 'MAX' && targetPlan === 'PRO') {
+      throw new Error('Sizda Max faol, Pro kerak emas');
+    }
+
+    const now = Date.now();
+    const durationDays = options?.customDays
+      ? Math.max(1, Math.round(options.customDays))
+      : period === 'YEARLY'
+        ? 365
+        : 30;
+
+    let activatedAtMs = now;
+    let baseTimeMs = now;
+    let replacedPreviousPlan = false;
+    let prevReplaceStatus: 'REPLACED' | 'EXPIRED' = 'EXPIRED';
+
+    if (currentPlan === 'PRO' && targetPlan === 'MAX') {
+      // 2. PRO -> MAX: Replace active PRO immediately, NO carryover of Pro remaining days!
+      // Max duration starts fresh from activation time (+30d monthly or +365d yearly).
+      prevReplaceStatus = 'REPLACED';
+      replacedPreviousPlan = true;
+      activatedAtMs = now;
+      baseTimeMs = now;
+    } else if (currentPlan === targetPlan) {
+      // 3. Same tariff renewal (PRO->PRO or MAX->MAX): extend existing expiry by +30/+365 days
+      prevReplaceStatus = 'REPLACED';
+      const currentExpiry = new Date(user.planExpiresAt || user.subscription.proExpiresAt || now).getTime();
+      if (currentExpiry > now) {
+        baseTimeMs = currentExpiry;
+      }
+      const prevStart = user.subscription?.proStartedAt ? new Date(user.subscription.proStartedAt).getTime() : NaN;
+      activatedAtMs = Number.isFinite(prevStart) ? prevStart : now;
+    } else {
+      // 4. FREE -> PRO or FREE -> MAX
+      prevReplaceStatus = 'EXPIRED';
+      activatedAtMs = now;
+      baseTimeMs = now;
+    }
+
+    const newExpiryMs = baseTimeMs + durationDays * 86400000;
+    const activatedAt = new Date(activatedAtMs).toISOString();
+    const newExpiresAt = new Date(newExpiryMs).toISOString();
+    const daysRemaining = Math.max(0, Math.ceil((newExpiryMs - now) / 86400000));
+    const totalDays = Math.max(durationDays, Math.ceil((newExpiryMs - activatedAtMs) / 86400000));
+
+    // Create single ACTIVE tariff history record (older ones remain inactive in history)
+    const record: TariffRecord = {
+      id: `th_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      userId: user.id,
+      plan: targetPlan,
+      period,
+      status: 'ACTIVE',
+      activatedAt,
+      expiresAt: newExpiresAt,
+      source:
+        options?.source ||
+        (options?.provider === 'GIFT' ? 'GIFT' : options?.adminGranted ? 'ADMIN' : 'PAYMENT'),
+      orderId: options?.orderId,
+      reason: options?.reason,
+    };
+    const list = this.tariffHistory.get(user.id) || [];
+    for (const r of list) {
+      if (r.status === 'ACTIVE') r.status = prevReplaceStatus;
+    }
+    list.unshift(record);
+    this.tariffHistory.set(user.id, list);
+
+    // Synchronize canonical User & Subscription state
+    user.plan = targetPlan;
+    user.planExpiresAt = newExpiresAt;
+    user.subscription.status = 'PRO_ACTIVE';
+    user.subscription.planName =
+      targetPlan === 'MAX'
+        ? period === 'YEARLY'
+          ? 'MathCity Max 1 Yillik'
+          : 'MathCity Max 1 Oylik'
+        : period === 'YEARLY'
+          ? 'MathCity Pro 1 Yillik'
+          : 'MathCity Pro 1 Oylik';
+    user.subscription.proStartedAt = activatedAt;
+    user.subscription.proExpiresAt = newExpiresAt;
+    user.subscription.priceMonthlyUzs = targetPlan === 'MAX' ? 56000 : 29000;
+
+    this.updateUser(user.id, user);
+    this.persistUserToDatabase(user).catch(() => { });
+    if (isDatabaseHealthy() && (prisma as any).tariffHistory) {
+      void (prisma as any).tariffHistory
+        .updateMany({
+          where: { userId: user.id, status: 'ACTIVE' },
+          data: { status: prevReplaceStatus },
+        })
+        .then(() =>
+          (prisma as any).tariffHistory.create({
+            data: {
+              id: record.id,
+              userId: record.userId,
+              plan: record.plan,
+              period: record.period,
+              status: 'ACTIVE',
+              activatedAt: new Date(record.activatedAt),
+              expiresAt: new Date(record.expiresAt),
+              source: record.source,
+              orderId: record.orderId || null,
+              reason: record.reason || null,
+            },
+          })
+        )
+        .catch(() => {});
+    }
+
+    // Broadcast real-time update to connected user sockets
+    try {
+      const payload = {
+        type: 'plan_updated',
+        plan: targetPlan,
+        period,
+        planExpiresAt: newExpiresAt,
+        activatedAt,
+        daysRemaining,
+        totalDays,
+        coinBalance: user.coinBalance,
+        badgeText: targetPlan,
+      };
+      if ((global as any).broadcastUserUpdate) {
+        (global as any).broadcastUserUpdate(user.id, payload);
+      }
+      supportSocketManager.sendToUser(user.id, {
+        type: 'user_updated',
+        data: {
+          plan: targetPlan,
+          isProActive: true,
+          isMaxActive: targetPlan === 'MAX',
+          planExpiresAt: newExpiresAt,
+          proDaysRemaining: daysRemaining,
+          totalDays,
+        },
+      });
+    } catch (_) { }
+
+    return {
+      success: true,
+      plan: targetPlan,
+      period,
+      planExpiresAt: newExpiresAt,
+      activatedAt,
+      daysRemaining,
+      totalDays,
+      proratedDaysAdded: 0,
+      replacedPreviousPlan,
+      message: `MathCity ${targetPlan === 'MAX' ? 'Max' : 'Pro'} muvaffaqiyatli faollashtirildi!`,
+    };
+  }
+
   upgradeUserPlan(
     userId: string,
     targetPlan: 'PRO' | 'MAX',
@@ -684,85 +944,11 @@ class DataRepository {
       orderId?: string;
       customDays?: number;
       adminGranted?: boolean;
+      source?: 'PAYMENT' | 'ADMIN' | 'GIFT' | 'BONUS';
+      reason?: string;
     }
-  ): {
-    success: boolean;
-    plan: 'PRO' | 'MAX';
-    planExpiresAt: string;
-    daysRemaining: number;
-    proratedDaysAdded: number;
-    message: string;
-  } {
-    const user = this.getUserById(userId);
-    if (!user) throw new Error('Foydalanuvchi topilmadi');
-
-    const currentPlan = this.getUserPlan(user);
-
-    // Downgrade protection: Max user cannot downgrade to Pro
-    if (currentPlan === 'MAX' && targetPlan === 'PRO' && !options?.adminGranted) {
-      throw new Error('Sizda Max faol, Pro kerak emas');
-    }
-
-    const now = Date.now();
-    const purchaseDays = options?.customDays || (planType === 'YEARLY' ? 365 : 30);
-    let proratedDaysAdded = 0;
-    let baseTime = now;
-
-    if (currentPlan === 'PRO' && targetPlan === 'MAX') {
-      // Pro -> Max upgrade with fair monetary carry-over
-      // Monthly Pro = 29,000 UZS, Monthly Max = 56,000 UZS. Ratio: 29000/56000 ≈ 0.517857
-      const currentExpiry = new Date(user.planExpiresAt || user.subscription.proExpiresAt || now).getTime();
-      const remainingMs = Math.max(0, currentExpiry - now);
-      const remainingProDays = Math.ceil(remainingMs / (1000 * 60 * 60 * 24));
-      proratedDaysAdded = Math.round(remainingProDays * (29000 / 56000));
-      baseTime = now + (proratedDaysAdded * 24 * 60 * 60 * 1000);
-    } else if (currentPlan === targetPlan) {
-      // Same tier renewal: extend from existing expiry if in future
-      const currentExpiry = new Date(user.planExpiresAt || user.subscription.proExpiresAt || now).getTime();
-      if (currentExpiry > now) {
-        baseTime = currentExpiry;
-      }
-    }
-
-    const newExpiryMs = baseTime + (purchaseDays * 24 * 60 * 60 * 1000);
-    const newExpiresAt = new Date(newExpiryMs).toISOString();
-    const daysRemaining = Math.max(0, Math.ceil((newExpiryMs - now) / (1000 * 60 * 60 * 24)));
-
-    user.plan = targetPlan;
-    user.planExpiresAt = newExpiresAt;
-    user.subscription.status = 'PRO_ACTIVE';
-    user.subscription.planName = targetPlan === 'MAX'
-      ? (planType === 'YEARLY' ? 'MathCity Max 1 Yillik' : 'MathCity Max 1 Oylik')
-      : (planType === 'YEARLY' ? 'MathCity Pro 1 Yillik' : 'MathCity Pro 1 Oylik');
-    user.subscription.proExpiresAt = newExpiresAt;
-    user.subscription.proStartedAt = user.subscription.proStartedAt || new Date(now).toISOString();
-    user.subscription.priceMonthlyUzs = targetPlan === 'MAX' ? 56000 : 29000;
-
-    this.updateUser(user.id, user);
-    this.persistUserToDatabase(user).catch(() => { });
-
-    // Broadcast real-time update to connected user sockets
-    try {
-      if ((global as any).broadcastUserUpdate) {
-        (global as any).broadcastUserUpdate(user.id, {
-          type: 'plan_updated',
-          plan: targetPlan,
-          planExpiresAt: newExpiresAt,
-          daysRemaining,
-          coinBalance: user.coinBalance,
-          badgeText: targetPlan,
-        });
-      }
-    } catch (_) { }
-
-    return {
-      success: true,
-      plan: targetPlan,
-      planExpiresAt: newExpiresAt,
-      daysRemaining,
-      proratedDaysAdded,
-      message: `MathCity ${targetPlan === 'MAX' ? 'Max' : 'Pro'} muvaffaqiyatli faollashtirildi!`,
-    };
+  ) {
+    return this.applyTariff(userId, targetPlan, planType, options);
   }
 
   // --- Support Messages ---
@@ -1990,6 +2176,13 @@ class DataRepository {
       } catch (e: any) {
         console.warn('⚠️ [Database Sync] House store preload notice:', e?.message);
       }
+
+      // 7. Load tariff_history & repair any oversized (>31d monthly) active tariffs
+      try {
+        await this.initTariffHistoryAndRepair();
+      } catch (e: any) {
+        console.warn('⚠️ [Database Sync] Tariff history preload notice:', e?.message);
+      }
     } catch (err: any) {
       console.warn('⚠️ [Database Sync] initFromDatabase notice:', err?.message);
     }
@@ -2985,8 +3178,11 @@ class DataRepository {
     coinMultiplier: number;
     priceMonthlyUzs: number;
     trialExpiresAt: string;
+    proStartedAt?: string;
     proExpiresAt?: string;
     proDaysRemaining?: number;
+    planPeriod?: 'MONTHLY' | 'YEARLY';
+    totalDays?: number;
     originalPriceMonthlyUzs?: number;
     hasNewUserDiscount?: boolean;
     discountPercent?: number;
@@ -3008,6 +3204,8 @@ class DataRepository {
     const user = this.getUserById(userId);
     if (!user) throw new Error('Foydalanuvchi topilmadi');
 
+    // Enforce expiry & single active tariff state on every read
+    const activePlan = this.getUserPlan(user);
     const now = new Date();
     const trialExpiry = new Date(user.subscription.trialExpiresAt);
     const msDiff = trialExpiry.getTime() - now.getTime();
@@ -3016,7 +3214,7 @@ class DataRepository {
     let status = user.subscription.status;
 
     if (status === 'PRO_ACTIVE') {
-      if (user.subscription.proExpiresAt && new Date(user.subscription.proExpiresAt) < now) {
+      if (activePlan === 'FREE') {
         status = 'PRO_EXPIRED';
         user.subscription.status = status;
       }
@@ -3027,11 +3225,20 @@ class DataRepository {
       }
     }
 
+    const activeExpiryStr = user.planExpiresAt || user.subscription.proExpiresAt;
     let proDaysRemaining = 0;
-    if (user.subscription.proExpiresAt) {
-      const pDiff = new Date(user.subscription.proExpiresAt).getTime() - now.getTime();
+    if (activePlan !== 'FREE' && activeExpiryStr) {
+      const pDiff = new Date(activeExpiryStr).getTime() - now.getTime();
       proDaysRemaining = Math.max(0, Math.ceil(pDiff / (1000 * 60 * 60 * 24)));
     }
+
+    const activeRec = this.getActiveTariffRecord(userId);
+    const isYearly =
+      activeRec?.period === 'YEARLY' ||
+      (user.subscription.planName || '').toUpperCase().includes('YILLIK') ||
+      proDaysRemaining > 35;
+    const planPeriod: 'MONTHLY' | 'YEARLY' = isYearly ? 'YEARLY' : 'MONTHLY';
+    const totalDays = isYearly ? 365 : 30;
 
     // 7-day new user 30% discount calculation (from user.createdAt)
     const userCreatedAt = user.createdAt ? new Date(user.createdAt).getTime() : now.getTime();
@@ -3043,7 +3250,6 @@ class DataRepository {
     const discountDaysRemaining = Math.ceil(discountSecondsRemaining / 86400);
 
     const priceMonthlyUzs = user.subscription.priceMonthlyUzs || 29000;
-    const activePlan = this.getUserPlan(user);
     const isMax = activePlan === 'MAX';
     const isPro = activePlan === 'PRO' || isMax;
     const rewardPreview = this.getExerciseRewardPreview(user);
@@ -3080,9 +3286,77 @@ class DataRepository {
       discountDaysRemaining,
       discountSecondsRemaining,
       trialExpiresAt: user.subscription.trialExpiresAt,
-      proExpiresAt: user.subscription.proExpiresAt,
+      proStartedAt: activePlan !== 'FREE' ? user.subscription.proStartedAt : undefined,
+      proExpiresAt: activePlan !== 'FREE' ? activeExpiryStr : undefined,
       proDaysRemaining,
+      planPeriod,
+      totalDays,
     };
+  }
+
+  private async initTariffHistoryAndRepair(): Promise<void> {
+    if (!isDatabaseHealthy() || !(prisma as any).tariffHistory) return;
+    const rows = await (prisma as any).tariffHistory.findMany({
+      orderBy: { activatedAt: 'desc' },
+      take: 5000,
+    });
+    for (const r of rows) {
+      const rec: TariffRecord = {
+        id: r.id,
+        userId: r.userId,
+        plan: r.plan === 'MAX' ? 'MAX' : 'PRO',
+        period: r.period === 'YEARLY' ? 'YEARLY' : 'MONTHLY',
+        status: (r.status || 'ACTIVE') as any,
+        activatedAt: new Date(r.activatedAt).toISOString(),
+        expiresAt: new Date(r.expiresAt).toISOString(),
+        source: (r.source || 'PAYMENT') as any,
+        orderId: r.orderId || undefined,
+        reason: r.reason || undefined,
+      };
+      const list = this.tariffHistory.get(r.userId) || [];
+      if (!list.some((x) => x.id === rec.id)) {
+        list.push(rec);
+        this.tariffHistory.set(r.userId, list);
+      }
+    }
+
+    // Check & repair any oversized monthly active users (> 31 days) left from legacy proration
+    const nowMs = Date.now();
+    const seen = new Set<string>();
+    let fixedCount = 0;
+    for (const u of this.users.values()) {
+      if (seen.has(u.id)) continue;
+      seen.add(u.id);
+      if (u.plan !== 'PRO' && u.plan !== 'MAX') continue;
+      const expStr = u.planExpiresAt || u.subscription?.proExpiresAt;
+      if (!expStr) continue;
+      const expMs = new Date(expStr).getTime();
+      const startStr = u.subscription?.proStartedAt || u.createdAt;
+      const startMs = startStr ? new Date(startStr).getTime() : nowMs;
+      const durDays = Math.ceil((expMs - startMs) / 86400000);
+      const activeRec = (this.tariffHistory.get(u.id) || []).find((r) => r.status === 'ACTIVE');
+      const isYearly = activeRec?.period === 'YEARLY' || durDays >= 180;
+      if (!isYearly && (expMs > nowMs + 31 * 86400000 || durDays > 31)) {
+        const clampedMs = Math.min(startMs + 30 * 86400000, nowMs + 30 * 86400000);
+        const fixedIso = new Date(clampedMs).toISOString();
+        u.planExpiresAt = fixedIso;
+        if (u.subscription) u.subscription.proExpiresAt = fixedIso;
+        if (activeRec) {
+          activeRec.expiresAt = fixedIso;
+          await (prisma as any).tariffHistory
+            .updateMany({
+              where: { id: activeRec.id },
+              data: { expiresAt: new Date(fixedIso) },
+            })
+            .catch(() => {});
+        }
+        await this.persistUserToDatabase(u);
+        fixedCount++;
+      }
+    }
+    if (fixedCount > 0) {
+      console.log(`🔧 [Tariff Repair] Tuzatilgan >30 kunlik oylik PRO/MAX yozuvlar: ${fixedCount}`);
+    }
   }
 
   // --- Leaderboard Contest Management (Idempotent 500/250/150 rewards) ---

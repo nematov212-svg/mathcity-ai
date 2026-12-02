@@ -54,9 +54,10 @@ subscriptionsRouter.post('/purchase', authMiddleware, (req: AuthenticatedRequest
       (repository as any).usedPurchaseTokens?.add(purchaseToken);
     }
 
-    const result = repository.upgradeUserPlan(user.id, targetTier, planType, {
+    const result = repository.applyTariff(user.id, targetTier, planType, {
       provider: platform,
       orderId,
+      source: 'PAYMENT',
     });
 
     // Broadcast instant real-time unlock to connected user clients
@@ -97,6 +98,9 @@ subscriptionsRouter.post('/purchase', authMiddleware, (req: AuthenticatedRequest
       data: {
         status: isMax ? 'MAX_ACTIVE' : 'PRO_ACTIVE',
         plan: targetTier,
+        planPeriod: result.period,
+        totalDays: result.totalDays,
+        proStartedAt: result.activatedAt,
         message: result.message,
         proExpiresAt: result.planExpiresAt,
         proDaysRemaining: result.daysRemaining,

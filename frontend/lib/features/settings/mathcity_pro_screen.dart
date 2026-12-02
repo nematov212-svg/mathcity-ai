@@ -1797,7 +1797,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                   SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      'Pro obunangizning qolgan kunlari pul qiymati Max kunlariga aylantirib qo‘shiladi!',
+                      'Max ga o‘tilganda Pro obuna bekor qilinadi va Max muddati bugundan 30 kunga (yillikda 365 kunga) faollashadi.',
                       style: TextStyle(
                           color: Colors.white,
                           fontSize: 10.5,

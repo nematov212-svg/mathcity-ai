@@ -2431,12 +2431,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     if (effectivePlan == 'MAX' || effectivePlan == 'PRO') {
+      final totalDays = student?.planTotalDays ?? (remainingDays > 35 ? 365 : 30);
       return PlanStatusCard(
         plan: effectivePlan,
         planName: sub?.planName,
         expiresAt: expiresAt,
         daysRemaining: remainingDays,
-        totalDays: remainingDays > 30 ? 365 : 30,
+        totalDays: totalDays,
         warningMessage: sub?.expiryWarningMessage,
         isDark: isDark,
         onManageTap: () => context.push('/tariflar'),

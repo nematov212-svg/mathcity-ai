@@ -934,3 +934,22 @@ model PlatformConfig {
   @@map("platform_configs")
 }
 
+model TariffHistory {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  plan        String   // "PRO" | "MAX"
+  period      String   @default("MONTHLY") // "MONTHLY" | "YEARLY"
+  status      String   @default("ACTIVE")  // "ACTIVE" | "REPLACED" | "EXPIRED" | "CANCELED"
+  activatedAt DateTime @default(now()) @map("activated_at")
+  expiresAt   DateTime @map("expires_at")
+  source      String   @default("PAYMENT") // "PAYMENT" | "ADMIN" | "GIFT" | "BONUS"
+  orderId     String?  @map("order_id")
+  reason      String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([userId, status])
+  @@index([status, expiresAt])
+  @@map("tariff_history")
+}
+

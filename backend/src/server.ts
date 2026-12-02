@@ -285,14 +285,8 @@ server.listen(port, host, async () => {
       for (const u of allUsers) {
         const expiryStr = u.planExpiresAt || u.subscription?.proExpiresAt;
         if ((u.plan === 'PRO' || u.plan === 'MAX' || u.subscription?.status === 'PRO_ACTIVE') && expiryStr) {
-          if (new Date(expiryStr) < now) {
-            u.plan = 'FREE';
-            u.planExpiresAt = undefined;
-            if (u.subscription) {
-              u.subscription.status = 'PRO_EXPIRED';
-            }
-            repository.updateUser(u.id, u);
-            repository.persistUserToDatabase(u).catch(() => { });
+          if (new Date(expiryStr) <= now) {
+            repository.getUserPlan(u); // marks tariff_history EXPIRED, reverts to FREE, persists DB
             supportSocketManager.sendToUser(u.id, {
               type: 'plan_updated',
               plan: 'FREE',
@@ -304,10 +298,11 @@ server.listen(port, host, async () => {
           }
         }
       }
+      repository.expireElapsedTariffs();
     } catch (err: any) {
       console.error('Subscription scheduler error:', err?.message);
     }
-  }, 60 * 1000); // 1 daqiqalik davriy tekshiruv
+  }, 60 * 1000).unref(); // 1 daqiqalik davriy tekshiruv
 
   // Daily automated PostgreSQL backup (every 24 hours)
   setInterval(async () => {

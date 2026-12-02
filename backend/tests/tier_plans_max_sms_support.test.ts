@@ -44,7 +44,7 @@ describe('MathCity AI — MAX Plan, Proration, AI Quotas & SMS Reminders', () =>
       expect(repository.isUserPro(user)).toBe(false);
       expect(repository.isUserMax(user)).toBe(false);
     });
-
+    
     it('Pro plan has 2x multiplier and isUserPro is true', () => {
       repository.upgradeUserPlan(testUserId, 'PRO', 'MONTHLY');
       const updated = repository.getUserById(testUserId)!;
@@ -64,14 +64,15 @@ describe('MathCity AI — MAX Plan, Proration, AI Quotas & SMS Reminders', () =>
     });
   });
 
-  describe('2. Upgrade from PRO to MAX Proration & Downgrade Prevention', () => {
-    const upgradeUserId = `upgrade-user-${Date.now()}`;
+  describe('2. Unified applyTariff Rules (PRO -> MAX 30d, MAX -> PRO block, MAX -> MAX renewal, Auto-Expire)', () => {
+    let upgradeUserId: string;
 
     beforeEach(() => {
+      upgradeUserId = `upgrade-user-${Date.now()}-${Math.floor(Math.random() * 100000)}`;
       repository.createUser({
         id: upgradeUserId,
         email: `${upgradeUserId}@example.com`,
-        username: `upgrader_${Date.now()}`,
+        username: `upgrader_${Date.now()}_${Math.floor(Math.random() * 100000)}`,
         displayName: 'Aziza Rahimova',
         role: 'STUDENT',
         plan: 'FREE',
@@ -88,33 +89,79 @@ describe('MathCity AI — MAX Plan, Proration, AI Quotas & SMS Reminders', () =>
       } as any);
     });
 
-    it('Calculates monetary proration when transitioning PRO -> MAX', () => {
-      // Step 1: User has 28 remaining Pro days
-      repository.upgradeUserPlan(upgradeUserId, 'PRO', 'MONTHLY', { customDays: 28 });
-      const proUser = repository.getUserById(upgradeUserId)!;
-      expect(repository.getUserPlan(proUser)).toBe('PRO');
+    it('Pro -> Max replaces active Pro with Max for exactly 30 days from activation (NO Pro days carryover) & keeps single active tariff', () => {
+      // Step 1: User has active Pro (30 days)
+      const proRes = repository.applyTariff(upgradeUserId, 'PRO', 'MONTHLY', { source: 'PAYMENT' });
+      expect(proRes.plan).toBe('PRO');
+      expect(proRes.daysRemaining).toBe(30);
 
-      // Step 2: User buys 1 month (30 days) of MAX
-      // Prorated days added: Math.round(28 * 29000 / 56000) = Math.round(14.5) = 15 days
-      // Total Max days = 30 + 15 = 45 days
-      const result = repository.upgradeUserPlan(upgradeUserId, 'MAX', 'MONTHLY', { customDays: 30 });
-      expect(result.plan).toBe('MAX');
-      expect(result.proratedDaysAdded).toBe(15);
+      // Step 2: User switches to Max (1 month) -> strictly 30 days (NOT 46!), old Pro marked REPLACED
+      const maxRes = repository.applyTariff(upgradeUserId, 'MAX', 'MONTHLY', { source: 'PAYMENT' });
+      expect(maxRes.plan).toBe('MAX');
+      expect(maxRes.proratedDaysAdded).toBe(0);
+      expect(maxRes.replacedPreviousPlan).toBe(true);
+      expect(maxRes.daysRemaining).toBe(30);
+      expect(maxRes.totalDays).toBe(30);
 
       const maxUser = repository.getUserById(upgradeUserId)!;
       expect(repository.getUserPlan(maxUser)).toBe('MAX');
-      expect(result.daysRemaining).toBeGreaterThanOrEqual(44);
-      expect(result.daysRemaining).toBeLessThanOrEqual(46);
+
+      const history = repository.getUserTariffHistory(upgradeUserId);
+      const activeRows = history.filter((h) => h.status === 'ACTIVE');
+      const replacedRows = history.filter((h) => h.status === 'REPLACED');
+      expect(activeRows.length).toBe(1);
+      expect(activeRows[0].plan).toBe('MAX');
+      expect(replacedRows.length).toBe(1);
+      expect(replacedRows[0].plan).toBe('PRO');
     });
 
-    it('Blocks MAX user from downgrading to PRO', () => {
-      repository.upgradeUserPlan(upgradeUserId, 'MAX', 'MONTHLY');
-      const maxUser = repository.getUserById(upgradeUserId)!;
-      expect(repository.getUserPlan(maxUser)).toBe('MAX');
+    it('Max -> Pro is strictly rejected for BOTH payment and admin grant without downgrading Max', () => {
+      repository.applyTariff(upgradeUserId, 'MAX', 'MONTHLY');
+      expect(repository.getUserPlan(repository.getUserById(upgradeUserId)!)).toBe('MAX');
 
+      // Payment attempt
       expect(() => {
-        repository.upgradeUserPlan(upgradeUserId, 'PRO', 'MONTHLY');
+        repository.applyTariff(upgradeUserId, 'PRO', 'MONTHLY', { source: 'PAYMENT' });
       }).toThrow(/Sizda Max faol, Pro kerak emas/i);
+
+      // Admin grant/gift attempt
+      expect(() => {
+        repository.applyTariff(upgradeUserId, 'PRO', 'MONTHLY', { adminGranted: true, source: 'ADMIN' });
+      }).toThrow(/Sizda Max faol/i);
+
+      expect(repository.getUserPlan(repository.getUserById(upgradeUserId)!)).toBe('MAX');
+    });
+
+    it('Max -> Max renewal extends existing expiry by +30 days (or +365 for yearly)', () => {
+      const first = repository.applyTariff(upgradeUserId, 'MAX', 'MONTHLY', { source: 'PAYMENT' });
+      expect(first.daysRemaining).toBe(30);
+
+      const second = repository.applyTariff(upgradeUserId, 'MAX', 'MONTHLY', { source: 'PAYMENT' });
+      expect(second.plan).toBe('MAX');
+      expect(second.daysRemaining).toBe(60);
+
+      const history = repository.getUserTariffHistory(upgradeUserId);
+      expect(history.filter((h) => h.status === 'ACTIVE').length).toBe(1);
+      expect(history.length).toBe(2);
+    });
+
+    it('Expired Max/Pro tariff automatically reverts to FREE and marks history EXPIRED', () => {
+      repository.applyTariff(upgradeUserId, 'MAX', 'MONTHLY', { source: 'PAYMENT' });
+      const user = repository.getUserById(upgradeUserId)!;
+      const pastIso = new Date(Date.now() - 60 * 1000).toISOString();
+      user.planExpiresAt = pastIso;
+      user.subscription.proExpiresAt = pastIso;
+
+      expect(repository.getUserPlan(user)).toBe('FREE');
+      const sub = repository.getSubscription(upgradeUserId);
+      expect(sub.plan).toBe('FREE');
+      expect(sub.isMaxActive).toBe(false);
+      expect(sub.isProActive).toBe(false);
+      expect(sub.status).toBe('PRO_EXPIRED');
+
+      const history = repository.getUserTariffHistory(upgradeUserId);
+      expect(history.filter((h) => h.status === 'ACTIVE').length).toBe(0);
+      expect(history[0].status).toBe('EXPIRED');
     });
   });
 

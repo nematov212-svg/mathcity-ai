@@ -16,6 +16,8 @@ class SubscriptionModel {
   final int coinMultiplier;
   final int xpMultiplier;
   final int proDaysRemaining;
+  final String? planPeriod;
+  final int totalDays;
   final int rewardBaseCoins;
   final int rewardBaseXp;
   final int? expiryWarningDays;
@@ -37,6 +39,8 @@ class SubscriptionModel {
     this.coinMultiplier = 1,
     this.xpMultiplier = 1,
     this.proDaysRemaining = 0,
+    this.planPeriod,
+    this.totalDays = 30,
     this.rewardBaseCoins = 1,
     this.rewardBaseXp = 10,
     this.expiryWarningDays,
@@ -45,12 +49,20 @@ class SubscriptionModel {
 
   factory SubscriptionModel.fromJson(Map<String, dynamic> json) {
     final rawPlan = (json['plan'] ?? '').toString().toUpperCase();
-    final isMax = rawPlan == 'MAX' || json['isMaxActive'] == true;
-    final isPro = json['isProActive'] == true || rawPlan == 'PRO' || isMax;
+    final expiresRaw = (json['proExpiresAt'] ?? json['planExpiresAt'])?.toString();
+    final parsedExpiry = expiresRaw != null ? DateTime.tryParse(expiresRaw) : null;
+    final isExpired = parsedExpiry != null && !parsedExpiry.isAfter(DateTime.now());
+
+    final isMax = !isExpired && (rawPlan == 'MAX' || json['isMaxActive'] == true);
+    final isPro = !isExpired && (json['isProActive'] == true || rawPlan == 'PRO' || isMax);
     final normalizedPlan = isMax ? 'MAX' : (isPro ? 'PRO' : 'FREE');
-    final multiplier = (json['coinMultiplier'] as num?)?.toInt() ??
-        (isMax ? 5 : (isPro ? 2 : 1));
-    final xpMult = (json['xpMultiplier'] as num?)?.toInt() ?? multiplier;
+    final multiplier = isExpired
+        ? 1
+        : ((json['coinMultiplier'] as num?)?.toInt() ??
+            (isMax ? 5 : (isPro ? 2 : 1)));
+    final xpMult = isExpired
+        ? 1
+        : ((json['xpMultiplier'] as num?)?.toInt() ?? multiplier);
     final rewardPreview = json['rewardPreview'] is Map
         ? Map<String, dynamic>.from(json['rewardPreview'] as Map)
         : null;
@@ -60,15 +72,29 @@ class SubscriptionModel {
     final baseXp = (rewardPreview?['baseXp'] as num?)?.toInt() ??
         (json['rewardBaseXp'] as num?)?.toInt() ??
         (isMax ? 50 : (isPro ? 20 : 10));
-    final expiresRaw = (json['proExpiresAt'] ?? json['planExpiresAt'])?.toString();
-    int daysRem = (json['proDaysRemaining'] as num?)?.toInt() ?? 0;
-    if (daysRem <= 0 && (isPro || isMax) && expiresRaw != null) {
-      final parsed = DateTime.tryParse(expiresRaw);
-      if (parsed != null) {
-        final diff = parsed.difference(DateTime.now());
-        daysRem = diff.isNegative ? 0 : (diff.inHours / 24).ceil();
+
+    int daysRem = 0;
+    if (!isExpired && (isPro || isMax)) {
+      if (parsedExpiry != null) {
+        final diff = parsedExpiry.difference(DateTime.now());
+        daysRem = diff.isNegative ? 0 : (diff.inSeconds / 86400).ceil();
+      } else {
+        daysRem = (json['proDaysRemaining'] as num?)?.toInt() ?? 0;
       }
     }
+
+    final resolvedPlanName = (json['planName'] ??
+            (isMax
+                ? 'MathCity Max'
+                : (isPro ? 'MathCity Pro' : 'MathCity Free')))
+        .toString();
+    final rawPeriod = (json['planPeriod'] ?? '').toString().toUpperCase();
+    final isYearly = rawPeriod == 'YEARLY' ||
+        resolvedPlanName.toUpperCase().contains('YILLIK') ||
+        daysRem > 35;
+    final resolvedTotalDays =
+        (json['totalDays'] as num?)?.toInt() ?? (isYearly ? 365 : 30);
+
     int? warnDays = (json['expiryWarningDays'] as num?)?.toInt();
     String? warnMsg = json['expiryWarningMessage']?.toString();
     if (warnMsg == null && (isPro || isMax) && daysRem > 0 && daysRem <= 3) {
@@ -79,19 +105,18 @@ class SubscriptionModel {
     }
 
     return SubscriptionModel(
-      status: json['status'] ??
-          (isPro || isMax ? 'PRO_ACTIVE' : 'FREE_TRIAL_ACTIVE'),
+      status: isExpired
+          ? 'PRO_EXPIRED'
+          : (json['status'] ??
+              (isPro || isMax ? 'PRO_ACTIVE' : 'FREE_TRIAL_ACTIVE')),
       trialDaysRemaining: (json['trialDaysRemaining'] as num?)?.toInt() ?? 0,
       isProActive: isPro,
       isMaxActive: isMax,
       plan: normalizedPlan,
-      planName: json['planName'] ??
-          (isMax
-              ? 'MathCity Max'
-              : (isPro ? 'MathCity Pro' : 'MathCity Free')),
+      planName: resolvedPlanName,
       priceMonthlyUzs: (json['priceMonthlyUzs'] as num?)?.toInt() ??
           (isMax ? 56000 : 29000),
-      proExpiresAt: expiresRaw,
+      proExpiresAt: isExpired ? null : expiresRaw,
       trialExpiresAt: json['trialExpiresAt']?.toString(),
       hasNewUserDiscount: json['hasNewUserDiscount'] == true,
       discountPercent: (json['discountPercent'] as num?)?.toInt() ?? 30,
@@ -99,6 +124,8 @@ class SubscriptionModel {
       coinMultiplier: multiplier,
       xpMultiplier: xpMult,
       proDaysRemaining: daysRem,
+      planPeriod: isYearly ? 'YEARLY' : 'MONTHLY',
+      totalDays: resolvedTotalDays,
       rewardBaseCoins: baseCoins,
       rewardBaseXp: baseXp,
       expiryWarningDays: warnDays,
@@ -248,17 +275,27 @@ class StudentModel {
   });
 
   bool get isMax =>
-      plan.toUpperCase() == 'MAX' ||
-      subscription.isMaxActive ||
-      subscription.plan.toUpperCase() == 'MAX';
+      !isPlanExpired &&
+      (plan.toUpperCase() == 'MAX' ||
+          subscription.isMaxActive ||
+          subscription.plan.toUpperCase() == 'MAX');
+
+  bool get isPlanExpired {
+    final expStr = planExpiresAt ?? subscription.proExpiresAt;
+    if (expStr == null || expStr.isEmpty) return false;
+    final parsed = DateTime.tryParse(expStr);
+    if (parsed == null) return false;
+    return !parsed.isAfter(DateTime.now());
+  }
 
   bool get isPro =>
+      !isPlanExpired &&
       (subscription.isProActive ||
           plan.toUpperCase() == 'PRO' ||
           subscription.plan.toUpperCase() == 'PRO') &&
       !isMax;
 
-  bool get isProOrMax => isMax || isPro || subscription.isProActive;
+  bool get isProOrMax => isMax || isPro || (!isPlanExpired && subscription.isProActive);
 
   String get effectivePlan => isMax ? 'MAX' : (isPro ? 'PRO' : 'FREE');
 
@@ -279,13 +316,24 @@ class StudentModel {
   String get exerciseRewardShortText => '+$baseXpPerCorrect XP, +$baseCoinsPerCorrect coin';
 
   int get proDaysRemaining {
-    if (subscription.proDaysRemaining > 0) return subscription.proDaysRemaining;
+    if (!isPro && !isMax) return 0;
     final expStr = planExpiresAt ?? subscription.proExpiresAt;
-    if (expStr == null || (!isPro && !isMax)) return 0;
-    final parsed = DateTime.tryParse(expStr);
-    if (parsed == null) return 0;
-    final diff = parsed.difference(DateTime.now());
-    return diff.isNegative ? 0 : (diff.inHours / 24).ceil();
+    if (expStr != null && expStr.isNotEmpty) {
+      final parsed = DateTime.tryParse(expStr);
+      if (parsed != null) {
+        final diff = parsed.difference(DateTime.now());
+        return diff.isNegative ? 0 : (diff.inSeconds / 86400).ceil();
+      }
+    }
+    return subscription.proDaysRemaining;
+  }
+
+  int get planTotalDays {
+    if (subscription.totalDays > 0) return subscription.totalDays;
+    return (subscription.planName.toUpperCase().contains('YILLIK') ||
+            proDaysRemaining > 35)
+        ? 365
+        : 30;
   }
 
   int get accuracyPercentage {
