@@ -3,6 +3,7 @@ import { prisma, isDatabaseHealthy } from '../db/client.js';
 import { config } from '../config/env.js';
 import { platformConfigStore } from '../modules/admin/platformConfigStore.js';
 import { supportSocketManager } from '../modules/support/support.socket.js';
+import { aiQuotaStore } from '../modules/ai_teacher/aiQuotaStore.js';
 
 import {
   initialLessons,
@@ -2182,6 +2183,13 @@ class DataRepository {
         await this.initTariffHistoryAndRepair();
       } catch (e: any) {
         console.warn('⚠️ [Database Sync] Tariff history preload notice:', e?.message);
+      }
+
+      // 8. Hydrate daily AI Ustoz usage counters from PostgreSQL
+      try {
+        await aiQuotaStore.initFromDatabase();
+      } catch (e: any) {
+        console.warn('⚠️ [Database Sync] AI daily usage preload notice:', e?.message);
       }
     } catch (err: any) {
       console.warn('⚠️ [Database Sync] initFromDatabase notice:', err?.message);

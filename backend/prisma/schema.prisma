@@ -537,6 +537,22 @@ model AIUsage {
   @@map("ai_usage")
 }
 
+model AiDailyUsage {
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")
+  dateKey    String   @map("date_key") // Asia/Tashkent YYYY-MM-DD (UTC+5)
+  usedCount  Int      @default(0) @map("used_count")
+  textCount  Int      @default(0) @map("text_count")
+  imageCount Int      @default(0) @map("image_count")
+  voiceCount Int      @default(0) @map("voice_count")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@unique([userId, dateKey])
+  @@index([dateKey])
+  @@map("ai_daily_usage")
+}
+
 model PurchaseEvent {
   id             String   @id @default(uuid())
   userId         String

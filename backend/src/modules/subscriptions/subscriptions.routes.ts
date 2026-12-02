@@ -138,12 +138,23 @@ subscriptionsRouter.post('/cancel', authMiddleware, (req: AuthenticatedRequest, 
   const user = req.user!;
   try {
     const result = repository.cancelSubscription(user.id);
+    supportSocketManager.sendToUser(user.id, {
+      type: 'user_updated',
+      data: {
+        plan: 'FREE',
+        isProActive: false,
+        isMaxActive: false,
+        planExpiresAt: null,
+      },
+    });
+    const aiQuota = aiQuotaStore.checkQuota(user.id, 'FREE');
     return res.json({
       success: true,
       data: {
         status: result.status,
         message: result.message,
         isProActive: false,
+        aiQuota,
       },
     });
   } catch (err: any) {

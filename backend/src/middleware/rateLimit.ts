@@ -76,24 +76,37 @@ export const authRateLimiter = createRateLimiter({
   keyGenerator: (req) => req.ip || 'anonymous-auth',
 });
 
-// 2. AI Tutor Rate Limiter (Per User / Token: 30 requests per minute)
+// 2. AI Tutor Rate Limiter (Per User / Token: 30 requests per minute; MAX plan is exempt/unlimited)
 export const aiRateLimiter = createRateLimiter({
   windowMs: 60 * 1000,
   maxRequests: 30,
   message: 'AI Ustoz uchun so‘rovlar limiti oshdi. Iltimos, 1 daqiqadan so‘ng qayta urinib ko‘ring.',
   keyGenerator: (req) => {
     const authReq = req as AuthenticatedRequest;
+    const plan = String(authReq.user?.plan || '').toUpperCase();
+    const exp = authReq.user?.planExpiresAt || authReq.user?.subscription?.proExpiresAt;
+    const isMax = plan === 'MAX' && (!exp || new Date(exp).getTime() > Date.now());
+    if (isMax) {
+      // Unique key per request -> MAX is never rate-limited
+      return `max_unlim_${Date.now()}_${Math.random()}`;
+    }
     return authReq.user?.id || (req.headers['authorization'] as string) || req.ip || 'anonymous-ai';
   },
 });
 
-// 2b. AI Voice Endpoint Rate Limiter (At least 30 requests per minute per user)
+// 2b. AI Voice Endpoint Rate Limiter (At least 30 requests per minute per user; MAX plan is exempt/unlimited)
 export const aiVoiceRateLimiter = createRateLimiter({
   windowMs: 60 * 1000,
   maxRequests: 30,
   message: 'Ovozli so‘rovlar limiti oshdi. Iltimos, 1 daqiqadan so‘ng qayta urinib ko‘ring.',
   keyGenerator: (req) => {
     const authReq = req as AuthenticatedRequest;
+    const plan = String(authReq.user?.plan || '').toUpperCase();
+    const exp = authReq.user?.planExpiresAt || authReq.user?.subscription?.proExpiresAt;
+    const isMax = plan === 'MAX' && (!exp || new Date(exp).getTime() > Date.now());
+    if (isMax) {
+      return `max_unlim_voice_${Date.now()}_${Math.random()}`;
+    }
     return authReq.user?.id || (req.headers['authorization'] as string) || req.ip || 'anonymous-voice';
   },
 });

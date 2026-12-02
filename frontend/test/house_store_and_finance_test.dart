@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mathcity_ai/core/widgets/plan_widgets.dart';
+import 'package:mathcity_ai/features/ai_teacher/widgets/ai_limit_sheet.dart';
 import 'package:mathcity_ai/features/games/models/store_item.dart';
 import 'package:mathcity_ai/features/games/screens/store_sheet.dart';
 import 'package:mathcity_ai/features/games/widgets/store_item_detail_sheet.dart';
@@ -192,6 +193,90 @@ void main() {
         find.byType(LinearProgressIndicator),
       );
       expect(progressBar.value, closeTo(1.0, 0.01));
+    });
+  });
+
+  group('AI Ustoz Quota Indicator & Limit Sheet Tests', () {
+    testWidgets('AiLimitIndicator displays "37/50" for PRO and "∞" for MAX', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                AiLimitIndicator(
+                  used: 37,
+                  limit: 50,
+                  isUnlimited: false,
+                  plan: 'PRO',
+                ),
+                AiLimitIndicator(
+                  used: 210,
+                  limit: 0,
+                  isUnlimited: true,
+                  plan: 'MAX',
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('37/50'), findsOneWidget);
+      expect(find.text('∞'), findsOneWidget);
+    });
+
+    testWidgets('PRO limit exhausted sheet displays exact copy and "Max\'ga o\'tish" CTA, MAX never shows sheet', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => Column(
+                children: [
+                  ElevatedButton(
+                    onPressed: () => showAiLimitExhaustedBottomSheet(
+                      context: context,
+                      currentPlan: 'PRO',
+                      limit: 50,
+                      isDark: false,
+                    ),
+                    child: const Text('OpenProSheet'),
+                  ),
+                  ElevatedButton(
+                    onPressed: () => showAiLimitExhaustedBottomSheet(
+                      context: context,
+                      currentPlan: 'MAX',
+                      limit: 0,
+                      isDark: false,
+                    ),
+                    child: const Text('OpenMaxSheet'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      // Opening for PRO shows the exact required limit message and button
+      await tester.tap(find.text('OpenProSheet'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text("Bugungi 50 ta limit tugadi. Ertaga yangilanadi yoki Max'ga o'ting"),
+        findsOneWidget,
+      );
+      expect(find.text("Max'ga o'tish"), findsOneWidget);
+
+      await tester.tap(find.text('Yopish'));
+      await tester.pumpAndSettle();
+
+      // MAX must NEVER open the limit exhausted sheet
+      await tester.tap(find.text('OpenMaxSheet'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Bugungi limit tugadi'), findsNothing);
+      expect(find.text('AI Ustoz Max — Cheksiz foydalanish (∞)'), findsOneWidget);
     });
   });
 }

@@ -4,20 +4,34 @@ import 'package:go_router/go_router.dart';
 
 /// Shows the daily AI Ustoz quota exhaustion bottom sheet with a live
 /// countdown timer until Asia/Tashkent midnight (00:00) and plan upgrade CTA.
+/// For MAX plan, quota is unlimited so this sheet is never shown as exhausted.
 Future<void> showAiLimitExhaustedBottomSheet({
   required BuildContext context,
   required String currentPlan, // 'FREE' | 'PRO' | 'MAX'
   required int limit,
   required bool isDark,
+  VoidCallback? onUpgradeTap,
 }) {
+  final upperPlan = currentPlan.toUpperCase();
+  if (upperPlan == 'MAX') {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('AI Ustoz Max — Cheksiz foydalanish (∞)'),
+        behavior: SnackBarBehavior.floating,
+        duration: Duration(seconds: 2),
+      ),
+    );
+    return Future.value();
+  }
   return showModalBottomSheet<void>(
     context: context,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
     builder: (ctx) => _AiLimitExhaustedSheetContent(
-      currentPlan: currentPlan.toUpperCase(),
+      currentPlan: upperPlan,
       limit: limit,
       isDark: isDark,
+      onUpgradeTap: onUpgradeTap,
     ),
   );
 }
@@ -26,11 +40,13 @@ class _AiLimitExhaustedSheetContent extends StatefulWidget {
   final String currentPlan;
   final int limit;
   final bool isDark;
+  final VoidCallback? onUpgradeTap;
 
   const _AiLimitExhaustedSheetContent({
     required this.currentPlan,
     required this.limit,
     required this.isDark,
+    this.onUpgradeTap,
   });
 
   @override
@@ -87,10 +103,11 @@ class _AiLimitExhaustedSheetContentState
     final isFree = widget.currentPlan == 'FREE';
     final isPro = widget.currentPlan == 'PRO';
 
-    final ctaText = isPro
-        ? 'Max ga o‘tish (Cheksiz AI Ustoz)'
-        : 'Pro/Max ga o‘tish';
+    final ctaText = isPro ? "Max'ga o'tish" : 'Pro/Max ga o‘tish';
     final ctaRoute = isPro ? '/kids/pro?plan=MAX' : '/kids/pro';
+    final bodyMessage = isPro
+        ? "Bugungi ${widget.limit} ta limit tugadi. Ertaga yangilanadi yoki Max'ga o'ting"
+        : 'Bugungi ${widget.limit} ta AI savol limitingiz tugadi. Limit ertaga 00:00 da yangilanadi.';
 
     return Container(
       decoration: BoxDecoration(
@@ -147,7 +164,7 @@ class _AiLimitExhaustedSheetContentState
               ),
               const SizedBox(height: 8),
               Text(
-                'Bugungi ${widget.limit} ta AI savol limitingiz tugadi. Limit ertaga 00:00 da yangilanadi.',
+                bodyMessage,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 13.5,
@@ -197,7 +214,11 @@ class _AiLimitExhaustedSheetContentState
                   child: ElevatedButton.icon(
                     onPressed: () {
                       Navigator.of(context).pop();
-                      context.push(ctaRoute);
+                      if (widget.onUpgradeTap != null) {
+                        widget.onUpgradeTap!();
+                      } else {
+                        context.push(ctaRoute);
+                      }
                     },
                     icon: const Icon(Icons.workspace_premium_rounded, size: 20),
                     label: Text(

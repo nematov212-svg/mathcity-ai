@@ -263,6 +263,105 @@ describe('MathCity AI — Unified Plans, Authoritative Rewards, AI Quota & Histo
       expect(afterReset.used).toBe(0);
       expect(afterReset.remaining).toBe(50);
     });
+
+    it('PRO blocks 51st message with AI_PRO_LIMIT_EXCEEDED, resets next Tashkent day, and validation errors do NOT consume quota', async () => {
+      const proUser = await registerUser('pro_50_limit');
+      await request(app)
+        .post('/api/subscriptions/purchase')
+        .set('Authorization', `Bearer ${proUser.token}`)
+        .send({ platform: 'web', plan: 'PRO', planType: 'MONTHLY' });
+
+      // Send 1 invalid empty payload -> must return 400 and NOT consume quota
+      const invalidRes = await request(app)
+        .post('/api/ai/chat')
+        .set('Authorization', `Bearer ${proUser.token}`)
+        .send({ message: '' });
+      expect(invalidRes.status).toBe(400);
+      expect(aiQuotaStore.checkQuota(proUser.id, 'PRO').used).toBe(0);
+
+      // Simulate 49 prior successful AI requests today, then perform 50th via live endpoint
+      for (let i = 0; i < 49; i++) {
+        aiQuotaStore.consumeQuota(proUser.id, 'PRO', 'TEXT');
+      }
+      const q37Check = aiQuotaStore.checkQuota(proUser.id, 'PRO');
+      expect(q37Check.used).toBe(49);
+
+      const res50 = await request(app)
+        .post('/api/ai/chat')
+        .set('Authorization', `Bearer ${proUser.token}`)
+        .send({ message: '12 + 8 nechchi?' });
+      expect(res50.status).toBe(200);
+      expect(res50.body.data.usedQuota).toBe(50);
+      expect(res50.body.data.remainingQuota).toBe(0);
+
+      // GET /api/ai/quota shows 50/50
+      const qStatus50 = await request(app)
+        .get('/api/ai/quota')
+        .set('Authorization', `Bearer ${proUser.token}`);
+      expect(qStatus50.body.data.displayText).toBe('50/50');
+      expect(qStatus50.body.data.remaining).toBe(0);
+
+      // 51st message MUST be blocked with 429 AI_PRO_LIMIT_EXCEEDED
+      const res51 = await request(app)
+        .post('/api/ai/chat')
+        .set('Authorization', `Bearer ${proUser.token}`)
+        .send({ message: '15 + 15 nechchi?' });
+      expect(res51.status).toBe(429);
+      expect(res51.body.code).toBe('AI_PRO_LIMIT_EXCEEDED');
+      expect(res51.body.upgradeToMax).toBe(true);
+      expect(res51.body.error).toContain("Bugungi 50 ta limit tugadi");
+
+      // Upgrading to MAX immediately unlocks unlimited AI Ustoz without waiting for midnight
+      await request(app)
+        .post('/api/subscriptions/purchase')
+        .set('Authorization', `Bearer ${proUser.token}`)
+        .send({ platform: 'web', plan: 'MAX', planType: 'MONTHLY' });
+      const unlockedMaxQuota = await request(app)
+        .get('/api/ai/quota')
+        .set('Authorization', `Bearer ${proUser.token}`);
+      expect(unlockedMaxQuota.body.data.isUnlimited).toBe(true);
+      expect(unlockedMaxQuota.body.data.displayText).toBe('∞');
+
+      const postMaxChat = await request(app)
+        .post('/api/ai/chat')
+        .set('Authorization', `Bearer ${proUser.token}`)
+        .send({ message: '30 + 40 nechchi?' });
+      expect(postMaxChat.status).toBe(200);
+      expect(postMaxChat.body.data.isUnlimited).toBe(true);
+
+      // Next Tashkent day (UTC+5 00:00 rollover) resets PRO quota cleanly back to 0/50
+      const tomorrowMs = Date.now() + 24 * 60 * 60 * 1000;
+      const nextDayPro = aiQuotaStore.checkQuota(proUser.id, 'PRO', tomorrowMs);
+      expect(nextDayPro.allowed).toBe(true);
+      expect(nextDayPro.used).toBe(0);
+      expect(nextDayPro.remaining).toBe(50);
+    });
+
+    it('MAX allows 200+ AI Ustoz messages via API without ever blocking', async () => {
+      const maxUnlim = await registerUser('max_200_plus');
+      await request(app)
+        .post('/api/subscriptions/purchase')
+        .set('Authorization', `Bearer ${maxUnlim.token}`)
+        .send({ platform: 'web', plan: 'MAX', planType: 'MONTHLY' });
+
+      for (let i = 0; i < 205; i++) {
+        expect(aiQuotaStore.consumeQuota(maxUnlim.id, 'MAX', 'TEXT')).toBe(true);
+      }
+
+      const res206 = await request(app)
+        .post('/api/ai/chat')
+        .set('Authorization', `Bearer ${maxUnlim.token}`)
+        .send({ message: '100 + 200 nechchi?' });
+      expect(res206.status).toBe(200);
+      expect(res206.body.data.isUnlimited).toBe(true);
+      expect(res206.body.data.usedQuota).toBe(206);
+
+      const qAfter = await request(app)
+        .get('/api/ai/quota')
+        .set('Authorization', `Bearer ${maxUnlim.token}`);
+      expect(qAfter.body.data.isUnlimited).toBe(true);
+      expect(qAfter.body.data.displayText).toBe('∞');
+    });
   });
 
   describe('(e, f) AI History Batch Delete Ownership/Restore & Admin Config Live Update', () => {

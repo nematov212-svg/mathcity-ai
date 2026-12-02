@@ -198,16 +198,19 @@ describe('MathCity AI — MAX Plan, Proration, AI Quotas & SMS Reminders', () =>
       expect(blockedCheck.limit).toBe(50);
     });
 
-    it('Max user gets completely unlimited questions', () => {
+    it('Max user gets completely unlimited questions even above 220+ messages', () => {
       aiQuotaStore.resetQuota(aiUserMax);
-      for (let i = 0; i < 120; i++) {
-        aiQuotaStore.consumeQuota(aiUserMax, 'MAX', 'TEXT');
+      for (let i = 0; i < 220; i++) {
+        const before = aiQuotaStore.checkQuota(aiUserMax, 'MAX');
+        expect(before.allowed).toBe(true);
+        const consumed = aiQuotaStore.consumeQuota(aiUserMax, 'MAX', 'TEXT');
+        expect(consumed).toBe(true);
       }
       const check = aiQuotaStore.checkQuota(aiUserMax, 'MAX');
       expect(check.allowed).toBe(true);
       expect(check.isUnlimited).toBe(true);
       expect(check.remaining).toBe(999999);
-      expect(check.limit).toBeGreaterThanOrEqual(500);
+      expect(check.used).toBe(220);
     });
   });
 

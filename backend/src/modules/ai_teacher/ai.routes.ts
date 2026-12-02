@@ -181,45 +181,52 @@ Foydalanuvchi izohi: "${options.promptText || 'Ushbu matematik misolni yeching'}
   return null;
 }
 
-// Helper: Verify AI Quota for user with plan differences (Free: 5, Pro: 50, Max: Unlimited)
-function checkAiQuotaAndRespond(res: Response, user: any): { allowed: boolean; userPlan: 'FREE' | 'PRO' | 'MAX'; remaining: number } {
+// Helper: Verify AI Quota for user before AI execution (Free: 5, Pro: 50, Max: Unlimited)
+async function checkAiQuotaAndRespond(
+  res: Response,
+  user: any
+): Promise<{
+  allowed: boolean;
+  userPlan: 'FREE' | 'PRO' | 'MAX';
+  remaining: number;
+  used: number;
+  limit: number;
+}> {
+  await aiQuotaStore.ensureSyncedFromDb(user.id);
   const userPlan = repository.getUserPlan(user);
   const quotaStatus = aiQuotaStore.checkQuota(user.id, userPlan);
   if (!quotaStatus.allowed) {
-    if (userPlan === 'MAX') {
-      res.status(429).json({
-        success: false,
-        code: 'AI_MAX_SOFT_LIMIT_EXCEEDED',
-        error: quotaStatus.upgradeMessage || 'Kunlik xavfsizlik limiti tugadi. Ertaga 00:00 da yangilanadi.',
-        data: {
-          remaining: 0,
-          limit: quotaStatus.limit,
-          isUnlimited: true,
-          resetAt: quotaStatus.resetAt,
-        },
-      });
-    } else if (userPlan === 'PRO') {
+    if (userPlan === 'PRO') {
       res.status(429).json({
         success: false,
         code: 'AI_PRO_LIMIT_EXCEEDED',
-        error: quotaStatus.upgradeMessage || 'Bugungi limit tugadi. Limit ertaga 00:00 da yangilanadi.',
+        error:
+          quotaStatus.upgradeMessage ||
+          `Bugungi ${quotaStatus.limit} ta limit tugadi. Ertaga yangilanadi yoki Max'ga o'ting`,
         upgradeToMax: true,
         data: {
           remaining: 0,
+          used: quotaStatus.used,
           limit: quotaStatus.limit,
           isUnlimited: false,
           resetAt: quotaStatus.resetAt,
-          upgradeMessage: 'Bugungi limit tugadi, Max ga o‘ting',
+          upgradeToMax: true,
+          upgradeMessage:
+            quotaStatus.upgradeMessage ||
+            `Bugungi ${quotaStatus.limit} ta limit tugadi. Ertaga yangilanadi yoki Max'ga o'ting`,
         },
       });
     } else {
       res.status(429).json({
         success: false,
         code: 'AI_QUOTA_EXCEEDED',
-        error: quotaStatus.upgradeMessage || `Bugungi ${quotaStatus.limit} ta bepul AI so‘rovingiz tugadi. MathCity Pro yoki Max tarifiga o‘ting.`,
+        error:
+          quotaStatus.upgradeMessage ||
+          `Bugungi ${quotaStatus.limit} ta bepul AI so‘rovingiz tugadi. MathCity Pro yoki Max tarifiga o‘ting.`,
         upgradeToPro: true,
         data: {
           remaining: 0,
+          used: quotaStatus.used,
           limit: quotaStatus.limit,
           isUnlimited: false,
           resetAt: quotaStatus.resetAt,
@@ -227,24 +234,46 @@ function checkAiQuotaAndRespond(res: Response, user: any): { allowed: boolean; u
         },
       });
     }
-    return { allowed: false, userPlan, remaining: 0 };
+    return {
+      allowed: false,
+      userPlan,
+      remaining: 0,
+      used: quotaStatus.used,
+      limit: quotaStatus.limit,
+    };
   }
   const remaining = userPlan === 'MAX' ? 999999 : Math.max(0, quotaStatus.remaining - 1);
-  return { allowed: true, userPlan, remaining };
+  return {
+    allowed: true,
+    userPlan,
+    remaining,
+    used: quotaStatus.used,
+    limit: quotaStatus.limit,
+  };
+}
+
+/**
+ * Increments daily AI quota ONLY AFTER a successful response is produced.
+ */
+function recordSuccessfulAiQuota(
+  user: any,
+  userPlan: 'FREE' | 'PRO' | 'MAX',
+  type: 'TEXT' | 'IMAGE' | 'VOICE' = 'TEXT'
+) {
+  aiQuotaStore.consumeQuota(user.id, userPlan, type);
+  return aiQuotaStore.checkQuota(user.id, userPlan);
 }
 
 // ============================================================================
 // 1. Quota Status Check Endpoint
 // ============================================================================
-aiRouter.get('/quota', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
+aiRouter.get('/quota', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
   const user = req.user!;
+  await aiQuotaStore.ensureSyncedFromDb(user.id);
   const userPlan = repository.getUserPlan(user);
   const quota = aiQuotaStore.checkQuota(user.id, userPlan);
 
-  let quotaBadgeText = `${quota.remaining}/${quota.limit}`;
-  if (userPlan === 'MAX') {
-    quotaBadgeText = '∞';
-  }
+  const displayText = userPlan === 'MAX' ? '∞' : `${quota.used}/${quota.limit}`;
 
   return res.json({
     success: true,
@@ -257,10 +286,11 @@ aiRouter.get('/quota', authMiddleware, (req: AuthenticatedRequest, res: Response
       remaining: quota.remaining,
       used: quota.used,
       resetAt: quota.resetAt,
-      displayText: quotaBadgeText,
+      dateKey: quota.dateKey,
+      displayText,
       quotaBadgeText: userPlan === 'MAX'
         ? 'AI Ustoz Max — Cheksiz savollar (∞)'
-        : `AI Ustoz ${userPlan} — ${quota.remaining}/${quota.limit} qoldi`,
+        : `AI Ustoz ${userPlan} — ${quota.used}/${quota.limit} (${quota.remaining} qoldi)`,
     },
   });
 });
@@ -905,14 +935,8 @@ aiRouter.post('/chat', authMiddleware, aiRateLimiter, async (req: AuthenticatedR
   }
 
   const user = req.user!;
-  const quotaCheck = checkAiQuotaAndRespond(res, user);
+  const quotaCheck = await checkAiQuotaAndRespond(res, user);
   if (!quotaCheck.allowed) return;
-  aiQuotaStore.consumeQuota(user.id, quotaCheck.userPlan, 'TEXT');
-
-  if (user.dailyTaskProgress['task_ai_consult']) {
-    user.dailyTaskProgress['task_ai_consult'].currentCount = 1;
-    user.dailyTaskProgress['task_ai_consult'].isCompleted = true;
-  }
 
   const data = await processAiChatTurn({
     user,
@@ -925,6 +949,17 @@ aiRouter.post('/chat', authMiddleware, aiRateLimiter, async (req: AuthenticatedR
     conversationId: parse.data.conversationId,
     remainingQuota: quotaCheck.remaining,
   });
+
+  if (user.dailyTaskProgress['task_ai_consult']) {
+    user.dailyTaskProgress['task_ai_consult'].currentCount = 1;
+    user.dailyTaskProgress['task_ai_consult'].isCompleted = true;
+  }
+
+  const updatedQuota = recordSuccessfulAiQuota(user, quotaCheck.userPlan, 'TEXT');
+  data.remainingQuota = updatedQuota.remaining;
+  (data as any).usedQuota = updatedQuota.used;
+  (data as any).dailyLimit = updatedQuota.limit;
+  (data as any).isUnlimited = updatedQuota.isUnlimited;
 
   return res.json({ success: true, data });
 });
@@ -937,9 +972,8 @@ aiRouter.post('/chat/stream', authMiddleware, aiRateLimiter, async (req: Authent
   }
 
   const user = req.user!;
-  const quotaCheck = checkAiQuotaAndRespond(res, user);
+  const quotaCheck = await checkAiQuotaAndRespond(res, user);
   if (!quotaCheck.allowed) return;
-  aiQuotaStore.consumeQuota(user.id, quotaCheck.userPlan, 'TEXT');
 
   const data = await processAiChatTurn({
     user,
@@ -952,6 +986,12 @@ aiRouter.post('/chat/stream', authMiddleware, aiRateLimiter, async (req: Authent
     conversationId: parse.data.conversationId,
     remainingQuota: quotaCheck.remaining,
   });
+
+  const updatedQuota = recordSuccessfulAiQuota(user, quotaCheck.userPlan, 'TEXT');
+  data.remainingQuota = updatedQuota.remaining;
+  (data as any).usedQuota = updatedQuota.used;
+  (data as any).dailyLimit = updatedQuota.limit;
+  (data as any).isUnlimited = updatedQuota.isUnlimited;
 
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
   res.setHeader('Cache-Control', 'no-cache');
@@ -1031,7 +1071,7 @@ const handleImageSolve = async (req: AuthenticatedRequest, res: Response) => {
   }
 
   const user = req.user!;
-  const quotaCheck = checkAiQuotaAndRespond(res, user);
+  const quotaCheck = await checkAiQuotaAndRespond(res, user);
   if (!quotaCheck.allowed) return;
 
   // Check dedicated daily image limit from Admin Settings
@@ -1050,8 +1090,6 @@ const handleImageSolve = async (req: AuthenticatedRequest, res: Response) => {
       upgradeToPro: true,
     });
   }
-
-  aiQuotaStore.consumeQuota(user.id, quotaCheck.userPlan, 'IMAGE');
 
   // Safely store image in cloud/local storage if provided
   let storedImageUrl: string | null = null;
@@ -1171,6 +1209,8 @@ const handleImageSolve = async (req: AuthenticatedRequest, res: Response) => {
       imageUrl: storedImageUrl,
     });
 
+    const updatedQuota = recordSuccessfulAiQuota(user, quotaCheck.userPlan, 'IMAGE');
+
     return res.json({
       success: true,
       data: {
@@ -1181,6 +1221,10 @@ const handleImageSolve = async (req: AuthenticatedRequest, res: Response) => {
         fromKnowledgeBase: allRagIds.length > 0,
         matchedDocIds: allRagIds,
         solution: null,
+        remainingQuota: updatedQuota.remaining,
+        usedQuota: updatedQuota.used,
+        dailyLimit: updatedQuota.limit,
+        isUnlimited: updatedQuota.isUnlimited,
         message: 'Rasm AI Vision yordamida muvaffaqiyatli tahlil qilindi.',
       },
     });
@@ -1253,6 +1297,8 @@ const handleImageSolve = async (req: AuthenticatedRequest, res: Response) => {
     imageUrl: storedImageUrl,
   });
 
+  const updatedQuota = recordSuccessfulAiQuota(user, quotaCheck.userPlan, 'IMAGE');
+
   return res.json({
     success: true,
     data: {
@@ -1262,6 +1308,10 @@ const handleImageSolve = async (req: AuthenticatedRequest, res: Response) => {
       logId: log.id,
       fromKnowledgeBase: fromKb,
       matchedDocIds,
+      remainingQuota: updatedQuota.remaining,
+      usedQuota: updatedQuota.used,
+      dailyLimit: updatedQuota.limit,
+      isUnlimited: updatedQuota.isUnlimited,
       solution: solution
         ? solution
         : {
@@ -1333,13 +1383,10 @@ const handleVoiceSolve = async (req: AuthenticatedRequest, res: Response) => {
   }
 
   const user = req.user!;
-  const quotaCheck = checkAiQuotaAndRespond(res, user);
+  const quotaCheck = await checkAiQuotaAndRespond(res, user);
   if (!quotaCheck.allowed) {
     return;
   }
-  const remainingQuota = quotaCheck.remaining;
-
-  aiQuotaStore.consumeQuota(user.id, quotaCheck.userPlan, 'VOICE');
 
   // Determine speech text or normalize speech
   const rawSpeech = (current_question || transcribedText || message || (req.body.prompt as string) || '').trim();
@@ -1450,6 +1497,8 @@ const handleVoiceSolve = async (req: AuthenticatedRequest, res: Response) => {
     inputType: 'VOICE',
   });
 
+  const updatedQuota = recordSuccessfulAiQuota(user, quotaCheck.userPlan, 'VOICE');
+
   return res.json({
     success: true,
     data: {
@@ -1459,6 +1508,10 @@ const handleVoiceSolve = async (req: AuthenticatedRequest, res: Response) => {
       reply: replyText,
       formulaLatex: solution?.formulaLatex || null,
       finalAnswer: finalAnswerStr,
+      remainingQuota: updatedQuota.remaining,
+      usedQuota: updatedQuota.used,
+      dailyLimit: updatedQuota.limit,
+      isUnlimited: updatedQuota.isUnlimited,
       solution: solution || {
         originalQuestion: questionText,
         problemType: 'UNRECOGNIZED',
@@ -1520,19 +1573,18 @@ aiRouter.post('/solve', authMiddleware, aiRateLimiter, async (req: Authenticated
   }
 
   const user = req.user!;
-  const quotaCheck = checkAiQuotaAndRespond(res, user);
+  const quotaCheck = await checkAiQuotaAndRespond(res, user);
   if (!quotaCheck.allowed) {
     return;
   }
-  const remainingQuota = quotaCheck.remaining;
-
-  aiQuotaStore.consumeQuota(user.id, quotaCheck.userPlan, 'TEXT');
 
   const solution = MathSolver.solve(rawProblem, {
     mode: parse.data.mode,
     gradeLevel: parse.data.gradeLevel,
     userAge: parse.data.userAge,
   });
+
+  const updatedQuota = recordSuccessfulAiQuota(user, quotaCheck.userPlan, 'TEXT');
 
   if (!solution) {
     return res.json({
@@ -1541,7 +1593,10 @@ aiRouter.post('/solve', authMiddleware, aiRateLimiter, async (req: Authenticated
         problem: rawProblem,
         solved: false,
         message: 'Savolni to‘liq tushunmadim. Iltimos, aniqroq yozing (masalan: 12 + 7 yoki 2x + 6 = 16).',
-        remainingQuota,
+        remainingQuota: updatedQuota.remaining,
+        usedQuota: updatedQuota.used,
+        dailyLimit: updatedQuota.limit,
+        isUnlimited: updatedQuota.isUnlimited,
       },
     });
   }
@@ -1557,7 +1612,10 @@ aiRouter.post('/solve', authMiddleware, aiRateLimiter, async (req: Authenticated
       formulaLatex: solution.formulaLatex,
       steps: solution.steps,
       verification: solution.verification,
-      remainingQuota,
+      remainingQuota: updatedQuota.remaining,
+      usedQuota: updatedQuota.used,
+      dailyLimit: updatedQuota.limit,
+      isUnlimited: updatedQuota.isUnlimited,
     },
   });
 });
@@ -1584,15 +1642,13 @@ aiRouter.post('/explain', authMiddleware, aiRateLimiter, async (req: Authenticat
   }
 
   const user = req.user!;
-  const quotaCheck = checkAiQuotaAndRespond(res, user);
+  const quotaCheck = await checkAiQuotaAndRespond(res, user);
   if (!quotaCheck.allowed) {
     return;
   }
-  const remainingQuota = quotaCheck.remaining;
-
-  aiQuotaStore.consumeQuota(user.id, quotaCheck.userPlan, 'TEXT');
 
   const solution = MathSolver.explainTopic(topicQuery, parse.data.gradeLevel);
+  const updatedQuota = recordSuccessfulAiQuota(user, quotaCheck.userPlan, 'TEXT');
 
   if (!solution) {
     return res.json({
@@ -1601,7 +1657,10 @@ aiRouter.post('/explain', authMiddleware, aiRateLimiter, async (req: Authenticat
         topic: topicQuery,
         explained: false,
         message: 'Mavzu bo‘yicha tushuntirish topilmadi. Mavjud mavzular: kasrlar, foizlar, tenglamalar, ko‘paytirish jadvali, geometriya, EKUB/EKUK.',
-        remainingQuota,
+        remainingQuota: updatedQuota.remaining,
+        usedQuota: updatedQuota.used,
+        dailyLimit: updatedQuota.limit,
+        isUnlimited: updatedQuota.isUnlimited,
       },
     });
   }
@@ -1617,7 +1676,10 @@ aiRouter.post('/explain', authMiddleware, aiRateLimiter, async (req: Authenticat
       formulaLatex: solution.formulaLatex,
       steps: solution.steps,
       verification: solution.verification,
-      remainingQuota,
+      remainingQuota: updatedQuota.remaining,
+      usedQuota: updatedQuota.used,
+      dailyLimit: updatedQuota.limit,
+      isUnlimited: updatedQuota.isUnlimited,
     },
   });
 });
@@ -1663,11 +1725,10 @@ aiRouter.post('/ask', authMiddleware, aiRateLimiter, async (req: AuthenticatedRe
   }
 
   const user = req.user!;
-  const quotaCheck = checkAiQuotaAndRespond(res, user);
+  const quotaCheck = await checkAiQuotaAndRespond(res, user);
   if (!quotaCheck.allowed) {
     return;
   }
-  const remainingQuota = quotaCheck.remaining;
 
   const {
     message,
@@ -1692,8 +1753,6 @@ aiRouter.post('/ask', authMiddleware, aiRateLimiter, async (req: AuthenticatedRe
       error: 'Savolingizni yozing yoki rasm/ovoz yuboring.',
     });
   }
-
-  aiQuotaStore.consumeQuota(user.id, quotaCheck.userPlan, rawImage ? 'IMAGE' : rawAudio ? 'VOICE' : 'TEXT');
 
   let activeConvId = conversationId;
   if (!activeConvId) {
@@ -1762,11 +1821,21 @@ aiRouter.post('/ask', authMiddleware, aiRateLimiter, async (req: AuthenticatedRe
     finalAnswer: solution?.shortAnswer,
   });
 
+  const updatedQuota = recordSuccessfulAiQuota(
+    user,
+    quotaCheck.userPlan,
+    rawImage ? 'IMAGE' : rawAudio ? 'VOICE' : 'TEXT'
+  );
+
   return res.json({
     success: true,
     data: {
       reply: replyText,
       conversationId: activeConvId,
+      remainingQuota: updatedQuota.remaining,
+      usedQuota: updatedQuota.used,
+      dailyLimit: updatedQuota.limit,
+      isUnlimited: updatedQuota.isUnlimited,
       solution: solution ? {
         understood: solution.understoodQuery,
         formulaLatex: solution.formulaLatex,

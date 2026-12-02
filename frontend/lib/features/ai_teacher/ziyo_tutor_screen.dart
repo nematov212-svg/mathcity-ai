@@ -175,7 +175,8 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
   int _dailyLimit = 5;
   bool _isUnlimited = false;
   String _planTier = 'FREE';
-  bool get _isQuotaExhausted => !_isUnlimited && _remainingQuota <= 0;
+  bool get _isQuotaExhausted =>
+      !_isUnlimited && _planTier != 'MAX' && _remainingQuota <= 0;
 
   // Active conversation state
   String? _activeConversationId;
@@ -221,6 +222,7 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
               Platform.environment.containsKey('FLUTTER_TEST'))) {
         _cosmicController.repeat();
       }
+      _fetchQuotaStatus();
     } else {
       if (_cosmicController.isAnimating) {
         _cosmicController.stop();
@@ -389,6 +391,30 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
     _audioRecorder = null;
   }
 
+  void _applyServerQuotaSnapshot(Map<String, dynamic> data) {
+    if (data['isUnlimited'] == true || _planTier == 'MAX') {
+      _isUnlimited = true;
+      _dailyLimit = 0;
+      _remainingQuota = 999999;
+      if (data['usedQuota'] != null) {
+        _usedQuota = (data['usedQuota'] as num).toInt();
+      }
+      return;
+    }
+    if (data['dailyLimit'] != null) {
+      _dailyLimit = (data['dailyLimit'] as num).toInt();
+    }
+    if (data['usedQuota'] != null) {
+      _usedQuota = (data['usedQuota'] as num).toInt();
+    }
+    if (data['remainingQuota'] != null) {
+      _remainingQuota = (data['remainingQuota'] as num).toInt();
+      if (data['usedQuota'] == null) {
+        _usedQuota = (_dailyLimit - _remainingQuota).clamp(0, _dailyLimit);
+      }
+    }
+  }
+
   void _fetchQuotaStatus() async {
     try {
       final res = await ApiClient().dio.get('/ai/quota');
@@ -397,11 +423,14 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
         final data = res.data['data'];
         final plan = (data['plan'] ?? 'FREE').toString().toUpperCase();
         final isUnlim = data['isUnlimited'] == true || plan == 'MAX';
-        final limit = (data['limit'] as num?)?.toInt() ??
-            (plan == 'MAX' ? 500 : (plan == 'PRO' ? 50 : 5));
+        final limit = isUnlim
+            ? 0
+            : ((data['limit'] as num?)?.toInt() ?? (plan == 'PRO' ? 50 : 5));
         final used = (data['used'] as num?)?.toInt() ?? 0;
-        final remaining = (data['remaining'] as num?)?.toInt() ??
-            (isUnlim ? 999999 : (limit - used).clamp(0, limit));
+        final remaining = isUnlim
+            ? 999999
+            : ((data['remaining'] as num?)?.toInt() ??
+                (limit - used).clamp(0, limit));
         setState(() {
           _planTier = plan;
           _isUnlimited = isUnlim;
@@ -416,11 +445,12 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
       final student = ref.read(studentProvider).student;
       final plan = student?.effectivePlan ?? 'FREE';
       final isUnlim = plan == 'MAX';
-      final limit = plan == 'MAX' ? 500 : (plan == 'PRO' ? 50 : 5);
+      final limit = isUnlim ? 0 : (plan == 'PRO' ? 50 : 5);
       setState(() {
         _planTier = plan;
         _isUnlimited = isUnlim;
         _dailyLimit = limit;
+        if (isUnlim) _remainingQuota = 999999;
       });
     }
   }
@@ -999,18 +1029,31 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
   }) {
     if (e is DioException && e.response?.statusCode == 429) {
       final responseData = e.response?.data;
-      final isQuotaLimit = responseData is Map &&
-          (responseData['code'] == 'AI_QUOTA_EXCEEDED' ||
+      final code = responseData is Map ? responseData['code']?.toString() : null;
+      final isQuotaLimit = !_isUnlimited &&
+          _planTier != 'MAX' &&
+          responseData is Map &&
+          (code == 'AI_QUOTA_EXCEEDED' ||
+              code == 'AI_PRO_LIMIT_EXCEEDED' ||
+              code == 'AI_IMAGE_LIMIT_EXCEEDED' ||
+              responseData['error']?.toString().contains('limit tugadi') == true ||
               responseData['error']?.toString().contains('bepul') == true);
 
       if (isQuotaLimit) {
+        setState(() {
+          _remainingQuota = 0;
+          _usedQuota = _dailyLimit;
+        });
         _showQuotaExceededDialog();
+        final errText = responseData['error']?.toString() ??
+            (_planTier == 'PRO'
+                ? "Bugungi $_dailyLimit ta limit tugadi. Ertaga yangilanadi yoki Max'ga o'ting"
+                : 'Bugungi bepul AI so‘rovingiz tugadi. MathCity Pro yoki Max tarifiga o‘ting.');
         setState(() {
           _messages.add(MessageItem(
-            text:
-                'Bugungi 5 ta bepul AI so‘rovingiz tugadi. Limit 24 soatlik muddat asosida yangilanadi.\nCheksiz savollar berish uchun MathCity Pro ga obuna bo‘ling!',
+            text: errText,
             isUser: false,
-            suggestedActions: ['Pro tarifiga o‘tish (Cheksiz savollar)'],
+            suggestedActions: [_planTier == 'PRO' ? "Max'ga o'tish" : 'Pro/Max ga o‘tish'],
           ));
         });
         return;
@@ -1151,6 +1194,9 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
               logId: data['logId']?.toString(),
               suggestedActions: const ['Yana tushuntir', 'O‘xshash misol ber'],
             ));
+            if (data is Map) {
+              _applyServerQuotaSnapshot(Map<String, dynamic>.from(data));
+            }
           });
           _fetchConversations();
           _fetchQuotaStatus();
@@ -1235,12 +1281,7 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
                         }
                         _isLoading = false;
                         _currentStep = data['step'] ?? (_currentStep + 1);
-                        if (data['remainingQuota'] != null) {
-                          _remainingQuota = (data['remainingQuota'] as num).toInt();
-                          if (!_isUnlimited) {
-                            _usedQuota = (_dailyLimit - _remainingQuota).clamp(0, _dailyLimit);
-                          }
-                        }
+                        _applyServerQuotaSnapshot(data);
                       });
                     }
                     streamHandled = true;
@@ -1326,11 +1367,8 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
                 logId: data['logId']?.toString(),
               ));
               _currentStep = data['step'] ?? (_currentStep + 1);
-              if (data['remainingQuota'] != null) {
-                _remainingQuota = (data['remainingQuota'] as num).toInt();
-                if (!_isUnlimited) {
-                  _usedQuota = (_dailyLimit - _remainingQuota).clamp(0, _dailyLimit);
-                }
+              if (data is Map) {
+                _applyServerQuotaSnapshot(Map<String, dynamic>.from(data));
               }
             });
           }
@@ -1384,28 +1422,33 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
     if (e is DioException && e.response?.statusCode == 429) {
       final responseData = e.response?.data;
       final mapData = responseData is Map ? responseData : null;
-      final isImageLimit = mapData?['code'] == 'AI_IMAGE_LIMIT_EXCEEDED' ||
-          mapData?['code'] == 'AI_IMAGE_QUOTA_EXCEEDED';
-      final isQuotaLimit = isImageLimit ||
-          mapData?['code'] == 'AI_QUOTA_EXCEEDED' ||
-          mapData?['error']?.toString().contains('bepul') == true;
+      final code = mapData?['code']?.toString();
+      final isImageLimit = code == 'AI_IMAGE_LIMIT_EXCEEDED' ||
+          code == 'AI_IMAGE_QUOTA_EXCEEDED';
+      final isQuotaLimit = !_isUnlimited &&
+          _planTier != 'MAX' &&
+          (isImageLimit ||
+              code == 'AI_QUOTA_EXCEEDED' ||
+              code == 'AI_PRO_LIMIT_EXCEEDED' ||
+              mapData?['error']?.toString().contains('limit tugadi') == true ||
+              mapData?['error']?.toString().contains('bepul') == true);
 
       if (isQuotaLimit) {
-        if (!_isUnlimited) {
-          setState(() {
-            _remainingQuota = 0;
-            _usedQuota = _dailyLimit;
-          });
-        }
+        setState(() {
+          _remainingQuota = 0;
+          _usedQuota = _dailyLimit;
+        });
         _showQuotaExceededDialog();
         final errText = mapData?['error'] != null
             ? mapData!['error'].toString()
-            : 'Bugungi limit tugadi. Limit ertaga 00:00 da yangilanadi.';
+            : (_planTier == 'PRO'
+                ? "Bugungi $_dailyLimit ta limit tugadi. Ertaga yangilanadi yoki Max'ga o'ting"
+                : 'Bugungi limit tugadi. Limit ertaga 00:00 da yangilanadi.');
         setState(() {
           _messages.add(MessageItem(
             text: errText,
             isUser: false,
-            suggestedActions: [_planTier == 'PRO' ? 'Max ga o‘tish' : 'Pro/Max ga o‘tish'],
+            suggestedActions: [_planTier == 'PRO' ? "Max'ga o'tish" : 'Pro/Max ga o‘tish'],
           ));
         });
         return;
@@ -1464,12 +1507,23 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
     });
   }
 
+  Future<void> _openPlanUpgrade({bool preferMax = false}) async {
+    final route = preferMax ? '/kids/pro?plan=MAX' : '/kids/pro';
+    await context.push(route);
+    if (!mounted) return;
+    await ref.read(studentProvider.notifier).refreshProfile();
+    _fetchQuotaStatus();
+  }
+
   void _showQuotaExceededDialog() {
+    final effective = ref.read(studentProvider).effectivePlan;
+    final activePlan = effective == 'MAX' ? 'MAX' : _planTier;
     showAiLimitExhaustedBottomSheet(
       context: context,
-      currentPlan: _planTier,
+      currentPlan: activePlan,
       limit: _dailyLimit,
       isDark: Theme.of(context).brightness == Brightness.dark,
+      onUpgradeTap: () => _openPlanUpgrade(preferMax: activePlan == 'PRO'),
     );
   }
 
@@ -1526,7 +1580,9 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
     final colors = AppThemeColors.of(context);
     final isDark = colors.isDark;
     ref.listen<String>(
-      studentProvider.select((s) => s.effectivePlan),
+      studentProvider.select(
+        (s) => '${s.effectivePlan}:${s.student?.planExpiresAt ?? ''}',
+      ),
       (prev, next) {
         if (prev != next && mounted) {
           _fetchQuotaStatus();
@@ -1796,7 +1852,7 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
             PlanBadge(
               plan: effectivePlan,
               compact: true,
-              onTap: () => context.push('/kids/pro'),
+              onTap: () => _openPlanUpgrade(),
             ),
             const SizedBox(width: 6),
           ],
@@ -2665,7 +2721,9 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Bugungi limit tugadi. Limit ertaga 00:00 da yangilanadi',
+                        _planTier == 'PRO'
+                            ? "Bugungi $_dailyLimit ta limit tugadi. Ertaga yangilanadi yoki Max'ga o'ting"
+                            : 'Bugungi limit tugadi. Limit ertaga 00:00 da yangilanadi',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
@@ -2680,7 +2738,7 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                       ),
                       child: Text(
-                        _planTier == 'PRO' ? 'Max ga o‘tish' : 'Tariflar',
+                        _planTier == 'PRO' ? "Max'ga o'tish" : 'Tariflar',
                         style: const TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 12,

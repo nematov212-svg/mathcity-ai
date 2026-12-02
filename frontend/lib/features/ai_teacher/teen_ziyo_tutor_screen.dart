@@ -36,7 +36,8 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
   int _dailyLimit = 5;
   bool _isUnlimited = false;
   String _planTier = 'FREE';
-  bool get _isQuotaExhausted => !_isUnlimited && _remainingQuota <= 0;
+  bool get _isQuotaExhausted =>
+      !_isUnlimited && _planTier != 'MAX' && _remainingQuota <= 0;
   List<AiHistoryEntry> _conversations = [];
   bool _hasMoreConversations = false;
 
@@ -47,6 +48,30 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
     _fetchConversations();
   }
 
+  void _applyServerQuotaSnapshot(Map<String, dynamic> data) {
+    if (data['isUnlimited'] == true || _planTier == 'MAX') {
+      _isUnlimited = true;
+      _dailyLimit = 0;
+      _remainingQuota = 999999;
+      if (data['usedQuota'] != null) {
+        _usedQuota = (data['usedQuota'] as num).toInt();
+      }
+      return;
+    }
+    if (data['dailyLimit'] != null) {
+      _dailyLimit = (data['dailyLimit'] as num).toInt();
+    }
+    if (data['usedQuota'] != null) {
+      _usedQuota = (data['usedQuota'] as num).toInt();
+    }
+    if (data['remainingQuota'] != null) {
+      _remainingQuota = (data['remainingQuota'] as num).toInt();
+      if (data['usedQuota'] == null) {
+        _usedQuota = (_dailyLimit - _remainingQuota).clamp(0, _dailyLimit);
+      }
+    }
+  }
+
   Future<void> _fetchQuotaStatus() async {
     try {
       final res = await ApiClient().dio.get('/ai/quota');
@@ -55,11 +80,13 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
         final d = res.data['data'];
         final plan = (d['plan'] ?? 'FREE').toString().toUpperCase();
         final unlim = d['isUnlimited'] == true || plan == 'MAX';
-        final limit = (d['limit'] as num?)?.toInt() ??
-            (plan == 'MAX' ? 500 : (plan == 'PRO' ? 50 : 5));
+        final limit = unlim
+            ? 0
+            : ((d['limit'] as num?)?.toInt() ?? (plan == 'PRO' ? 50 : 5));
         final used = (d['used'] as num?)?.toInt() ?? 0;
-        final rem = (d['remaining'] as num?)?.toInt() ??
-            (unlim ? 999999 : (limit - used).clamp(0, limit));
+        final rem = unlim
+            ? 999999
+            : ((d['remaining'] as num?)?.toInt() ?? (limit - used).clamp(0, limit));
         setState(() {
           _planTier = plan;
           _isUnlimited = unlim;
@@ -71,10 +98,12 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
     } catch (_) {
       if (!mounted) return;
       final plan = ref.read(studentProvider).effectivePlan;
+      final unlim = plan == 'MAX';
       setState(() {
         _planTier = plan;
-        _isUnlimited = plan == 'MAX';
-        _dailyLimit = plan == 'MAX' ? 500 : (plan == 'PRO' ? 50 : 5);
+        _isUnlimited = unlim;
+        _dailyLimit = unlim ? 0 : (plan == 'PRO' ? 50 : 5);
+        if (unlim) _remainingQuota = 999999;
       });
     }
   }
@@ -197,12 +226,23 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
     return false;
   }
 
+  Future<void> _openPlanUpgrade({bool preferMax = false}) async {
+    final route = preferMax ? '/kids/pro?plan=MAX' : '/kids/pro';
+    await context.push(route);
+    if (!mounted) return;
+    await ref.read(studentProvider.notifier).refreshProfile();
+    _fetchQuotaStatus();
+  }
+
   void _showLimitSheet() {
+    final effective = ref.read(studentProvider).effectivePlan;
+    final activePlan = effective == 'MAX' ? 'MAX' : _planTier;
     showAiLimitExhaustedBottomSheet(
       context: context,
-      currentPlan: _planTier,
+      currentPlan: activePlan,
       limit: _dailyLimit,
       isDark: true,
+      onUpgradeTap: () => _openPlanUpgrade(preferMax: activePlan == 'PRO'),
     );
   }
 
@@ -417,6 +457,9 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
               'logId': data['logId']?.toString(),
               'actions': const ['Yana tushuntir', 'O‘xshash misol ber'],
             });
+            if (data is Map) {
+              _applyServerQuotaSnapshot(Map<String, dynamic>.from(data));
+            }
             _isLoading = false;
           });
         }
@@ -480,6 +523,7 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
                         } else {
                           _messages.add(nextMsg);
                         }
+                        _applyServerQuotaSnapshot(d);
                         _isLoading = false;
                       });
                     }
@@ -546,6 +590,9 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
                 'logId': data['logId']?.toString(),
                 'actions': data['suggestedActions'] ?? ['Yana tushuntir', 'O‘xshash misol ber'],
               });
+              if (data is Map) {
+                _applyServerQuotaSnapshot(Map<String, dynamic>.from(data));
+              }
               _isLoading = false;
             });
           }
@@ -559,15 +606,18 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
           ? e.response?.data as Map
           : null;
       final serverErr = serverData?['error']?.toString();
+      final code = serverData?['code']?.toString();
       if (is429 &&
-          (serverData?['code'] == 'AI_QUOTA_EXCEEDED' ||
-              serverData?['code'] == 'AI_IMAGE_QUOTA_EXCEEDED')) {
-        if (!_isUnlimited) {
-          setState(() {
-            _remainingQuota = 0;
-            _usedQuota = _dailyLimit;
-          });
-        }
+          !_isUnlimited &&
+          _planTier != 'MAX' &&
+          (code == 'AI_QUOTA_EXCEEDED' ||
+              code == 'AI_PRO_LIMIT_EXCEEDED' ||
+              code == 'AI_IMAGE_LIMIT_EXCEEDED' ||
+              code == 'AI_IMAGE_QUOTA_EXCEEDED')) {
+        setState(() {
+          _remainingQuota = 0;
+          _usedQuota = _dailyLimit;
+        });
         _showLimitSheet();
       }
       final isTimeout = e is DioException &&
@@ -619,7 +669,9 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
   @override
   Widget build(BuildContext context) {
     ref.listen<String>(
-      studentProvider.select((s) => s.effectivePlan),
+      studentProvider.select(
+        (s) => '${s.effectivePlan}:${s.student?.planExpiresAt ?? ''}',
+      ),
       (prev, next) {
         if (prev != next && mounted) {
           _fetchQuotaStatus();
@@ -678,7 +730,7 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
               plan: effectivePlan,
               compact: true,
               showFree: effectivePlan == 'FREE',
-              onTap: () => context.push('/kids/pro'),
+              onTap: () => _openPlanUpgrade(),
             ),
           ),
           const SizedBox(width: 6),
@@ -950,10 +1002,12 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
                           const Icon(Icons.lock_clock_rounded,
                               color: Color(0xFFFCA5A5), size: 17),
                           const SizedBox(width: 8),
-                          const Expanded(
+                          Expanded(
                             child: Text(
-                              'Bugungi limit tugadi. Ertaga 00:00 da yangilanadi.',
-                              style: TextStyle(
+                              _planTier == 'PRO'
+                                  ? "Bugungi $_dailyLimit ta limit tugadi. Ertaga yangilanadi yoki Max'ga o'ting"
+                                  : 'Bugungi limit tugadi. Ertaga 00:00 da yangilanadi.',
+                              style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
@@ -963,7 +1017,7 @@ class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
                           TextButton(
                             onPressed: _showLimitSheet,
                             child: Text(
-                              _planTier == 'PRO' ? 'Max ga o‘tish' : 'Tariflar',
+                              _planTier == 'PRO' ? "Max'ga o'tish" : 'Tariflar',
                               style: const TextStyle(
                                 color: AppColors.teenPrimaryLime,
                                 fontWeight: FontWeight.w800,
