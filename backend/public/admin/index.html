@@ -2890,6 +2890,100 @@
                 <p class="text-[10px] text-slate-400 mt-1">Click/Payme/Uzcard sof tushumni hisoblash uchun</p>
               </div>
             </div>
+
+            <!-- AI Daily Limits (Free / Pro / Max Soft Cap) -->
+            <div class="mt-4 pt-4 border-t border-slate-100">
+              <div class="text-xs font-extrabold text-slate-800 mb-2.5">🤖 AI Ustoz kunlik savol limitlari (Toshkent
+                00:00 da yangilanadi)</div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                  <label class="block font-bold text-slate-700 mb-1">FREE kunlik limit (savol)</label>
+                  <input type="number" min="1" max="1000" id="setAiFreeLimit" value="5"
+                    class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-900">
+                </div>
+                <div class="p-3 rounded-xl bg-indigo-50/60 border border-indigo-200">
+                  <label class="block font-bold text-indigo-800 mb-1">PRO kunlik limit (savol)</label>
+                  <input type="number" min="1" max="5000" id="setAiProLimit" value="50"
+                    class="w-full bg-white border border-indigo-200 rounded-xl px-3 py-2 font-bold text-slate-900">
+                </div>
+                <div class="p-3 rounded-xl bg-purple-50/60 border border-purple-200">
+                  <label class="block font-bold text-purple-900 mb-1">MAX yumshoq texnik chegara</label>
+                  <input type="number" min="50" max="10000" id="setAiMaxSoftLimit" value="500"
+                    class="w-full bg-white border border-purple-200 rounded-xl px-3 py-2 font-bold text-slate-900">
+                  <p class="text-[10px] text-purple-600 mt-1">Foydalanuvchiga "Cheksiz (∞)" ko‘rsatiladi</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Exercise Coin / XP Rewards & Difficulty Coefficients -->
+            <div class="mt-4 pt-4 border-t border-slate-100">
+              <div class="text-xs font-extrabold text-slate-800 mb-2.5">🪙 Misol yechish mukofotlari (Coin/XP) va
+                Qiyinlik koeffitsientlari</div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs mb-3">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                  <div class="font-black text-slate-700">FREE tarif (1×)</div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <label class="text-[10px] text-slate-500 font-bold">Coin</label>
+                      <input type="number" min="0" max="100" id="setRewardFreeCoins" value="1"
+                        class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 font-bold">
+                    </div>
+                    <div>
+                      <label class="text-[10px] text-slate-500 font-bold">XP</label>
+                      <input type="number" min="0" max="500" id="setRewardFreeXp" value="10"
+                        class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 font-bold">
+                    </div>
+                  </div>
+                </div>
+                <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2">
+                  <div class="font-black text-amber-800">PRO tarif (2×)</div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <label class="text-[10px] text-amber-700 font-bold">Coin</label>
+                      <input type="number" min="0" max="500" id="setRewardProCoins" value="2"
+                        class="w-full bg-white border border-amber-200 rounded-lg px-2 py-1.5 font-bold">
+                    </div>
+                    <div>
+                      <label class="text-[10px] text-amber-700 font-bold">XP</label>
+                      <input type="number" min="0" max="1000" id="setRewardProXp" value="20"
+                        class="w-full bg-white border border-amber-200 rounded-lg px-2 py-1.5 font-bold">
+                    </div>
+                  </div>
+                </div>
+                <div class="p-3 rounded-xl bg-purple-50/70 border border-purple-200 space-y-2">
+                  <div class="font-black text-purple-900">MAX tarif (5×)</div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <label class="text-[10px] text-purple-700 font-bold">Coin</label>
+                      <input type="number" min="0" max="1000" id="setRewardMaxCoins" value="5"
+                        class="w-full bg-white border border-purple-200 rounded-lg px-2 py-1.5 font-bold">
+                    </div>
+                    <div>
+                      <label class="text-[10px] text-purple-700 font-bold">XP</label>
+                      <input type="number" min="0" max="2000" id="setRewardMaxXp" value="50"
+                        class="w-full bg-white border border-purple-200 rounded-lg px-2 py-1.5 font-bold">
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-3 text-xs">
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Oson koeffitsient (×1)</label>
+                  <input type="number" step="0.1" min="0.5" max="5" id="setDiffEasyMult" value="1"
+                    class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold">
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">O‘rta koeffitsient (×1.5)</label>
+                  <input type="number" step="0.1" min="0.5" max="5" id="setDiffMediumMult" value="1.5"
+                    class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold">
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Qiyin koeffitsient (×2)</label>
+                  <input type="number" step="0.1" min="0.5" max="10" id="setDiffHardMult" value="2"
+                    class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold">
+                </div>
+              </div>
+            </div>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
             <!-- Change Password Card -->
@@ -5910,11 +6004,23 @@
           }
         };
 
-        const isPro = s.subscriptionStatus === 'PRO_ACTIVE';
+        const planTier = (s.plan || (s.subscriptionStatus === 'PRO_ACTIVE' ? 'PRO' : 'FREE')).toUpperCase();
+        const isMaxPlan = planTier === 'MAX';
+        const isProPlan = planTier === 'PRO';
         const isBlocked = !!s.isBlocked;
+        const expiryLabel = s.planExpiresAt ? new Date(s.planExpiresAt).toLocaleDateString('uz-UZ') : '';
+        const aiUsageLabel = s.aiIsUnlimited
+          ? `AI: ${s.aiUsedToday || 0}/∞`
+          : `AI: ${s.aiUsedToday || 0}/${s.aiDailyLimit || 5}`;
         const onlineIndicator = s.isOnline
           ? '<span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 mr-1.5 shadow-sm" title="Hozirda onlayn"></span>'
           : '<span class="inline-block w-2.5 h-2.5 rounded-full bg-slate-300 mr-1.5" title="Oflayn"></span>';
+
+        const planBadgeHtml = isMaxPlan
+          ? '<span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-gradient-to-r from-purple-600 to-pink-500 text-white shadow-xs">👑 MAX TARIF</span>'
+          : (isProPlan
+            ? '<span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-300">⭐ PRO TARIF</span>'
+            : '<span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">FREE</span>');
 
         tr.innerHTML = `
           <td class="px-5 py-4">
@@ -5942,9 +6048,8 @@
             <div class="text-[10px] text-slate-400">${s.totalXP} XP • ${s.cityLevel}-daraja</div>
           </td>
           <td class="px-5 py-4">
-            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${isPro ? 'bg-purple-100 text-purple-700 border border-purple-200' : 'bg-slate-100 text-slate-600'}">
-              ${isPro ? '⭐ Pro Obuna' : 'Bepul / Sinov'}
-            </span>
+            ${planBadgeHtml}
+            <div class="text-[10px] text-slate-500 mt-1">${expiryLabel ? `Tugash: ${expiryLabel} · ` : ''}${aiUsageLabel}</div>
           </td>
           <td class="px-5 py-4 text-slate-400 text-[11px]">
             ${new Date(s.createdAt).toLocaleDateString('uz-UZ')}
@@ -7707,28 +7812,54 @@
         const json = await res.json();
         if (json.success && json.data) {
           const s = json.data;
-          const rt = document.getElementById('setRagThreshold'); if (rt) rt.value = s.ragSimilarityThreshold ?? 0.25;
-          const fl = document.getElementById('setFreeImageLimit'); if (fl) fl.value = s.freeImageDailyLimit ?? 5;
-          const pl = document.getElementById('setProImageLimit'); if (pl) pl.value = s.proImageDailyLimit ?? 0;
-          const cm = document.getElementById('setCommissionPercent'); if (cm) cm.value = s.paymentCommissionPercent ?? 2;
+          const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+          setVal('setRagThreshold', s.ragSimilarityThreshold ?? 0.25);
+          setVal('setFreeImageLimit', s.freeImageDailyLimit ?? 5);
+          setVal('setProImageLimit', s.proImageDailyLimit ?? 0);
+          setVal('setCommissionPercent', s.paymentCommissionPercent ?? 2);
+          setVal('setAiFreeLimit', s.aiFreeDailyLimit ?? 5);
+          setVal('setAiProLimit', s.aiProDailyLimit ?? 50);
+          setVal('setAiMaxSoftLimit', s.aiMaxSoftDailyLimit ?? 500);
+          setVal('setRewardFreeCoins', s.rewardFreeCoins ?? 1);
+          setVal('setRewardFreeXp', s.rewardFreeXp ?? 10);
+          setVal('setRewardProCoins', s.rewardProCoins ?? 2);
+          setVal('setRewardProXp', s.rewardProXp ?? 20);
+          setVal('setRewardMaxCoins', s.rewardMaxCoins ?? 5);
+          setVal('setRewardMaxXp', s.rewardMaxXp ?? 50);
+          setVal('setDiffEasyMult', s.diffEasyMult ?? 1);
+          setVal('setDiffMediumMult', s.diffMediumMult ?? 1.5);
+          setVal('setDiffHardMult', s.diffHardMult ?? 2);
         }
       } catch (_) { }
     }
 
     async function savePlatformSettings() {
       try {
+        const numVal = (id, fb) => { const v = document.getElementById(id)?.value; return v !== undefined && v !== '' ? Number(v) : fb; };
         const res = await apiFetch('/api/admin/settings/platform', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
           body: JSON.stringify({
-            ragSimilarityThreshold: Number(document.getElementById('setRagThreshold')?.value || 0.25),
-            freeImageDailyLimit: Number(document.getElementById('setFreeImageLimit')?.value || 5),
-            proImageDailyLimit: Number(document.getElementById('setProImageLimit')?.value || 0),
-            paymentCommissionPercent: Number(document.getElementById('setCommissionPercent')?.value || 2),
+            ragSimilarityThreshold: numVal('setRagThreshold', 0.25),
+            freeImageDailyLimit: numVal('setFreeImageLimit', 5),
+            proImageDailyLimit: numVal('setProImageLimit', 0),
+            paymentCommissionPercent: numVal('setCommissionPercent', 2),
+            aiFreeDailyLimit: numVal('setAiFreeLimit', 5),
+            aiProDailyLimit: numVal('setAiProLimit', 50),
+            aiMaxSoftDailyLimit: numVal('setAiMaxSoftLimit', 500),
+            rewardFreeCoins: numVal('setRewardFreeCoins', 1),
+            rewardFreeXp: numVal('setRewardFreeXp', 10),
+            rewardProCoins: numVal('setRewardProCoins', 2),
+            rewardProXp: numVal('setRewardProXp', 20),
+            rewardMaxCoins: numVal('setRewardMaxCoins', 5),
+            rewardMaxXp: numVal('setRewardMaxXp', 50),
+            diffEasyMult: numVal('setDiffEasyMult', 1),
+            diffMediumMult: numVal('setDiffMediumMult', 1.5),
+            diffHardMult: numVal('setDiffHardMult', 2),
           }),
         });
         const json = await res.json();
-        if (json.success) showToast('Platforma sozlamalari saqlandi!');
+        if (json.success) showToast('Platforma, AI limit va mukofot sozlamalari saqlandi!');
         else showToast(json.error || 'Saqlashda xatolik', 'error');
       } catch (err) {
         showToast('Xatolik: ' + (err.message || ''), 'error');

@@ -5,6 +5,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/popup_manager.dart';
 import '../../core/widgets/coin_badge.dart';
+import '../../core/widgets/plan_widgets.dart';
 import '../../core/widgets/xp_bar.dart';
 import '../../shared/providers/student_provider.dart';
 
@@ -81,15 +82,27 @@ class _TeenHomeScreenState extends ConsumerState<TeenHomeScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                'Salom, $name',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w800,
-                                  color: Colors.white,
-                                ),
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      'Salom, $name',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w800,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  PlanBadge(
+                                    plan: student?.effectivePlan ?? 'FREE',
+                                    compact: true,
+                                    onTap: () => context.push('/kids/pro'),
+                                  ),
+                                ],
                               ),
                               const Text(
                                 'O‘smirlar ilmiy portali',

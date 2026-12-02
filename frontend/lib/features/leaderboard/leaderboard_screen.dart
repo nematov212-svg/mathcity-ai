@@ -15,6 +15,7 @@ import '../../core/widgets/coin_icon.dart';
 import '../../core/widgets/xp_coin.dart';
 import '../../core/widgets/kids_shell_layout.dart';
 import '../../core/widgets/mathcity_bottom_nav.dart';
+import '../../core/widgets/plan_widgets.dart';
 import '../../core/widgets/user_avatar.dart';
 import '../../shared/models/student_model.dart';
 import '../../shared/providers/student_provider.dart';
@@ -63,6 +64,7 @@ class LeaderboardUser {
   final int totalXP;
   final int coinBalance;
   final int level;
+  final String plan;
 
   LeaderboardUser({
     required this.rank,
@@ -74,6 +76,7 @@ class LeaderboardUser {
     required this.totalXP,
     required this.coinBalance,
     required this.level,
+    this.plan = 'FREE',
   });
 
   factory LeaderboardUser.fromJson(Map<String, dynamic> json) {
@@ -90,6 +93,7 @@ class LeaderboardUser {
       totalXP: (json['totalXP'] ?? json['xp'] as num?)?.toInt() ?? 0,
       coinBalance: (json['coinBalance'] ?? json['coins'] as num?)?.toInt() ?? 0,
       level: (json['level'] as num?)?.toInt() ?? 1,
+      plan: (json['plan'] ?? 'FREE').toString().toUpperCase(),
     );
   }
 }
@@ -702,51 +706,11 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                                     ),
                                   ),
                                 ),
-                                if (curStudent?.isMax == true) ...[
+                                if (curStudent?.isProOrMax == true) ...[
                                   const SizedBox(width: 6),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 6, vertical: 1.5),
-                                    decoration: BoxDecoration(
-                                      gradient: const LinearGradient(
-                                        colors: [
-                                          Color(0xFFFFB800),
-                                          Color(0xFFFF8A00)
-                                        ],
-                                      ),
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: const Text(
-                                      'MAX',
-                                      style: TextStyle(
-                                        fontSize: 9,
-                                        fontWeight: FontWeight.w900,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  ),
-                                ] else if (curStudent?.isPro == true) ...[
-                                  const SizedBox(width: 6),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 6, vertical: 1.5),
-                                    decoration: BoxDecoration(
-                                      gradient: const LinearGradient(
-                                        colors: [
-                                          Color(0xFFFFA000),
-                                          Color(0xFFFF6F00)
-                                        ],
-                                      ),
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: const Text(
-                                      'PRO',
-                                      style: TextStyle(
-                                        fontSize: 9,
-                                        fontWeight: FontWeight.w900,
-                                        color: Colors.white,
-                                      ),
-                                    ),
+                                  PlanBadge(
+                                    plan: curStudent!.effectivePlan,
+                                    compact: true,
                                   ),
                                 ],
                               ],
@@ -975,6 +939,10 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                         ),
                       ),
                     ),
+                    if (user.plan == 'MAX' || user.plan == 'PRO') ...[
+                      const SizedBox(width: 6),
+                      PlanBadge(plan: user.plan, compact: true),
+                    ],
                     if (isMyRow) ...[
                       const SizedBox(width: 6),
                       Container(
@@ -1550,16 +1518,28 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
 
         const SizedBox(height: 10),
 
-        // Display Name
-        Text(
-          displayName,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 11.5,
-            fontWeight: FontWeight.w800,
-            color: isMe ? const Color(0xFF6C55E0) : colors.ink,
-          ),
+        // Display Name + Plan Badge
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Flexible(
+              child: Text(
+                displayName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                  color: isMe ? const Color(0xFF6C55E0) : colors.ink,
+                ),
+              ),
+            ),
+            if (user.plan == 'MAX' || user.plan == 'PRO') ...[
+              const SizedBox(width: 4),
+              PlanBadge(plan: user.plan, compact: true),
+            ],
+          ],
         ),
 
         const SizedBox(height: 2),

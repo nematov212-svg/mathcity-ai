@@ -291,6 +291,13 @@ server.listen(port, host, async () => {
             }
             repository.updateUser(u.id, u);
             repository.persistUserToDatabase(u).catch(() => { });
+            supportSocketManager.sendToUser(u.id, {
+              type: 'plan_updated',
+              plan: 'FREE',
+              isProActive: false,
+              isMaxActive: false,
+              message: 'Obuna muddati tugaganligi sababli tarifingiz Bepul (FREE) ga qaytdi.',
+            });
             console.log(`⏱️ Foydalanuvchi ${u.id} (${u.username || 'user'}) tarifi muddati tugadi, avtomatik bepul (FREE) tarifiga o‘tkazildi.`);
           }
         }

@@ -186,15 +186,28 @@ function checkAiQuotaAndRespond(res: Response, user: any): { allowed: boolean; u
   const userPlan = repository.getUserPlan(user);
   const quotaStatus = aiQuotaStore.checkQuota(user.id, userPlan);
   if (!quotaStatus.allowed) {
-    if (userPlan === 'PRO') {
+    if (userPlan === 'MAX') {
+      res.status(429).json({
+        success: false,
+        code: 'AI_MAX_SOFT_LIMIT_EXCEEDED',
+        error: quotaStatus.upgradeMessage || 'Kunlik xavfsizlik limiti tugadi. Ertaga 00:00 da yangilanadi.',
+        data: {
+          remaining: 0,
+          limit: quotaStatus.limit,
+          isUnlimited: true,
+          resetAt: quotaStatus.resetAt,
+        },
+      });
+    } else if (userPlan === 'PRO') {
       res.status(429).json({
         success: false,
         code: 'AI_PRO_LIMIT_EXCEEDED',
-        error: 'Bugungi limit tugadi, Max ga o‘ting',
+        error: quotaStatus.upgradeMessage || 'Bugungi limit tugadi. Limit ertaga 00:00 da yangilanadi.',
         upgradeToMax: true,
         data: {
           remaining: 0,
           limit: quotaStatus.limit,
+          isUnlimited: false,
           resetAt: quotaStatus.resetAt,
           upgradeMessage: 'Bugungi limit tugadi, Max ga o‘ting',
         },
@@ -203,11 +216,12 @@ function checkAiQuotaAndRespond(res: Response, user: any): { allowed: boolean; u
       res.status(429).json({
         success: false,
         code: 'AI_QUOTA_EXCEEDED',
-        error: 'Bugungi 5 ta bepul AI so‘rovingiz tugadi. MathCity Pro yoki Max tarifiga o‘ting.',
+        error: quotaStatus.upgradeMessage || `Bugungi ${quotaStatus.limit} ta bepul AI so‘rovingiz tugadi. MathCity Pro yoki Max tarifiga o‘ting.`,
         upgradeToPro: true,
         data: {
           remaining: 0,
-          limit: 5,
+          limit: quotaStatus.limit,
+          isUnlimited: false,
           resetAt: quotaStatus.resetAt,
           upgradeMessage: 'Cheksiz savollar berish uchun MathCity Pro yoki Max tarifiga obuna bo‘ling.',
         },
@@ -227,11 +241,9 @@ aiRouter.get('/quota', authMiddleware, (req: AuthenticatedRequest, res: Response
   const userPlan = repository.getUserPlan(user);
   const quota = aiQuotaStore.checkQuota(user.id, userPlan);
 
-  let quotaBadgeText = `Qolgan bepul so‘rovlar: ${quota.remaining}/5`;
+  let quotaBadgeText = `${quota.remaining}/${quota.limit}`;
   if (userPlan === 'MAX') {
-    quotaBadgeText = 'AI Ustoz Max — Cheksiz savollar (∞)';
-  } else if (userPlan === 'PRO') {
-    quotaBadgeText = `AI Ustoz Pro — ${quota.remaining}/50 ta savol qoldi`;
+    quotaBadgeText = '∞';
   }
 
   return res.json({
@@ -239,25 +251,60 @@ aiRouter.get('/quota', authMiddleware, (req: AuthenticatedRequest, res: Response
     data: {
       isPro: userPlan === 'PRO' || userPlan === 'MAX',
       isMax: userPlan === 'MAX',
+      isUnlimited: userPlan === 'MAX',
       plan: userPlan,
       limit: quota.limit,
       remaining: quota.remaining,
       used: quota.used,
       resetAt: quota.resetAt,
-      quotaBadgeText,
+      displayText: quotaBadgeText,
+      quotaBadgeText: userPlan === 'MAX'
+        ? 'AI Ustoz Max — Cheksiz savollar (∞)'
+        : `AI Ustoz ${userPlan} — ${quota.remaining}/${quota.limit} qoldi`,
     },
   });
 });
 
 // ============================================================================
-// 2. Conversation History Endpoints (Strict User Ownership)
+// 2. Conversation History Endpoints (Strict User Ownership + Date Grouping + Batch Delete)
 // ============================================================================
+function getTashkentDateGroup(isoStr: string): string {
+  const offset = 5 * 3600000;
+  const nowT = new Date(Date.now() + offset);
+  const targetT = new Date(new Date(isoStr).getTime() + offset);
+  const nowDay = new Date(Date.UTC(nowT.getUTCFullYear(), nowT.getUTCMonth(), nowT.getUTCDate()));
+  const tgtDay = new Date(Date.UTC(targetT.getUTCFullYear(), targetT.getUTCMonth(), targetT.getUTCDate()));
+  const diffDays = Math.floor((nowDay.getTime() - tgtDay.getTime()) / 86400000);
+  if (diffDays <= 0) return 'Bugun';
+  if (diffDays === 1) return 'Kecha';
+  if (diffDays <= 7) return 'Shu hafta';
+  return 'Oldinroq';
+}
+
 aiRouter.get('/conversations', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
   const user = req.user!;
-  const list = repository.listConversations(user.id);
+  const search = String(req.query.search || '').trim().toLowerCase();
+  const limit = req.query.limit ? Math.max(1, Math.min(200, Number(req.query.limit) || 50)) : 50;
+  const offset = req.query.offset ? Math.max(0, Number(req.query.offset) || 0) : 0;
+
+  let list = repository.listConversations(user.id);
+  if (search) {
+    list = list.filter(
+      (c) =>
+        (c.title && c.title.toLowerCase().includes(search)) ||
+        (c.preview && c.preview.toLowerCase().includes(search))
+    );
+  }
+  const total = list.length;
+  const paged = list.slice(offset, offset + limit).map((c) => ({
+    ...c,
+    dateGroup: getTashkentDateGroup(c.updatedAt || c.createdAt),
+  }));
+
   return res.json({
     success: true,
-    data: list,
+    total,
+    data: paged,
   });
 });
 
@@ -315,6 +362,36 @@ aiRouter.delete('/conversations/:id', authMiddleware, (req: AuthenticatedRequest
   return res.json({
     success: true,
     message: 'Suhbat muvaffaqiyatli o‘chirildi.',
+  });
+});
+
+// Batch Delete Selected Conversations (for History Drawer Selection Mode)
+aiRouter.post('/conversations/batch-delete', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
+  const user = req.user!;
+  const ids = Array.isArray(req.body?.ids) ? req.body.ids.map(String) : [];
+  if (ids.length === 0) {
+    return res.status(400).json({ success: false, error: 'Kamida 1 ta suhbatni tanlang.' });
+  }
+  const result = repository.deleteConversationsBatch(user.id, ids);
+  return res.json({
+    success: true,
+    message: `${result.deletedCount} ta suhbat o‘chirildi.`,
+    data: {
+      deletedCount: result.deletedCount,
+      deletedIds: result.deletedIds,
+      snapshot: result.snapshot,
+    },
+  });
+});
+
+// Optional 5-second Undo Restore
+aiRouter.post('/conversations/restore', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
+  const user = req.user!;
+  const snapshot = Array.isArray(req.body?.snapshot) ? req.body.snapshot : [];
+  const restoredCount = repository.restoreConversations(user.id, snapshot);
+  return res.json({
+    success: true,
+    data: { restoredCount },
   });
 });
 

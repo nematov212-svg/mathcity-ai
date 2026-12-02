@@ -193,6 +193,7 @@ class QuestionModel {
   final String? formulaLatex;
   final int orderIndex;
   final bool isAlreadyRewarded;
+  final String difficulty;
 
   QuestionModel({
     required this.id,
@@ -205,6 +206,7 @@ class QuestionModel {
     this.formulaLatex,
     this.orderIndex = 1,
     this.isAlreadyRewarded = false,
+    this.difficulty = 'EASY',
   });
 
   factory QuestionModel.fromJson(Map<String, dynamic> json) {
@@ -229,6 +231,7 @@ class QuestionModel {
       formulaLatex: json['formulaLatex'],
       orderIndex: json['orderIndex'] ?? json['order'] ?? 1,
       isAlreadyRewarded: json['isAlreadyRewarded'] ?? false,
+      difficulty: (json['difficulty'] ?? 'EASY').toString().toUpperCase(),
     );
   }
 }

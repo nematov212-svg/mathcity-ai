@@ -25,6 +25,8 @@ profileRouter.get('/summary', authMiddleware, (req: AuthenticatedRequest, res: R
   const isPro = repository.isUserPro(user);
   const isMax = repository.isUserMax(user);
   const coinMultiplier = repository.getCoinMultiplier(user);
+  const sub = repository.getSubscription(user.id);
+  const rewardPreview = repository.getExerciseRewardPreview(user);
 
   const allLessons = repository.getLessons();
   const completedLessons = user.completedLessons || [];
@@ -74,6 +76,9 @@ profileRouter.get('/summary', authMiddleware, (req: AuthenticatedRequest, res: R
       plan: userPlan,
       planExpiresAt: user.planExpiresAt || user.subscription?.proExpiresAt,
       coinMultiplier,
+      xpMultiplier: (sub as any).xpMultiplier ?? (isMax ? 5 : (isPro ? 2 : 1)),
+      subscription: sub,
+      rewardPreview,
       badgeText: isMax ? 'MAX' : (isPro ? 'PRO' : ''),
       phone: user.phone,
       reminderSmsEnabled: user.reminderSmsEnabled ?? false,

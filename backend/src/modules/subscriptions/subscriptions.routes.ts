@@ -4,17 +4,23 @@ import { authMiddleware, AuthenticatedRequest } from '../../middleware/auth.js';
 import { repository } from '../../utils/repository.js';
 import { supportSocketManager } from '../support/support.socket.js';
 import { paymentDataStore } from '../payments/paymentStore.js';
+import { aiQuotaStore } from '../ai_teacher/aiQuotaStore.js';
 
 export const subscriptionsRouter = Router();
 
-// 1. Get current subscription & 30-day trial status
+// 1. Get current subscription & rewards/quota status
 subscriptionsRouter.get('/status', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
   const user = req.user!;
   const sub = repository.getSubscription(user.id);
+  const plan = repository.getUserPlan(user);
+  const aiQuota = aiQuotaStore.checkQuota(user.id, plan);
 
   return res.json({
     success: true,
-    data: sub,
+    data: {
+      ...sub,
+      aiQuota,
+    },
   });
 });
 

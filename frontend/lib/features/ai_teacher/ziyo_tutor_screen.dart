@@ -21,9 +21,12 @@ import '../../core/responsive/app_responsive_scaffold.dart';
 import '../../core/widgets/kids_shell_layout.dart';
 import '../../core/widgets/animated_math_background.dart';
 import '../../core/widgets/mathcity_bottom_nav.dart';
+import '../../core/widgets/plan_widgets.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/providers/student_provider.dart';
 import '../../shared/repositories/exercise_repository.dart';
+import 'widgets/ai_limit_sheet.dart';
+import 'widgets/right_ai_history_drawer.dart';
 
 class SolutionStep {
   final int stepNumber;
@@ -168,11 +171,16 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
 
   // Quota status
   int _remainingQuota = 5;
-  bool _isPro = false;
+  int _usedQuota = 0;
+  int _dailyLimit = 5;
+  bool _isUnlimited = false;
+  String _planTier = 'FREE';
+  bool get _isQuotaExhausted => !_isUnlimited && _remainingQuota <= 0;
 
   // Active conversation state
   String? _activeConversationId;
   List<ConversationSummary> _conversations = [];
+  bool _hasMoreConversations = false;
   bool _showDesktopSidebar = true;
 
   // Selected image preview
@@ -387,37 +395,132 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
       if (!mounted) return;
       if (res.data['success'] == true) {
         final data = res.data['data'];
+        final plan = (data['plan'] ?? 'FREE').toString().toUpperCase();
+        final isUnlim = data['isUnlimited'] == true || plan == 'MAX';
+        final limit = (data['limit'] as num?)?.toInt() ??
+            (plan == 'MAX' ? 500 : (plan == 'PRO' ? 50 : 5));
+        final used = (data['used'] as num?)?.toInt() ?? 0;
+        final remaining = (data['remaining'] as num?)?.toInt() ??
+            (isUnlim ? 999999 : (limit - used).clamp(0, limit));
         setState(() {
-          _isPro = data['isPro'] == true;
-          _remainingQuota = data['remaining'] ?? 5;
+          _planTier = plan;
+          _isUnlimited = isUnlim;
+          _dailyLimit = limit;
+          _usedQuota = used;
+          _remainingQuota = remaining;
         });
       }
     } catch (e) {
       debugPrint('ℹ️ [ZiyoTutor] Quota status xatosi: $e');
       if (!mounted) return;
       final student = ref.read(studentProvider).student;
-      final isProUser = student?.subscription.status == 'PRO_ACTIVE';
+      final plan = student?.effectivePlan ?? 'FREE';
+      final isUnlim = plan == 'MAX';
+      final limit = plan == 'MAX' ? 500 : (plan == 'PRO' ? 50 : 5);
       setState(() {
-        _isPro = isProUser;
+        _planTier = plan;
+        _isUnlimited = isUnlim;
+        _dailyLimit = limit;
       });
     }
   }
 
   void _fetchConversations() async {
     try {
-      final res = await ApiClient().dio.get('/ai/conversations');
+      final res = await ApiClient().dio.get(
+            '/ai/conversations',
+            queryParameters: {'limit': 25, 'offset': 0},
+          );
       if (!mounted) return;
       if (res.data['success'] == true && res.data['data'] is List) {
         final list = (res.data['data'] as List)
             .map((e) => ConversationSummary.fromJson(e))
             .toList();
+        final total = (res.data['total'] as num?)?.toInt() ?? list.length;
         setState(() {
           _conversations = list;
+          _hasMoreConversations = total > list.length;
         });
       }
     } catch (e) {
       debugPrint('ℹ️ [ZiyoTutor] Suhbatlarni yuklash xatosi: $e');
     }
+  }
+
+  Future<List<AiHistoryEntry>> _fetchConversationPage(
+      String query, int offset) async {
+    final res = await ApiClient().dio.get(
+          '/ai/conversations',
+          queryParameters: {
+            if (query.trim().isNotEmpty) 'search': query.trim(),
+            'limit': 25,
+            'offset': offset,
+          },
+        );
+    if (res.data['success'] == true && res.data['data'] is List) {
+      return (res.data['data'] as List)
+          .map((e) => AiHistoryEntry.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList();
+    }
+    return const [];
+  }
+
+  Future<bool> _batchDeleteConversations(List<String> ids) async {
+    if (ids.isEmpty) return false;
+    try {
+      final res = await ApiClient().dio.post(
+            '/ai/conversations/batch-delete',
+            data: {'ids': ids},
+          );
+      if (!mounted) return false;
+      if (res.data['success'] == true) {
+        final idSet = ids.toSet();
+        final snapshot = res.data['data']?['snapshot'];
+        final deletedCount =
+            (res.data['data']?['deletedCount'] as num?)?.toInt() ?? ids.length;
+        if (_activeConversationId != null &&
+            idSet.contains(_activeConversationId)) {
+          _startNewConversation();
+        }
+        setState(() {
+          _conversations.removeWhere((c) => idSet.contains(c.id));
+        });
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            duration: const Duration(seconds: 5),
+            behavior: SnackBarBehavior.floating,
+            content: Text('$deletedCount ta suhbat o‘chirildi'),
+            action: (snapshot is List && snapshot.isNotEmpty)
+                ? SnackBarAction(
+                    label: 'Qaytarish',
+                    onPressed: () async {
+                      try {
+                        await ApiClient().dio.post(
+                              '/ai/conversations/restore',
+                              data: {'snapshot': snapshot},
+                            );
+                        _fetchConversations();
+                      } catch (_) {}
+                    },
+                  )
+                : null,
+          ),
+        );
+        return true;
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Suhbatlarni o‘chirishda xatolik yuz berdi'),
+            backgroundColor: Color(0xFFEF4444),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
+    return false;
   }
 
   void _loadConversation(String convId) async {
@@ -612,6 +715,10 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
 
   Future<void> _startVoiceRecording() async {
     if (_isSending || _isLoading) return;
+    if (_isQuotaExhausted) {
+      _showQuotaExceededDialog();
+      return;
+    }
 
     // Reset independent session state
     _liveTranscript = '';
@@ -944,6 +1051,10 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
     int retryCount = 0,
   }) async {
     if (_isSending || _isLoading) return;
+    if (_isQuotaExhausted) {
+      _showQuotaExceededDialog();
+      return;
+    }
 
     final now = DateTime.now();
     if (_lastSendTime != null &&
@@ -1124,8 +1235,11 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
                         }
                         _isLoading = false;
                         _currentStep = data['step'] ?? (_currentStep + 1);
-                        if (!_isPro && data['remainingQuota'] != null) {
-                          _remainingQuota = data['remainingQuota'];
+                        if (data['remainingQuota'] != null) {
+                          _remainingQuota = (data['remainingQuota'] as num).toInt();
+                          if (!_isUnlimited) {
+                            _usedQuota = (_dailyLimit - _remainingQuota).clamp(0, _dailyLimit);
+                          }
                         }
                       });
                     }
@@ -1212,13 +1326,17 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
                 logId: data['logId']?.toString(),
               ));
               _currentStep = data['step'] ?? (_currentStep + 1);
-              if (!_isPro && data['remainingQuota'] != null) {
-                _remainingQuota = data['remainingQuota'];
+              if (data['remainingQuota'] != null) {
+                _remainingQuota = (data['remainingQuota'] as num).toInt();
+                if (!_isUnlimited) {
+                  _usedQuota = (_dailyLimit - _remainingQuota).clamp(0, _dailyLimit);
+                }
               }
             });
           }
         }
         _fetchConversations();
+        _fetchQuotaStatus();
       }
     } catch (e) {
       if (!mounted) return;
@@ -1273,15 +1391,21 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
           mapData?['error']?.toString().contains('bepul') == true;
 
       if (isQuotaLimit) {
+        if (!_isUnlimited) {
+          setState(() {
+            _remainingQuota = 0;
+            _usedQuota = _dailyLimit;
+          });
+        }
         _showQuotaExceededDialog();
         final errText = mapData?['error'] != null
             ? mapData!['error'].toString()
-            : 'Bugungi bepul AI so‘rovingiz tugadi. Cheksiz foydalanish uchun MathCity Pro ga o‘ting!';
+            : 'Bugungi limit tugadi. Limit ertaga 00:00 da yangilanadi.';
         setState(() {
           _messages.add(MessageItem(
             text: errText,
             isUser: false,
-            suggestedActions: ['Pro tarifiga o‘tish (Cheksiz savollar)'],
+            suggestedActions: [_planTier == 'PRO' ? 'Max ga o‘tish' : 'Pro/Max ga o‘tish'],
           ));
         });
         return;
@@ -1341,168 +1465,34 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
   }
 
   void _showQuotaExceededDialog() {
-    showDialog(
+    showAiLimitExhaustedBottomSheet(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: const Row(
-          children: [
-            Icon(Icons.workspace_premium_rounded,
-                color: Color(0xFF6C5CE7), size: 28),
-            SizedBox(width: 12),
-            Text(
-              'Limit tugadi',
-              style: TextStyle(
-                  fontWeight: FontWeight.w800, color: Color(0xFF1E1742)),
-            ),
-          ],
-        ),
-        content: const Text(
-          'Bugungi 5 ta bepul AI so‘rovingiz tugadi. MathCity Pro obunasiga o‘ting va AI Ustozdan cheksiz savollar bilan foydalaning!',
-          style: TextStyle(color: Color(0xFF64748B), height: 1.4),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Keyinroq',
-                style: TextStyle(color: Color(0xFF64748B))),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF6C5CE7),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14)),
-            ),
-            onPressed: () {
-              Navigator.pop(ctx);
-              context.push('/payment/add');
-            },
-            child: const Text('Pro tarifiga o‘tish (29 000 UZS)',
-                style: TextStyle(
-                    color: Colors.white, fontWeight: FontWeight.bold)),
-          ),
-        ],
-      ),
+      currentPlan: _planTier,
+      limit: _dailyLimit,
+      isDark: Theme.of(context).brightness == Brightness.dark,
     );
   }
 
   void _openHistoryBottomSheet() {
-    final colors = AppThemeColors.of(context);
-
-    showModalBottomSheet(
+    final entries = _conversations
+        .map((c) => AiHistoryEntry(
+              id: c.id,
+              title: c.title,
+              preview: c.preview,
+              messageCount: c.messageCount,
+              updatedAt: c.updatedAt,
+            ))
+        .toList();
+    showRightAiHistoryDrawer(
       context: context,
-      backgroundColor: colors.card,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (ctx) => StatefulBuilder(
-        builder: (context, setSheetState) => Container(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-          height: MediaQuery.of(context).size.height * 0.7,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'So‘nggi suhbatlar',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: colors.ink,
-                    ),
-                  ),
-                  IconButton(
-                    icon: Icon(Icons.add_circle_outline_rounded,
-                        color: colors.primary, size: 26),
-                    tooltip: 'Yangi suhbat',
-                    onPressed: () {
-                      Navigator.pop(ctx);
-                      _startNewConversation();
-                    },
-                  ),
-                ],
-              ),
-              Divider(height: 20, color: colors.border),
-              Expanded(
-                child: _conversations.isEmpty
-                    ? Center(
-                        child: Text(
-                          'Saqlangan suhbatlar topilmadi.\nYangi savol berib suhbatni boshlang!',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: colors.muted, fontSize: 13),
-                        ),
-                      )
-                    : ListView.builder(
-                        itemCount: _conversations.length,
-                        itemBuilder: (context, index) {
-                          final conv = _conversations[index];
-                          final isSelected = conv.id == _activeConversationId;
-                          return Container(
-                            margin: const EdgeInsets.only(bottom: 8),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? colors.primary.withOpacity(0.12)
-                                  : colors.field,
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color:
-                                    isSelected ? colors.primary : colors.border,
-                              ),
-                            ),
-                            child: ListTile(
-                              leading: Icon(
-                                Icons.chat_bubble_outline_rounded,
-                                color:
-                                    isSelected ? colors.primary : colors.muted,
-                                size: 20,
-                              ),
-                              title: Text(
-                                conv.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontWeight: isSelected
-                                      ? FontWeight.w800
-                                      : FontWeight.w600,
-                                  color:
-                                      isSelected ? colors.primary : colors.ink,
-                                  fontSize: 14,
-                                ),
-                              ),
-                              subtitle: Text(
-                                conv.preview,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                    fontSize: 12, color: colors.muted),
-                              ),
-                              trailing: IconButton(
-                                icon: const Icon(Icons.delete_outline_rounded,
-                                    size: 18, color: Color(0xFFEF4444)),
-                                onPressed: () {
-                                  _deleteConversation(conv.id);
-                                  setSheetState(() {
-                                    _conversations
-                                        .removeWhere((c) => c.id == conv.id);
-                                  });
-                                },
-                              ),
-                              onTap: () {
-                                Navigator.pop(ctx);
-                                _loadConversation(conv.id);
-                              },
-                            ),
-                          );
-                        },
-                      ),
-              ),
-            ],
-          ),
-        ),
-      ),
+      conversations: entries,
+      activeConversationId: _activeConversationId,
+      isDark: Theme.of(context).brightness == Brightness.dark,
+      onSelectConversation: _loadConversation,
+      onNewConversation: _startNewConversation,
+      onDeleteConversations: _batchDeleteConversations,
+      onFetchPage: _fetchConversationPage,
+      hasMore: _hasMoreConversations,
     );
   }
 
@@ -1535,6 +1525,14 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
   Widget build(BuildContext context) {
     final colors = AppThemeColors.of(context);
     final isDark = colors.isDark;
+    ref.listen<String>(
+      studentProvider.select((s) => s.effectivePlan),
+      (prev, next) {
+        if (prev != next && mounted) {
+          _fetchQuotaStatus();
+        }
+      },
+    );
     final student = ref.watch(studentProvider).student;
     final displayName =
         (student != null && student.displayName.trim().isNotEmpty)
@@ -1786,54 +1784,29 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
   }
 
   Widget _buildQuotaBadge(bool isDesktop, AppThemeColors colors) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 2),
-      padding:
-          EdgeInsets.symmetric(horizontal: isDesktop ? 10 : 8, vertical: 5),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: _isPro
-              ? [const Color(0x3310B981), const Color(0x22059669)]
-              : [const Color(0x337C3AED), const Color(0x224F46E5)],
-        ),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: _isPro
-              ? const Color(0xFF34D399).withOpacity(0.6)
-              : const Color(0xFFA78BFA).withOpacity(0.5),
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: (_isPro ? const Color(0xFF10B981) : const Color(0xFF8B5CF6))
-                .withOpacity(0.2),
-            blurRadius: 8,
-          ),
-        ],
-      ),
+    final student = ref.watch(studentProvider).student;
+    final effectivePlan = student?.effectivePlan ?? _planTier;
+    final isPaid = effectivePlan == 'PRO' || effectivePlan == 'MAX';
+    return FittedBox(
+      fit: BoxFit.scaleDown,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            _isPro ? Icons.stars_rounded : Icons.bolt_rounded,
-            color: _isPro ? const Color(0xFF34D399) : const Color(0xFFFBBF24),
-            size: 13,
-          ),
-          const SizedBox(width: 4),
-          Text(
-            _isPro
-                ? (isDesktop ? 'Pro — Cheksiz' : 'Pro')
-                : (isDesktop
-                    ? '$_remainingQuota/5 bepul'
-                    : '$_remainingQuota/5'),
-            style: TextStyle(
-              fontFamily: 'Nunito',
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-              color: _isPro
-                  ? const Color(0xFF10B981)
-                  : (colors.isDark ? Colors.white : colors.primary),
+          if (isPaid) ...[
+            PlanBadge(
+              plan: effectivePlan,
+              compact: true,
+              onTap: () => context.push('/kids/pro'),
             ),
+            const SizedBox(width: 6),
+          ],
+          AiLimitIndicator(
+            used: _usedQuota,
+            limit: _dailyLimit,
+            isUnlimited: _isUnlimited || effectivePlan == 'MAX',
+            plan: effectivePlan,
+            isDark: colors.isDark,
+            onTap: _showQuotaExceededDialog,
           ),
         ],
       ),
@@ -1858,7 +1831,7 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
               children: [
                 const Expanded(
                   child: Text(
-                    'So‘nggi suhbatlar',
+                    'Suhbatlar tarixi',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -1868,6 +1841,12 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
                       color: Colors.white,
                     ),
                   ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.delete_sweep_rounded,
+                      color: Color(0xFFF87171), size: 20),
+                  tooltip: 'Tarixni tozalash',
+                  onPressed: _openHistoryBottomSheet,
                 ),
                 IconButton(
                   icon: const Icon(Icons.add_circle_outline_rounded,
@@ -2663,75 +2642,151 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
       ),
       child: SafeArea(
         top: false,
-        child: Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            // Camera & Gallery image picker button
-            _buildActionSquareButton(
-              icon: Icons.add_a_photo_rounded,
-              tooltip: 'Rasm yuklash (Kamera / Galereya)',
-              colors: colors,
-              onTap: (_isLoading || _isSending) ? null : _showImageSourceDialog,
-            ),
-            const SizedBox(width: 6),
-
-            // Voice recording button
-            _buildActionSquareButton(
-              icon: Icons.mic_rounded,
-              tooltip: 'Ovozli xabar yuborish',
-              colors: colors,
-              onTap: (_isLoading || _isSending) ? null : _toggleRecording,
-            ),
-            const SizedBox(width: 6),
-
-            // Message text input
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
+            if (_isQuotaExhausted)
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.only(bottom: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
-                  color: isDark ? Colors.white.withOpacity(0.08) : colors.field,
-                  borderRadius: BorderRadius.circular(24),
+                  color: const Color(0xFFEF4444).withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                      color: isDark
-                          ? Colors.white.withOpacity(0.14)
-                          : colors.border),
+                    color: const Color(0xFFEF4444).withValues(alpha: 0.35),
+                  ),
                 ),
-                child: TextField(
-                  controller: _textController,
-                  enabled: !_isLoading && !_isSending,
-                  style: TextStyle(
-                    fontFamily: 'Nunito',
-                    fontSize: 14,
-                    color: colors.ink,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  onSubmitted: (_) {
-                    if (!_isLoading && !_isSending) _sendMessage();
-                  },
-                  decoration: InputDecoration(
-                    hintText: (_isLoading || _isSending)
-                        ? 'Ustoz javob bermoqda...'
-                        : 'Savol, misol yoki tenglamani yozing...',
-                    hintStyle: TextStyle(
-                      fontFamily: 'Nunito',
-                      fontSize: 13,
-                      color: colors.muted,
+                child: Row(
+                  children: [
+                    const Icon(Icons.lock_clock_rounded,
+                        color: Color(0xFFEF4444), size: 18),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Bugungi limit tugadi. Limit ertaga 00:00 da yangilanadi',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: colors.ink,
+                        ),
+                      ),
                     ),
-                    border: InputBorder.none,
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                  ),
+                    TextButton(
+                      onPressed: _showQuotaExceededDialog,
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(44, 32),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                      ),
+                      child: Text(
+                        _planTier == 'PRO' ? 'Max ga o‘tish' : 'Tariflar',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-            const SizedBox(width: 6),
+            Row(
+              children: [
+                // Camera & Gallery image picker button
+                _buildActionSquareButton(
+                  icon: Icons.add_a_photo_rounded,
+                  tooltip: 'Rasm yuklash (Kamera / Galereya)',
+                  colors: colors,
+                  onTap: _isQuotaExhausted
+                      ? _showQuotaExceededDialog
+                      : ((_isLoading || _isSending)
+                          ? null
+                          : _showImageSourceDialog),
+                ),
+                const SizedBox(width: 6),
 
-            // Send button
-            _buildActionSquareButton(
-              icon: Icons.send_rounded,
-              tooltip: 'Yuborish',
-              colors: colors,
-              isPrimary: true,
-              onTap: (_isLoading || _isSending) ? null : () => _sendMessage(),
+                // Voice recording button
+                _buildActionSquareButton(
+                  icon: Icons.mic_rounded,
+                  tooltip: 'Ovozli xabar yuborish',
+                  colors: colors,
+                  onTap: _isQuotaExhausted
+                      ? _showQuotaExceededDialog
+                      : ((_isLoading || _isSending)
+                          ? null
+                          : _toggleRecording),
+                ),
+                const SizedBox(width: 6),
+
+                // Message text input
+                Expanded(
+                  child: GestureDetector(
+                    onTap:
+                        _isQuotaExhausted ? _showQuotaExceededDialog : null,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? Colors.white.withOpacity(0.08)
+                            : colors.field,
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(
+                            color: isDark
+                                ? Colors.white.withOpacity(0.14)
+                                : colors.border),
+                      ),
+                      child: TextField(
+                        controller: _textController,
+                        enabled:
+                            !_isLoading && !_isSending && !_isQuotaExhausted,
+                        style: TextStyle(
+                          fontFamily: 'Nunito',
+                          fontSize: 14,
+                          color: colors.ink,
+                          fontWeight: FontWeight.w500,
+                        ),
+                        onSubmitted: (_) {
+                          if (_isQuotaExhausted) {
+                            _showQuotaExceededDialog();
+                          } else if (!_isLoading && !_isSending) {
+                            _sendMessage();
+                          }
+                        },
+                        decoration: InputDecoration(
+                          hintText: _isQuotaExhausted
+                              ? 'Bugungi limit tugadi...'
+                              : ((_isLoading || _isSending)
+                                  ? 'Ustoz javob bermoqda...'
+                                  : 'Savol, misol yoki tenglamani yozing...'),
+                          hintStyle: TextStyle(
+                            fontFamily: 'Nunito',
+                            fontSize: 13,
+                            color: colors.muted,
+                          ),
+                          border: InputBorder.none,
+                          isDense: true,
+                          contentPadding:
+                              const EdgeInsets.symmetric(vertical: 10),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+
+                // Send button
+                _buildActionSquareButton(
+                  icon: Icons.send_rounded,
+                  tooltip: 'Yuborish',
+                  colors: colors,
+                  isPrimary: true,
+                  onTap: _isQuotaExhausted
+                      ? _showQuotaExceededDialog
+                      : ((_isLoading || _isSending)
+                          ? null
+                          : () => _sendMessage()),
+                ),
+              ],
             ),
           ],
         ),

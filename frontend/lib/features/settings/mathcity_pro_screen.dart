@@ -78,6 +78,17 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
   }
 
   void _handlePurchase() {
+    final student = ref.read(studentProvider).student;
+    if (student?.isMax == true && _selectedPlanIndex < 2) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Sizda Max faol, Pro kerak emas'),
+          backgroundColor: Color(0xFF7C3AED),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
     _showPaymentSheet(context);
   }
 
@@ -649,11 +660,12 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
       }
 
       // Direct fallback
-      final success = await ref.read(studentProvider.notifier).activatePro(
+      final res = await ref.read(studentProvider.notifier).activatePlanWithResult(
             planType: planType,
             provider: provider,
             targetPlan: targetPlan,
           );
+      final success = res['success'] == true;
       if (!mounted) return success;
       if (success) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -661,6 +673,14 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
             content: Text(
                 'Tabriklaymiz! MathCity ${isMax ? "Max" : "Pro"} faollashtirildi 🎉'),
             backgroundColor: const Color(0xFF10B981),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      } else if (res['error'] != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(res['error'].toString()),
+            backgroundColor: const Color(0xFFEF4444),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -1571,7 +1591,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                             onPressed: _isLoading
                                 ? null
                                 : (isMax
-                                    ? () => context.pop()
+                                    ? () => setState(() => _selectedPlanIndex = 2)
                                     : _handlePurchase),
                             child: _isLoading
                                 ? const SizedBox(
@@ -1586,7 +1606,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                                     fit: BoxFit.scaleDown,
                                     child: Text(
                                       () {
-                                        if (isMax) return 'MathCity Max faol';
+                                        if (isMax) return 'Max faol ✓';
                                         if (isPro) {
                                           if (_selectedPlanIndex == 2) {
                                             final price = (hasActiveDiscount &&
@@ -2225,7 +2245,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
         icon: Icons.smart_toy_rounded,
         tileColor: const Color(0x2BFFD66B),
         iconColor: const Color(0xFFFFD66B),
-        title: 'Cheksiz AI Ustoz',
+        title: 'Pro: Kuniga 50 AI savol · Max: Cheksiz',
         description:
             'Istalgan mavzuda savol bering, qadam-baqadam tushuntirib beradi.',
       ),
@@ -2257,9 +2277,9 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
         icon: Icons.monetization_on_rounded,
         tileColor: const Color(0x33F59E0B),
         iconColor: const Color(0xFFFBBF24),
-        title: '3 baravar ko‘p coin',
+        title: 'Pro: 2x · Max: 5x Coin va XP',
         description:
-            'Har bir to‘g‘ri yechilgan masala uchun 3 baravar ko‘proq tangalar.',
+            'Pro da 2 baravar (2 coin / 20 XP), Max da 5 baravar (5 coin / 50 XP) mukofot!',
       ),
       (
         icon: Icons.workspace_premium_rounded,
@@ -3163,7 +3183,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                         const SizedBox(width: 8),
                         Text(
                           isMax
-                              ? 'MathCity Max faol'
+                              ? 'Max faol ✓'
                               : (isPro
                                   ? 'Max ga o‘tish • $planPrice'
                                   : (_selectedPlanIndex >= 2

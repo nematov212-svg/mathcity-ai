@@ -160,9 +160,15 @@ const handleAnswerSubmission = (req: AuthenticatedRequest, res: Response) => {
   const targetQuestion = found.question;
   const isCorrect = MathEngine.evaluateAnswer(userAnswer, targetQuestion.correctAnswer);
 
-  // Authoritative server-side evaluation: exactly 1 coin for /answer or free student
+  // Authoritative server-side evaluation: calculates coin/XP strictly from user plan + question difficulty
   const forceSingleCoin = req.path.includes('/answer');
-  const result = repository.submitQuestionAnswer(user.id, questionId, isCorrect, forceSingleCoin);
+  const result = repository.submitQuestionAnswer(
+    user.id,
+    questionId,
+    isCorrect,
+    forceSingleCoin,
+    (targetQuestion as any).difficulty
+  );
 
   // Track in rotation cycle
   let solvedSet = userSolvedInCycle.get(user.id);
@@ -182,10 +188,14 @@ const handleAnswerSubmission = (req: AuthenticatedRequest, res: Response) => {
       explanation: targetQuestion.explanation,
       hint: targetQuestion.hint,
       correctAnswer: targetQuestion.correctAnswer, // Always revealed after submission so user sees it
-      coinsAwarded: result.coinsAwarded, // EXACTLY 1 for first time, 0 for repeats
-      xpAwarded: result.xpAwarded, // +10 XP
+      coinsAwarded: result.coinsAwarded,
+      xpAwarded: result.xpAwarded,
+      planTier: result.planTier,
+      coinMultiplier: result.coinMultiplier,
+      difficultyCoeff: result.difficultyCoeff,
       newCoinBalance: result.newCoinBalance,
       newTotalXP: result.newTotalXP,
+      newLevel: result.newLevel,
       isFirstTimeCorrect: result.isFirstTimeCorrect,
       accuracyPercentage: result.accuracyPercentage,
       totalAttempted: result.totalAttempted,

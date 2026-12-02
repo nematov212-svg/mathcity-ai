@@ -14,6 +14,12 @@ class SubscriptionModel {
   final int discountPercent;
   final int discountPriceUzs;
   final int coinMultiplier;
+  final int xpMultiplier;
+  final int proDaysRemaining;
+  final int rewardBaseCoins;
+  final int rewardBaseXp;
+  final int? expiryWarningDays;
+  final String? expiryWarningMessage;
 
   SubscriptionModel({
     required this.status,
@@ -29,32 +35,74 @@ class SubscriptionModel {
     this.discountPercent = 30,
     this.discountPriceUzs = 20300,
     this.coinMultiplier = 1,
+    this.xpMultiplier = 1,
+    this.proDaysRemaining = 0,
+    this.rewardBaseCoins = 1,
+    this.rewardBaseXp = 10,
+    this.expiryWarningDays,
+    this.expiryWarningMessage,
   });
 
   factory SubscriptionModel.fromJson(Map<String, dynamic> json) {
     final rawPlan = (json['plan'] ?? '').toString().toUpperCase();
     final isMax = rawPlan == 'MAX' || json['isMaxActive'] == true;
     final isPro = json['isProActive'] == true || rawPlan == 'PRO' || isMax;
+    final normalizedPlan = isMax ? 'MAX' : (isPro ? 'PRO' : 'FREE');
     final multiplier = (json['coinMultiplier'] as num?)?.toInt() ??
         (isMax ? 5 : (isPro ? 2 : 1));
+    final xpMult = (json['xpMultiplier'] as num?)?.toInt() ?? multiplier;
+    final rewardPreview = json['rewardPreview'] is Map
+        ? Map<String, dynamic>.from(json['rewardPreview'] as Map)
+        : null;
+    final baseCoins = (rewardPreview?['baseCoins'] as num?)?.toInt() ??
+        (json['rewardBaseCoins'] as num?)?.toInt() ??
+        (isMax ? 5 : (isPro ? 2 : 1));
+    final baseXp = (rewardPreview?['baseXp'] as num?)?.toInt() ??
+        (json['rewardBaseXp'] as num?)?.toInt() ??
+        (isMax ? 50 : (isPro ? 20 : 10));
+    final expiresRaw = (json['proExpiresAt'] ?? json['planExpiresAt'])?.toString();
+    int daysRem = (json['proDaysRemaining'] as num?)?.toInt() ?? 0;
+    if (daysRem <= 0 && (isPro || isMax) && expiresRaw != null) {
+      final parsed = DateTime.tryParse(expiresRaw);
+      if (parsed != null) {
+        final diff = parsed.difference(DateTime.now());
+        daysRem = diff.isNegative ? 0 : (diff.inHours / 24).ceil();
+      }
+    }
+    int? warnDays = (json['expiryWarningDays'] as num?)?.toInt();
+    String? warnMsg = json['expiryWarningMessage']?.toString();
+    if (warnMsg == null && (isPro || isMax) && daysRem > 0 && daysRem <= 3) {
+      warnDays = daysRem;
+      warnMsg = daysRem == 1
+          ? 'Obuna muddati 1 kunda tugaydi. Uzaytirishni unutmang!'
+          : 'Obuna muddati $daysRem kunda tugaydi.';
+    }
 
     return SubscriptionModel(
-      status: json['status'] ?? 'FREE_TRIAL_ACTIVE',
-      trialDaysRemaining: json['trialDaysRemaining'] ?? 30,
+      status: json['status'] ??
+          (isPro || isMax ? 'PRO_ACTIVE' : 'FREE_TRIAL_ACTIVE'),
+      trialDaysRemaining: (json['trialDaysRemaining'] as num?)?.toInt() ?? 0,
       isProActive: isPro,
       isMaxActive: isMax,
-      plan: isMax ? 'MAX' : (isPro ? 'PRO' : (rawPlan.isNotEmpty ? rawPlan : 'FREE')),
+      plan: normalizedPlan,
       planName: json['planName'] ??
           (isMax
               ? 'MathCity Max'
-              : (isPro ? 'MathCity Pro' : 'MathCity Free Trial')),
-      priceMonthlyUzs: json['priceMonthlyUzs'] ?? (isMax ? 56000 : 29000),
-      proExpiresAt: json['proExpiresAt'] ?? json['planExpiresAt'],
-      trialExpiresAt: json['trialExpiresAt'],
+              : (isPro ? 'MathCity Pro' : 'MathCity Free')),
+      priceMonthlyUzs: (json['priceMonthlyUzs'] as num?)?.toInt() ??
+          (isMax ? 56000 : 29000),
+      proExpiresAt: expiresRaw,
+      trialExpiresAt: json['trialExpiresAt']?.toString(),
       hasNewUserDiscount: json['hasNewUserDiscount'] == true,
       discountPercent: (json['discountPercent'] as num?)?.toInt() ?? 30,
       discountPriceUzs: (json['discountPriceUzs'] as num?)?.toInt() ?? 20300,
       coinMultiplier: multiplier,
+      xpMultiplier: xpMult,
+      proDaysRemaining: daysRem,
+      rewardBaseCoins: baseCoins,
+      rewardBaseXp: baseXp,
+      expiryWarningDays: warnDays,
+      expiryWarningMessage: warnMsg,
     );
   }
 
@@ -65,11 +113,20 @@ class SubscriptionModel {
     bool? isMaxActive,
     String? plan,
     String? planName,
+    int? priceMonthlyUzs,
     String? proExpiresAt,
+    bool clearProExpiresAt = false,
     bool? hasNewUserDiscount,
     int? discountPercent,
     int? discountPriceUzs,
     int? coinMultiplier,
+    int? xpMultiplier,
+    int? proDaysRemaining,
+    int? rewardBaseCoins,
+    int? rewardBaseXp,
+    int? expiryWarningDays,
+    String? expiryWarningMessage,
+    bool clearExpiryWarning = false,
   }) {
     return SubscriptionModel(
       status: status ?? this.status,
@@ -78,12 +135,22 @@ class SubscriptionModel {
       isMaxActive: isMaxActive ?? this.isMaxActive,
       plan: plan ?? this.plan,
       planName: planName ?? this.planName,
-      priceMonthlyUzs: priceMonthlyUzs,
-      proExpiresAt: proExpiresAt ?? this.proExpiresAt,
+      priceMonthlyUzs: priceMonthlyUzs ?? this.priceMonthlyUzs,
+      proExpiresAt: clearProExpiresAt ? null : (proExpiresAt ?? this.proExpiresAt),
+      trialExpiresAt: trialExpiresAt,
       hasNewUserDiscount: hasNewUserDiscount ?? this.hasNewUserDiscount,
       discountPercent: discountPercent ?? this.discountPercent,
       discountPriceUzs: discountPriceUzs ?? this.discountPriceUzs,
       coinMultiplier: coinMultiplier ?? this.coinMultiplier,
+      xpMultiplier: xpMultiplier ?? this.xpMultiplier,
+      proDaysRemaining: proDaysRemaining ?? this.proDaysRemaining,
+      rewardBaseCoins: rewardBaseCoins ?? this.rewardBaseCoins,
+      rewardBaseXp: rewardBaseXp ?? this.rewardBaseXp,
+      expiryWarningDays:
+          clearExpiryWarning ? null : (expiryWarningDays ?? this.expiryWarningDays),
+      expiryWarningMessage: clearExpiryWarning
+          ? null
+          : (expiryWarningMessage ?? this.expiryWarningMessage),
     );
   }
 
@@ -99,6 +166,12 @@ class SubscriptionModel {
       'proExpiresAt': proExpiresAt,
       'trialExpiresAt': trialExpiresAt,
       'coinMultiplier': coinMultiplier,
+      'xpMultiplier': xpMultiplier,
+      'proDaysRemaining': proDaysRemaining,
+      'rewardBaseCoins': rewardBaseCoins,
+      'rewardBaseXp': rewardBaseXp,
+      'expiryWarningDays': expiryWarningDays,
+      'expiryWarningMessage': expiryWarningMessage,
     };
   }
 }
@@ -187,9 +260,33 @@ class StudentModel {
 
   bool get isProOrMax => isMax || isPro || subscription.isProActive;
 
+  String get effectivePlan => isMax ? 'MAX' : (isPro ? 'PRO' : 'FREE');
+
   String get badgeText => isMax ? 'MAX' : (isProOrMax ? 'PRO' : '');
 
-  int get coinMultiplier => isMax ? 5 : (isPro ? 2 : 1);
+  int get coinMultiplier =>
+      subscription.coinMultiplier > 0 ? subscription.coinMultiplier : (isMax ? 5 : (isPro ? 2 : 1));
+
+  int get xpMultiplier =>
+      subscription.xpMultiplier > 0 ? subscription.xpMultiplier : (isMax ? 5 : (isPro ? 2 : 1));
+
+  int get baseCoinsPerCorrect =>
+      subscription.rewardBaseCoins > 0 ? subscription.rewardBaseCoins : (isMax ? 5 : (isPro ? 2 : 1));
+
+  int get baseXpPerCorrect =>
+      subscription.rewardBaseXp > 0 ? subscription.rewardBaseXp : (isMax ? 50 : (isPro ? 20 : 10));
+
+  String get exerciseRewardShortText => '+$baseXpPerCorrect XP, +$baseCoinsPerCorrect coin';
+
+  int get proDaysRemaining {
+    if (subscription.proDaysRemaining > 0) return subscription.proDaysRemaining;
+    final expStr = planExpiresAt ?? subscription.proExpiresAt;
+    if (expStr == null || (!isPro && !isMax)) return 0;
+    final parsed = DateTime.tryParse(expStr);
+    if (parsed == null) return 0;
+    final diff = parsed.difference(DateTime.now());
+    return diff.isNegative ? 0 : (diff.inHours / 24).ceil();
+  }
 
   int get accuracyPercentage {
     if (attemptedQuestionCount == 0) return 100;
@@ -213,22 +310,31 @@ class StudentModel {
                 json['subscription']['planExpiresAt'])
             : null)) as String?;
 
-    final sub = json['subscription'] != null
-        ? SubscriptionModel.fromJson(json['subscription'])
-        : SubscriptionModel(
-            status: rawPlan == 'MAX'
+    final mergedSubJson = json['subscription'] is Map
+        ? <String, dynamic>{
+            ...Map<String, dynamic>.from(json['subscription'] as Map),
+            if (json['rewardPreview'] != null) 'rewardPreview': json['rewardPreview'],
+            if (rawPlan.isNotEmpty) 'plan': rawPlan,
+            if (planExpires != null) 'proExpiresAt': planExpires,
+          }
+        : <String, dynamic>{
+            'status': rawPlan == 'MAX'
                 ? 'PRO_ACTIVE'
                 : (rawPlan == 'PRO' ? 'PRO_ACTIVE' : 'FREE_TRIAL_ACTIVE'),
-            trialDaysRemaining: 30,
-            isProActive: rawPlan == 'PRO' || rawPlan == 'MAX',
-            isMaxActive: rawPlan == 'MAX',
-            plan: rawPlan.isNotEmpty ? rawPlan : 'FREE',
-            planName: rawPlan == 'MAX'
+            'trialDaysRemaining': 30,
+            'isProActive': rawPlan == 'PRO' || rawPlan == 'MAX',
+            'isMaxActive': rawPlan == 'MAX',
+            'plan': rawPlan.isNotEmpty ? rawPlan : 'FREE',
+            'planName': rawPlan == 'MAX'
                 ? 'MathCity Max'
-                : (rawPlan == 'PRO' ? 'MathCity Pro' : 'MathCity Free Trial'),
-            priceMonthlyUzs: rawPlan == 'MAX' ? 56000 : 29000,
-            proExpiresAt: planExpires,
-          );
+                : (rawPlan == 'PRO' ? 'MathCity Pro' : 'MathCity Free'),
+            'priceMonthlyUzs': rawPlan == 'MAX' ? 56000 : 29000,
+            'proExpiresAt': planExpires,
+            if (json['rewardPreview'] != null) 'rewardPreview': json['rewardPreview'],
+            if (json['coinMultiplier'] != null) 'coinMultiplier': json['coinMultiplier'],
+            if (json['xpMultiplier'] != null) 'xpMultiplier': json['xpMultiplier'],
+          };
+    final sub = SubscriptionModel.fromJson(mergedSubJson);
 
     final effectivePlan =
         rawPlan.isNotEmpty ? rawPlan : (sub.isMaxActive ? 'MAX' : (sub.isProActive ? 'PRO' : 'FREE'));
@@ -308,6 +414,7 @@ class StudentModel {
     int? rank,
     String? plan,
     String? planExpiresAt,
+    bool clearPlanExpiresAt = false,
     String? phone,
     bool? reminderSmsEnabled,
     String? reminderSmsTime,
@@ -345,7 +452,8 @@ class StudentModel {
       friendsCount: friendsCount ?? this.friendsCount,
       rank: rank ?? this.rank,
       plan: plan ?? this.plan,
-      planExpiresAt: planExpiresAt ?? this.planExpiresAt,
+      planExpiresAt:
+          clearPlanExpiresAt ? null : (planExpiresAt ?? this.planExpiresAt),
       phone: phone ?? this.phone,
       reminderSmsEnabled: reminderSmsEnabled ?? this.reminderSmsEnabled,
       reminderSmsTime: reminderSmsTime ?? this.reminderSmsTime,

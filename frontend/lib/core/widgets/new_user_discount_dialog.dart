@@ -544,13 +544,13 @@ class _NewUserDiscountDialogState extends ConsumerState<NewUserDiscountDialog>
                                   const SizedBox(height: 5),
                                   _buildFeatureRow(
                                     Icons.smart_toy_rounded,
-                                    'Cheksiz AI Ziyo Ustoz yordamchisi',
+                                    'Pro: Kuniga 50 AI savol · Max: Cheksiz AI Ustoz',
                                     isDark,
                                   ),
                                   const SizedBox(height: 5),
                                   _buildFeatureRow(
                                     Icons.monetization_on_rounded,
-                                    'Har darsda 3 baravar ko‘p coin va sovrinlar',
+                                    'Pro da 2x, Max da 5x ko‘p coin va XP',
                                     isDark,
                                   ),
                                   const SizedBox(height: 12),

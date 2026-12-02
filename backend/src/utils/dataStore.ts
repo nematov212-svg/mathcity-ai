@@ -11,6 +11,7 @@ export interface QuestionModel {
   formulaLatex?: string;
   orderIndex: number;
   kind?: 'practice' | 'test';
+  difficulty?: 'EASY' | 'MEDIUM' | 'HARD';
   order?: number;
   text?: string;
   correctIndex?: number;

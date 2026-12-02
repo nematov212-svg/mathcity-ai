@@ -17,6 +17,8 @@ class StudentState {
   final String? errorMessage;
   final bool isAgeDenied;
   final int lastCoinsAwarded;
+  final String? upgradedToPlan;
+  final int upgradeEventSeq;
 
   StudentState({
     this.student,
@@ -24,11 +26,14 @@ class StudentState {
     this.errorMessage,
     this.isAgeDenied = false,
     this.lastCoinsAwarded = 0,
+    this.upgradedToPlan,
+    this.upgradeEventSeq = 0,
   });
 
   bool get isPro => student?.isProOrMax == true;
   bool get isMax => student?.isMax == true;
   bool get isProOnly => student?.isPro == true;
+  String get effectivePlan => student?.effectivePlan ?? 'FREE';
 
   StudentState copyWith({
     StudentModel? student,
@@ -36,6 +41,8 @@ class StudentState {
     String? errorMessage,
     bool? isAgeDenied,
     int? lastCoinsAwarded,
+    String? upgradedToPlan,
+    int? upgradeEventSeq,
   }) {
     return StudentState(
       student: student ?? this.student,
@@ -43,6 +50,8 @@ class StudentState {
       errorMessage: errorMessage,
       isAgeDenied: isAgeDenied ?? this.isAgeDenied,
       lastCoinsAwarded: lastCoinsAwarded ?? this.lastCoinsAwarded,
+      upgradedToPlan: upgradedToPlan ?? this.upgradedToPlan,
+      upgradeEventSeq: upgradeEventSeq ?? this.upgradeEventSeq,
     );
   }
 }
@@ -51,11 +60,45 @@ class StudentNotifier extends StateNotifier<StudentState> {
   final Ref? _ref;
   final AuthService _authService = AuthService();
   StreamSubscription? _googleAccountSub;
+  Timer? _planPollTimer;
 
   StudentNotifier([this._ref]) : super(StudentState()) {
     _loadFromCacheFirst();
     initializeSession();
     _initGoogleAuthListener();
+    _startPlanPolling();
+  }
+
+  int _planRank(String plan) {
+    switch (plan.toUpperCase()) {
+      case 'MAX':
+        return 2;
+      case 'PRO':
+        return 1;
+      default:
+        return 0;
+    }
+  }
+
+  String? _detectUpgradedPlan(String? prevPlan, String nextPlan) {
+    if (prevPlan == null || prevPlan.isEmpty) return null;
+    if (_planRank(nextPlan) > _planRank(prevPlan)) {
+      return nextPlan.toUpperCase();
+    }
+    return null;
+  }
+
+  void _startPlanPolling() {
+    final isTestEnv =
+        !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+    if (isTestEnv) return;
+    _planPollTimer?.cancel();
+    _planPollTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      final token = ApiClient().authToken;
+      if (mounted && token != null && token.isNotEmpty && state.student != null) {
+        unawaited(refreshProfile());
+      }
+    });
   }
 
   void _loadFromCacheFirst() {
@@ -155,6 +198,7 @@ class StudentNotifier extends StateNotifier<StudentState> {
   void dispose() {
     _googleAccountSub?.cancel();
     _heartbeatTimer?.cancel();
+    _planPollTimer?.cancel();
     super.dispose();
   }
 
@@ -214,34 +258,82 @@ class StudentNotifier extends StateNotifier<StudentState> {
     String provider = 'CLICK',
     String targetPlan = 'PRO',
   }) async {
-    state = state.copyWith(isLoading: true);
-    final isMax = targetPlan.toUpperCase() == 'MAX';
+    final result = await activatePlanWithResult(
+      planType: planType,
+      provider: provider,
+      targetPlan: targetPlan,
+    );
+    return result['success'] == true;
+  }
+
+  Future<Map<String, dynamic>> activatePlanWithResult({
+    String planType = 'MONTHLY',
+    String provider = 'CLICK',
+    String targetPlan = 'PRO',
+  }) async {
+    state = state.copyWith(isLoading: true, errorMessage: null);
+    final normalizedTarget = targetPlan.toUpperCase() == 'MAX' ? 'MAX' : 'PRO';
+    final prevPlan = state.student?.effectivePlan;
+    if (prevPlan == 'MAX' && normalizedTarget == 'PRO') {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'Sizda Max faol, Pro kerak emas',
+      );
+      return {
+        'success': false,
+        'error': 'Sizda Max faol, Pro kerak emas',
+      };
+    }
+
+    final isMax = normalizedTarget == 'MAX';
     try {
-      final res = await ApiClient().dio.post('/subscriptions/purchase', data: {
-        'platform': 'web',
-        'productId': isMax
-            ? (planType == 'YEARLY' ? 'mathcity_max_yearly' : 'mathcity_max_monthly')
-            : (planType == 'YEARLY' ? 'mathcity_pro_yearly' : 'mathcity_pro_monthly'),
-        'planType': planType,
-        'plan': targetPlan,
-      });
+      final res = await ApiClient().dio.post(
+            '/subscriptions/purchase',
+            data: {
+              'platform': 'web',
+              'productId': isMax
+                  ? (planType == 'YEARLY'
+                      ? 'mathcity_max_yearly'
+                      : 'mathcity_max_monthly')
+                  : (planType == 'YEARLY'
+                      ? 'mathcity_pro_yearly'
+                      : 'mathcity_pro_monthly'),
+              'planType': planType,
+              'plan': normalizedTarget,
+            },
+            options: Options(validateStatus: (_) => true),
+          );
+      if (res.statusCode != null &&
+          res.statusCode! >= 400 &&
+          res.data is Map &&
+          res.data['success'] != true) {
+        final err = res.data['error']?.toString() ??
+            'Obunani faollashtirib bo‘lmadi.';
+        state = state.copyWith(isLoading: false, errorMessage: err);
+        return {'success': false, 'error': err};
+      }
       if (res.data['success'] == true && res.data['data'] != null) {
         final data = res.data['data'];
-        final proExpiresAt = (data['proExpiresAt'] ?? data['planExpiresAt']) as String?;
+        final proExpiresAt =
+            (data['proExpiresAt'] ?? data['planExpiresAt']) as String?;
+        final resolvedPlan =
+            (data['plan'] ?? normalizedTarget).toString().toUpperCase();
+        final resolvedMax = resolvedPlan == 'MAX';
+        final upgraded = _detectUpgradedPlan(prevPlan, resolvedPlan);
         final price = (data['priceMonthlyUzs'] as num?)?.toInt() ??
-            (isMax
+            (resolvedMax
                 ? (planType == 'YEARLY' ? 672000 : 56000)
                 : (planType == 'YEARLY' ? 250000 : 29000));
         if (state.student != null) {
           final updated = state.student!.copyWith(
-            plan: isMax ? 'MAX' : 'PRO',
+            plan: resolvedPlan,
             planExpiresAt: proExpiresAt,
             subscription: SubscriptionModel(
               status: 'PRO_ACTIVE',
               isProActive: true,
-              isMaxActive: isMax,
-              plan: isMax ? 'MAX' : 'PRO',
-              planName: isMax
+              isMaxActive: resolvedMax,
+              plan: resolvedPlan,
+              planName: resolvedMax
                   ? (planType == 'YEARLY'
                       ? 'MathCity Max 1 Yillik'
                       : 'MathCity Max 1 Oylik')
@@ -254,22 +346,31 @@ class StudentNotifier extends StateNotifier<StudentState> {
                   DateTime.now()
                       .add(Duration(days: planType == 'YEARLY' ? 365 : 30))
                       .toIso8601String(),
-              coinMultiplier: isMax ? 5 : 2,
+              coinMultiplier: resolvedMax ? 5 : 2,
+              xpMultiplier: resolvedMax ? 5 : 2,
+              rewardBaseCoins: resolvedMax ? 5 : 2,
+              rewardBaseXp: resolvedMax ? 50 : 20,
+              proDaysRemaining: planType == 'YEARLY' ? 365 : 30,
             ),
           );
           state = state.copyWith(
             isLoading: false,
             student: updated,
+            upgradedToPlan: upgraded ?? state.upgradedToPlan,
+            upgradeEventSeq: upgraded != null
+                ? state.upgradeEventSeq + 1
+                : state.upgradeEventSeq,
           );
           unawaited(_persistToCache(updated));
         }
         unawaited(refreshProfile());
-        return true;
+        return {'success': true, 'data': data};
       }
     } catch (_) {
       if (state.student != null) {
         final durationDays = planType == 'YEARLY' ? 365 : 30;
         final expiry = DateTime.now().add(Duration(days: durationDays));
+        final upgraded = _detectUpgradedPlan(prevPlan, normalizedTarget);
         final updated = state.student!.copyWith(
           plan: isMax ? 'MAX' : 'PRO',
           planExpiresAt: expiry.toIso8601String(),
@@ -291,19 +392,27 @@ class StudentNotifier extends StateNotifier<StudentState> {
             trialDaysRemaining: 0,
             proExpiresAt: expiry.toIso8601String(),
             coinMultiplier: isMax ? 5 : 2,
+            xpMultiplier: isMax ? 5 : 2,
+            rewardBaseCoins: isMax ? 5 : 2,
+            rewardBaseXp: isMax ? 50 : 20,
+            proDaysRemaining: durationDays,
           ),
         );
         state = state.copyWith(
           isLoading: false,
           student: updated,
+          upgradedToPlan: upgraded ?? state.upgradedToPlan,
+          upgradeEventSeq: upgraded != null
+              ? state.upgradeEventSeq + 1
+              : state.upgradeEventSeq,
         );
         unawaited(_persistToCache(updated));
-        return true;
+        return {'success': true};
       }
     } finally {
       state = state.copyWith(isLoading: false);
     }
-    return false;
+    return {'success': false, 'error': 'Obuna faollashtirilmadi.'};
   }
 
   /// Initialize authenticated session from storage or backend session
@@ -374,23 +483,41 @@ class StudentNotifier extends StateNotifier<StudentState> {
       if (res.data['success'] == true && res.data['data'] != null) {
         final d = res.data['data'];
         if (mounted && state.student != null) {
+          final prevPlan = state.student!.effectivePlan;
           final rawPlan = (d['plan'] ?? '').toString().toUpperCase();
           final isMax = rawPlan == 'MAX' || d['isMax'] == true;
           final isPro = rawPlan == 'PRO' || d['isPro'] == true || isMax;
           final effectivePlan = isMax ? 'MAX' : (isPro ? 'PRO' : 'FREE');
           final planExpiresAt = d['planExpiresAt']?.toString();
-          final updatedSub = state.student!.subscription.copyWith(
-            status: isPro || isMax ? 'PRO_ACTIVE' : 'FREE_TRIAL_ACTIVE',
-            isProActive: isPro || isMax,
-            isMaxActive: isMax,
-            plan: effectivePlan,
-            planName: isMax
-                ? 'MathCity Max'
-                : (isPro ? 'MathCity Pro' : 'MathCity Free Trial'),
-            proExpiresAt: (isPro || isMax) ? (planExpiresAt ?? state.student!.subscription.proExpiresAt) : null,
-            coinMultiplier: (d['coinMultiplier'] as num?)?.toInt() ?? (isMax ? 5 : (isPro ? 2 : 1)),
-          );
+          final subJson = d['subscription'] is Map
+              ? <String, dynamic>{
+                  ...Map<String, dynamic>.from(d['subscription'] as Map),
+                  if (d['rewardPreview'] != null)
+                    'rewardPreview': d['rewardPreview'],
+                }
+              : <String, dynamic>{
+                  'status': isPro || isMax ? 'PRO_ACTIVE' : 'FREE_TRIAL_ACTIVE',
+                  'isProActive': isPro || isMax,
+                  'isMaxActive': isMax,
+                  'plan': effectivePlan,
+                  'planName': isMax
+                      ? 'MathCity Max'
+                      : (isPro ? 'MathCity Pro' : 'MathCity Free'),
+                  'proExpiresAt': (isPro || isMax) ? planExpiresAt : null,
+                  'coinMultiplier': (d['coinMultiplier'] as num?)?.toInt() ??
+                      (isMax ? 5 : (isPro ? 2 : 1)),
+                  'xpMultiplier': (d['xpMultiplier'] as num?)?.toInt() ??
+                      (isMax ? 5 : (isPro ? 2 : 1)),
+                  if (d['rewardPreview'] != null)
+                    'rewardPreview': d['rewardPreview'],
+                };
+          final updatedSub = SubscriptionModel.fromJson(subJson);
+          final upgraded = _detectUpgradedPlan(prevPlan, effectivePlan);
           state = state.copyWith(
+            upgradedToPlan: upgraded ?? state.upgradedToPlan,
+            upgradeEventSeq: upgraded != null
+                ? state.upgradeEventSeq + 1
+                : state.upgradeEventSeq,
             student: state.student!.copyWith(
               coinBalance:
                   d['coinBalance'] ?? d['coins'] ?? state.student!.coinBalance,
@@ -412,7 +539,10 @@ class StudentNotifier extends StateNotifier<StudentState> {
               displayName: d['displayName'] ?? state.student!.displayName,
               username: d['username'] ?? state.student!.username,
               plan: effectivePlan,
-              planExpiresAt: (isPro || isMax) ? (planExpiresAt ?? state.student!.planExpiresAt) : null,
+              planExpiresAt: (isPro || isMax)
+                  ? (planExpiresAt ?? state.student!.planExpiresAt)
+                  : null,
+              clearPlanExpiresAt: !isPro && !isMax,
               subscription: updatedSub,
             ),
           );
@@ -425,9 +555,17 @@ class StudentNotifier extends StateNotifier<StudentState> {
     try {
       final res = await ApiClient().dio.get('/students/profile');
       if (res.data['success'] == true) {
+        final prevPlan = state.student?.effectivePlan;
         final userData = res.data['data'];
         final student = StudentModel.fromJson(userData);
-        state = state.copyWith(student: student);
+        final upgraded = _detectUpgradedPlan(prevPlan, student.effectivePlan);
+        state = state.copyWith(
+          student: student,
+          upgradedToPlan: upgraded ?? state.upgradedToPlan,
+          upgradeEventSeq: upgraded != null
+              ? state.upgradeEventSeq + 1
+              : state.upgradeEventSeq,
+        );
         unawaited(_persistToCache(student));
       }
     } catch (_) {}
@@ -731,6 +869,17 @@ class StudentNotifier extends StateNotifier<StudentState> {
   Set<String> get answeredQuestionIds => _answeredQuestionIds;
 
   // --- Real-time Question Submission with EXACTLY 1 COIN RULE ---
+  double _difficultyCoeff(String difficulty) {
+    switch (difficulty.toUpperCase()) {
+      case 'HARD':
+        return 2.0;
+      case 'MEDIUM':
+        return 1.5;
+      default:
+        return 1.0;
+    }
+  }
+
   Future<Map<String, dynamic>> submitAnswer(
     String questionId,
     String answer, {
@@ -738,23 +887,33 @@ class StudentNotifier extends StateNotifier<StudentState> {
     bool isCorrectLocally = true,
     String? correctAnswer,
     String? explanation,
+    String difficulty = 'EASY',
   }) async {
     final bool alreadyAnswered = _answeredQuestionIds.contains(questionId);
     if (!alreadyAnswered) {
       _answeredQuestionIds.add(questionId);
     }
 
-    // Business rules:
-    // 1. Correct answer -> +1 coin (exactly once per question)
-    // 2. Incorrect answer -> +0 coin, coins never decrease
-    // 3. Repeated submission -> +0 coin
-    final int coinsAwarded = (isCorrectLocally && !alreadyAnswered) ? 1 : 0;
-    final int xpAwarded = (isCorrectLocally && !alreadyAnswered) ? 10 : 0;
+    final s = state.student;
+    final String planTier = s?.effectivePlan ?? 'FREE';
+    final int coinMult = s?.coinMultiplier ?? 1;
+    final int baseCoins = s?.baseCoinsPerCorrect ?? coinMult;
+    final int baseXp = s?.baseXpPerCorrect ?? (10 * (s?.xpMultiplier ?? coinMult));
+    final double diffCoeff = _difficultyCoeff(difficulty);
 
-    // Instant local state update (ZERO delay, zero defunct risk)
+    // Optimistic preview matching backend policy:
+    // FREE: 1 coin / 10 XP, PRO: 2 coin / 20 XP, MAX: 5 coin / 50 XP, scaled by difficulty.
+    int coinsAwarded = (isCorrectLocally && !alreadyAnswered)
+        ? (baseCoins * diffCoeff).round()
+        : 0;
+    int xpAwarded = (isCorrectLocally && !alreadyAnswered)
+        ? (baseXp * diffCoeff).round()
+        : 0;
+
+    final int prevCoins = state.student?.coinBalance ?? 0;
+    final int prevXP = state.student?.totalXP ?? 0;
+
     if (mounted && state.student != null) {
-      final prevCoins = state.student!.coinBalance;
-      final prevXP = state.student!.totalXP;
       final newCoins = prevCoins + coinsAwarded;
       final newXP = prevXP + xpAwarded;
       final newLevel = (newXP ~/ 200) + 1;
@@ -773,7 +932,6 @@ class StudentNotifier extends StateNotifier<StudentState> {
         ),
       );
 
-      // Persist to local storage
       unawaited(_persistLocalCoinsAndXP(newCoins, newXP));
       unawaited(_persistToCache(state.student!));
 
@@ -785,27 +943,55 @@ class StudentNotifier extends StateNotifier<StudentState> {
       }
     }
 
-    // Background resilient sync to server (skipped in flutter_test to avoid pending FakeAsync timers)
+    String resolvedPlanTier = planTier;
+    int resolvedCoinMult = coinMult;
+    double resolvedDiffCoeff = diffCoeff;
+    bool resolvedCorrect = isCorrectLocally;
+    String? resolvedExplanation = explanation;
+    String? resolvedCorrectAnswer = correctAnswer;
+
+    // Authoritative server submission when running outside flutter_test
     final isTestEnv =
         !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
     if (!isTestEnv) {
-      unawaited(_syncAnswerToServer(
+      final serverData = await _syncAnswerToServer(
         questionId: questionId,
         answer: answer,
         timeSpentMs: timeSpentMs,
+        difficulty: difficulty,
         isCorrect: isCorrectLocally,
         coinsAwarded: coinsAwarded,
-      ));
+      );
+      if (serverData != null) {
+        resolvedCorrect = serverData['isCorrect'] == true;
+        coinsAwarded = (serverData['coinsAwarded'] as num?)?.toInt() ?? coinsAwarded;
+        xpAwarded = (serverData['xpAwarded'] as num?)?.toInt() ?? xpAwarded;
+        resolvedPlanTier =
+            (serverData['planTier'] ?? planTier).toString().toUpperCase();
+        resolvedCoinMult =
+            (serverData['coinMultiplier'] as num?)?.toInt() ?? coinMult;
+        resolvedDiffCoeff =
+            (serverData['difficultyCoeff'] as num?)?.toDouble() ?? diffCoeff;
+        resolvedExplanation =
+            serverData['explanation']?.toString() ?? resolvedExplanation;
+        resolvedCorrectAnswer =
+            serverData['correctAnswer']?.toString() ?? resolvedCorrectAnswer;
+      }
     }
 
     return {
-      'isCorrect': isCorrectLocally,
+      'isCorrect': resolvedCorrect,
       'coinsAwarded': coinsAwarded,
       'xpAwarded': xpAwarded,
+      'planTier': resolvedPlanTier,
+      'coinMultiplier': resolvedCoinMult,
+      'difficultyCoeff': resolvedDiffCoeff,
       'newCoinBalance': state.student?.coinBalance ?? 0,
-      'correctAnswer': correctAnswer ?? answer,
-      'explanation': explanation ??
-          (isCorrectLocally ? 'To‘g‘ri javob!' : 'Noto‘g‘ri javob.'),
+      'newTotalXP': state.student?.totalXP ?? 0,
+      'newLevel': state.student?.level ?? 1,
+      'correctAnswer': resolvedCorrectAnswer ?? answer,
+      'explanation': resolvedExplanation ??
+          (resolvedCorrect ? 'To‘g‘ri javob!' : 'Noto‘g‘ri javob.'),
     };
   }
 
@@ -819,55 +1005,75 @@ class StudentNotifier extends StateNotifier<StudentState> {
     }
   }
 
-  Future<void> _syncAnswerToServer({
+  Future<Map<String, dynamic>?> _syncAnswerToServer({
     required String questionId,
     required String answer,
     int? timeSpentMs,
+    String difficulty = 'EASY',
     required bool isCorrect,
     required int coinsAwarded,
   }) async {
     try {
-      final res = await ApiClient().dio.post('/practice/answer', data: {
-        'questionId': questionId,
-        'selectedOption': answer,
-        'answer': answer,
-        if (timeSpentMs != null) 'timeSpentMs': timeSpentMs,
-      });
+      final res = await ApiClient().dio.post(
+            '/practice/submit',
+            data: {
+              'questionId': questionId,
+              'selectedOption': answer,
+              'answer': answer,
+              'difficulty': difficulty,
+              if (timeSpentMs != null) 'timeSpentMs': timeSpentMs,
+            },
+            options: Options(
+              sendTimeout: const Duration(seconds: 6),
+              receiveTimeout: const Duration(seconds: 6),
+            ),
+          );
 
-      if (!mounted) return;
+      if (!mounted) return null;
 
       if (res.data['success'] == true && res.data['data'] != null) {
-        final data = res.data['data'];
-        final int? serverCoins = data['newCoinBalance'];
-        final int? serverXP = data['newTotalXP'];
-        if (mounted &&
-            state.student != null &&
-            serverCoins != null &&
-            serverCoins >= state.student!.coinBalance) {
+        final data = Map<String, dynamic>.from(res.data['data'] as Map);
+        final int? serverCoins = (data['newCoinBalance'] as num?)?.toInt();
+        final int? serverXP = (data['newTotalXP'] as num?)?.toInt();
+        final int? serverLevel = (data['newLevel'] as num?)?.toInt();
+        final int serverAwarded = (data['coinsAwarded'] as num?)?.toInt() ?? 0;
+        if (mounted && state.student != null && serverCoins != null) {
           state = state.copyWith(
+            lastCoinsAwarded: serverAwarded,
             student: state.student!.copyWith(
               coinBalance: serverCoins,
               totalXP: serverXP ?? state.student!.totalXP,
+              level: serverLevel ?? state.student!.level,
             ),
+          );
+          unawaited(
+            _persistLocalCoinsAndXP(serverCoins, serverXP ?? state.student!.totalXP),
           );
           unawaited(_persistToCache(state.student!));
         }
+        return data;
       }
     } catch (e) {
       debugPrint(
           'ℹ️ [StudentNotifier] Server sinxronizatsiyasi kechikmoqda, oflayn saqlandi: $e');
-      await _queueOfflineAnswer(questionId, answer, timeSpentMs);
+      await _queueOfflineAnswer(questionId, answer, timeSpentMs, difficulty);
     }
+    return null;
   }
 
   Future<void> _queueOfflineAnswer(
-      String questionId, String answer, int? timeSpentMs) async {
+    String questionId,
+    String answer,
+    int? timeSpentMs, [
+    String difficulty = 'EASY',
+  ]) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final list = prefs.getStringList('offline_practice_answers') ?? [];
       final item = jsonEncode({
         'questionId': questionId,
         'answer': answer,
+        'difficulty': difficulty,
         'timeSpentMs': timeSpentMs,
         'timestamp': DateTime.now().toIso8601String(),
       });
@@ -886,10 +1092,11 @@ class StudentNotifier extends StateNotifier<StudentState> {
       for (final raw in list) {
         try {
           final map = jsonDecode(raw) as Map<String, dynamic>;
-          final res = await ApiClient().dio.post('/practice/answer', data: {
+          final res = await ApiClient().dio.post('/practice/submit', data: {
             'questionId': map['questionId'],
             'selectedOption': map['answer'],
             'answer': map['answer'],
+            'difficulty': map['difficulty'] ?? 'EASY',
             if (map['timeSpentMs'] != null) 'timeSpentMs': map['timeSpentMs'],
           });
           if (res.data['success'] != true) {

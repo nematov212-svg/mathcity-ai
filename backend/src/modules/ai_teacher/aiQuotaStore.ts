@@ -1,3 +1,5 @@
+import { platformConfigStore } from '../admin/platformConfigStore.js';
+
 export interface AiRequestLog {
   id: string;
   userId: string;
@@ -21,8 +23,15 @@ export function getTashkentNextMidnightIso(nowMs: number = Date.now()): string {
 
 class AiQuotaStore {
   private requestLogs: AiRequestLog[] = [];
-  public readonly FREE_DAILY_LIMIT = 5;
-  public readonly PRO_DAILY_LIMIT = 50;
+  public get FREE_DAILY_LIMIT() {
+    return platformConfigStore.getSettings().aiFreeDailyLimit;
+  }
+  public get PRO_DAILY_LIMIT() {
+    return platformConfigStore.getSettings().aiProDailyLimit;
+  }
+  public get MAX_SOFT_DAILY_LIMIT() {
+    return platformConfigStore.getSettings().aiMaxSoftDailyLimit;
+  }
 
   /**
    * Check remaining quota for a user for today (resets at Tashkent 00:00 UTC+5)
@@ -32,6 +41,7 @@ class AiQuotaStore {
     remaining: number;
     used: number;
     limit: number;
+    isUnlimited: boolean;
     resetAt: string;
     plan: AiUserPlan;
     isPro: boolean;
@@ -58,48 +68,58 @@ class AiQuotaStore {
     const used = todayRequests.length;
 
     if (plan === 'MAX') {
+      const softLimit = this.MAX_SOFT_DAILY_LIMIT;
+      const allowed = used < softLimit;
       return {
-        allowed: true,
+        allowed,
         remaining: 999999,
         used,
-        limit: 999999,
+        limit: softLimit,
+        isUnlimited: true,
         resetAt,
         plan: 'MAX',
         isPro: true,
         isMax: true,
+        upgradeMessage: allowed
+          ? undefined
+          : 'Bugungi xavfsizlik limiti (texnik himoya) tugadi. Ertaga 00:00 da tiklanadi.',
       };
     }
 
     if (plan === 'PRO') {
-      const allowed = used < this.PRO_DAILY_LIMIT;
-      const remaining = Math.max(0, this.PRO_DAILY_LIMIT - used);
+      const proLimit = this.PRO_DAILY_LIMIT;
+      const allowed = used < proLimit;
+      const remaining = Math.max(0, proLimit - used);
       return {
         allowed,
         remaining,
         used,
-        limit: this.PRO_DAILY_LIMIT,
+        limit: proLimit,
+        isUnlimited: false,
         resetAt,
         plan: 'PRO',
         isPro: true,
         isMax: false,
-        upgradeMessage: allowed ? undefined : 'Bugungi limit tugadi, Max ga o‘ting',
+        upgradeMessage: allowed ? undefined : 'Bugungi limit tugadi. Ertaga 00:00 da yangilanadi yoki Max tarifiga o‘ting.',
         upgradeToMax: !allowed,
       };
     }
 
     // Free plan
-    const allowed = used < this.FREE_DAILY_LIMIT;
-    const remaining = Math.max(0, this.FREE_DAILY_LIMIT - used);
+    const freeLimit = this.FREE_DAILY_LIMIT;
+    const allowed = used < freeLimit;
+    const remaining = Math.max(0, freeLimit - used);
     return {
       allowed,
       remaining,
       used,
-      limit: this.FREE_DAILY_LIMIT,
+      limit: freeLimit,
+      isUnlimited: false,
       resetAt,
       plan: 'FREE',
       isPro: false,
       isMax: false,
-      upgradeMessage: allowed ? undefined : 'Bugungi 5 ta bepul AI so‘rovingiz tugadi. MathCity Pro yoki Max tarifiga o‘ting.',
+      upgradeMessage: allowed ? undefined : `Bugungi ${freeLimit} ta bepul AI so‘rovingiz tugadi. MathCity Pro yoki Max tarifiga o‘ting.`,
       upgradeToPro: !allowed,
     };
   }

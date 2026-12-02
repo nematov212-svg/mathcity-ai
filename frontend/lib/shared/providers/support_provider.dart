@@ -9,6 +9,7 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 import '../../app/router.dart';
 import '../../core/network/api_client.dart';
 import '../../core/storage/storage_service.dart';
+import 'student_provider.dart';
 
 /// Global scaffold messenger key used to surface real-time support reply
 /// snackbars regardless of which route is currently active.
@@ -44,7 +45,8 @@ class SupportUnreadState {
 }
 
 class SupportUnreadNotifier extends StateNotifier<SupportUnreadState> {
-  SupportUnreadNotifier() : super(const SupportUnreadState());
+  final Ref _ref;
+  SupportUnreadNotifier(this._ref) : super(const SupportUnreadState());
 
   WebSocketChannel? _wsChannel;
   StreamSubscription? _wsSubscription;
@@ -187,6 +189,15 @@ class SupportUnreadNotifier extends StateNotifier<SupportUnreadState> {
         return;
       }
 
+      if (type == 'plan_updated' ||
+          type == 'plan_granted' ||
+          type == 'user_updated' ||
+          type == 'balance_updated' ||
+          type == 'subscription_expired') {
+        unawaited(_ref.read(studentProvider.notifier).refreshProfile());
+        return;
+      }
+
       if (type == 'support:new_message' ||
           type == 'support:reply' ||
           type == 'new_support_message' ||
@@ -316,5 +327,5 @@ class SupportUnreadNotifier extends StateNotifier<SupportUnreadState> {
 
 final supportUnreadProvider =
     StateNotifierProvider<SupportUnreadNotifier, SupportUnreadState>(
-  (ref) => SupportUnreadNotifier(),
+  (ref) => SupportUnreadNotifier(ref),
 );

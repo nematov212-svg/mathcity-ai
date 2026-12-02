@@ -111,14 +111,16 @@ class _HomePressableCardState extends State<HomePressableCard> {
   }
 }
 
-/// Header PRO Badge (Gold gradient + Crown + Shimmer when PRO, or "PRO olish" CTA).
+/// Header Plan Badge (Gold gradient for PRO, Purple-Pink shimmering crown for MAX, or "PRO olish" CTA for FREE).
 class HomeProHeaderBadge extends StatefulWidget {
   final bool isPro;
+  final String plan; // 'FREE' | 'PRO' | 'MAX'
   final VoidCallback onTapGetPro;
 
   const HomeProHeaderBadge({
     super.key,
     required this.isPro,
+    this.plan = '',
     required this.onTapGetPro,
   });
 
@@ -135,7 +137,7 @@ class _HomeProHeaderBadgeState extends State<HomeProHeaderBadge>
     super.initState();
     _shineController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2600),
+      duration: const Duration(milliseconds: 2400),
     )..repeat();
   }
 
@@ -148,82 +150,115 @@ class _HomeProHeaderBadgeState extends State<HomeProHeaderBadge>
   @override
   Widget build(BuildContext context) {
     final disableAnim = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final resolvedPlan = widget.plan.isNotEmpty
+        ? widget.plan.toUpperCase()
+        : (widget.isPro ? 'PRO' : 'FREE');
+    final isMax = resolvedPlan == 'MAX';
+    final isPro = resolvedPlan == 'PRO';
 
-    if (widget.isPro) {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(999),
-        child: Stack(
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [
-                    Color(0xFFFFEA70),
-                    Color(0xFFF59E0B),
-                    Color(0xFFD97706),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(
-                  color: const Color(0xFFFFF3B0).withValues(alpha: 0.75),
-                  width: 1,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFFF59E0B).withValues(alpha: 0.42),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
+    if (isMax || isPro) {
+      return HomePressableCard(
+        onTap: widget.onTapGetPro,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(999),
+          child: Stack(
+            children: [
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(
+                  gradient: isMax
+                      ? const LinearGradient(
+                          colors: [
+                            Color(0xFF6D28D9),
+                            Color(0xFF9333EA),
+                            Color(0xFFEC4899),
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        )
+                      : const LinearGradient(
+                          colors: [
+                            Color(0xFFFFEA70),
+                            Color(0xFFF59E0B),
+                            Color(0xFFD97706),
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: isMax
+                        ? Colors.white.withValues(alpha: 0.65)
+                        : const Color(0xFFFFF3B0).withValues(alpha: 0.75),
+                    width: 1,
                   ),
-                ],
-              ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('👑', style: TextStyle(fontSize: 10)),
-                  SizedBox(width: 3),
-                  Text(
-                    'PRO',
-                    style: TextStyle(
-                      fontFamily: 'Nunito',
-                      fontSize: 10,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFF3E1C00),
-                      letterSpacing: 0.5,
+                  boxShadow: [
+                    BoxShadow(
+                      color: (isMax
+                              ? const Color(0xFFEC4899)
+                              : const Color(0xFFF59E0B))
+                          .withValues(alpha: 0.44),
+                      blurRadius: 9,
+                      offset: const Offset(0, 2),
                     ),
-                  ),
-                ],
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      isMax
+                          ? Icons.workspace_premium_rounded
+                          : Icons.bolt_rounded,
+                      size: 12,
+                      color: isMax
+                          ? const Color(0xFFFDE047)
+                          : const Color(0xFF3E1C00),
+                    ),
+                    const SizedBox(width: 3),
+                    Text(
+                      isMax ? 'MAX' : 'PRO',
+                      style: TextStyle(
+                        fontFamily: 'Nunito',
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w900,
+                        color: isMax ? Colors.white : const Color(0xFF3E1C00),
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            if (!disableAnim)
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: AnimatedBuilder(
-                    animation: _shineController,
-                    builder: (context, _) {
-                      return FractionallySizedBox(
-                        alignment: Alignment(
-                            -2.2 + (_shineController.value * 4.4), 0),
-                        widthFactor: 0.45,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                Colors.transparent,
-                                Colors.white.withValues(alpha: 0.45),
-                                Colors.transparent,
-                              ],
+              if (!disableAnim)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: AnimatedBuilder(
+                      animation: _shineController,
+                      builder: (context, _) {
+                        return FractionallySizedBox(
+                          alignment: Alignment(
+                              -2.2 + (_shineController.value * 4.4), 0),
+                          widthFactor: 0.45,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  Colors.transparent,
+                                  Colors.white
+                                      .withValues(alpha: isMax ? 0.55 : 0.42),
+                                  Colors.transparent,
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       );
     }

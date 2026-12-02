@@ -212,11 +212,11 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       // Check all 6 Pro feature titles
-      expect(find.text('Cheksiz AI Ustoz'), findsOneWidget);
+      expect(find.text('Pro: Kuniga 50 AI savol · Max: Cheksiz'), findsOneWidget);
       expect(find.text('To‘liq matematika darsliklari'), findsOneWidget);
       expect(find.text('Cheksiz mashqlar'), findsOneWidget);
       expect(find.text('Reklamasiz o‘qish muhiti'), findsOneWidget);
-      expect(find.text('3 baravar ko‘p coin'), findsOneWidget);
+      expect(find.text('Pro: 2x · Max: 5x Coin va XP'), findsOneWidget);
       expect(find.text('Qo‘shimcha premium imkoniyatlar'), findsOneWidget);
 
       // Check transparent renewal disclosure

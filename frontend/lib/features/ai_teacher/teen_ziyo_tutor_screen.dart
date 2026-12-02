@@ -5,25 +5,226 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/network/api_client.dart';
+import '../../core/widgets/plan_widgets.dart';
+import '../../shared/providers/student_provider.dart';
+import 'widgets/ai_limit_sheet.dart';
+import 'widgets/right_ai_history_drawer.dart';
 
-class TeenZiyoTutorScreen extends StatefulWidget {
+class TeenZiyoTutorScreen extends ConsumerStatefulWidget {
   const TeenZiyoTutorScreen({super.key});
 
   @override
-  State<TeenZiyoTutorScreen> createState() => _TeenZiyoTutorScreenState();
+  ConsumerState<TeenZiyoTutorScreen> createState() => _TeenZiyoTutorScreenState();
 }
 
-class _TeenZiyoTutorScreenState extends State<TeenZiyoTutorScreen> {
+class _TeenZiyoTutorScreenState extends ConsumerState<TeenZiyoTutorScreen> {
   final _controller = TextEditingController();
   final ScrollController _scroll = ScrollController();
   final ImagePicker _picker = ImagePicker();
   bool _isLoading = false;
   String? _activeConversationId;
   Uint8List? _selectedImageBytes;
+
+  // Quota & Conversation History
+  int _remainingQuota = 5;
+  int _usedQuota = 0;
+  int _dailyLimit = 5;
+  bool _isUnlimited = false;
+  String _planTier = 'FREE';
+  bool get _isQuotaExhausted => !_isUnlimited && _remainingQuota <= 0;
+  List<AiHistoryEntry> _conversations = [];
+  bool _hasMoreConversations = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchQuotaStatus();
+    _fetchConversations();
+  }
+
+  Future<void> _fetchQuotaStatus() async {
+    try {
+      final res = await ApiClient().dio.get('/ai/quota');
+      if (!mounted) return;
+      if (res.data['success'] == true) {
+        final d = res.data['data'];
+        final plan = (d['plan'] ?? 'FREE').toString().toUpperCase();
+        final unlim = d['isUnlimited'] == true || plan == 'MAX';
+        final limit = (d['limit'] as num?)?.toInt() ??
+            (plan == 'MAX' ? 500 : (plan == 'PRO' ? 50 : 5));
+        final used = (d['used'] as num?)?.toInt() ?? 0;
+        final rem = (d['remaining'] as num?)?.toInt() ??
+            (unlim ? 999999 : (limit - used).clamp(0, limit));
+        setState(() {
+          _planTier = plan;
+          _isUnlimited = unlim;
+          _dailyLimit = limit;
+          _usedQuota = used;
+          _remainingQuota = rem;
+        });
+      }
+    } catch (_) {
+      if (!mounted) return;
+      final plan = ref.read(studentProvider).effectivePlan;
+      setState(() {
+        _planTier = plan;
+        _isUnlimited = plan == 'MAX';
+        _dailyLimit = plan == 'MAX' ? 500 : (plan == 'PRO' ? 50 : 5);
+      });
+    }
+  }
+
+  Future<void> _fetchConversations() async {
+    try {
+      final res = await ApiClient().dio.get(
+            '/ai/conversations',
+            queryParameters: {'limit': 25, 'offset': 0},
+          );
+      if (!mounted) return;
+      if (res.data['success'] == true && res.data['data'] is List) {
+        final list = (res.data['data'] as List)
+            .map((e) => AiHistoryEntry.fromJson(Map<String, dynamic>.from(e as Map)))
+            .toList();
+        final total = (res.data['total'] as num?)?.toInt() ?? list.length;
+        setState(() {
+          _conversations = list;
+          _hasMoreConversations = total > list.length;
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<List<AiHistoryEntry>> _fetchConversationPage(
+      String query, int offset) async {
+    final res = await ApiClient().dio.get(
+          '/ai/conversations',
+          queryParameters: {
+            if (query.trim().isNotEmpty) 'search': query.trim(),
+            'limit': 25,
+            'offset': offset,
+          },
+        );
+    if (res.data['success'] == true && res.data['data'] is List) {
+      return (res.data['data'] as List)
+          .map((e) => AiHistoryEntry.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList();
+    }
+    return const [];
+  }
+
+  Future<void> _loadConversation(String convId) async {
+    setState(() => _isLoading = true);
+    try {
+      final res = await ApiClient().dio.get('/ai/conversations/$convId');
+      if (!mounted) return;
+      if (res.data['success'] == true && res.data['data'] != null) {
+        final msgs = res.data['data']['messages'] as List<dynamic>? ?? [];
+        setState(() {
+          _activeConversationId = convId;
+          _messages.clear();
+          for (final m in msgs) {
+            _messages.add({
+              'id': m['id']?.toString() ??
+                  'm_${DateTime.now().microsecondsSinceEpoch}',
+              'role': m['role']?.toString() ?? 'assistant',
+              'text': m['text']?.toString() ?? '',
+              'formula': m['formulaLatex']?.toString(),
+              'actions': const ['Yana tushuntir', 'O‘xshash misol ber'],
+            });
+          }
+          _isLoading = false;
+        });
+        _scrollDown();
+      }
+    } catch (_) {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<bool> _batchDeleteConversations(List<String> ids) async {
+    if (ids.isEmpty) return false;
+    try {
+      final res = await ApiClient().dio.post(
+            '/ai/conversations/batch-delete',
+            data: {'ids': ids},
+          );
+      if (!mounted) return false;
+      if (res.data['success'] == true) {
+        final idSet = ids.toSet();
+        final snapshot = res.data['data']?['snapshot'];
+        final deletedCount =
+            (res.data['data']?['deletedCount'] as num?)?.toInt() ?? ids.length;
+        if (_activeConversationId != null &&
+            idSet.contains(_activeConversationId)) {
+          setState(() {
+            _activeConversationId = null;
+            _messages.removeRange(1, _messages.length);
+          });
+        }
+        setState(() {
+          _conversations.removeWhere((c) => idSet.contains(c.id));
+        });
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            duration: const Duration(seconds: 5),
+            behavior: SnackBarBehavior.floating,
+            content: Text('$deletedCount ta suhbat o‘chirildi'),
+            action: (snapshot is List && snapshot.isNotEmpty)
+                ? SnackBarAction(
+                    label: 'Qaytarish',
+                    onPressed: () async {
+                      try {
+                        await ApiClient().dio.post(
+                              '/ai/conversations/restore',
+                              data: {'snapshot': snapshot},
+                            );
+                        _fetchConversations();
+                      } catch (_) {}
+                    },
+                  )
+                : null,
+          ),
+        );
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  void _showLimitSheet() {
+    showAiLimitExhaustedBottomSheet(
+      context: context,
+      currentPlan: _planTier,
+      limit: _dailyLimit,
+      isDark: true,
+    );
+  }
+
+  void _openHistoryDrawer() {
+    showRightAiHistoryDrawer(
+      context: context,
+      conversations: _conversations,
+      activeConversationId: _activeConversationId,
+      isDark: true,
+      onSelectConversation: _loadConversation,
+      onNewConversation: () {
+        setState(() {
+          _activeConversationId = null;
+          _messages.removeRange(1, _messages.length);
+          _selectedImageBytes = null;
+        });
+      },
+      onDeleteConversations: _batchDeleteConversations,
+      onFetchPage: _fetchConversationPage,
+      hasMore: _hasMoreConversations,
+    );
+  }
 
   final List<Map<String, dynamic>> _messages = [
     {
@@ -150,6 +351,10 @@ class _TeenZiyoTutorScreenState extends State<TeenZiyoTutorScreen> {
   }
 
   void _send(String message, {String action = 'chat', Uint8List? retryImage}) async {
+    if (_isQuotaExhausted) {
+      _showLimitSheet();
+      return;
+    }
     final trimmed = message.trim();
     final imageToSend = retryImage ?? _selectedImageBytes;
     final hasImage = imageToSend != null;
@@ -346,11 +551,25 @@ class _TeenZiyoTutorScreenState extends State<TeenZiyoTutorScreen> {
           }
         }
       }
+      _fetchQuotaStatus();
+      _fetchConversations();
     } catch (e) {
       final is429 = e is DioException && e.response?.statusCode == 429;
-      final serverErr = e is DioException && e.response?.data is Map
-          ? e.response?.data['error']?.toString()
+      final serverData = e is DioException && e.response?.data is Map
+          ? e.response?.data as Map
           : null;
+      final serverErr = serverData?['error']?.toString();
+      if (is429 &&
+          (serverData?['code'] == 'AI_QUOTA_EXCEEDED' ||
+              serverData?['code'] == 'AI_IMAGE_QUOTA_EXCEEDED')) {
+        if (!_isUnlimited) {
+          setState(() {
+            _remainingQuota = 0;
+            _usedQuota = _dailyLimit;
+          });
+        }
+        _showLimitSheet();
+      }
       final isTimeout = e is DioException &&
           (e.type == DioExceptionType.receiveTimeout ||
               e.type == DioExceptionType.connectionTimeout);
@@ -399,6 +618,17 @@ class _TeenZiyoTutorScreenState extends State<TeenZiyoTutorScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<String>(
+      studentProvider.select((s) => s.effectivePlan),
+      (prev, next) {
+        if (prev != next && mounted) {
+          _fetchQuotaStatus();
+        }
+      },
+    );
+    final student = ref.watch(studentProvider).student;
+    final effectivePlan = student?.effectivePlan ?? _planTier;
+
     return Scaffold(
       backgroundColor: AppColors.teenBackground,
       appBar: AppBar(
@@ -412,7 +642,7 @@ class _TeenZiyoTutorScreenState extends State<TeenZiyoTutorScreen> {
         title: const Row(
           children: [
             Icon(Icons.psychology_rounded,
-                color: AppColors.teenPrimaryLime, size: 24),
+                color: AppColors.teenPrimaryLime, size: 22),
             SizedBox(width: 8),
             Expanded(
               child: Column(
@@ -442,6 +672,32 @@ class _TeenZiyoTutorScreenState extends State<TeenZiyoTutorScreen> {
             ),
           ],
         ),
+        actions: [
+          Center(
+            child: PlanBadge(
+              plan: effectivePlan,
+              compact: true,
+              showFree: effectivePlan == 'FREE',
+              onTap: () => context.push('/kids/pro'),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Center(
+            child: AiLimitIndicator(
+              used: _usedQuota,
+              limit: _dailyLimit,
+              isUnlimited: _isUnlimited || effectivePlan == 'MAX',
+              plan: effectivePlan,
+              isDark: true,
+              onTap: _showLimitSheet,
+            ),
+          ),
+          IconButton(
+            tooltip: 'Suhbatlar tarixi',
+            icon: const Icon(Icons.history_rounded, color: Colors.white),
+            onPressed: _openHistoryDrawer,
+          ),
+        ],
       ),
       body: Column(
         children: [
@@ -673,45 +929,107 @@ class _TeenZiyoTutorScreenState extends State<TeenZiyoTutorScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
             color: AppColors.teenSurface,
             child: SafeArea(
-              child: Row(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  IconButton(
-                    tooltip: 'Rasm yuklash (Kamera / Galereya)',
-                    icon: const Icon(Icons.camera_alt_rounded,
-                        color: AppColors.teenPrimaryLime),
-                    onPressed: _showImagePickerSheet,
-                  ),
-                  Expanded(
-                    child: TextField(
-                      controller: _controller,
-                      style: const TextStyle(color: Colors.white),
-                      decoration: InputDecoration(
-                        hintText: 'Tenglama yoki savol kiriting...',
-                        hintStyle:
-                            const TextStyle(color: AppColors.teenMutedText),
-                        filled: true,
-                        fillColor: const Color(0xFF101526),
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 12),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide.none,
+                  if (_isQuotaExhausted)
+                    Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEF4444).withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: const Color(0xFFEF4444).withValues(alpha: 0.4),
                         ),
                       ),
-                      onSubmitted: (val) => _send(val),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.lock_clock_rounded,
+                              color: Color(0xFFFCA5A5), size: 17),
+                          const SizedBox(width: 8),
+                          const Expanded(
+                            child: Text(
+                              'Bugungi limit tugadi. Ertaga 00:00 da yangilanadi.',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: _showLimitSheet,
+                            child: Text(
+                              _planTier == 'PRO' ? 'Max ga o‘tish' : 'Tariflar',
+                              style: const TextStyle(
+                                color: AppColors.teenPrimaryLime,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: AppColors.teenPrimaryLime,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: IconButton(
-                      icon: const Icon(Icons.arrow_upward_rounded,
-                          color: AppColors.teenLimeTextDark),
-                      onPressed: () => _send(_controller.text),
-                    ),
+                  Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'Rasm yuklash (Kamera / Galereya)',
+                        icon: const Icon(Icons.camera_alt_rounded,
+                            color: AppColors.teenPrimaryLime),
+                        onPressed: _isQuotaExhausted
+                            ? _showLimitSheet
+                            : _showImagePickerSheet,
+                      ),
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: _isQuotaExhausted ? _showLimitSheet : null,
+                          child: TextField(
+                            controller: _controller,
+                            enabled: !_isQuotaExhausted,
+                            style: const TextStyle(color: Colors.white),
+                            decoration: InputDecoration(
+                              hintText: _isQuotaExhausted
+                                  ? 'Bugungi limit tugadi...'
+                                  : 'Tenglama yoki savol kiriting...',
+                              hintStyle: const TextStyle(
+                                  color: AppColors.teenMutedText),
+                              filled: true,
+                              fillColor: const Color(0xFF101526),
+                              contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 12),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(14),
+                                borderSide: BorderSide.none,
+                              ),
+                            ),
+                            onSubmitted: (val) => _send(val),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: _isQuotaExhausted
+                              ? Colors.white24
+                              : AppColors.teenPrimaryLime,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: IconButton(
+                          icon: Icon(
+                            Icons.arrow_upward_rounded,
+                            color: _isQuotaExhausted
+                                ? Colors.white54
+                                : AppColors.teenLimeTextDark,
+                          ),
+                          onPressed: _isQuotaExhausted
+                              ? _showLimitSheet
+                              : () => _send(_controller.text),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

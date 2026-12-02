@@ -28,6 +28,7 @@ studentsRouter.get('/profile', authMiddleware, (req: AuthenticatedRequest, res: 
       plan: repository.getUserPlan(user),
       planExpiresAt: user.planExpiresAt || user.subscription?.proExpiresAt,
       subscription: repository.getSubscription(user.id),
+      rewardPreview: repository.getExerciseRewardPreview(user),
       placedBuildingsCount: user.placedBuildings.length,
       unlockedAchievementsCount: user.unlockedAchievements.length,
       createdAt: user.createdAt,
@@ -201,6 +202,7 @@ studentsRouter.get('/leaderboard', optionalAuthMiddleware, (req: AuthenticatedRe
     coinBalance: u.coinBalance || 0,
     xp: u.totalXP || 0,
     totalXP: u.totalXP || 0,
+    plan: repository.getUserPlan(u),
   }));
 
   const myUserId = authUser?.id;
@@ -223,6 +225,7 @@ studentsRouter.get('/leaderboard', optionalAuthMiddleware, (req: AuthenticatedRe
     coinBalance: authUser.coinBalance || 0,
     xp: authUser.totalXP || 0,
     totalXP: authUser.totalXP || 0,
+    plan: repository.getUserPlan(authUser),
     isTop100: myRank <= 100,
     message: `Siz ${myRank}-o‘rindasiz`,
   } : null;

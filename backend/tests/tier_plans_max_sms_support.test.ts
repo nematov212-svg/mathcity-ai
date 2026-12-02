@@ -114,7 +114,7 @@ describe('MathCity AI — MAX Plan, Proration, AI Quotas & SMS Reminders', () =>
 
       expect(() => {
         repository.upgradeUserPlan(upgradeUserId, 'PRO', 'MONTHLY');
-      }).toThrow(/MAX tarifidasiz/i);
+      }).toThrow(/Sizda Max faol, Pro kerak emas/i);
     });
   });
 
@@ -158,8 +158,9 @@ describe('MathCity AI — MAX Plan, Proration, AI Quotas & SMS Reminders', () =>
       }
       const check = aiQuotaStore.checkQuota(aiUserMax, 'MAX');
       expect(check.allowed).toBe(true);
+      expect(check.isUnlimited).toBe(true);
       expect(check.remaining).toBe(999999);
-      expect(check.limit).toBe(999999);
+      expect(check.limit).toBeGreaterThanOrEqual(500);
     });
   });
 

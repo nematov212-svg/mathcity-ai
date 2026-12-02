@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { prisma, isDatabaseHealthy } from '../db/client.js';
 import { config } from '../config/env.js';
+import { platformConfigStore } from '../modules/admin/platformConfigStore.js';
 
 import {
   initialLessons,
@@ -608,9 +609,61 @@ class DataRepository {
 
   getCoinMultiplier(user: UserAccount | null | undefined): number {
     const plan = this.getUserPlan(user);
-    if (plan === 'MAX') return 5;
-    if (plan === 'PRO') return 2;
+    const cfg = platformConfigStore.getSettings();
+    const freeCoins = Math.max(1, cfg.rewardFreeCoins || 1);
+    if (plan === 'MAX') return Math.max(1, Number(((cfg.rewardMaxCoins || 5) / freeCoins).toFixed(2)));
+    if (plan === 'PRO') return Math.max(1, Number(((cfg.rewardProCoins || 2) / freeCoins).toFixed(2)));
     return 1;
+  }
+
+  getDifficultyMultiplier(difficulty?: string): number {
+    const cfg = platformConfigStore.getSettings();
+    const d = (difficulty || 'EASY').toString().toUpperCase();
+    if (d === 'HARD' || d === 'QIYIN') return cfg.diffHardMult || 2;
+    if (d === 'MEDIUM' || d === 'O‘RTA' || d === "O'RTA" || d === 'ORTA') return cfg.diffMediumMult || 1.5;
+    return cfg.diffEasyMult || 1;
+  }
+
+  getExerciseRewardPreview(user: UserAccount | null | undefined): {
+    planTier: 'FREE' | 'PRO' | 'MAX';
+    baseCoins: number;
+    baseXp: number;
+    coinMultiplier: number;
+    xpMultiplier: number;
+  } {
+    const planTier = this.getUserPlan(user);
+    const cfg = platformConfigStore.getSettings();
+    const freeCoins = Math.max(1, cfg.rewardFreeCoins || 1);
+    const freeXp = Math.max(1, cfg.rewardFreeXp || 10);
+    if (planTier === 'MAX') {
+      const baseCoins = cfg.rewardMaxCoins ?? 5;
+      const baseXp = cfg.rewardMaxXp ?? 50;
+      return {
+        planTier,
+        baseCoins,
+        baseXp,
+        coinMultiplier: Number((baseCoins / freeCoins).toFixed(2)),
+        xpMultiplier: Number((baseXp / freeXp).toFixed(2)),
+      };
+    }
+    if (planTier === 'PRO') {
+      const baseCoins = cfg.rewardProCoins ?? 2;
+      const baseXp = cfg.rewardProXp ?? 20;
+      return {
+        planTier,
+        baseCoins,
+        baseXp,
+        coinMultiplier: Number((baseCoins / freeCoins).toFixed(2)),
+        xpMultiplier: Number((baseXp / freeXp).toFixed(2)),
+      };
+    }
+    return {
+      planTier,
+      baseCoins: cfg.rewardFreeCoins ?? 1,
+      baseXp: cfg.rewardFreeXp ?? 10,
+      coinMultiplier: 1,
+      xpMultiplier: 1,
+    };
   }
 
   upgradeUserPlan(
@@ -638,7 +691,7 @@ class DataRepository {
 
     // Downgrade protection: Max user cannot downgrade to Pro
     if (currentPlan === 'MAX' && targetPlan === 'PRO' && !options?.adminGranted) {
-      throw new Error('Siz allaqachon eng yuqori MAX tarifidasiz. Tarifni pasaytirish mumkin emas.');
+      throw new Error('Sizda Max faol, Pro kerak emas');
     }
 
     const now = Date.now();
@@ -1881,6 +1934,46 @@ class DataRepository {
       } catch (e: any) {
         console.warn('⚠️ [Database Sync] Announcements preload notice:', e?.message);
       }
+
+      // 5. Load AI Conversations & Messages from PostgreSQL
+      try {
+        const dbConvs = await prisma.aIConversation.findMany({ orderBy: { updatedAt: 'desc' } });
+        for (const c of dbConvs) {
+          this.conversations.set(c.id, {
+            id: c.id,
+            userId: c.userId,
+            title: c.title || 'Yangi suhbat',
+            createdAt: c.createdAt.toISOString(),
+            updatedAt: c.updatedAt.toISOString(),
+            messageCount: 0,
+            preview: 'Suhbat',
+          });
+          this.conversationMessages.set(c.id, []);
+        }
+        const dbAiMsgs = await prisma.aIMessage.findMany({ orderBy: { createdAt: 'asc' } });
+        for (const m of dbAiMsgs) {
+          if (!m.conversationId) continue;
+          const list = this.conversationMessages.get(m.conversationId) || [];
+          list.push({
+            id: m.id,
+            userId: m.userId,
+            conversationId: m.conversationId,
+            role: m.role === 'user' ? 'user' : 'assistant',
+            text: m.text,
+            formulaLatex: m.formulaLatex,
+            step: m.step ?? undefined,
+            createdAt: m.createdAt.toISOString(),
+          });
+          this.conversationMessages.set(m.conversationId, list);
+          const conv = this.conversations.get(m.conversationId);
+          if (conv) {
+            conv.messageCount = list.length;
+            conv.preview = m.text.length > 60 ? `${m.text.substring(0, 60)}...` : m.text;
+          }
+        }
+      } catch (e: any) {
+        console.warn('⚠️ [Database Sync] AI Conversations preload notice:', e?.message);
+      }
     } catch (err: any) {
       console.warn('⚠️ [Database Sync] initFromDatabase notice:', err?.message);
     }
@@ -2490,6 +2583,7 @@ class DataRepository {
           explanation: qBank.explanation,
           hint: qBank.hint,
           formulaLatex: qBank.formulaLatex,
+          difficulty: qBank.difficulty,
           orderIndex: 1,
         },
       };
@@ -2616,12 +2710,17 @@ class DataRepository {
     userId: string,
     questionId: string,
     isCorrect: boolean,
-    forceSingleCoin: boolean = false
+    forceSingleCoin: boolean = false,
+    difficultyOverride?: string
   ): {
     coinsAwarded: number;
     xpAwarded: number;
+    planTier: 'FREE' | 'PRO' | 'MAX';
+    coinMultiplier: number;
+    difficultyCoeff: number;
     newCoinBalance: number;
     newTotalXP: number;
+    newLevel: number;
     isFirstTimeCorrect: boolean;
     accuracyPercentage: number;
     totalAttempted: number;
@@ -2635,6 +2734,9 @@ class DataRepository {
     let coinsAwarded = 0;
     let xpAwarded = 0;
     let isFirstTimeCorrect = false;
+    const rewardMeta = this.getExerciseRewardPreview(user);
+    const qLookup = this.findQuestionById(questionId)?.question;
+    const difficultyCoeff = this.getDifficultyMultiplier(difficultyOverride || (qLookup as any)?.difficulty);
 
     if (isCorrect) {
       user.correctQuestionCount++;
@@ -2643,15 +2745,18 @@ class DataRepository {
         user.solvedQuestions.push(questionId);
       }
 
-      // Coin multiplier based on user plan: Free = 1x, Pro = 2x, Max = 5x
-      const multiplier = this.getCoinMultiplier(user);
-      const eligibleCoinReward = 1 * multiplier;
+      const eligibleCoinReward = forceSingleCoin
+        ? 1
+        : Math.max(0, Math.round(rewardMeta.baseCoins * difficultyCoeff));
+      const eligibleXpReward = forceSingleCoin
+        ? 10
+        : Math.max(0, Math.round(rewardMeta.baseXp * difficultyCoeff));
 
-      // STRICT RULE: Award coins ONLY if this question has NOT previously awarded coins
+      // STRICT RULE: Award coins & XP ONLY if this question has NOT previously awarded rewards
       if (!user.rewardedQuestionIds.includes(questionId)) {
         user.rewardedQuestionIds.push(questionId);
         coinsAwarded = eligibleCoinReward;
-        xpAwarded = 10;
+        xpAwarded = eligibleXpReward;
         user.coinBalance += eligibleCoinReward;
         isFirstTimeCorrect = true;
       } else {
@@ -2704,8 +2809,12 @@ class DataRepository {
     return {
       coinsAwarded,
       xpAwarded,
+      planTier: rewardMeta.planTier,
+      coinMultiplier: rewardMeta.coinMultiplier,
+      difficultyCoeff,
       newCoinBalance: user.coinBalance,
       newTotalXP: user.totalXP,
+      newLevel: user.level,
       isFirstTimeCorrect,
       accuracyPercentage,
       totalAttempted: user.attemptedQuestionCount,
@@ -2869,6 +2978,16 @@ class DataRepository {
     discountExpiresAt?: string;
     discountDaysRemaining?: number;
     discountSecondsRemaining?: number;
+    xpMultiplier?: number;
+    rewardPreview?: {
+      planTier: 'FREE' | 'PRO' | 'MAX';
+      baseCoins: number;
+      baseXp: number;
+      coinMultiplier: number;
+      xpMultiplier: number;
+    };
+    expiryWarningDays?: number | null;
+    expiryWarningMessage?: string | null;
   } {
     const user = this.getUserById(userId);
     if (!user) throw new Error('Foydalanuvchi topilmadi');
@@ -2911,6 +3030,15 @@ class DataRepository {
     const activePlan = this.getUserPlan(user);
     const isMax = activePlan === 'MAX';
     const isPro = activePlan === 'PRO' || isMax;
+    const rewardPreview = this.getExerciseRewardPreview(user);
+    const expiryWarningDays =
+      isPro && proDaysRemaining > 0 && proDaysRemaining <= 3 ? proDaysRemaining : null;
+    const expiryWarningMessage =
+      expiryWarningDays === 1
+        ? `Diqqat! MathCity ${isMax ? 'Max' : 'Pro'} obunangiz ertaga tugaydi.`
+        : expiryWarningDays
+          ? `Eslatma: MathCity ${isMax ? 'Max' : 'Pro'} obunangiz tugashiga ${expiryWarningDays} kun qoldi.`
+          : null;
 
     return {
       status,
@@ -2922,7 +3050,11 @@ class DataRepository {
       isTrialActive: status === 'FREE_TRIAL_ACTIVE',
       isProActive: status === 'PRO_ACTIVE' || isPro,
       isMaxActive: isMax,
-      coinMultiplier: this.getCoinMultiplier(user),
+      coinMultiplier: rewardPreview.coinMultiplier,
+      xpMultiplier: rewardPreview.xpMultiplier,
+      rewardPreview,
+      expiryWarningDays,
+      expiryWarningMessage,
       priceMonthlyUzs,
       originalPriceMonthlyUzs: 29000,
       hasNewUserDiscount: isNewUserDiscountActive,
@@ -5324,6 +5456,11 @@ class DataRepository {
     };
     this.conversations.set(id, item);
     this.conversationMessages.set(id, []);
+    if (isDatabaseHealthy()) {
+      prisma.aIConversation
+        .create({ data: { id: item.id, userId: item.userId, title: item.title } })
+        .catch(() => {});
+    }
     return item;
   }
 
@@ -5332,6 +5469,11 @@ class DataRepository {
     if (!conv || conv.userId !== userId) return null;
     conv.title = newTitle.trim();
     conv.updatedAt = new Date().toISOString();
+    if (isDatabaseHealthy()) {
+      prisma.aIConversation
+        .updateMany({ where: { id: conversationId, userId }, data: { title: conv.title } })
+        .catch(() => {});
+    }
     return conv;
   }
 
@@ -5340,7 +5482,87 @@ class DataRepository {
     if (!conv || conv.userId !== userId) return false;
     this.conversations.delete(conversationId);
     this.conversationMessages.delete(conversationId);
+    if (isDatabaseHealthy()) {
+      prisma.aIConversation.deleteMany({ where: { id: conversationId, userId } }).catch(() => {});
+    }
     return true;
+  }
+
+  deleteConversationsBatch(
+    userId: string,
+    ids: string[]
+  ): {
+    deletedCount: number;
+    deletedIds: string[];
+    snapshot: Array<{ conversation: AIConversationItem; messages: AIMessageItem[] }>;
+  } {
+    const deletedIds: string[] = [];
+    const snapshot: Array<{ conversation: AIConversationItem; messages: AIMessageItem[] }> = [];
+    const uniqueIds = Array.from(new Set(ids));
+
+    for (const cid of uniqueIds) {
+      const conv = this.conversations.get(cid);
+      if (!conv || conv.userId !== userId) continue;
+      const msgs = this.conversationMessages.get(cid) || [];
+      snapshot.push({ conversation: { ...conv }, messages: [...msgs] });
+      this.conversations.delete(cid);
+      this.conversationMessages.delete(cid);
+      deletedIds.push(cid);
+    }
+
+    if (deletedIds.length > 0 && isDatabaseHealthy()) {
+      prisma.aIConversation
+        .deleteMany({ where: { id: { in: deletedIds }, userId } })
+        .catch(() => {});
+    }
+
+    return {
+      deletedCount: deletedIds.length,
+      deletedIds,
+      snapshot,
+    };
+  }
+
+  restoreConversations(
+    userId: string,
+    snapshot: Array<{ conversation: AIConversationItem; messages: AIMessageItem[] }>
+  ): number {
+    let restoredCount = 0;
+    for (const entry of snapshot) {
+      if (!entry?.conversation || entry.conversation.userId !== userId) continue;
+      const conv = entry.conversation;
+      const msgs = Array.isArray(entry.messages) ? entry.messages : [];
+      this.conversations.set(conv.id, conv);
+      this.conversationMessages.set(conv.id, msgs);
+      restoredCount++;
+      if (isDatabaseHealthy()) {
+        prisma.aIConversation
+          .upsert({
+            where: { id: conv.id },
+            update: { title: conv.title },
+            create: { id: conv.id, userId: conv.userId, title: conv.title },
+          })
+          .catch(() => {});
+        for (const m of msgs) {
+          prisma.aIMessage
+            .upsert({
+              where: { id: m.id },
+              update: {},
+              create: {
+                id: m.id,
+                userId: m.userId,
+                conversationId: conv.id,
+                role: m.role,
+                text: m.text,
+                formulaLatex: m.formulaLatex ?? null,
+                step: m.step ?? null,
+              },
+            })
+            .catch(() => {});
+        }
+      }
+    }
+    return restoredCount;
   }
 
   saveAIMessage(
@@ -5397,6 +5619,29 @@ class DataRepository {
     // Automatically update title if it was default
     if (conv.title === 'Yangi suhbat' && role === 'user') {
       conv.title = text.length > 30 ? `${text.substring(0, 30)}...` : text;
+    }
+
+    if (isDatabaseHealthy()) {
+      prisma.aIConversation
+        .upsert({
+          where: { id: conv.id },
+          update: { title: conv.title, updatedAt: new Date(now) },
+          create: { id: conv.id, userId, title: conv.title },
+        })
+        .then(() =>
+          prisma.aIMessage.create({
+            data: {
+              id: msg.id,
+              userId,
+              conversationId,
+              role,
+              text,
+              formulaLatex: msg.formulaLatex ?? null,
+              step: msg.step ?? null,
+            },
+          })
+        )
+        .catch(() => {});
     }
 
     return msg;

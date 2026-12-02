@@ -21,6 +21,7 @@ import { bonusStore } from './bonusStore.js';
 import { aiAnalyticsStore } from './aiAnalyticsStore.js';
 import { ragKnowledgeStore } from './ragKnowledgeStore.js';
 import { platformConfigStore } from './platformConfigStore.js';
+import { aiQuotaStore } from '../ai_teacher/aiQuotaStore.js';
 import { securityStore } from './securityStore.js';
 import { discountStore } from '../pricing/discountStore.js';
 import { supportSocketManager } from '../support/support.socket.js';
@@ -743,6 +744,8 @@ adminRouter.get('/students', adminAuth, (req: Request, res: Response) => {
   const list = filtered.map((u) => {
     const parts = u.email.split('@');
     const maskedEmail = parts.length === 2 ? `${parts[0].slice(0, 2)}***@${parts[1]}` : u.email;
+    const plan = repository.getUserPlan(u);
+    const quota = aiQuotaStore.checkQuota(u.id, plan);
 
     return {
       id: u.id,
@@ -758,9 +761,14 @@ adminRouter.get('/students', adminAuth, (req: Request, res: Response) => {
       level: u.level,
       cityLevel: u.cityLevel,
       currentStreak: u.currentStreak || 1,
+      plan,
       subscriptionPlan: u.subscription.planName,
       subscriptionStatus: u.subscription.status,
-      proExpiresAt: u.subscription.proExpiresAt,
+      proExpiresAt: u.planExpiresAt || u.subscription.proExpiresAt,
+      planExpiresAt: u.planExpiresAt || u.subscription.proExpiresAt,
+      aiUsedToday: quota.used,
+      aiDailyLimit: quota.limit,
+      aiIsUnlimited: quota.isUnlimited,
       isBlocked: !!u.isBlocked,
       isOnline: onlineIds.has(u.id),
       completedLessonsCount: u.completedLessons ? u.completedLessons.length : 0,
@@ -843,6 +851,7 @@ adminRouter.get(['/students/:id', '/users/:id'], adminAuth, async (req: Authenti
   const bonuses = bonusStore.getRecordsByUserId(user.id);
   const activePlan = repository.getUserPlan(user);
   const planExpiresAt = user.planExpiresAt || user.subscription?.proExpiresAt;
+  const aiQuota = aiQuotaStore.checkQuota(user.id, activePlan);
 
   return res.json({
     success: true,
@@ -858,6 +867,7 @@ adminRouter.get(['/students/:id', '/users/:id'], adminAuth, async (req: Authenti
       grade: user.grade,
       plan: activePlan,
       planExpiresAt,
+      aiQuota,
       coinBalance: user.coinBalance,
       coins: user.coinBalance,
       totalXP: user.totalXP,
@@ -3505,12 +3515,24 @@ adminRouter.get('/settings/platform', adminAuth, (_req: Request, res: Response) 
 });
 
 adminRouter.put('/settings/platform', adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
-  const { ragSimilarityThreshold, freeImageDailyLimit, proImageDailyLimit, paymentCommissionPercent } = req.body || {};
+  const b = req.body || {};
   const updated = platformConfigStore.updateSettings({
-    ragSimilarityThreshold: ragSimilarityThreshold !== undefined ? Number(ragSimilarityThreshold) : undefined,
-    freeImageDailyLimit: freeImageDailyLimit !== undefined ? Number(freeImageDailyLimit) : undefined,
-    proImageDailyLimit: proImageDailyLimit !== undefined ? Number(proImageDailyLimit) : undefined,
-    paymentCommissionPercent: paymentCommissionPercent !== undefined ? Number(paymentCommissionPercent) : undefined,
+    ragSimilarityThreshold: b.ragSimilarityThreshold,
+    freeImageDailyLimit: b.freeImageDailyLimit,
+    proImageDailyLimit: b.proImageDailyLimit,
+    paymentCommissionPercent: b.paymentCommissionPercent,
+    aiFreeDailyLimit: b.aiFreeDailyLimit,
+    aiProDailyLimit: b.aiProDailyLimit,
+    aiMaxSoftDailyLimit: b.aiMaxSoftDailyLimit,
+    rewardFreeCoins: b.rewardFreeCoins,
+    rewardFreeXp: b.rewardFreeXp,
+    rewardProCoins: b.rewardProCoins,
+    rewardProXp: b.rewardProXp,
+    rewardMaxCoins: b.rewardMaxCoins,
+    rewardMaxXp: b.rewardMaxXp,
+    diffEasyMult: b.diffEasyMult,
+    diffMediumMult: b.diffMediumMult,
+    diffHardMult: b.diffHardMult,
   });
 
   adminStore.logAction({

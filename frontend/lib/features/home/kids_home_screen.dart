@@ -15,6 +15,7 @@ import '../../core/widgets/animated_math_background.dart';
 import '../../core/widgets/coin_badge.dart';
 import '../../core/widgets/kids_shell_layout.dart';
 import '../../core/widgets/mathcity_bottom_nav.dart';
+import '../../core/widgets/plan_widgets.dart';
 import '../../core/widgets/user_avatar.dart';
 import '../../core/widgets/xp_coin.dart';
 import '../../shared/providers/student_provider.dart';
@@ -165,6 +166,16 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
     final colors = AppThemeColors.of(context);
     final disableAnim = MediaQuery.of(context).disableAnimations;
 
+    ref.listen<int>(
+      studentProvider.select((s) => s.upgradeEventSeq),
+      (prev, next) {
+        if (prev != null && next > prev && mounted) {
+          final plan = ref.read(studentProvider).upgradedToPlan ?? 'PRO';
+          showPlanUpgradeCelebration(context, plan);
+        }
+      },
+    );
+
     final studentState = ref.watch(studentProvider);
     final student = studentState.student;
 
@@ -249,7 +260,8 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                                   ),
                                   const SizedBox(width: 6),
                                   HomeProHeaderBadge(
-                                    isPro: student?.isPro == true,
+                                    isPro: student?.isProOrMax == true,
+                                    plan: student?.effectivePlan ?? 'FREE',
                                     onTapGetPro: () =>
                                         context.push('/kids/pro'),
                                   ),
@@ -600,6 +612,7 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
   }
 
   Widget _buildExercisesHeroCard(bool disableAnim) {
+    final student = ref.watch(studentProvider).student;
     return HomePressableCard(
       onTap: () => context.push('/kids/exercise'),
       child: Container(
@@ -688,27 +701,27 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
                           ),
                         ),
                         const SizedBox(width: 6),
-                        const FittedBox(
+                        FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              XpCoin(size: 16, showGlow: false),
-                              SizedBox(width: 4),
+                              const XpCoin(size: 16, showGlow: false),
+                              const SizedBox(width: 4),
                               Text(
-                                '+XP',
-                                style: TextStyle(
+                                '+${student?.baseXpPerCorrect ?? 10} XP',
+                                style: const TextStyle(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w900,
                                   fontSize: 12,
                                 ),
                               ),
-                              SizedBox(width: 8),
-                              CoinIcon(size: 16),
-                              SizedBox(width: 4),
+                              const SizedBox(width: 8),
+                              const CoinIcon(size: 16),
+                              const SizedBox(width: 4),
                               Text(
-                                '+10',
-                                style: TextStyle(
+                                '+${student?.baseCoinsPerCorrect ?? 1} coin',
+                                style: const TextStyle(
                                   color: Colors.amberAccent,
                                   fontWeight: FontWeight.w900,
                                   fontSize: 12,

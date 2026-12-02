@@ -259,6 +259,7 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
           isCorrectLocally: isCorrect,
           correctAnswer: currentQ.correctAnswer,
           explanation: currentQ.explanation,
+          difficulty: currentQ.difficulty,
         );
 
     if (!mounted) return;
@@ -269,6 +270,13 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
         result['explanation'] ?? currentQ.explanation;
     final int coinsAwarded = result['coinsAwarded'] ?? (isCorrect ? 1 : 0);
     final int xpAwarded = result['xpAwarded'] ?? (isCorrect ? 10 : 0);
+    final String planTier =
+        (result['planTier'] ?? ref.read(studentProvider).effectivePlan)
+            .toString()
+            .toUpperCase();
+    final int coinMultiplier =
+        (result['coinMultiplier'] as num?)?.toInt() ??
+            (planTier == 'MAX' ? 5 : (planTier == 'PRO' ? 2 : 1));
 
     setState(() {
       _isSubmitting = false;
@@ -287,8 +295,13 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
       SoundService().playCorrect();
       _particlesController.forward(from: 0.0);
 
-      // Trigger curved flying coin animation
-      _triggerFlyingCoin();
+      // Trigger curved flying coin + XP + tier multiplier pill animation
+      _triggerFlyingCoin(
+        coinsAwarded: coinsAwarded,
+        xpAwarded: xpAwarded,
+        planTier: planTier,
+        coinMultiplier: coinMultiplier,
+      );
 
       // Auto advance after coin flight & celebration (~1.2s)
       _autoAdvanceTimer?.cancel();
@@ -313,10 +326,15 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
     }
   }
 
-  /// Curved Bezier Flight Animation: Coin flies from chosen option to top coin badge
-  void _triggerFlyingCoin() {
+  /// Curved Bezier Flight Animation: Coin + XP + tier badge flies to header coin badge
+  void _triggerFlyingCoin({
+    int coinsAwarded = 1,
+    int xpAwarded = 10,
+    String planTier = 'FREE',
+    int coinMultiplier = 1,
+  }) {
     final disableAnimations = MediaQuery.of(context).disableAnimations;
-    if (disableAnimations) return;
+    if (disableAnimations || (coinsAwarded <= 0 && xpAwarded <= 0)) return;
 
     final currentQ = _questions[_currentIndex];
     final selectedIdx = currentQ.options.indexOf(_selectedOption ?? '');
@@ -339,8 +357,11 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
 
     final flightController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 750),
+      duration: const Duration(milliseconds: 850),
     );
+
+    final isMax = planTier == 'MAX';
+    final isPro = planTier == 'PRO';
 
     entry = OverlayEntry(
       builder: (ctx) {
@@ -358,35 +379,83 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
             final y = (1 - t) * (1 - t) * startPos.dy +
                 2 * (1 - t) * t * controlY +
                 t * t * endPos.dy;
-            final scale = (1.25 - 0.35 * t).clamp(0.8, 1.3);
+            final scale = (1.18 - 0.28 * t).clamp(0.85, 1.25);
 
             return Positioned(
-              left: x - 18,
-              top: y - 18,
+              left: x - 46,
+              top: y - 22,
               child: Transform.scale(
                 scale: scale,
                 child: Material(
                   color: Colors.transparent,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const CoinIcon(size: 28, sparkle: true),
-                      const SizedBox(width: 4),
-                      Text(
-                        '+1',
-                        style: TextStyle(
-                          color: const Color(0xFFFFB300),
-                          fontSize: 18 * scale,
-                          fontWeight: FontWeight.w900,
-                          shadows: const [
-                            Shadow(
-                                color: Colors.black26,
-                                blurRadius: 4,
-                                offset: Offset(0, 2)),
-                          ],
-                        ),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(999),
+                      gradient: LinearGradient(
+                        colors: isMax
+                            ? const [Color(0xFF6D28D9), Color(0xFFEC4899)]
+                            : (isPro
+                                ? const [Color(0xFF4F46E5), Color(0xFFF59E0B)]
+                                : const [
+                                    Color(0xFF1E293B),
+                                    Color(0xFF334155),
+                                  ]),
                       ),
-                    ],
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Colors.black26,
+                          blurRadius: 10,
+                          offset: Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const CoinIcon(size: 20, sparkle: true),
+                        const SizedBox(width: 4),
+                        Text(
+                          '+$coinsAwarded coin',
+                          style: const TextStyle(
+                            color: Color(0xFFFDE047),
+                            fontSize: 13,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          '+$xpAwarded XP',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        if (isMax || isPro) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 5, vertical: 1.5),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.22),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              '$planTier ×$coinMultiplier',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                 ),
               ),

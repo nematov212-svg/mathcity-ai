@@ -12,6 +12,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/animated_math_background.dart';
 import '../../core/widgets/kids_shell_layout.dart';
 import '../../core/widgets/mathcity_bottom_nav.dart';
+import '../../core/widgets/plan_widgets.dart';
 import '../../core/widgets/xp_coin.dart';
 import '../../shared/models/student_model.dart';
 import '../../shared/providers/student_provider.dart';
@@ -783,13 +784,23 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                                       width: 108,
                                       height: 108,
                                       padding: const EdgeInsets.all(3.5),
-                                      decoration: const BoxDecoration(
+                                      decoration: BoxDecoration(
                                         shape: BoxShape.circle,
                                         gradient: LinearGradient(
-                                          colors: [
-                                            Color(0xFF6C47FF),
-                                            Color(0xFFA58BFF)
-                                          ],
+                                          colors: student?.isMax == true
+                                              ? const [
+                                                  Color(0xFF7C3AED),
+                                                  Color(0xFFEC4899),
+                                                ]
+                                              : (student?.isPro == true
+                                                  ? const [
+                                                      Color(0xFFF59E0B),
+                                                      Color(0xFFFBBF24),
+                                                    ]
+                                                  : const [
+                                                      Color(0xFF6C47FF),
+                                                      Color(0xFFA58BFF),
+                                                    ]),
                                           begin: Alignment.topLeft,
                                           end: Alignment.bottomRight,
                                         ),
@@ -873,14 +884,31 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                               const SizedBox(height: 14),
 
                               // Name & Subtitle
-                              Text(
-                                name,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w800,
-                                  color: colors.ink,
-                                ),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      name,
+                                      textAlign: TextAlign.center,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 22,
+                                        fontWeight: FontWeight.w800,
+                                        color: colors.ink,
+                                      ),
+                                    ),
+                                  ),
+                                  if (student?.isProOrMax == true) ...[
+                                    const SizedBox(width: 8),
+                                    PlanBadge(
+                                      plan: student!.effectivePlan,
+                                      compact: true,
+                                    ),
+                                  ],
+                                ],
                               ),
                               const SizedBox(height: 4),
                               Text(
@@ -2396,24 +2424,36 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
 
   Widget _buildProCard(AppThemeColors colors, bool isPro, bool disableAnim) {
     final student = ref.watch(studentProvider).student;
-    int remainingDays = 30;
+    final sub = student?.subscription;
+    final effectivePlan = student?.effectivePlan ?? (isPro ? 'PRO' : 'FREE');
+    final expiresAt = student?.planExpiresAt ?? sub?.proExpiresAt;
+    final remainingDays = student?.proDaysRemaining ?? 0;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    if (effectivePlan == 'MAX' || effectivePlan == 'PRO') {
+      return PlanStatusCard(
+        plan: effectivePlan,
+        planName: sub?.planName,
+        expiresAt: expiresAt,
+        daysRemaining: remainingDays,
+        totalDays: remainingDays > 30 ? 365 : 30,
+        warningMessage: sub?.expiryWarningMessage,
+        isDark: isDark,
+        onManageTap: () => context.push('/tariflar'),
+      );
+    }
+
+    int trialRemaining = 30;
     String expireDateStr = '30 kun';
-    if (student?.subscription.proExpiresAt != null) {
+    if (sub?.trialExpiresAt != null) {
       try {
-        final exp = DateTime.parse(student!.subscription.proExpiresAt!);
-        remainingDays = exp.difference(DateTime.now()).inDays.clamp(0, 365);
-        expireDateStr =
-            '${exp.day.toString().padLeft(2, '0')}.${exp.month.toString().padLeft(2, '0')}.${exp.year}';
-      } catch (_) {}
-    } else if (student?.subscription.trialExpiresAt != null) {
-      try {
-        final exp = DateTime.parse(student!.subscription.trialExpiresAt!);
-        remainingDays = exp.difference(DateTime.now()).inDays.clamp(0, 365);
+        final exp = DateTime.parse(sub!.trialExpiresAt!);
+        trialRemaining = exp.difference(DateTime.now()).inDays.clamp(0, 365);
         expireDateStr =
             '${exp.day.toString().padLeft(2, '0')}.${exp.month.toString().padLeft(2, '0')}.${exp.year}';
       } catch (_) {}
     }
-    final progressFraction = (remainingDays / 30.0).clamp(0.05, 1.0);
+    final progressFraction = (trialRemaining / 30.0).clamp(0.05, 1.0);
 
     return Container(
       width: double.infinity,
@@ -2540,7 +2580,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                     const SizedBox(height: 2),
                     Text(
                       isPro
-                          ? 'Pro faol · $remainingDays kun qoldi'
+                          ? 'Pro faol · $trialRemaining kun qoldi'
                           : 'Oyiga 29 000 so‘m',
                       style: const TextStyle(
                         color: Colors.white70,
@@ -2580,7 +2620,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                       fontWeight: FontWeight.w600),
                 ),
                 Text(
-                  '$remainingDays kun qoldi',
+                  '$trialRemaining kun qoldi',
                   style: const TextStyle(
                       color: Color(0xFFFFD66B),
                       fontSize: 12,
@@ -2594,9 +2634,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
               spacing: 8,
               runSpacing: 8,
               children: [
-                _buildProChip('AI Ustoz cheksiz'),
+                _buildProChip('50 AI savol / cheksiz'),
+                _buildProChip('2x / 5x Coin'),
                 _buildProChip('Reklamasiz'),
-                _buildProChip('Barcha darslar'),
               ],
             ),
 
@@ -2684,12 +2724,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
         children: [
           const Icon(Icons.check_rounded, color: Colors.white, size: 14),
           const SizedBox(width: 4),
-          Text(
-            text,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],
