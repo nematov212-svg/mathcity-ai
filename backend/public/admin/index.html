@@ -4319,6 +4319,38 @@
           </div>
         </div>
 
+        <!-- Revoke Plan Confirmation Modal -->
+        <div id="supportRevokePlanModal"
+          class="fixed inset-0 z-50 bg-slate-900/60 hidden items-center justify-center p-4 backdrop-blur-xs">
+          <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h4 class="font-black text-rose-600 text-base">Tarifni bekor qilish</h4>
+                <p id="revokeModalQuestion" class="text-xs font-bold text-slate-700 mt-1">Tarifni bekor qilasizmi?</p>
+              </div>
+              <button type="button" onclick="closeRevokePlanModal()"
+                class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold flex items-center justify-center">&times;</button>
+            </div>
+            <div class="space-y-3 text-xs">
+              <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-[11px] font-medium">
+                Foydalanuvchi darhol <b>FREE</b> tarifiga tushiriladi, tugash sanasi tozalanadi, AI limiti Free qoidasiga qaytadi va Pro/Max imkoniyatlari o‘chiriladi.
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Sabab / izoh (ixtiyoriy)</label>
+                <input id="revokeReasonInput" type="text"
+                  placeholder="Masalan: Admin tomonidan bekor qilindi"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-500" />
+              </div>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-2">
+              <button type="button" onclick="closeRevokePlanModal()"
+                class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">Yo‘q, qolsin</button>
+              <button type="button" id="revokeConfirmBtn" onclick="confirmRevokePlanModal()"
+                class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-sm transition">Ha, bekor qilish</button>
+            </div>
+          </div>
+        </div>
+
         <!-- Add Coins Confirmation Modal -->
         <div id="supportCoinModal"
           class="fixed inset-0 z-50 bg-slate-900/60 hidden items-center justify-center p-4 backdrop-blur-xs">
@@ -11270,7 +11302,19 @@
             // 5. User update (coins, plan, etc.)
             else if (msgType === 'user_updated') {
               const uId = data.userId || data.id;
+              const nextPlan = data.plan || data.data?.plan;
+              if (uId && Array.isArray(supportThreadsList)) {
+                const tr = supportThreadsList.find(x => x.userId === uId);
+                if (tr && nextPlan) {
+                  tr.plan = nextPlan;
+                  renderSupportThreads(getFilteredSupportThreads());
+                }
+              }
               if (supportActiveUserId && (!uId || supportActiveUserId === uId)) {
+                if (supportActiveUserMeta && nextPlan) {
+                  supportActiveUserMeta.plan = nextPlan;
+                  updateSupportHeaderStatus({ ...supportActiveUserMeta, plan: nextPlan });
+                }
                 loadUserProfileForCard(supportActiveUserId);
               }
               loadSupportThreads(true);
@@ -11730,6 +11774,18 @@
           }
         }
         if (userData) {
+          if (supportActiveUserId === userData.id) {
+            supportActiveUserMeta = {
+              ...(supportActiveUserMeta || {}),
+              userId: userData.id,
+              username: userData.username,
+              displayName: userData.displayName,
+              plan: userData.plan || 'FREE',
+              planExpiresAt: userData.planExpiresAt || null,
+              isOnline: Boolean(userData.isOnline),
+            };
+            updateSupportHeaderStatus(supportActiveUserMeta);
+          }
           renderUserProfileCard(userData);
         }
       } catch (e) {
@@ -11946,8 +12002,10 @@
               </svg>
               <span>Max sovg‘a qilish</span>
             </button>
-            <button type="button" onclick="adminRevokePlanQuick()"
-              class="w-full py-2 px-3 rounded-[14px] text-rose-500 border border-rose-300/80 hover:bg-rose-500/10 font-bold text-xs transition flex items-center justify-center gap-1.5">
+            <button type="button" id="cardBtnRevokePlan" onclick="adminRevokePlanQuick()"
+              ${(plan === 'PRO' || plan === 'MAX') ? '' : 'disabled'}
+              title="${(plan === 'PRO' || plan === 'MAX') ? 'Faol tarifni bekor qilish' : 'Faol Pro/Max tarifi mavjud emas'}"
+              class="w-full py-2 px-3 rounded-[14px] text-rose-500 border border-rose-300/80 hover:bg-rose-500/10 font-bold text-xs transition flex items-center justify-center gap-1.5 disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-transparent">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
                 <circle cx="12" cy="12" r="10" /><line x1="15" y1="9" x2="9" y2="15" /><line x1="9" y1="9" x2="15" y2="15" />
               </svg>
@@ -12389,40 +12447,99 @@
       }
     }
 
-    // Revoke Plan
-    async function adminRevokePlanQuick() {
+    // Revoke Plan Confirmation Modal + Action
+    function adminRevokePlanQuick() {
       if (!supportActiveUserId) return;
-      const targetUser = supportActiveUserMeta?.displayName || 'Foydalanuvchi';
-      if (!confirm(`${targetUser}ning faol tarifini bekor qilishni tasdiqlaysizmi?`)) return;
+      const activePlan = String(supportActiveUserMeta?.plan || 'FREE').toUpperCase();
+      if (activePlan !== 'PRO' && activePlan !== 'MAX') {
+        showToast('Foydalanuvchida faol Pro yoki Max tarifi yo‘q.', 'info');
+        return;
+      }
+      const rawUsername = supportActiveUserMeta?.username && supportActiveUserMeta.username !== '—'
+        ? supportActiveUserMeta.username
+        : (supportActiveUserMeta?.displayName || 'Foydalanuvchi');
+      const planLabel = activePlan === 'MAX' ? 'Max' : 'Pro';
+      const qEl = document.getElementById('revokeModalQuestion');
+      if (qEl) {
+        qEl.textContent = `${rawUsername} ning ${planLabel} tarifini bekor qilasizmi?`;
+      }
+      const reasonInput = document.getElementById('revokeReasonInput');
+      if (reasonInput) reasonInput.value = '';
+      const modal = document.getElementById('supportRevokePlanModal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    }
+
+    function closeRevokePlanModal() {
+      const modal = document.getElementById('supportRevokePlanModal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    async function confirmRevokePlanModal() {
+      if (!supportActiveUserId) return;
+      const reason = (document.getElementById('revokeReasonInput')?.value || '').trim() || 'Admin tomonidan bekor qilindi';
+      const confirmBtn = document.getElementById('revokeConfirmBtn');
+      const cardRevokeBtn = document.getElementById('cardBtnRevokePlan');
+      if (confirmBtn) confirmBtn.disabled = true;
+      if (cardRevokeBtn) cardRevokeBtn.disabled = true;
 
       try {
-        const res = await apiFetch(`/api/admin/users/${supportActiveUserId}/subscription/revoke`, {
+        const res = await apiFetch(`/api/admin/users/${encodeURIComponent(supportActiveUserId)}/subscription/revoke`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${currentToken}`
           },
-          body: JSON.stringify({ reason: 'Admin tomonidan bekor qilindi' })
+          body: JSON.stringify({ reason })
         });
         const json = await res.json();
         if (json.success) {
-          showToast('Tarif bekor qilindi', 'info');
-          if (supportActiveUserMeta) supportActiveUserMeta.plan = 'FREE';
-          updateSupportHeaderStatus({ ...supportActiveUserMeta, plan: 'FREE' });
-          appendSupportMessage(json.data?.supportMessage || {
+          closeRevokePlanModal();
+          showToast('Tarif bekor qilindi va foydalanuvchi Free ga o‘tkazildi', 'info');
+          const sysMsg = json.data?.supportMessage || {
             id: `sys-revoke-${Date.now()}`,
             senderType: 'SYSTEM',
             type: 'system',
-            text: 'Faol tarif admin tomonidan bekor qilindi',
+            text: 'Tarifingiz admin tomonidan bekor qilindi',
             createdAt: new Date().toISOString(),
-          });
-          loadUserProfileForCard(supportActiveUserId);
-          loadSupportThreads(true);
+          };
+
+          // Immediate local Admin UI state + chat list + header + card refresh
+          if (supportActiveUserMeta) {
+            supportActiveUserMeta.plan = 'FREE';
+            supportActiveUserMeta.planExpiresAt = null;
+          }
+          updateSupportHeaderStatus({ ...supportActiveUserMeta, plan: 'FREE' });
+
+          if (Array.isArray(supportThreadsList)) {
+            const tr = supportThreadsList.find(x => x.userId === supportActiveUserId);
+            if (tr) {
+              tr.plan = 'FREE';
+              tr.lastMessage = sysMsg.text || 'Tarifingiz admin tomonidan bekor qilindi';
+              tr.lastMessageAt = sysMsg.createdAt || new Date().toISOString();
+              renderSupportThreads(getFilteredSupportThreads());
+            }
+          }
+
+          appendSupportMessage(sysMsg);
+          await Promise.all([
+            loadUserProfileForCard(supportActiveUserId),
+            loadSupportThreads(true)
+          ]);
         } else {
+          if (cardRevokeBtn) cardRevokeBtn.disabled = false;
           alert('Xatolik: ' + (json.error || 'Amalga oshmadi'));
         }
       } catch (err) {
+        if (cardRevokeBtn) cardRevokeBtn.disabled = false;
         alert('Xatolik: ' + err.message);
+      } finally {
+        if (confirmBtn) confirmBtn.disabled = false;
       }
     }
 

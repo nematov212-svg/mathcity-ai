@@ -438,8 +438,13 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
               }
             } else if (type == 'auth_ok' || type == 'authenticated') {
               if (mounted) setState(() => _isConnected = true);
-            } else if (type == 'user_updated' || type == 'plan_granted') {
-              // Real-time plan or coin grant pushed by Admin!
+            } else if (type == 'user_updated' ||
+                type == 'plan_granted' ||
+                type == 'plan_updated' ||
+                type == 'subscription_revoked' ||
+                type == 'plan_revoked' ||
+                type == 'subscription_expired') {
+              // Real-time plan grant, revoke, or coin update pushed by Admin!
               ref.read(studentProvider.notifier).refreshProfile();
               if (type == 'plan_granted' && mounted) {
                 final notice = json['message']?.toString() ?? 'Tarifingiz yangilandi!';
@@ -447,6 +452,18 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
                   SnackBar(
                     content: Text(notice),
                     backgroundColor: const Color(0xFF10B981),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              } else if ((type == 'subscription_revoked' ||
+                      type == 'plan_revoked') &&
+                  mounted) {
+                final notice = json['message']?.toString() ??
+                    'Tarifingiz admin tomonidan bekor qilindi';
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(notice),
+                    backgroundColor: const Color(0xFFE11D48),
                     behavior: SnackBarBehavior.floating,
                   ),
                 );

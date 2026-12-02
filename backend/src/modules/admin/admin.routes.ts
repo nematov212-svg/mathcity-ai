@@ -1785,21 +1785,71 @@ adminRouter.post(['/users/:id/gift-plan', '/students/:id/gift-plan'], adminAuth,
   });
 });
 
-// 4. Revoke Plan
+// 4. Revoke Plan (PRO or MAX -> FREE, clear expiry, revert AI quota & perks, audit log, Support Chat system notice, real-time WS)
 adminRouter.post(['/users/:id/subscription/revoke', '/students/:id/revoke-plan'], adminAuth, async (req: AuthenticatedAdminRequest, res: Response) => {
   const userId = String(req.params.id);
-  const user = repository.getUserById(userId);
+  const user = await repository.ensureUserLoaded(userId);
   if (!user) return res.status(404).json({ success: false, error: 'Foydalanuvchi topilmadi.' });
 
-  repository.cancelSubscription(user.id);
+  const previousPlan = repository.getUserPlan(user);
+  if (previousPlan === 'FREE') {
+    return res.status(400).json({
+      success: false,
+      error: 'Foydalanuvchida faol Pro yoki Max tarifi yo‘q.',
+    });
+  }
+
+  const cancelResult = repository.cancelSubscription(user.id);
+  const reason = (req.body?.reason || '').toString().trim() || 'Admin tomonidan bekor qilindi';
+  const adminId = req.adminUser?.id || 'admin';
+  const adminUsername = req.adminUser?.username || 'admin';
+  const cancelledAt = cancelResult.cancelledAt || new Date().toISOString();
 
   adminStore.logAction({
-    adminId: req.adminUser?.id || 'admin',
-    adminUsername: req.adminUser?.username || 'admin',
+    adminId,
+    adminUsername,
     action: 'REVOKE_SUBSCRIPTION',
     targetType: 'USER',
     targetId: user.id,
-    details: { reason: req.body.reason || 'Admin tomonidan bekor qilindi' },
+    details: {
+      targetUsername: user.username || user.displayName || user.email,
+      targetDisplayName: user.displayName,
+      previousPlan,
+      newPlan: 'FREE',
+      cancelledAt,
+      reason,
+    },
+  });
+
+  const revokeNoticeText = 'Tarifingiz admin tomonidan bekor qilindi';
+  let supportMsg: any = null;
+  try {
+    supportMsg = await repository.createSupportMessage(user.id, 'SYSTEM', revokeNoticeText, {
+      senderId: adminId,
+      type: 'system',
+    });
+    supportSocketManager.sendToUser(user.id, {
+      type: 'support:new_message',
+      threadId: supportMsg.threadId,
+      message: supportMsg,
+      data: supportMsg,
+    });
+    supportSocketManager.sendToAdmins({
+      type: 'support_thread_updated',
+      threadId: supportMsg.threadId,
+      message: supportMsg,
+      data: supportMsg,
+      targetUserId: user.id,
+    });
+  } catch (_) {}
+
+  supportSocketManager.sendToUser(user.id, {
+    type: 'subscription_revoked',
+    previousPlan,
+    plan: 'FREE',
+    planExpiresAt: null,
+    cancelledAt,
+    message: revokeNoticeText,
   });
 
   supportSocketManager.sendToUser(user.id, {
@@ -1808,13 +1858,35 @@ adminRouter.post(['/users/:id/subscription/revoke', '/students/:id/revoke-plan']
       plan: 'FREE',
       isProActive: false,
       isMaxActive: false,
+      planExpiresAt: null,
+      coinMultiplier: 1,
+      xpMultiplier: 1,
     },
   });
 
+  supportSocketManager.sendToAdmins({
+    type: 'user_updated',
+    userId: user.id,
+    plan: 'FREE',
+    previousPlan,
+    planExpiresAt: null,
+  });
+
+  const aiQuota = aiQuotaStore.checkQuota(user.id, 'FREE');
+  const rewardPreview = repository.getExerciseRewardPreview(user);
+
   return res.json({
     success: true,
+    message: 'Foydalanuvchi obunasi muvaffaqiyatli bekor qilindi.',
     data: {
       userId: user.id,
+      previousPlan,
+      plan: 'FREE',
+      planExpiresAt: null,
+      cancelledAt,
+      aiQuota,
+      rewardPreview,
+      supportMessage: supportMsg,
       message: 'Foydalanuvchi obunasi muvaffaqiyatli bekor qilindi.',
     },
   });

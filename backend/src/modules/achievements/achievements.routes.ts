@@ -11,7 +11,7 @@ export const achievementsRouter = Router();
  */
 achievementsRouter.get('/', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
   const user = req.user!;
-  const isPro = user.subscription?.status === 'PRO_ACTIVE';
+  const isPro = repository.isUserPro(user);
   const userAchievements = repository.getAchievementsForUser(user.id);
 
   return res.json({

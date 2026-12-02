@@ -193,8 +193,22 @@ class SupportUnreadNotifier extends StateNotifier<SupportUnreadState> {
           type == 'plan_granted' ||
           type == 'user_updated' ||
           type == 'balance_updated' ||
-          type == 'subscription_expired') {
+          type == 'subscription_expired' ||
+          type == 'subscription_revoked' ||
+          type == 'plan_revoked') {
         unawaited(_ref.read(studentProvider.notifier).refreshProfile());
+        if ((type == 'subscription_revoked' || type == 'plan_revoked') &&
+            !state.isScreenActive) {
+          final notice = decoded['message']?.toString() ??
+              'Tarifingiz admin tomonidan bekor qilindi';
+          rootScaffoldMessengerKey.currentState?.showSnackBar(
+            SnackBar(
+              content: Text(notice),
+              backgroundColor: const Color(0xFFE11D48),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
         return;
       }
 

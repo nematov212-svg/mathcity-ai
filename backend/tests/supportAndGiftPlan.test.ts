@@ -518,4 +518,158 @@ describe('Support Chat & Gift Plan Full-Stack Flow', () => {
     onlineSpy.mockRestore();
     smsSpy.mockRestore();
   });
+
+  it('8. Admin revoking MAX clears plan/expiry, reverts AI & 5x perks, logs audit, sends Support Chat system notice & real-time WS events', async () => {
+    // 1. Grant MAX to userId first
+    const giftMaxRes = await request(app)
+      .post(`/api/admin/users/${userId}/gift-plan`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ plan: 'MAX', days: 30, reason: 'Revoke test MAX' });
+    expect(giftMaxRes.status).toBe(200);
+
+    const beforeProfile = await request(app)
+      .get('/api/profile/summary')
+      .set('Authorization', `Bearer ${userToken}`);
+    expect(beforeProfile.body.data.plan).toBe('MAX');
+    expect(beforeProfile.body.data.isMax).toBe(true);
+    expect(beforeProfile.body.data.coinMultiplier).toBe(5);
+
+    const beforeAi = await request(app)
+      .get('/api/ai/quota')
+      .set('Authorization', `Bearer ${userToken}`);
+    expect(beforeAi.body.data.isUnlimited).toBe(true);
+
+    // 2. Connect real-time user WebSocket client
+    const userWs = new WebSocket(`ws://127.0.0.1:${wsPort}/ws?token=${encodeURIComponent(userToken)}`);
+    await new Promise<void>((resolve, reject) => {
+      const timeout = setTimeout(() => reject(new Error('WS auth timeout')), 5000);
+      userWs.on('message', (raw) => {
+        const msg = JSON.parse(raw.toString());
+        if (msg.type === 'auth_ok') {
+          clearTimeout(timeout);
+          resolve();
+        }
+      });
+    });
+
+    const receivedTypes: Record<string, any> = {};
+    const waitAllWs = new Promise<void>((resolve, reject) => {
+      const timeout = setTimeout(() => reject(new Error(`Missing WS events, got: ${Object.keys(receivedTypes).join(',')}`)), 5000);
+      userWs.on('message', (raw) => {
+        const msg = JSON.parse(raw.toString());
+        if (msg.type) receivedTypes[msg.type] = msg;
+        if (
+          receivedTypes['user_updated'] &&
+          receivedTypes['subscription_revoked'] &&
+          receivedTypes['support:new_message']
+        ) {
+          clearTimeout(timeout);
+          resolve();
+        }
+      });
+    });
+
+    // 3. Unauthenticated request must fail (401)
+    const unauthRevoke = await request(app)
+      .post(`/api/admin/users/${userId}/subscription/revoke`)
+      .send({});
+    expect(unauthRevoke.status).toBe(401);
+
+    // 4. Admin revokes MAX
+    const revokeRes = await request(app)
+      .post(`/api/admin/users/${userId}/subscription/revoke`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ reason: 'Admin test bekor qilish' });
+    expect(revokeRes.status).toBe(200);
+    expect(revokeRes.body.data.previousPlan).toBe('MAX');
+    expect(revokeRes.body.data.plan).toBe('FREE');
+    expect(revokeRes.body.data.planExpiresAt).toBeNull();
+    expect(revokeRes.body.data.supportMessage?.text).toBe('Tarifingiz admin tomonidan bekor qilindi');
+
+    await waitAllWs;
+    userWs.close();
+
+    // 5. Verify real-time WS payloads received by Flutter app
+    expect(receivedTypes['user_updated'].data.plan).toBe('FREE');
+    expect(receivedTypes['user_updated'].data.isProActive).toBe(false);
+    expect(receivedTypes['user_updated'].data.isMaxActive).toBe(false);
+    expect(receivedTypes['user_updated'].data.planExpiresAt).toBeNull();
+    expect(receivedTypes['subscription_revoked'].previousPlan).toBe('MAX');
+    expect(receivedTypes['support:new_message'].message.text).toBe('Tarifingiz admin tomonidan bekor qilindi');
+
+    // 6. Verify persistent state when app reopens (HTTP endpoints)
+    const afterProfile = await request(app)
+      .get('/api/profile/summary')
+      .set('Authorization', `Bearer ${userToken}`);
+    expect(afterProfile.body.data.plan).toBe('FREE');
+    expect(afterProfile.body.data.isMax).toBe(false);
+    expect(afterProfile.body.data.isPro).toBe(false);
+    expect(afterProfile.body.data.coinMultiplier).toBe(1);
+    expect(afterProfile.body.data.xpMultiplier).toBe(1);
+    expect(afterProfile.body.data.planExpiresAt).toBeUndefined();
+
+    const afterAi = await request(app)
+      .get('/api/ai/quota')
+      .set('Authorization', `Bearer ${userToken}`);
+    expect(afterAi.body.data.plan).toBe('FREE');
+    expect(afterAi.body.data.limit).toBe(5);
+    expect(afterAi.body.data.isUnlimited).toBe(false);
+
+    const afterAch = await request(app)
+      .get('/api/achievements')
+      .set('Authorization', `Bearer ${userToken}`);
+    expect(afterAch.body.isPro).toBe(false);
+
+    const claimBlocked = await request(app)
+      .post('/api/achievements/first_solve/claim')
+      .set('Authorization', `Bearer ${userToken}`);
+    expect(claimBlocked.status).toBe(400);
+    expect(claimBlocked.body.error).toContain('Pro');
+
+    // 7. Verify Support Chat persisted system message & Admin thread badge cleared
+    const adminThreads = await request(app)
+      .get(`/api/admin/support/threads?search=${encodeURIComponent(username)}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    const th = adminThreads.body.data.find((t: any) => t.userId === userId);
+    expect(th.plan).toBe('FREE');
+    expect(th.lastMessage).toContain('Tarifingiz admin tomonidan bekor qilindi');
+
+    // 8. Verify Audit log recorded action cleanly
+    const auditRes = await request(app)
+      .get('/api/admin/audit-logs?action=REVOKE_SUBSCRIPTION')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(auditRes.status).toBe(200);
+    const logs = auditRes.body.data?.logs || auditRes.body.data || [];
+    const matchingAudit = logs.find((l: any) => l.targetId === userId && l.action === 'REVOKE_SUBSCRIPTION');
+    expect(matchingAudit).toBeDefined();
+    expect(matchingAudit.details?.previousPlan).toBe('MAX');
+    expect(matchingAudit.details?.newPlan).toBe('FREE');
+  });
+
+  it('9. Admin revoking PRO moves user to FREE, marks history CANCELED, and rejects revoking FREE', async () => {
+    const giftProRes = await request(app)
+      .post(`/api/admin/users/${userId}/gift-plan`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ plan: 'PRO', days: 30, reason: 'Revoke test PRO' });
+    expect(giftProRes.status).toBe(200);
+
+    const revokeProRes = await request(app)
+      .post(`/api/admin/users/${userId}/subscription/revoke`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ reason: 'Pro bekor qilindi' });
+    expect(revokeProRes.status).toBe(200);
+    expect(revokeProRes.body.data.previousPlan).toBe('PRO');
+    expect(revokeProRes.body.data.plan).toBe('FREE');
+
+    const history = repository.getUserTariffHistory(userId);
+    expect(history.filter((h) => h.status === 'ACTIVE').length).toBe(0);
+    expect(history.some((h) => h.status === 'CANCELED' && h.plan === 'PRO')).toBe(true);
+
+    // Revoking again when already FREE returns 400
+    const doubleRevoke = await request(app)
+      .post(`/api/admin/users/${userId}/subscription/revoke`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({});
+    expect(doubleRevoke.status).toBe(400);
+  });
 });

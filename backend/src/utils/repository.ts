@@ -1408,7 +1408,8 @@ class DataRepository {
         });
         for (const m of allDb) {
           const list = threadMap.get(m.userId) || [];
-          const role = ((m.senderType || m.senderRole || 'USER').toUpperCase() === 'ADMIN' ? 'ADMIN' : 'USER') as 'USER' | 'ADMIN';
+          const rawRole = (m.senderType || m.senderRole || 'USER').toUpperCase();
+          const role = (rawRole === 'ADMIN' ? 'ADMIN' : (rawRole === 'SYSTEM' ? 'SYSTEM' : 'USER')) as 'USER' | 'ADMIN' | 'SYSTEM';
           const textVal = m.text ?? m.message ?? '';
           const imgUrl = m.imageUrl
             ? m.imageUrl.replace(/^http:\/\/(?!(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/|$))/i, 'https://')
@@ -4529,7 +4530,7 @@ class DataRepository {
     const user = this.getUserById(userId);
     if (!user) throw new Error('Foydalanuvchi topilmadi');
 
-    const isPro = user.subscription?.status === 'PRO_ACTIVE';
+    const isPro = this.isUserPro(user);
     user.unlockedAchievements = user.unlockedAchievements || [];
     user.claimedAchievements = user.claimedAchievements || [];
     user.completedLessons = user.completedLessons || [];
@@ -4591,7 +4592,7 @@ class DataRepository {
     const user = this.getUserById(userId);
     if (!user) throw new Error('Foydalanuvchi topilmadi');
 
-    if (user.subscription?.status !== 'PRO_ACTIVE') {
+    if (!this.isUserPro(user)) {
       return {
         success: false,
         coinsAwarded: 0,
@@ -6272,14 +6273,41 @@ class DataRepository {
   }
 
   // --- Subscriptions ---
-  cancelSubscription(userId: string): { status: SubscriptionStatus; message: string } {
+  cancelSubscription(userId: string): {
+    status: SubscriptionStatus;
+    previousPlan: 'FREE' | 'PRO' | 'MAX';
+    plan: 'FREE';
+    cancelledAt: string;
+    message: string;
+  } {
     const user = this.getUserById(userId);
     if (!user) throw new Error('Foydalanuvchi topilmadi');
 
-    user.subscription.status = 'PRO_EXPIRED';
+    const previousPlan = this.getUserPlan(user);
+    const nowIso = new Date().toISOString();
+
+    user.plan = 'FREE';
+    user.planExpiresAt = undefined;
+    user.subscription = {
+      ...(user.subscription || {
+        status: 'PRO_EXPIRED',
+        trialStartedAt: user.createdAt || nowIso,
+        trialExpiresAt: nowIso,
+      }),
+      status: 'PRO_EXPIRED',
+      proStartedAt: undefined,
+      proExpiresAt: undefined,
+    };
+
+    this.markUserActiveTariffsInactive(user.id, 'CANCELED');
+    this.persistUserToDatabase(user).catch(() => { });
+
     return {
       status: user.subscription.status,
-      message: 'Obuna bekor qilindi. To‘langan muddat yakuniga qadar imkoniyatlar saqlanadi.',
+      previousPlan,
+      plan: 'FREE',
+      cancelledAt: nowIso,
+      message: 'Obuna bekor qilindi va foydalanuvchi Free tarifiga o‘tkazildi.',
     };
   }
 
