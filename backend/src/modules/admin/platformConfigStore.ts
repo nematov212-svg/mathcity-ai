@@ -19,6 +19,10 @@ export interface PlatformSettings {
   diffEasyMult: number;           // default 1
   diffMediumMult: number;         // default 1.5
   diffHardMult: number;           // default 2
+  houseModelMaxMb: number;        // default 15 MB (.glb/.gltf)
+  bonusDailyLimitCoins: number;   // default 5000
+  bonusMonthlyLimitCoins: number; // default 50000
+  bonusMaxDaysLimit: number;      // default 90
 }
 
 const DEFAULT_SETTINGS: PlatformSettings = {
@@ -38,6 +42,10 @@ const DEFAULT_SETTINGS: PlatformSettings = {
   diffEasyMult: 1,
   diffMediumMult: 1.5,
   diffHardMult: 2,
+  houseModelMaxMb: 15,
+  bonusDailyLimitCoins: 5000,
+  bonusMonthlyLimitCoins: 50000,
+  bonusMaxDaysLimit: 90,
 };
 
 function clampNum(val: any, min: number, max: number, fallback: number, roundInt = false): number {
@@ -122,6 +130,10 @@ class PlatformConfigStore {
       diffEasyMult: clampNum(patch.diffEasyMult, 0.5, 5, s.diffEasyMult),
       diffMediumMult: clampNum(patch.diffMediumMult, 0.5, 5, s.diffMediumMult),
       diffHardMult: clampNum(patch.diffHardMult, 0.5, 10, s.diffHardMult),
+      houseModelMaxMb: clampNum(patch.houseModelMaxMb, 1, 100, s.houseModelMaxMb, true),
+      bonusDailyLimitCoins: clampNum(patch.bonusDailyLimitCoins, 100, 1000000, s.bonusDailyLimitCoins, true),
+      bonusMonthlyLimitCoins: clampNum(patch.bonusMonthlyLimitCoins, 500, 10000000, s.bonusMonthlyLimitCoins, true),
+      bonusMaxDaysLimit: clampNum(patch.bonusMaxDaysLimit, 1, 365, s.bonusMaxDaysLimit, true),
     };
     this.settings = next;
     this.saveToDisk();

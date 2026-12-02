@@ -43,8 +43,23 @@ export interface PaymentTransaction {
   settled: boolean;
   settlementBatchId?: string;
   errorMessage?: string;
+  refundedAt?: string;
+  refundReason?: string;
+  refundedBy?: string;
   paidAt?: string;
   createdAt: string;
+}
+
+export interface OwnerCardInfo {
+  id: string;
+  maskedCard: string;
+  last4: string;
+  brand: 'HUMO' | 'UZCARD' | 'VISA' | 'MASTERCARD';
+  holderName: string;
+  isVerified: boolean;
+  updatedBy?: string;
+  updatedAt: string;
+  nextPayoutDate: string;
 }
 
 export interface PayoutRecord {
@@ -87,6 +102,36 @@ function inferPlanDetails(
   return { planTier, billingCycle };
 }
 
+function getNextWeeklyPayoutIso(): string {
+  const now = new Date(Date.now() + TASHKENT_OFFSET_MS);
+  const day = now.getUTCDay(); // 0=Sun, 1=Mon...
+  const daysUntilMonday = day === 1 ? 7 : (8 - day) % 7 || 7;
+  const targetUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + daysUntilMonday, 4, 0, 0);
+  return new Date(targetUtc).toISOString();
+}
+
+function luhnCheck(digits: string): boolean {
+  let sum = 0;
+  let alt = false;
+  for (let i = digits.length - 1; i >= 0; i--) {
+    let n = parseInt(digits[i], 10);
+    if (alt) {
+      n *= 2;
+      if (n > 9) n -= 9;
+    }
+    sum += n;
+    alt = !alt;
+  }
+  return sum % 10 === 0;
+}
+
+function detectCardBrand(digits: string): 'HUMO' | 'UZCARD' | 'VISA' | 'MASTERCARD' {
+  if (digits.startsWith('9860') || digits.startsWith('4916')) return 'HUMO';
+  if (digits.startsWith('8600') || digits.startsWith('5614')) return 'UZCARD';
+  if (digits.startsWith('4')) return 'VISA';
+  return 'MASTERCARD';
+}
+
 class PaymentDataStore {
   private orders: Map<string, PaymentOrder> = new Map();
   private transactions: Map<string, PaymentTransaction> = new Map();
@@ -94,16 +139,27 @@ class PaymentDataStore {
   private auditLogs: PaymentAuditLog[] = [];
   private dbHydrated = false;
 
-  public readonly ownerMaskedCard = '4916 •••• •••• ****';
-  public readonly ownerCardEnding = '****';
+  public ownerMaskedCard = '4916 •••• •••• 7821';
+  public ownerCardEnding = '7821';
+  private ownerCard: OwnerCardInfo = {
+    id: 'owner_primary',
+    maskedCard: '4916 •••• •••• 7821',
+    last4: '7821',
+    brand: 'HUMO',
+    holderName: 'MathCity AI',
+    isVerified: true,
+    updatedBy: 'system',
+    updatedAt: new Date().toISOString(),
+    nextPayoutDate: getNextWeeklyPayoutIso(),
+  };
 
   constructor() {
     const now = new Date();
     this.payouts.push({
       id: 'payout-init-001',
       destinationType: 'CARD',
-      destinationLabel: 'Eganing tasdiqlangan kartasi (oxiri 7821)',
-      maskedCard: this.ownerMaskedCard,
+      destinationLabel: `Eganing tasdiqlangan kartasi (oxiri ${this.ownerCard.last4})`,
+      maskedCard: this.ownerCard.maskedCard,
       grossRevenueUzs: 0,
       providerFeeUzs: 0,
       netPayoutUzs: 0,
@@ -112,6 +168,104 @@ class PaymentDataStore {
       createdAt: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString(),
       settledAt: new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000).toISOString(),
     });
+  }
+
+  getOwnerCard(): OwnerCardInfo {
+    return {
+      ...this.ownerCard,
+      nextPayoutDate: getNextWeeklyPayoutIso(),
+    };
+  }
+
+  async updateOwnerCard(params: {
+    rawCardNumber: string;
+    holderName: string;
+    brand?: 'HUMO' | 'UZCARD' | 'VISA' | 'MASTERCARD';
+    updatedBy: string;
+  }): Promise<{ success: boolean; card?: OwnerCardInfo; error?: string }> {
+    const digits = (params.rawCardNumber || '').replace(/\D/g, '');
+    if (digits.length !== 16) {
+      return { success: false, error: 'Karta raqami aniq 16 ta raqamdan iborat bo‘lishi kerak.' };
+    }
+    const brand = params.brand || detectCardBrand(digits);
+    // Uzcard/Humo prefixes don't always pass standard Visa/MC Luhn unless valid check digit; allow known UZ BINs or valid Luhn
+    const isUzLocalPrefix = digits.startsWith('8600') || digits.startsWith('9860') || digits.startsWith('5614') || digits.startsWith('4916');
+    if (!isUzLocalPrefix && !luhnCheck(digits)) {
+      return { success: false, error: 'Karta raqami tekshiruvdan o‘tmadi (noto‘g‘ri karta raqami).' };
+    }
+    const holder = (params.holderName || '').trim();
+    if (holder.length < 2) {
+      return { success: false, error: 'Karta egasining ism-familiyasi kiritilishi shart.' };
+    }
+
+    const first4 = digits.slice(0, 4);
+    const last4 = digits.slice(-4);
+    const maskedCard = `${first4} •••• •••• ${last4}`;
+
+    // Never retain or store rawCardNumber or digits in memory or DB
+    this.ownerMaskedCard = maskedCard;
+    this.ownerCardEnding = last4;
+    this.ownerCard = {
+      id: 'owner_primary',
+      maskedCard,
+      last4,
+      brand,
+      holderName: holder.toUpperCase(),
+      isVerified: true,
+      updatedBy: params.updatedBy,
+      updatedAt: new Date().toISOString(),
+      nextPayoutDate: getNextWeeklyPayoutIso(),
+    };
+
+    // Update any open SCHEDULED payout destination mask
+    for (const p of this.payouts) {
+      if (p.status === 'SCHEDULED') {
+        p.maskedCard = maskedCard;
+        p.destinationLabel = `Eganing tasdiqlangan kartasi (oxiri ${last4})`;
+      }
+    }
+
+    this.logAudit({
+      event: 'OWNER_CARD_UPDATED',
+      details: {
+        maskedCard,
+        brand,
+        holderName: this.ownerCard.holderName,
+        updatedBy: params.updatedBy,
+      },
+    });
+
+    if (isDatabaseHealthy() && (prisma as any).ownerCardConfig) {
+      try {
+        await (prisma as any).ownerCardConfig.upsert({
+          where: { id: 'owner_primary' },
+          create: {
+            id: 'owner_primary',
+            maskedCard,
+            last4,
+            brand,
+            holderName: this.ownerCard.holderName,
+            isVerified: true,
+            updatedBy: params.updatedBy,
+          },
+          update: {
+            maskedCard,
+            last4,
+            brand,
+            holderName: this.ownerCard.holderName,
+            isVerified: true,
+            updatedBy: params.updatedBy,
+          },
+        });
+      } catch (_) {}
+    }
+
+    supportSocketManager.sendToAdmins({
+      type: 'revenue:updated',
+      data: { kind: 'owner_card_updated', ownerCard: this.getOwnerCard() },
+    });
+
+    return { success: true, card: this.getOwnerCard() };
   }
 
   async initFromDatabase(
@@ -154,11 +308,34 @@ class PaymentDataStore {
             maskedCard: p.maskedCard || '',
             planName: `MATHCITY_${p.planTier}_${p.billingCycle}`,
             settled: status === 'SUCCESS',
+            refundedAt: p.refundedAt ? new Date(p.refundedAt).toISOString() : undefined,
+            refundReason: p.refundReason || undefined,
+            refundedBy: p.refundedBy || undefined,
             paidAt: p.paidAt ? new Date(p.paidAt).toISOString() : new Date(p.createdAt).toISOString(),
             createdAt: new Date(p.createdAt).toISOString(),
           });
         }
       }
+
+      // Load OwnerCardConfig (masked only)
+      try {
+        const dbCard = await (prisma as any).ownerCardConfig?.findUnique({ where: { id: 'owner_primary' } });
+        if (dbCard) {
+          this.ownerMaskedCard = dbCard.maskedCard;
+          this.ownerCardEnding = dbCard.last4;
+          this.ownerCard = {
+            id: dbCard.id,
+            maskedCard: dbCard.maskedCard,
+            last4: dbCard.last4,
+            brand: (dbCard.brand || 'HUMO') as any,
+            holderName: dbCard.holderName || 'MathCity AI',
+            isVerified: dbCard.isVerified !== false,
+            updatedBy: dbCard.updatedBy || 'system',
+            updatedAt: dbCard.updatedAt ? new Date(dbCard.updatedAt).toISOString() : new Date().toISOString(),
+            nextPayoutDate: getNextWeeklyPayoutIso(),
+          };
+        }
+      } catch (_) {}
 
       // 2. Also pull any historical `purchase_events` rows not yet in `payments`
       const dbEvents = await prisma.purchaseEvent.findMany({
@@ -270,6 +447,9 @@ class PaymentDataStore {
           amountUzs: Math.round(tx.amountUzs),
           feeUzs: Math.round(tx.feeUzs),
           netAmountUzs: Math.round(tx.netAmountUzs),
+          refundedAt: tx.refundedAt ? new Date(tx.refundedAt) : null,
+          refundReason: tx.refundReason || null,
+          refundedBy: tx.refundedBy || null,
           paidAt: tx.status === 'SUCCESS' ? new Date(tx.paidAt || tx.createdAt) : null,
         },
         create: {
@@ -287,6 +467,9 @@ class PaymentDataStore {
           transactionId: txId,
           orderId: tx.orderId,
           maskedCard: tx.maskedCard || null,
+          refundedAt: tx.refundedAt ? new Date(tx.refundedAt) : null,
+          refundReason: tx.refundReason || null,
+          refundedBy: tx.refundedBy || null,
           paidAt: tx.status === 'SUCCESS' ? new Date(tx.paidAt || tx.createdAt) : null,
           createdAt: new Date(tx.createdAt),
         },
@@ -499,6 +682,74 @@ class PaymentDataStore {
     return null;
   }
 
+  getTransactionById(txIdOrKey: string): PaymentTransaction | undefined {
+    if (this.transactions.has(txIdOrKey)) return this.transactions.get(txIdOrKey);
+    for (const tx of this.transactions.values()) {
+      if (tx.id === txIdOrKey || tx.transactionId === txIdOrKey || tx.clickTransId === txIdOrKey || tx.orderId === txIdOrKey) {
+        return tx;
+      }
+    }
+    return undefined;
+  }
+
+  refundTransaction(
+    txIdOrKey: string,
+    reason: string,
+    refundedBy: string
+  ): { success: boolean; transaction?: PaymentTransaction; error?: string } {
+    const tx = this.getTransactionById(txIdOrKey);
+    if (!tx) {
+      return { success: false, error: 'Tranzaksiya topilmadi.' };
+    }
+    if (tx.status === 'REFUNDED') {
+      return { success: false, error: 'Ushbu to‘lov allaqachon qaytarilgan.' };
+    }
+    if (tx.paymentMethod === 'GIFT' || tx.status === 'GIFT') {
+      return { success: false, error: 'Bonus / sovg‘a tranzaksiyasi qaytarilmaydi.' };
+    }
+    if (tx.status !== 'SUCCESS' && tx.status !== 'PENDING') {
+      return { success: false, error: `Ushbu holatdagi (${tx.status}) to‘lovni qaytarib bo‘lmaydi.` };
+    }
+
+    const wasSuccess = tx.status === 'SUCCESS';
+    tx.status = 'REFUNDED';
+    tx.settled = false;
+    tx.refundedAt = new Date().toISOString();
+    tx.refundReason = reason.trim();
+    tx.refundedBy = refundedBy;
+
+    // Deduct from open scheduled payout batch if applicable
+    if (wasSuccess) {
+      const openBatch = this.payouts.find((p) => p.status === 'SCHEDULED' || p.status === 'PROCESSING');
+      if (openBatch) {
+        openBatch.grossRevenueUzs = Math.max(0, openBatch.grossRevenueUzs - tx.amountUzs);
+        openBatch.providerFeeUzs = Math.max(0, openBatch.providerFeeUzs - tx.feeUzs);
+        openBatch.netPayoutUzs = Math.max(0, openBatch.netPayoutUzs - tx.netAmountUzs);
+      }
+    }
+
+    this.logAudit({
+      event: 'PAYMENT_REFUNDED',
+      userId: tx.userId,
+      orderId: tx.orderId,
+      clickTransId: tx.clickTransId,
+      details: {
+        transactionId: tx.transactionId || tx.id,
+        amountUzs: tx.amountUzs,
+        reason: tx.refundReason,
+        refundedBy,
+      },
+    });
+
+    void this.persistPaymentRecordToDb(tx);
+    supportSocketManager.sendToAdmins({
+      type: 'revenue:updated',
+      data: { transactionId: tx.transactionId || tx.id, status: 'REFUNDED', amountUzs: 0 },
+    });
+
+    return { success: true, transaction: tx };
+  }
+
   getTransactionByClickId(clickTransId: string): PaymentTransaction | undefined {
     for (const tx of this.transactions.values()) {
       if (tx.clickTransId === clickTransId || tx.transactionId === clickTransId) return tx;
@@ -523,9 +774,11 @@ class PaymentDataStore {
    * ONLY counts confirmed real payments (status === 'SUCCESS', paymentMethod !== 'GIFT', amountUzs > 0).
    */
   getRevenueOverview(
-    range: 'today' | '7d' | '30d' | 'all' = 'all',
+    range: 'today' | '7d' | '30d' | 'month' | 'all' | 'custom' = 'all',
     users: any[] = [],
-    getUserPlan?: (u: any) => 'FREE' | 'PRO' | 'MAX'
+    getUserPlan?: (u: any) => 'FREE' | 'PRO' | 'MAX',
+    customFrom?: string,
+    customTo?: string
   ) {
     const nowMs = Date.now();
     const tashkentNow = new Date(nowMs + TASHKENT_OFFSET_MS);
@@ -534,6 +787,7 @@ class PaymentDataStore {
       TASHKENT_OFFSET_MS;
 
     let fromMs = 0;
+    let toMs = Number.MAX_SAFE_INTEGER;
     let prevFromMs = 0;
     let prevToMs = 0;
     if (range === 'today') {
@@ -548,6 +802,27 @@ class PaymentDataStore {
       fromMs = nowMs - 30 * 86400000;
       prevFromMs = nowMs - 60 * 86400000;
       prevToMs = fromMs;
+    } else if (range === 'month') {
+      fromMs =
+        Date.UTC(tashkentNow.getUTCFullYear(), tashkentNow.getUTCMonth(), 1) - TASHKENT_OFFSET_MS;
+      const prevMonthStart =
+        Date.UTC(tashkentNow.getUTCFullYear(), tashkentNow.getUTCMonth() - 1, 1) - TASHKENT_OFFSET_MS;
+      prevFromMs = prevMonthStart;
+      prevToMs = fromMs;
+    } else if (range === 'custom') {
+      if (customFrom) {
+        const parsedFrom = Date.parse(`${customFrom}T00:00:00+05:00`);
+        if (!Number.isNaN(parsedFrom)) fromMs = parsedFrom;
+      }
+      if (customTo) {
+        const parsedTo = Date.parse(`${customTo}T23:59:59+05:00`);
+        if (!Number.isNaN(parsedTo)) toMs = parsedTo;
+      }
+      if (fromMs > 0 && toMs < Number.MAX_SAFE_INTEGER && toMs > fromMs) {
+        const spanMs = toMs - fromMs;
+        prevFromMs = fromMs - spanMs;
+        prevToMs = fromMs;
+      }
     }
 
     const commissionPct = platformConfigStore.getSettings().paymentCommissionPercent;
@@ -560,8 +835,10 @@ class PaymentDataStore {
 
     const periodConfirmed = allTx.filter((t) => {
       if (!isConfirmedPaid(t)) return false;
-      if (fromMs <= 0) return true;
-      return txTime(t) >= fromMs;
+      const ms = txTime(t);
+      if (fromMs > 0 && ms < fromMs) return false;
+      if (toMs < Number.MAX_SAFE_INTEGER && ms > toMs) return false;
+      return true;
     });
 
     const prevConfirmed =
@@ -573,14 +850,16 @@ class PaymentDataStore {
           })
         : [];
 
-    const periodPending = allTx.filter(
-      (t) => t.status === 'PENDING' && (fromMs <= 0 || txTime(t) >= fromMs)
-    );
-    const periodRefunded = allTx.filter(
-      (t) =>
-        (t.status === 'REFUNDED' || t.status === 'CANCELED' || t.status === 'REVERSED') &&
-        (fromMs <= 0 || txTime(t) >= fromMs)
-    );
+    const periodPending = allTx.filter((t) => {
+      if (t.status !== 'PENDING') return false;
+      const ms = txTime(t);
+      return (fromMs <= 0 || ms >= fromMs) && (toMs >= Number.MAX_SAFE_INTEGER || ms <= toMs);
+    });
+    const periodRefunded = allTx.filter((t) => {
+      if (t.status !== 'REFUNDED' && t.status !== 'CANCELED' && t.status !== 'REVERSED') return false;
+      const ms = txTime(t);
+      return (fromMs <= 0 || ms >= fromMs) && (toMs >= Number.MAX_SAFE_INTEGER || ms <= toMs);
+    });
 
     const buildTierMetrics = (tier: 'PRO' | 'MAX') => {
       const txs = periodConfirmed.filter((t) => (t.planTier || inferPlanDetails(t).planTier) === tier);

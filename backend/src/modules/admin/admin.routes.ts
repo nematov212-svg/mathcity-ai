@@ -28,11 +28,31 @@ import { supportSocketManager } from '../support/support.socket.js';
 import { notifyUserOnAdminSupportMessage } from '../support/supportSmsNotifier.js';
 import { loadAllExercises } from '../exercises/exercises.routes.js';
 import multer from 'multer';
-import { inspectImageMagicBytes, uploadToStorage, resolvePublicBaseUrl, FILE_LIMITS } from '../../utils/cloudStorage.js';
+import {
+  inspectImageMagicBytes,
+  inspect3DModelBuffer,
+  uploadToStorage,
+  resolvePublicBaseUrl,
+  FILE_LIMITS,
+} from '../../utils/cloudStorage.js';
+import {
+  HouseCatalogItem,
+  HouseItemCategory,
+  HouseTierRestriction,
+  HOUSE_CATEGORY_STAGE_MAP,
+  enrichHouseCatalogItem,
+  toHouseCatalogDto,
+  formatDependencyLabel,
+} from '../../config/houseBuildingCatalog.js';
 
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: FILE_LIMITS.IMAGE },
+});
+
+const uploadModel = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: FILE_LIMITS.MODEL_3D },
 });
 
 export const adminRouter = Router();
@@ -900,58 +920,140 @@ adminRouter.post('/students/:id/bonus', adminAuth, (req: AuthenticatedAdminReque
     return res.status(404).json({ success: false, error: 'O‘quvchi hisobi topilmadi.' });
   }
 
-  const { coins, xp, proDays, reason } = req.body;
-  if (!reason || !reason.trim()) {
+  const { coins, xp, proDays, maxDays, bonusType, reason } = req.body;
+  if (!reason || !String(reason).trim()) {
     return res.status(400).json({ success: false, error: 'Bonus berish sababi kiritilishi shart.' });
   }
 
-  const coinsAdded = Number(coins) || 0;
-  const xpAdded = Number(xp) || 0;
-  const daysAdded = Number(proDays) || 0;
+  const coinsAdded = Math.max(0, Math.round(Number(coins) || 0));
+  const xpAdded = Math.max(0, Math.round(Number(xp) || 0));
+  const proDaysAdded = Math.max(0, Math.round(Number(proDays) || 0));
+  const maxDaysAdded = Math.max(0, Math.round(Number(maxDays) || 0));
 
-  if (coinsAdded <= 0 && xpAdded <= 0 && daysAdded <= 0) {
-    return res.status(400).json({ success: false, error: 'Kamida bitta bonus turi (Coin, XP yoki Pro kun) kiritilishi shart.' });
+  if (coinsAdded <= 0 && xpAdded <= 0 && proDaysAdded <= 0 && maxDaysAdded <= 0) {
+    return res.status(400).json({ success: false, error: 'Kamida bitta bonus turi (Coin, XP, Pro yoki Max kun) kiritilishi shart.' });
+  }
+
+  // Enforce configurable daily & monthly admin bonus caps
+  const cfg = platformConfigStore.getSettings();
+  const usage = bonusStore.getUsageWindowStats();
+  if (coinsAdded > 0) {
+    if (usage.dailyCoins + coinsAdded > cfg.bonusDailyLimitCoins) {
+      return res.status(400).json({
+        success: false,
+        error: `Kunlik admin bonus coin limiti oshib ketdi (${usage.dailyCoins}/${cfg.bonusDailyLimitCoins}).`,
+      });
+    }
+    if (usage.monthlyCoins + coinsAdded > cfg.bonusMonthlyLimitCoins) {
+      return res.status(400).json({
+        success: false,
+        error: `Oylik admin bonus coin limiti oshib ketdi (${usage.monthlyCoins}/${cfg.bonusMonthlyLimitCoins}).`,
+      });
+    }
+  }
+  if (proDaysAdded + maxDaysAdded > cfg.bonusMaxDaysLimit) {
+    return res.status(400).json({
+      success: false,
+      error: `Bir martalik obuna kunlari limiti ${cfg.bonusMaxDaysLimit} kundan oshmasligi kerak.`,
+    });
   }
 
   if (coinsAdded > 0) {
-    repository.creditCoins(user.id, coinsAdded, reason);
+    repository.creditCoins(user.id, coinsAdded, String(reason).trim());
   }
   if (xpAdded > 0) {
     repository.addXP(user.id, xpAdded);
   }
-  if (daysAdded > 0) {
+  if (maxDaysAdded > 0) {
     const now = Date.now();
+    const currentExpiry =
+      user.planExpiresAt && new Date(user.planExpiresAt).getTime() > now
+        ? new Date(user.planExpiresAt).getTime()
+        : now;
+    const newExpiry = new Date(currentExpiry + maxDaysAdded * 24 * 3600 * 1000).toISOString();
+    user.plan = 'MAX';
+    user.planExpiresAt = newExpiry;
+    user.subscription.status = 'PRO_ACTIVE';
+    user.subscription.proExpiresAt = newExpiry;
+    user.subscription.planName = 'Admin Bonus MAX';
+    user.subscription.priceMonthlyUzs = 0;
+  } else if (proDaysAdded > 0) {
+    const now = Date.now();
+    const baseExp = user.planExpiresAt || user.subscription.proExpiresAt;
     let currentExpiry = now;
-    if (user.subscription.status === 'PRO_ACTIVE' && user.subscription.proExpiresAt) {
-      currentExpiry = Math.max(now, new Date(user.subscription.proExpiresAt).getTime());
+    if ((user.subscription.status === 'PRO_ACTIVE' || user.plan === 'PRO') && baseExp) {
+      currentExpiry = Math.max(now, new Date(baseExp).getTime());
     }
-    const newExpiry = new Date(currentExpiry + daysAdded * 24 * 3600 * 1000).toISOString();
+    const newExpiry = new Date(currentExpiry + proDaysAdded * 24 * 3600 * 1000).toISOString();
+    if (user.plan !== 'MAX') user.plan = 'PRO';
+    user.planExpiresAt = newExpiry;
     user.subscription.status = 'PRO_ACTIVE';
     user.subscription.proExpiresAt = newExpiry;
     user.subscription.planName = 'Admin Bonus PRO';
     user.subscription.priceMonthlyUzs = 0;
   }
 
-  bonusStore.recordBonus({
+  repository.updateUser(user.id, {
+    coinBalance: user.coinBalance,
+    totalXP: user.totalXP,
+    plan: user.plan,
+    planExpiresAt: user.planExpiresAt,
+    subscription: user.subscription,
+  });
+
+  const adminName = adminStore.getAdmin().name || req.adminUser?.username || 'MathCity Bosh Administrator';
+  const resolvedType =
+    bonusType ||
+    (maxDaysAdded > 0 ? 'MAX_DAYS' : proDaysAdded > 0 ? 'PRO_DAYS' : xpAdded > 0 && coinsAdded === 0 ? 'XP' : 'COIN');
+
+  const record = bonusStore.recordBonus({
     userId: user.id,
-    studentName: user.displayName,
+    studentName: user.displayName || user.username || 'O‘quvchi',
     studentUsername: user.username || '—',
-    adminId: req.adminUser?.id || 'admin',
+    adminId: req.adminUser?.id || 'admin-01',
     adminUsername: req.adminUser?.username || 'mirzobek',
+    adminName,
+    bonusType: resolvedType,
+    amount: coinsAdded || xpAdded || maxDaysAdded || proDaysAdded,
     coinsGranted: coinsAdded,
     xpGranted: xpAdded,
-    proDaysGranted: daysAdded,
-    reason: reason.trim(),
+    proDaysGranted: proDaysAdded,
+    maxDaysGranted: maxDaysAdded,
+    reason: String(reason).trim(),
   });
 
   adminStore.logAction({
-    adminId: req.adminUser?.id || 'admin',
+    adminId: req.adminUser?.id || 'admin-01',
     adminUsername: req.adminUser?.username || 'mirzobek',
     action: 'GRANT_STUDENT_BONUS',
     targetType: 'STUDENT',
     targetId: user.id,
-    details: { coinsAdded, xpAdded, daysAdded, reason },
+    details: { coinsAdded, xpAdded, proDaysAdded, maxDaysAdded, reason: String(reason).trim(), isRevenueIncluded: false },
   });
+
+  try {
+    supportSocketManager.sendToUser(user.id, {
+      type: 'user_updated',
+      data: {
+        coinBalance: user.coinBalance,
+        totalXP: user.totalXP,
+        plan: repository.getUserPlan(user),
+        planExpiresAt: user.planExpiresAt,
+        bonusNotification: {
+          title: 'Admin bonusi berildi!',
+          reason: String(reason).trim(),
+          coins: coinsAdded,
+          xp: xpAdded,
+          proDays: proDaysAdded,
+          maxDays: maxDaysAdded,
+        },
+      },
+    });
+    supportSocketManager.sendToAdmins({
+      type: 'revenue:updated',
+      data: { kind: 'bonus_granted', bonusId: record.id },
+    });
+  } catch (_) {}
 
   return res.json({
     success: true,
@@ -960,7 +1062,9 @@ adminRouter.post('/students/:id/bonus', adminAuth, (req: AuthenticatedAdminReque
       id: user.id,
       coinBalance: user.coinBalance,
       totalXP: user.totalXP,
+      plan: repository.getUserPlan(user),
       subscription: user.subscription,
+      bonusRecord: record,
     },
   });
 });
@@ -1417,7 +1521,7 @@ adminRouter.patch(['/support/:threadId/status', '/support/threads/:threadId/stat
 // ---------------------------------------------------------------------------
 
 // 1. Grant/Deduct Coins
-adminRouter.post(['/users/:id/coins', '/students/:id/coins', '/students/:id/bonus'], adminAuth, async (req: AuthenticatedAdminRequest, res: Response) => {
+adminRouter.post(['/users/:id/coins', '/students/:id/coins'], adminAuth, async (req: AuthenticatedAdminRequest, res: Response) => {
   const userId = String(req.params.id);
   const user = repository.getUserById(userId);
   if (!user) return res.status(404).json({ success: false, error: 'Foydalanuvchi topilmadi.' });
@@ -1869,6 +1973,14 @@ adminRouter.patch('/students/:id/unblock', adminAuth, (req: AuthenticatedAdminRe
 // 3. FINANCE & SUBSCRIPTION MONITORING (Section 7)
 // ---------------------------------------------------------------------------
 adminRouter.get('/finance/overview', adminAuth, (req: Request, res: Response) => {
+  const rawRange = String(req.query.range || 'all').toLowerCase();
+  const range: 'today' | '7d' | '30d' | 'month' | 'all' | 'custom' =
+    rawRange === 'today' || rawRange === '7d' || rawRange === '30d' || rawRange === 'month' || rawRange === 'custom'
+      ? (rawRange as any)
+      : 'all';
+  const customFrom = req.query.from ? String(req.query.from) : undefined;
+  const customTo = req.query.to ? String(req.query.to) : undefined;
+
   const users = repository.getAllUsers();
   const proSubscribers = users.filter((u) => repository.isUserPro(u) && !repository.isUserMax(u)).length;
   const maxSubscribers = users.filter((u) => repository.isUserMax(u)).length;
@@ -1876,31 +1988,58 @@ adminRouter.get('/finance/overview', adminAuth, (req: Request, res: Response) =>
   const successfulTx = transactions.filter((t) => t.status === 'SUCCESS' && t.paymentMethod !== 'GIFT' && t.amountUzs > 0);
   const failedTx = transactions.filter((t) => t.status === 'FAILED');
 
-  const commissionPct = platformConfigStore.getSettings().paymentCommissionPercent;
-  const totalCardRevenue = successfulTx.reduce((sum, t) => sum + t.amountUzs, 0);
-  const verifiedRevenueUzs = totalCardRevenue;
-  const totalFeesUzs = Math.round((verifiedRevenueUzs * commissionPct) / 100);
-  const netProceedsUzs = verifiedRevenueUzs - totalFeesUzs;
-
-  // Admin-granted statistics (distinct from organic customer payments)
+  const overview = paymentDataStore.getRevenueOverview(
+    range,
+    users,
+    (u) => repository.getUserPlan(u),
+    customFrom,
+    customTo
+  );
+  const ownerCard = paymentDataStore.getOwnerCard();
+  const payouts = paymentDataStore.getAllPayouts();
   const bonuses = bonusStore.getAllRecords();
-  const adminGrantedPlans = bonuses.filter((b: any) => (b.proDaysGranted && b.proDaysGranted > 0) || b.reason?.includes('ADMIN_GRANT'));
-  const adminGrantedCoinsTotal = bonuses.reduce((sum: number, b: any) => sum + (b.coinsGranted || 0), 0);
+  const usageStats = bonusStore.getUsageWindowStats();
+  const cfg = platformConfigStore.getSettings();
+
+  const verifiedRevenueUzs = overview.totalRevenueUzs;
+  const totalFeesUzs = overview.totalFeesUzs;
+  const netProceedsUzs = overview.netRevenueUzs;
+  const avgCheckUzs = overview.totalSalesCount > 0 ? Math.round(verifiedRevenueUzs / overview.totalSalesCount) : 0;
+
+  const adminGrantedPlans = bonuses.filter(
+    (b) => (b.proDaysGranted && b.proDaysGranted > 0) || (b.maxDaysGranted && b.maxDaysGranted > 0)
+  );
+  const adminGrantedCoinsTotal = bonuses.reduce((sum, b) => sum + (b.coinsGranted || 0), 0);
 
   return res.json({
     success: true,
     data: {
+      ...overview,
       verifiedRevenueUzs,
       totalFeesUzs,
       netProceedsUzs,
-      commissionPercent: commissionPct,
+      avgCheckUzs,
+      commissionPercent: cfg.paymentCommissionPercent,
       proSubscribers,
       maxSubscribers,
       totalSubscribers: proSubscribers + maxSubscribers,
       successfulTransactionsCount: successfulTx.length,
       failedTransactionsCount: failedTx.length,
-      ownerMaskedCard: paymentDataStore.ownerMaskedCard,
+      ownerMaskedCard: ownerCard.maskedCard,
+      ownerCard,
+      payouts,
+      nextPayoutDate: ownerCard.nextPayoutDate,
+      pendingPayoutUzs: payouts.filter((p) => p.status === 'SCHEDULED' || p.status === 'PROCESSING').reduce((s, p) => s + p.netPayoutUzs, 0),
+      proPriceMonthlyUzs: 29000,
+      maxPriceMonthlyUzs: 56000,
       planPriceUzs: 29000,
+      bonusLimits: {
+        dailyCoinLimit: cfg.bonusDailyLimitCoins,
+        monthlyCoinLimit: cfg.bonusMonthlyLimitCoins,
+        maxDaysLimit: cfg.bonusMaxDaysLimit,
+        dailyCoinsUsed: usageStats.dailyCoins,
+        monthlyCoinsUsed: usageStats.monthlyCoins,
+      },
       adminGranted: {
         label: 'Admin tomonidan berilgan',
         plansCount: adminGrantedPlans.length,
@@ -1914,13 +2053,21 @@ adminRouter.get('/finance/overview', adminAuth, (req: Request, res: Response) =>
 // Real-Time PRO & MAX Revenue Analytics Endpoints
 adminRouter.get('/revenue/overview', adminAuth, (req: Request, res: Response) => {
   const rawRange = ((req.query.range || 'all') as string).toLowerCase();
-  const range: 'today' | '7d' | '30d' | 'all' =
-    rawRange === 'today' || rawRange === '7d' || rawRange === '30d' ? rawRange : 'all';
+  const range: 'today' | '7d' | '30d' | 'month' | 'all' | 'custom' =
+    rawRange === 'today' || rawRange === '7d' || rawRange === '30d' || rawRange === 'month' || rawRange === 'custom'
+      ? (rawRange as any)
+      : 'all';
+  const customFrom = req.query.from ? String(req.query.from) : undefined;
+  const customTo = req.query.to ? String(req.query.to) : undefined;
   const users = repository.getAllUsers();
-  const overview = paymentDataStore.getRevenueOverview(range, users, (u) => repository.getUserPlan(u));
+  const overview = paymentDataStore.getRevenueOverview(range, users, (u) => repository.getUserPlan(u), customFrom, customTo);
   return res.json({
     success: true,
-    data: overview,
+    data: {
+      ...overview,
+      ownerCard: paymentDataStore.getOwnerCard(),
+      payouts: paymentDataStore.getAllPayouts(),
+    },
   });
 });
 
@@ -2001,10 +2148,14 @@ adminRouter.post('/revenue/transactions/:txId/status', adminAuth, (req: Authenti
 
 adminRouter.get('/revenue/export.csv', adminAuth, (req: Request, res: Response) => {
   const rawRange = ((req.query.range || 'all') as string).toLowerCase();
-  const range: 'today' | '7d' | '30d' | 'all' =
-    rawRange === 'today' || rawRange === '7d' || rawRange === '30d' ? rawRange : 'all';
+  const range: 'today' | '7d' | '30d' | 'month' | 'all' | 'custom' =
+    rawRange === 'today' || rawRange === '7d' || rawRange === '30d' || rawRange === 'month' || rawRange === 'custom'
+      ? (rawRange as any)
+      : 'all';
+  const customFrom = req.query.from ? String(req.query.from) : undefined;
+  const customTo = req.query.to ? String(req.query.to) : undefined;
   const users = repository.getAllUsers();
-  const overview = paymentDataStore.getRevenueOverview(range, users, (u) => repository.getUserPlan(u));
+  const overview = paymentDataStore.getRevenueOverview(range, users, (u) => repository.getUserPlan(u), customFrom, customTo);
 
   const esc = (v: any) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const header = [
@@ -2039,18 +2190,272 @@ adminRouter.get('/revenue/export.csv', adminAuth, (req: Request, res: Response) 
     ].join(',')
   );
 
+  const dateTag = new Date(Date.now() + 5 * 3600000).toISOString().split('T')[0];
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-  res.setHeader('Content-Disposition', `attachment; filename="mathcity-revenue-${range}.csv"`);
+  res.setHeader('Content-Disposition', `attachment; filename="mathcity-moliya-${dateTag}.csv"`);
   return res.send(`\uFEFF${header}\n${rows.join('\n')}`);
 });
 
+function buildEnrichedTransactions(req: Request) {
+  const allTx = paymentDataStore.getAllTransactions();
+  const users = repository.getAllUsers();
+  const userMap = new Map<string, any>();
+  for (const u of users) userMap.set(u.id, u);
+
+  const range = String(req.query.range || 'all').toLowerCase();
+  const customFrom = req.query.from ? String(req.query.from) : '';
+  const customTo = req.query.to ? String(req.query.to) : '';
+  const tier = String(req.query.tier || 'ALL').toUpperCase();
+  const method = String(req.query.method || 'ALL').toUpperCase();
+  const status = String(req.query.status || 'ALL').toUpperCase();
+  const search = String(req.query.search || '').trim().toLowerCase();
+
+  const nowMs = Date.now();
+  const tNow = new Date(nowMs + 5 * 3600000);
+  const todayStart = Date.UTC(tNow.getUTCFullYear(), tNow.getUTCMonth(), tNow.getUTCDate()) - 5 * 3600000;
+  let fromMs = 0;
+  let toMs = Number.MAX_SAFE_INTEGER;
+  if (range === 'today') fromMs = todayStart;
+  else if (range === '7d') fromMs = nowMs - 7 * 86400000;
+  else if (range === '30d') fromMs = nowMs - 30 * 86400000;
+  else if (range === 'month') fromMs = Date.UTC(tNow.getUTCFullYear(), tNow.getUTCMonth(), 1) - 5 * 3600000;
+  else if (range === 'custom') {
+    if (customFrom) {
+      const f = Date.parse(`${customFrom}T00:00:00+05:00`);
+      if (!Number.isNaN(f)) fromMs = f;
+    }
+    if (customTo) {
+      const t = Date.parse(`${customTo}T23:59:59+05:00`);
+      if (!Number.isNaN(t)) toMs = t;
+    }
+  }
+
+  let rows = allTx.map((t) => {
+    const u = userMap.get(t.userId);
+    return {
+      ...t,
+      displayName: u?.displayName || u?.username || 'Foydalanuvchi',
+      username: u?.username || '—',
+      avatarUrl: u?.avatarUrl || '',
+      userPlan: u ? repository.getUserPlan(u) : 'FREE',
+    };
+  });
+
+  rows = rows.filter((r) => {
+    const ms = new Date(r.paidAt || r.createdAt).getTime();
+    if (fromMs > 0 && ms < fromMs) return false;
+    if (toMs < Number.MAX_SAFE_INTEGER && ms > toMs) return false;
+    if (tier !== 'ALL' && (r.planTier || 'PRO') !== tier) return false;
+    if (method !== 'ALL' && String(r.paymentMethod || '').toUpperCase() !== method) return false;
+    if (status !== 'ALL') {
+      const s = String(r.status || '').toUpperCase();
+      if (status === 'CONFIRMED' || status === 'SUCCESS') {
+        if (s !== 'SUCCESS' && s !== 'CONFIRMED') return false;
+      } else if (s !== status) return false;
+    }
+    if (search) {
+      const hay = `${r.transactionId || r.id} ${r.orderId} ${r.displayName} ${r.username} ${r.maskedCard || ''}`.toLowerCase();
+      if (!hay.includes(search)) return false;
+    }
+    return true;
+  });
+
+  const sortBy = String(req.query.sortBy || 'createdAt');
+  const sortDir = String(req.query.sortDir || 'desc').toLowerCase() === 'asc' ? 1 : -1;
+  rows.sort((a: any, b: any) => {
+    if (sortBy === 'amountUzs' || sortBy === 'netAmountUzs') {
+      return ((a[sortBy] || 0) - (b[sortBy] || 0)) * sortDir;
+    }
+    const ta = new Date(a.paidAt || a.createdAt).getTime();
+    const tb = new Date(b.paidAt || b.createdAt).getTime();
+    return (ta - tb) * sortDir;
+  });
+
+  return rows;
+}
+
+adminRouter.get('/finance/transactions', adminAuth, (req: Request, res: Response) => {
+  const rows = buildEnrichedTransactions(req);
+  const page = Math.max(1, parseInt(String(req.query.page || '1'), 10) || 1);
+  const limit = Math.min(200, Math.max(1, parseInt(String(req.query.limit || '20'), 10) || 20));
+  const start = (page - 1) * limit;
+  const paged = rows.slice(start, start + limit);
+
+  return res.json({
+    success: true,
+    data: {
+      transactions: paged,
+      total: rows.length,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(rows.length / limit)),
+      ownerCard: paymentDataStore.getOwnerCard(),
+      payouts: paymentDataStore.getAllPayouts(),
+      payoutDestination: paymentDataStore.getOwnerCard().maskedCard,
+    },
+  });
+});
+
+adminRouter.get('/finance/transactions/export', adminAuth, (req: Request, res: Response) => {
+  const rows = buildEnrichedTransactions(req);
+  const esc = (v: any) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const header = [
+    'ID',
+    'Foydalanuvchi',
+    'Username',
+    'Tarif',
+    'Davr',
+    'Summa (UZS)',
+    'Komissiya (UZS)',
+    'Sof tushum (UZS)',
+    'Usul',
+    'Karta',
+    'Holat',
+    'Sana',
+  ].join(',');
+  const lines = rows.map((r) =>
+    [
+      esc(r.transactionId || r.id),
+      esc(r.displayName),
+      esc(`@${r.username}`),
+      esc(r.planTier || 'PRO'),
+      esc(r.billingCycle || 'MONTHLY'),
+      r.amountUzs,
+      r.feeUzs,
+      r.netAmountUzs,
+      esc(r.paymentMethod),
+      esc(r.maskedCard || '—'),
+      esc(r.status),
+      esc(r.paidAt || r.createdAt),
+    ].join(',')
+  );
+  const dateTag = new Date(Date.now() + 5 * 3600000).toISOString().split('T')[0];
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="mathcity-tranzaksiyalar-${dateTag}.csv"`);
+  return res.send(`\uFEFF${header}\n${lines.join('\n')}`);
+});
+
+adminRouter.get('/finance/transactions/:id', adminAuth, (req: Request, res: Response) => {
+  const txId = String(req.params.id || '');
+  const tx = paymentDataStore.getTransactionById(txId);
+  if (!tx) {
+    return res.status(404).json({ success: false, error: 'Tranzaksiya topilmadi.' });
+  }
+  const user = repository.getUserById(tx.userId);
+  const userHistory = paymentDataStore.getUserTransactions(tx.userId);
+  const auditTrail = paymentDataStore
+    .getAuditLogs(100)
+    .filter((a) => a.clickTransId === tx.clickTransId || a.orderId === tx.orderId || a.details?.transactionId === tx.transactionId);
+
+  return res.json({
+    success: true,
+    data: {
+      transaction: {
+        ...tx,
+        displayName: user?.displayName || user?.username || 'Foydalanuvchi',
+        username: user?.username || '—',
+        avatarUrl: user?.avatarUrl || '',
+        email: user?.email || '',
+        userPlan: user ? repository.getUserPlan(user) : 'FREE',
+        planExpiresAt: user?.planExpiresAt || user?.subscription?.proExpiresAt || null,
+      },
+      userHistory,
+      auditTrail,
+    },
+  });
+});
+
+adminRouter.post('/finance/transactions/:id/refund', adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
+  const txId = String(req.params.id || '');
+  const reason = String(req.body?.reason || '').trim();
+  if (reason.length < 3) {
+    return res.status(400).json({ success: false, error: 'To‘lovni qaytarish sababi kamida 3 ta belgi bo‘lishi shart.' });
+  }
+  const adminName = adminStore.getAdmin().name || req.adminUser?.username || 'MathCity Admin';
+  const result = paymentDataStore.refundTransaction(txId, reason, adminName);
+  if (!result.success) {
+    return res.status(400).json({ success: false, error: result.error || 'Refund amalga oshmadi.' });
+  }
+
+  adminStore.logAction({
+    adminId: req.adminUser?.id || 'admin-01',
+    adminUsername: req.adminUser?.username || 'mirzobek',
+    action: 'REFUND_PAYMENT_TRANSACTION',
+    targetType: 'PAYMENT',
+    targetId: txId,
+    details: { reason, refundedBy: adminName, amountUzs: result.transaction?.amountUzs },
+  });
+
+  return res.json({
+    success: true,
+    message: 'To‘lov muvaffaqiyatli qaytarildi (REFUNDED) va audit logga yozildi.',
+    data: result.transaction,
+  });
+});
+
+adminRouter.get('/finance/owner-card', adminAuth, (_req: Request, res: Response) => {
+  return res.json({
+    success: true,
+    data: {
+      ownerCard: paymentDataStore.getOwnerCard(),
+      payouts: paymentDataStore.getAllPayouts(),
+    },
+  });
+});
+
+adminRouter.put('/finance/owner-card', adminAuth, async (req: AuthenticatedAdminRequest, res: Response) => {
+  const { cardNumber, holderName, brand, adminPassword } = req.body || {};
+  if (!adminPassword || !String(adminPassword).trim()) {
+    return res.status(400).json({ success: false, error: 'Xavfsizlik uchun administrator parolini kiriting.' });
+  }
+
+  const admin = adminStore.getAdmin();
+  const authCheck = adminStore.verifyCredentials(admin.username, String(adminPassword));
+  if (!authCheck.success) {
+    return res.status(403).json({ success: false, error: 'Administrator paroli noto‘g‘ri!' });
+  }
+
+  const adminName = admin.name || req.adminUser?.username || 'mirzobek';
+  const updated = await paymentDataStore.updateOwnerCard({
+    rawCardNumber: String(cardNumber || ''),
+    holderName: String(holderName || ''),
+    brand: brand ? String(brand).toUpperCase() as any : undefined,
+    updatedBy: adminName,
+  });
+
+  if (!updated.success) {
+    return res.status(400).json({ success: false, error: updated.error });
+  }
+
+  adminStore.logAction({
+    adminId: req.adminUser?.id || admin.id,
+    adminUsername: req.adminUser?.username || admin.username,
+    action: 'UPDATE_OWNER_CARD',
+    targetType: 'FINANCE_SECURITY',
+    details: {
+      maskedCard: updated.card?.maskedCard,
+      brand: updated.card?.brand,
+      holderName: updated.card?.holderName,
+    },
+  });
+
+  return res.json({
+    success: true,
+    message: 'Eganing kartasi xavfsiz maskalangan holda yangilandi.',
+    data: updated.card,
+  });
+});
+
 adminRouter.get('/payments/transactions', adminAuth, (req: Request, res: Response) => {
-  const transactions = paymentDataStore.getAllTransactions();
+  const transactions = buildEnrichedTransactions(req);
+  const ownerCard = paymentDataStore.getOwnerCard();
   return res.json({
     success: true,
     data: {
       transactions,
-      payoutDestination: paymentDataStore.ownerMaskedCard,
+      payoutDestination: ownerCard.maskedCard,
+      ownerCard,
+      payouts: paymentDataStore.getAllPayouts(),
     },
   });
 });
@@ -3375,9 +3780,160 @@ adminRouter.delete('/ai/knowledge/:id', adminAuth, (req: AuthenticatedAdminReque
 // 10. FINANCE & CARD SECURITY & BONUSES
 // ---------------------------------------------------------------------------
 adminRouter.get('/finance/bonuses', adminAuth, (_req: Request, res: Response) => {
+  const cfg = platformConfigStore.getSettings();
   return res.json({
     success: true,
     data: bonusStore.getAllRecords(),
+    meta: {
+      usage: bonusStore.getUsageWindowStats(),
+      limits: {
+        dailyCoinLimit: cfg.bonusDailyLimitCoins,
+        monthlyCoinLimit: cfg.bonusMonthlyLimitCoins,
+        maxDaysLimit: cfg.bonusMaxDaysLimit,
+      },
+    },
+  });
+});
+
+adminRouter.post('/finance/bonuses', adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
+  const { userId, bonusType, amount, reason } = req.body || {};
+  if (!userId) {
+    return res.status(400).json({ success: false, error: 'Foydalanuvchi tanlanishi shart.' });
+  }
+  const user = repository.getUserById(String(userId));
+  if (!user) {
+    return res.status(404).json({ success: false, error: 'Foydalanuvchi topilmadi.' });
+  }
+  const numAmount = Math.round(Number(amount) || 0);
+  if (numAmount <= 0) {
+    return res.status(400).json({ success: false, error: 'Bonus miqdori musbat butun son bo‘lishi shart.' });
+  }
+  const cleanReason = String(reason || '').trim();
+  if (cleanReason.length < 3) {
+    return res.status(400).json({ success: false, error: 'Bonus berish sababi kamida 3 ta belgi bo‘lishi shart.' });
+  }
+
+  const normalizedType = String(bonusType || 'COIN').toUpperCase() as 'COIN' | 'XP' | 'PRO_DAYS' | 'MAX_DAYS';
+  const cfg = platformConfigStore.getSettings();
+  const usage = bonusStore.getUsageWindowStats();
+
+  let coinsAdded = 0;
+  let xpAdded = 0;
+  let proDaysAdded = 0;
+  let maxDaysAdded = 0;
+
+  if (normalizedType === 'COIN') {
+    if (usage.dailyCoins + numAmount > cfg.bonusDailyLimitCoins) {
+      return res.status(400).json({
+        success: false,
+        error: `Kunlik bonus coin limiti (${cfg.bonusDailyLimitCoins}) dan oshib ketdi.`,
+      });
+    }
+    if (usage.monthlyCoins + numAmount > cfg.bonusMonthlyLimitCoins) {
+      return res.status(400).json({
+        success: false,
+        error: `Oylik bonus coin limiti (${cfg.bonusMonthlyLimitCoins}) dan oshib ketdi.`,
+      });
+    }
+    coinsAdded = numAmount;
+    repository.creditCoins(user.id, coinsAdded, `Admin bonusi: ${cleanReason}`);
+  } else if (normalizedType === 'XP') {
+    xpAdded = numAmount;
+    repository.addXP(user.id, xpAdded);
+  } else if (normalizedType === 'PRO_DAYS') {
+    if (numAmount > cfg.bonusMaxDaysLimit) {
+      return res.status(400).json({ success: false, error: `Maksimal Pro bonus kuni: ${cfg.bonusMaxDaysLimit}` });
+    }
+    proDaysAdded = numAmount;
+    const now = Date.now();
+    const baseExp = user.planExpiresAt || user.subscription.proExpiresAt;
+    const currentExp = baseExp && new Date(baseExp).getTime() > now ? new Date(baseExp).getTime() : now;
+    const nextExp = new Date(currentExp + proDaysAdded * 24 * 3600 * 1000).toISOString();
+    if (user.plan !== 'MAX') user.plan = 'PRO';
+    user.planExpiresAt = nextExp;
+    user.subscription.status = 'PRO_ACTIVE';
+    user.subscription.proExpiresAt = nextExp;
+    user.subscription.planName = 'Admin Bonus PRO';
+    user.subscription.priceMonthlyUzs = 0;
+  } else if (normalizedType === 'MAX_DAYS') {
+    if (numAmount > cfg.bonusMaxDaysLimit) {
+      return res.status(400).json({ success: false, error: `Maksimal Max bonus kuni: ${cfg.bonusMaxDaysLimit}` });
+    }
+    maxDaysAdded = numAmount;
+    const now = Date.now();
+    const baseExp = user.planExpiresAt || user.subscription.proExpiresAt;
+    const currentExp = baseExp && new Date(baseExp).getTime() > now ? new Date(baseExp).getTime() : now;
+    const nextExp = new Date(currentExp + maxDaysAdded * 24 * 3600 * 1000).toISOString();
+    user.plan = 'MAX';
+    user.planExpiresAt = nextExp;
+    user.subscription.status = 'PRO_ACTIVE';
+    user.subscription.proExpiresAt = nextExp;
+    user.subscription.planName = 'Admin Bonus MAX';
+    user.subscription.priceMonthlyUzs = 0;
+  } else {
+    return res.status(400).json({ success: false, error: 'Noto‘g‘ri bonus turi.' });
+  }
+
+  repository.updateUser(user.id, {
+    coinBalance: user.coinBalance,
+    totalXP: user.totalXP,
+    plan: user.plan,
+    planExpiresAt: user.planExpiresAt,
+    subscription: user.subscription,
+  });
+
+  const adminName = adminStore.getAdmin().name || req.adminUser?.username || 'MathCity Bosh Administrator';
+  const record = bonusStore.recordBonus({
+    userId: user.id,
+    studentName: user.displayName || user.username || 'O‘quvchi',
+    studentUsername: user.username || '—',
+    adminId: req.adminUser?.id || 'admin-01',
+    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminName,
+    bonusType: normalizedType,
+    amount: numAmount,
+    coinsGranted: coinsAdded,
+    xpGranted: xpAdded,
+    proDaysGranted: proDaysAdded,
+    maxDaysGranted: maxDaysAdded,
+    reason: cleanReason,
+  });
+
+  adminStore.logAction({
+    adminId: req.adminUser?.id || 'admin-01',
+    adminUsername: req.adminUser?.username || 'mirzobek',
+    action: 'GRANT_FINANCE_BONUS',
+    targetType: 'BONUS',
+    targetId: record.id,
+    details: { userId: user.id, bonusType: normalizedType, amount: numAmount, reason: cleanReason, isRevenueIncluded: false },
+  });
+
+  try {
+    supportSocketManager.sendToUser(user.id, {
+      type: 'user_updated',
+      data: {
+        coinBalance: user.coinBalance,
+        totalXP: user.totalXP,
+        plan: repository.getUserPlan(user),
+        planExpiresAt: user.planExpiresAt,
+        bonusNotification: {
+          title: 'Admin bonusi berildi!',
+          bonusType: normalizedType,
+          amount: numAmount,
+          reason: cleanReason,
+        },
+      },
+    });
+    supportSocketManager.sendToAdmins({
+      type: 'revenue:updated',
+      data: { kind: 'bonus_granted', bonusId: record.id },
+    });
+  } catch (_) {}
+
+  return res.json({
+    success: true,
+    message: 'Bonus muvaffaqiyatli berildi (0 UZS — daromadga qo‘shilmadi).',
+    data: record,
   });
 });
 
@@ -3533,6 +4089,10 @@ adminRouter.put('/settings/platform', adminAuth, (req: AuthenticatedAdminRequest
     diffEasyMult: b.diffEasyMult,
     diffMediumMult: b.diffMediumMult,
     diffHardMult: b.diffHardMult,
+    houseModelMaxMb: b.houseModelMaxMb,
+    bonusDailyLimitCoins: b.bonusDailyLimitCoins,
+    bonusMonthlyLimitCoins: b.bonusMonthlyLimitCoins,
+    bonusMaxDaysLimit: b.bonusMaxDaysLimit,
   });
 
   adminStore.logAction({
@@ -3552,46 +4112,568 @@ adminRouter.put('/settings/platform', adminAuth, (req: AuthenticatedAdminRequest
 
 /**
  * GET /api/admin/games/house/catalog
- * Retrieve all 80+ items in the house building catalog for admin management
+ * Retrieve full normalized 3D house store catalog with filtering, sorting, pagination & stats
  */
-adminRouter.get('/games/house/catalog', adminAuth, (_req: AuthenticatedAdminRequest, res: Response) => {
-  const catalog = repository.getHouseCatalog();
+adminRouter.get('/games/house/catalog', adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
+  const allItems = repository.getHouseCatalog(false);
+  const stats = repository.getHouseCatalogStats();
+
+  const category = String(req.query.category || 'ALL').toLowerCase();
+  const stage = req.query.stage ? parseInt(String(req.query.stage), 10) : undefined;
+  const status = String(req.query.status || 'ALL').toLowerCase();
+  const tier = String(req.query.tier || 'ALL').toUpperCase();
+  const search = String(req.query.search || '').trim().toLowerCase();
+  const sortBy = String(req.query.sortBy || 'sortOrder');
+  const sortDir = String(req.query.sortDir || 'asc').toLowerCase() === 'desc' ? -1 : 1;
+
+  let filtered = allItems.map((i) => toHouseCatalogDto(i, allItems));
+
+  if (category !== 'all') {
+    const normCat = category === 'roof' ? 'roofs' : category;
+    filtered = filtered.filter((i) => i.category === normCat);
+  }
+  if (stage !== undefined && !Number.isNaN(stage)) {
+    filtered = filtered.filter((i) => i.stageNumber === stage);
+  }
+  if (status === 'active') {
+    filtered = filtered.filter((i) => i.isActive);
+  } else if (status === 'inactive') {
+    filtered = filtered.filter((i) => !i.isActive);
+  }
+  if (tier === 'ALL' || tier === 'PRO' || tier === 'MAX') {
+    if (req.query.tier && req.query.tier !== 'ALL') {
+      filtered = filtered.filter((i) => i.tierRestriction === tier);
+    }
+  }
+  if (search) {
+    filtered = filtered.filter((i) =>
+      `${i.id} ${i.name} ${i.description || ''} ${i.category}`.toLowerCase().includes(search)
+    );
+  }
+
+  filtered.sort((a: any, b: any) => {
+    if (sortBy === 'price' || sortBy === 'coinPrice') {
+      return ((a.price || 0) - (b.price || 0)) * sortDir;
+    }
+    if (sortBy === 'soldCount') {
+      return ((a.soldCount || 0) - (b.soldCount || 0)) * sortDir;
+    }
+    if (sortBy === 'stageNumber' || sortBy === 'stage') {
+      return ((a.stageNumber || 1) - (b.stageNumber || 1)) * sortDir || ((a.sortOrder || 0) - (b.sortOrder || 0));
+    }
+    return ((a.sortOrder || 0) - (b.sortOrder || 0)) * sortDir;
+  });
+
+  const page = req.query.page ? Math.max(1, parseInt(String(req.query.page), 10) || 1) : 1;
+  const limit = req.query.limit ? Math.min(500, Math.max(1, parseInt(String(req.query.limit), 10) || 200)) : 200;
+  const start = (page - 1) * limit;
+  const paged = filtered.slice(start, start + limit);
+
   return res.json({
     success: true,
-    data: catalog,
-    total: catalog.length,
+    data: req.query.page ? paged : filtered,
+    total: allItems.length,
+    filteredTotal: filtered.length,
+    page,
+    limit,
+    totalPages: Math.max(1, Math.ceil(filtered.length / limit)),
+    stats,
+    maxModelMb: platformConfigStore.getSettings().houseModelMaxMb,
   });
 });
 
-const updateHouseItemSchema = z.object({
-  name: z.string().min(1).optional(),
-  coinPrice: z.number().int().min(1).max(5000).optional(),
-  price: z.number().int().min(1).max(5000).optional(),
+/**
+ * POST /api/admin/games/house/upload-model
+ * Validates .glb / .gltf file size & structure and persists to media storage
+ */
+adminRouter.post(
+  '/games/house/upload-model',
+  adminAuth,
+  uploadModel.single('file'),
+  async (req: AuthenticatedAdminRequest, res: Response) => {
+    const file = req.file;
+    if (!file) {
+      return res.status(400).json({ success: false, error: '3D model fayli (.glb yoki .gltf) yuklanmadi.' });
+    }
+    const maxMb = platformConfigStore.getSettings().houseModelMaxMb || 15;
+    const maxBytes = maxMb * 1024 * 1024;
+    const inspect = inspect3DModelBuffer(file.buffer, file.originalname, maxBytes);
+    if (!inspect.valid) {
+      return res.status(400).json({ success: false, error: inspect.error || 'Yaroqsiz 3D model fayli.' });
+    }
+
+    try {
+      const publicBase = resolvePublicBaseUrl(req, process.env.PUBLIC_URL);
+      const uploaded = await uploadToStorage(
+        file.buffer,
+        file.originalname,
+        inspect.mime || 'model/gltf-binary',
+        publicBase
+      );
+
+      adminStore.logAction({
+        adminId: req.adminUser?.id || 'admin-01',
+        adminUsername: req.adminUser?.username || 'mirzobek',
+        action: 'UPLOAD_HOUSE_3D_MODEL',
+        targetType: 'GAME_CATALOG',
+        details: {
+          filename: file.originalname,
+          sizeBytes: inspect.sizeBytes,
+          format: inspect.ext || 'glb',
+          dracoRecommended: inspect.dracoRecommended,
+        },
+      });
+
+      return res.json({
+        success: true,
+        data: {
+          url: uploaded.url,
+          sanitizedName: uploaded.sanitizedName,
+          filename: file.originalname,
+          sizeBytes: inspect.sizeBytes,
+          format: inspect.ext || 'glb',
+          dracoRecommended: inspect.dracoRecommended,
+          compressionNote: inspect.dracoRecommended
+            ? 'Model hajmi 2 MB dan katta — mobil qurilmalar uchun Draco/meshopt bilan siqish tavsiya etiladi.'
+            : 'Model hajmi maqbul.',
+        },
+      });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err?.message || '3D modelni saqlashda xatolik.' });
+    }
+  }
+);
+
+/**
+ * POST /api/admin/games/house/upload-thumbnail
+ * Accepts multipart image OR base64 dataUrl from live 3D canvas screenshot
+ */
+adminRouter.post(
+  '/games/house/upload-thumbnail',
+  adminAuth,
+  upload.single('file'),
+  async (req: AuthenticatedAdminRequest, res: Response) => {
+    try {
+      const publicBase = resolvePublicBaseUrl(req, process.env.PUBLIC_URL);
+      let buf: Buffer | null = null;
+      let filename = 'house_thumb.png';
+      let mime = 'image/png';
+
+      if (req.file) {
+        const inspect = inspectImageMagicBytes(req.file.buffer);
+        if (!inspect.valid) {
+          return res.status(400).json({ success: false, error: 'Yaroqli PNG/JPG/WebP rasm yuklang.' });
+        }
+        buf = req.file.buffer;
+        filename = req.file.originalname || `thumb.${inspect.ext || 'png'}`;
+        mime = inspect.mime || 'image/png';
+      } else if (req.body?.dataUrl && typeof req.body.dataUrl === 'string') {
+        const match = req.body.dataUrl.match(/^data:(image\/(?:png|jpeg|webp));base64,(.+)$/i);
+        if (!match) {
+          return res.status(400).json({ success: false, error: 'Noto‘g‘ri base64 rasm formati.' });
+        }
+        mime = match[1].toLowerCase();
+        buf = Buffer.from(match[2], 'base64');
+        filename = `house_shot_${Date.now()}.${mime.includes('png') ? 'png' : 'webp'}`;
+      }
+
+      if (!buf || buf.length < 32) {
+        return res.status(400).json({ success: false, error: 'Thumbnail rasmi yuborilmadi.' });
+      }
+      if (buf.length > FILE_LIMITS.IMAGE) {
+        return res.status(400).json({ success: false, error: 'Thumbnail hajmi 5 MB dan oshmasligi kerak.' });
+      }
+
+      const uploaded = await uploadToStorage(buf, filename, mime, publicBase);
+      return res.json({
+        success: true,
+        data: { url: uploaded.url, sanitizedName: uploaded.sanitizedName },
+      });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err?.message || 'Thumbnail saqlashda xatolik.' });
+    }
+  }
+);
+
+const createOrUpdateHouseSchema = z.object({
+  id: z
+    .string()
+    .trim()
+    .regex(/^[a-z0-9_]+$/, 'Texnik ID faqat kichik lotin harflari, raqamlar va _ dan iborat bo‘lishi kerak.')
+    .optional(),
+  name: z.string().trim().min(1, 'Buyum nomi kiritilishi shart.').optional(),
   category: z.enum(['foundation', 'walls', 'roofs', 'doors', 'windows', 'interior', 'yard', 'vehicles', 'extras']).optional(),
   stageNumber: z.number().int().min(1).max(6).optional(),
+  stage: z.number().int().min(1).max(6).optional(),
+  price: z.number().int().min(1, 'Narx 1–500 coin oralig‘ida bo‘lishi kerak.').max(500, 'Narx 1–500 coin oralig‘ida bo‘lishi kerak.').optional(),
+  coinPrice: z.number().int().min(1).max(500).optional(),
+  sortOrder: z.number().int().min(1).max(9999).optional(),
+  xpReward: z.number().int().min(0).max(5000).optional(),
+  icon: z.string().max(16).optional(),
+  description: z.string().max(1000).optional(),
+  prerequisite: z.string().nullable().optional(),
+  prerequisites: z.array(z.string()).optional(),
+  dependencyLabel: z.string().max(300).optional(),
+  tierRestriction: z.enum(['ALL', 'PRO', 'MAX']).optional(),
+  meshType: z.string().max(120).optional(),
+  defaultColor: z.string().max(32).nullable().optional(),
+  supportsRoofColor: z.boolean().optional(),
+  modelUrl: z.string().max(1000).nullable().optional(),
+  modelLodUrl: z.string().max(1000).nullable().optional(),
+  thumbnailUrl: z.string().max(1000).nullable().optional(),
+  scale: z.number().min(0.05).max(20).optional(),
+  posX: z.number().min(-50).max(50).optional(),
+  posY: z.number().min(-50).max(50).optional(),
+  posZ: z.number().min(-50).max(50).optional(),
+  rotX: z.number().min(-360).max(360).optional(),
+  rotY: z.number().min(-360).max(360).optional(),
+  rotZ: z.number().min(-360).max(360).optional(),
+  badge: z.string().max(40).nullable().optional(),
+  discountPercent: z.number().int().min(0).max(95).nullable().optional(),
+  discountEndsAt: z.string().nullable().optional(),
+  isActive: z.boolean().optional(),
 });
 
 /**
- * PUT /api/admin/games/house/catalog/:id
- * Update an item's price or attributes
+ * POST /api/admin/games/house/catalog
+ * Create a new 3D house store item
  */
-adminRouter.put('/games/house/catalog/:id', adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
-  const id = String(req.params.id);
-  const parse = updateHouseItemSchema.safeParse(req.body);
+adminRouter.post('/games/house/catalog', adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
+  const parse = createOrUpdateHouseSchema.safeParse(req.body);
   if (!parse.success) {
     return res.status(400).json({
       success: false,
-      error: 'Noto‘g‘ri ma’lumotlar kiritildi.',
+      error: parse.error.errors[0]?.message || 'Noto‘g‘ri ma’lumotlar kiritildi.',
       details: parse.error.format(),
     });
   }
 
-  const patch: Partial<import('../../config/houseBuildingCatalog.js').HouseCatalogItem> = {};
-  if (parse.data.name) patch.name = parse.data.name;
-  if (parse.data.price !== undefined) patch.price = parse.data.price;
-  if (parse.data.coinPrice !== undefined) patch.price = parse.data.coinPrice;
-  if (parse.data.category) patch.category = parse.data.category;
-  if (parse.data.stageNumber) patch.stageNumber = parse.data.stageNumber;
+  const d = parse.data;
+  if (!d.name) {
+    return res.status(400).json({ success: false, error: 'Buyum nomi kiritilishi shart.' });
+  }
+  const category = (d.category || 'extras') as HouseItemCategory;
+  const stageNumber = d.stageNumber ?? d.stage ?? HOUSE_CATEGORY_STAGE_MAP[category] ?? 1;
+  const price = d.price ?? d.coinPrice ?? 50;
+
+  let rawId = d.id;
+  if (!rawId) {
+    rawId = d.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '') || `item_${Date.now()}`;
+  }
+  if (repository.getHouseCatalogItem(rawId)) {
+    return res.status(409).json({
+      success: false,
+      error: `"${rawId}" texnik ID bilan buyum allaqachon mavjud. Boshqa ID kiriting.`,
+    });
+  }
+
+  const prereqs = d.prerequisites || (d.prerequisite ? [d.prerequisite] : []);
+  const allCatalog = repository.getHouseCatalog();
+  const newItem: HouseCatalogItem = enrichHouseCatalogItem(
+    {
+      id: rawId,
+      name: d.name,
+      category,
+      stageNumber,
+      price,
+      sortOrder: d.sortOrder ?? allCatalog.length + 1,
+      xpReward: d.xpReward ?? Math.round(price * 0.9),
+      description: d.description || '',
+      prerequisite: prereqs[0] || undefined,
+      prerequisites: prereqs,
+      dependencyLabel: d.dependencyLabel || formatDependencyLabel(prereqs[0], prereqs, stageNumber, allCatalog),
+      tierRestriction: (d.tierRestriction || 'ALL') as HouseTierRestriction,
+      zone: category === 'vehicles' ? 'driveway' : category === 'roofs' ? 'roof' : category === 'walls' ? 'wall' : category === 'yard' ? 'yard' : 'house',
+      width: 1,
+      depth: 1,
+      height: 1.5,
+      defaultColor: d.defaultColor || undefined,
+      modelUrl: d.modelUrl || undefined,
+      modelLodUrl: d.modelLodUrl || undefined,
+      thumbnailUrl: d.thumbnailUrl || undefined,
+      scale: d.scale ?? 1.0,
+      posX: d.posX ?? 0,
+      posY: d.posY ?? 0,
+      posZ: d.posZ ?? 0,
+      rotX: d.rotX ?? 0,
+      rotY: d.rotY ?? 0,
+      rotZ: d.rotZ ?? 0,
+      badge: d.badge || null,
+      discountPercent: d.discountPercent ?? null,
+      discountEndsAt: d.discountEndsAt ?? null,
+      soldCount: 0,
+      isActive: d.isActive !== false,
+    },
+    allCatalog.length,
+    allCatalog
+  );
+
+  const ok = repository.addHouseCatalogItem(newItem);
+  if (!ok) {
+    return res.status(409).json({ success: false, error: 'Buyum qo‘shishda takroriy ID xatosi.' });
+  }
+
+  adminStore.logAction({
+    adminId: req.adminUser?.id || 'admin-01',
+    adminUsername: req.adminUser?.username || 'mirzobek',
+    action: 'CREATE_HOUSE_CATALOG_ITEM',
+    targetType: 'GAME_CATALOG',
+    targetId: newItem.id,
+    details: { name: newItem.name, category: newItem.category, stageNumber: newItem.stageNumber, price: newItem.price },
+  });
+
+  return res.status(201).json({
+    success: true,
+    message: 'Yangi 3D buyum katalogga qo‘shildi.',
+    data: toHouseCatalogDto(newItem, repository.getHouseCatalog()),
+  });
+});
+
+/**
+ * PUT /api/admin/games/house/catalog/reorder
+ * Persist drag-and-drop sort order
+ */
+adminRouter.put('/games/house/catalog/reorder', adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
+  const orderedIds = Array.isArray(req.body?.orderedIds) ? req.body.orderedIds.map(String) : [];
+  if (orderedIds.length === 0) {
+    return res.status(400).json({ success: false, error: 'orderedIds ro‘yxati bo‘sh.' });
+  }
+  const updated = repository.reorderHouseCatalogItems(orderedIds);
+  adminStore.logAction({
+    adminId: req.adminUser?.id || 'admin-01',
+    adminUsername: req.adminUser?.username || 'mirzobek',
+    action: 'REORDER_HOUSE_CATALOG',
+    targetType: 'GAME_CATALOG',
+    details: { count: orderedIds.length },
+  });
+  return res.json({ success: true, message: 'Tartib saqlandi.', data: updated.map((i) => toHouseCatalogDto(i, updated)) });
+});
+
+/**
+ * POST /api/admin/games/house/catalog/bulk
+ * Bulk activate, deactivate, soft/hard delete, or adjust prices by %
+ */
+adminRouter.post('/games/house/catalog/bulk', adminAuth, async (req: AuthenticatedAdminRequest, res: Response) => {
+  const { ids, action, percent } = req.body || {};
+  if (!Array.isArray(ids) || ids.length === 0) {
+    return res.status(400).json({ success: false, error: 'Kamida bitta buyum tanlang.' });
+  }
+  const allowed = ['activate', 'deactivate', 'delete', 'price_adjust'];
+  if (!allowed.includes(String(action))) {
+    return res.status(400).json({ success: false, error: 'Noto‘g‘ri ommaviy amal.' });
+  }
+
+  const result = await repository.bulkUpdateHouseCatalogItems(ids.map(String), action, percent !== undefined ? Number(percent) : undefined);
+
+  adminStore.logAction({
+    adminId: req.adminUser?.id || 'admin-01',
+    adminUsername: req.adminUser?.username || 'mirzobek',
+    action: 'BULK_UPDATE_HOUSE_CATALOG',
+    targetType: 'GAME_CATALOG',
+    details: { idsCount: ids.length, action, percent, result },
+  });
+
+  return res.json({
+    success: true,
+    message: 'Ommaviy amal muvaffaqiyatli bajarildi.',
+    data: result,
+  });
+});
+
+/**
+ * GET /api/admin/games/house/catalog/export
+ */
+adminRouter.get('/games/house/catalog/export', adminAuth, (req: Request, res: Response) => {
+  const format = String(req.query.format || 'json').toLowerCase();
+  const catalog = repository.getHouseCatalog().map((i) => toHouseCatalogDto(i));
+  const dateTag = new Date(Date.now() + 5 * 3600000).toISOString().split('T')[0];
+
+  if (format === 'csv') {
+    const esc = (v: any) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const header = [
+      'id',
+      'name',
+      'category',
+      'stageNumber',
+      'price',
+      'sortOrder',
+      'tierRestriction',
+      'isActive',
+      'soldCount',
+      'dependencyLabel',
+      'modelUrl',
+      'thumbnailUrl',
+      'description',
+    ].join(',');
+    const rows = catalog.map((i) =>
+      [
+        esc(i.id),
+        esc(i.name),
+        esc(i.category),
+        i.stageNumber,
+        i.price,
+        i.sortOrder,
+        esc(i.tierRestriction || 'ALL'),
+        i.isActive ? 'true' : 'false',
+        i.soldCount || 0,
+        esc(i.dependencyLabel || ''),
+        esc(i.modelUrl || ''),
+        esc(i.thumbnailUrl || ''),
+        esc(i.description || ''),
+      ].join(',')
+    );
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="mathcity-house-catalog-${dateTag}.csv"`);
+    return res.send(`\uFEFF${header}\n${rows.join('\n')}`);
+  }
+
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="mathcity-house-catalog-${dateTag}.json"`);
+  return res.json({ success: true, exportedAt: new Date().toISOString(), count: catalog.length, items: catalog });
+});
+
+/**
+ * POST /api/admin/games/house/catalog/import
+ */
+adminRouter.post('/games/house/catalog/import', adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
+  const items = Array.isArray(req.body?.items) ? req.body.items : [];
+  if (items.length === 0) {
+    return res.status(400).json({ success: false, error: 'Import uchun items massivi yuboring.' });
+  }
+  const overwrite = req.body?.overwrite === true;
+  let created = 0;
+  let updated = 0;
+  const errors: Array<{ index: number; id?: string; error: string }> = [];
+
+  for (let i = 0; i < items.length; i++) {
+    const raw = items[i] || {};
+    const name = String(raw.name || '').trim();
+    const id = String(
+      raw.id ||
+        name
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '_')
+          .replace(/^_+|_+$/g, '')
+    ).trim();
+    if (!id || !name) {
+      errors.push({ index: i, id, error: 'id va name majburiy' });
+      continue;
+    }
+    const category = (['foundation', 'walls', 'roofs', 'doors', 'windows', 'interior', 'yard', 'vehicles', 'extras'].includes(String(raw.category))
+      ? String(raw.category)
+      : 'extras') as HouseItemCategory;
+    const stageNumber = Math.max(1, Math.min(6, Number(raw.stageNumber ?? raw.stage ?? HOUSE_CATEGORY_STAGE_MAP[category] ?? 1)));
+    const price = Math.max(1, Math.min(500, Math.round(Number(raw.price ?? raw.coinPrice ?? 40))));
+
+    const existing = repository.getHouseCatalogItem(id);
+    if (existing) {
+      if (overwrite) {
+        repository.updateHouseCatalogItem(id, {
+          name,
+          category,
+          stageNumber,
+          price,
+          description: raw.description ?? existing.description,
+          tierRestriction: raw.tierRestriction ?? existing.tierRestriction,
+          isActive: raw.isActive !== undefined ? Boolean(raw.isActive) : existing.isActive,
+        });
+        updated++;
+      } else {
+        errors.push({ index: i, id, error: 'Allaqachon mavjud (overwrite=false)' });
+      }
+      continue;
+    }
+
+    repository.addHouseCatalogItem({
+      id,
+      name,
+      category,
+      stageNumber,
+      price,
+      sortOrder: Number(raw.sortOrder) || repository.getHouseCatalog().length + 1,
+      xpReward: Number(raw.xpReward) || Math.round(price * 0.9),
+      description: raw.description || '',
+      prerequisite: raw.prerequisite || undefined,
+      prerequisites: Array.isArray(raw.prerequisites) ? raw.prerequisites : [],
+      tierRestriction: raw.tierRestriction || 'ALL',
+      zone: 'any',
+      width: 1,
+      depth: 1,
+      height: 1.5,
+      modelUrl: raw.modelUrl || undefined,
+      thumbnailUrl: raw.thumbnailUrl || undefined,
+      isActive: raw.isActive !== false,
+    });
+    created++;
+  }
+
+  adminStore.logAction({
+    adminId: req.adminUser?.id || 'admin-01',
+    adminUsername: req.adminUser?.username || 'mirzobek',
+    action: 'IMPORT_HOUSE_CATALOG',
+    targetType: 'GAME_CATALOG',
+    details: { created, updated, errorCount: errors.length },
+  });
+
+  return res.json({
+    success: true,
+    message: `Import yakunlandi: ${created} ta qo‘shildi, ${updated} ta yangilandi.`,
+    data: { created, updated, errors },
+  });
+});
+
+/**
+ * PUT /api/admin/games/house/catalog/:id
+ */
+adminRouter.put('/games/house/catalog/:id', adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
+  const id = String(req.params.id);
+  const parse = createOrUpdateHouseSchema.safeParse(req.body);
+  if (!parse.success) {
+    return res.status(400).json({
+      success: false,
+      error: parse.error.errors[0]?.message || 'Noto‘g‘ri ma’lumotlar kiritildi.',
+      details: parse.error.format(),
+    });
+  }
+
+  const d = parse.data;
+  const patch: Partial<HouseCatalogItem> = {};
+  if (d.name !== undefined) patch.name = d.name;
+  if (d.price !== undefined) patch.price = d.price;
+  if (d.coinPrice !== undefined) patch.price = d.coinPrice;
+  if (d.category !== undefined) patch.category = d.category;
+  if (d.stageNumber !== undefined) patch.stageNumber = d.stageNumber;
+  if (d.stage !== undefined && d.stageNumber === undefined) patch.stageNumber = d.stage;
+  if (d.sortOrder !== undefined) patch.sortOrder = d.sortOrder;
+  if (d.xpReward !== undefined) patch.xpReward = d.xpReward;
+  if (d.description !== undefined) patch.description = d.description;
+  if (d.prerequisites !== undefined) {
+    patch.prerequisites = d.prerequisites;
+    patch.prerequisite = d.prerequisites[0] || '';
+  } else if (d.prerequisite !== undefined) {
+    patch.prerequisite = d.prerequisite || '';
+    patch.prerequisites = d.prerequisite ? [d.prerequisite] : [];
+  }
+  if (d.dependencyLabel !== undefined) patch.dependencyLabel = d.dependencyLabel;
+  if (d.tierRestriction !== undefined) patch.tierRestriction = d.tierRestriction;
+  if (d.defaultColor !== undefined) patch.defaultColor = d.defaultColor || undefined;
+  if (d.modelUrl !== undefined) patch.modelUrl = d.modelUrl || undefined;
+  if (d.modelLodUrl !== undefined) patch.modelLodUrl = d.modelLodUrl || undefined;
+  if (d.thumbnailUrl !== undefined) patch.thumbnailUrl = d.thumbnailUrl || undefined;
+  if (d.scale !== undefined) patch.scale = d.scale;
+  if (d.posX !== undefined) patch.posX = d.posX;
+  if (d.posY !== undefined) patch.posY = d.posY;
+  if (d.posZ !== undefined) patch.posZ = d.posZ;
+  if (d.rotX !== undefined) patch.rotX = d.rotX;
+  if (d.rotY !== undefined) patch.rotY = d.rotY;
+  if (d.rotZ !== undefined) patch.rotZ = d.rotZ;
+  if (d.badge !== undefined) patch.badge = d.badge;
+  if (d.discountPercent !== undefined) patch.discountPercent = d.discountPercent;
+  if (d.discountEndsAt !== undefined) patch.discountEndsAt = d.discountEndsAt;
+  if (d.isActive !== undefined) patch.isActive = d.isActive;
 
   const success = repository.updateHouseCatalogItem(id, patch);
   if (!success) {
@@ -3604,18 +4686,72 @@ adminRouter.put('/games/house/catalog/:id', adminAuth, (req: AuthenticatedAdminR
   const updatedItem = repository.getHouseCatalogItem(id);
 
   adminStore.logAction({
-    adminId: req.adminUser?.id || 'admin',
-    adminUsername: req.adminUser?.username || 'admin',
+    adminId: req.adminUser?.id || 'admin-01',
+    adminUsername: req.adminUser?.username || 'mirzobek',
     action: 'UPDATE_HOUSE_CATALOG_ITEM',
     targetType: 'GAME_CATALOG',
     targetId: id,
-    details: updatedItem ? { ...updatedItem } : { id },
+    details: updatedItem ? { id: updatedItem.id, price: updatedItem.price, isActive: updatedItem.isActive } : { id },
   });
 
   return res.json({
     success: true,
     message: 'Buyum muvaffaqiyatli yangilandi.',
-    data: updatedItem,
+    data: updatedItem ? toHouseCatalogDto(updatedItem, repository.getHouseCatalog()) : null,
+  });
+});
+
+/**
+ * POST /api/admin/games/house/catalog/:id/duplicate
+ */
+adminRouter.post('/games/house/catalog/:id/duplicate', adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
+  const id = String(req.params.id);
+  const clone = repository.duplicateHouseCatalogItem(id);
+  if (!clone) {
+    return res.status(404).json({ success: false, error: 'Nusxa olinadigan buyum topilmadi.' });
+  }
+  adminStore.logAction({
+    adminId: req.adminUser?.id || 'admin-01',
+    adminUsername: req.adminUser?.username || 'mirzobek',
+    action: 'DUPLICATE_HOUSE_CATALOG_ITEM',
+    targetType: 'GAME_CATALOG',
+    targetId: clone.id,
+    details: { sourceId: id },
+  });
+  return res.status(201).json({
+    success: true,
+    message: 'Buyum nusxasi yaratildi (nofaol qoralama holatida).',
+    data: toHouseCatalogDto(clone, repository.getHouseCatalog()),
+  });
+});
+
+/**
+ * DELETE /api/admin/games/house/catalog/:id
+ * Soft delete if owned by any student, hard delete if unused
+ */
+adminRouter.delete('/games/house/catalog/:id', adminAuth, async (req: AuthenticatedAdminRequest, res: Response) => {
+  const id = String(req.params.id);
+  const result = await repository.deleteHouseCatalogItem(id);
+  if (!result.success) {
+    return res.status(404).json({ success: false, error: result.error || 'Buyum topilmadi.' });
+  }
+
+  adminStore.logAction({
+    adminId: req.adminUser?.id || 'admin-01',
+    adminUsername: req.adminUser?.username || 'mirzobek',
+    action: 'DELETE_HOUSE_CATALOG_ITEM',
+    targetType: 'GAME_CATALOG',
+    targetId: id,
+    details: result,
+  });
+
+  return res.json({
+    success: true,
+    message:
+      result.mode === 'soft'
+        ? `Buyum ${result.usedByCount || 1} ta o‘quvchi tomonidan sotib olingani uchun yumshoq o‘chirildi (nofaol).`
+        : 'Buyum bazadan butunlay o‘chirildi.',
+    data: result,
   });
 });
 

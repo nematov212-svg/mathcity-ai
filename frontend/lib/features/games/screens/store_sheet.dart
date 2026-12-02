@@ -18,6 +18,7 @@ class StoreSheet extends StatefulWidget {
   final int currentStage;
   final Set<String> ownedItemIds;
   final Set<String> placedItemIds;
+  final List<StoreItem>? catalog;
   final Function(StoreItem item) onPurchaseItem;
   final Function(StoreItem item) onTogglePlacement;
 
@@ -27,6 +28,7 @@ class StoreSheet extends StatefulWidget {
     required this.currentStage,
     required this.ownedItemIds,
     required this.placedItemIds,
+    this.catalog,
     required this.onPurchaseItem,
     required this.onTogglePlacement,
   });
@@ -37,6 +39,7 @@ class StoreSheet extends StatefulWidget {
     required int currentStage,
     required Set<String> ownedItemIds,
     required Set<String> placedItemIds,
+    List<StoreItem>? catalog,
     required Function(StoreItem item) onPurchaseItem,
     required Function(StoreItem item) onTogglePlacement,
   }) {
@@ -63,6 +66,7 @@ class StoreSheet extends StatefulWidget {
                 currentStage: currentStage,
                 ownedItemIds: ownedItemIds,
                 placedItemIds: placedItemIds,
+                catalog: catalog,
                 onPurchaseItem: onPurchaseItem,
                 onTogglePlacement: onTogglePlacement,
               ),
@@ -83,6 +87,7 @@ class StoreSheet extends StatefulWidget {
           currentStage: currentStage,
           ownedItemIds: ownedItemIds,
           placedItemIds: placedItemIds,
+          catalog: catalog,
           onPurchaseItem: onPurchaseItem,
           onTogglePlacement: onTogglePlacement,
         ),
@@ -99,9 +104,12 @@ class _StoreSheetState extends State<StoreSheet> {
   bool _isPurchasing = false;
 
   List<StoreItem> get _filteredItems {
-    return kDefaultStoreCatalog.map((item) {
-      final isOwned = widget.ownedItemIds.contains(item.id);
-      final isPlaced = widget.placedItemIds.contains(item.id);
+    final source = (widget.catalog != null && widget.catalog!.isNotEmpty)
+        ? widget.catalog!
+        : kDefaultStoreCatalog;
+    return source.map((item) {
+      final isOwned = widget.ownedItemIds.contains(item.id) || item.isOwned;
+      final isPlaced = widget.placedItemIds.contains(item.id) || item.isPlaced;
       return item.copyWith(isOwned: isOwned, isPlaced: isPlaced);
     }).where((item) {
       if (_selectedCategory == StoreCategory.all) return true;
@@ -111,12 +119,22 @@ class _StoreSheetState extends State<StoreSheet> {
 
   Future<void> _handleBuy(StoreItem item) async {
     if (_isPurchasing) return;
-    if (widget.userCoins < item.price) {
+    if (widget.userCoins < item.finalPrice) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Coin yetmaydi! Yana ${item.price - widget.userCoins} coin kerak.',
+            'Coin yetmaydi! Yana ${item.finalPrice - widget.userCoins} coin kerak.',
             style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+          action: SnackBarAction(
+            label: 'Misol yeching',
+            textColor: Colors.amberAccent,
+            onPressed: () {
+              if (mounted) {
+                Navigator.of(context).pop();
+                context.push('/kids/exercise');
+              }
+            },
           ),
           backgroundColor: const Color(0xFFDC2626),
           behavior: SnackBarBehavior.floating,
@@ -129,7 +147,7 @@ class _StoreSheetState extends State<StoreSheet> {
     if (confirmed == true && mounted) {
       setState(() => _isPurchasing = true);
       try {
-        widget.onPurchaseItem(item);
+        await Future.sync(() => widget.onPurchaseItem(item));
       } finally {
         if (mounted) {
           setState(() => _isPurchasing = false);

@@ -14,6 +14,8 @@ export type HouseItemCategory =
   | 'vehicles'
   | 'interior';
 
+export type HouseTierRestriction = 'ALL' | 'PRO' | 'MAX';
+
 export interface HouseCatalogItem {
   id: string;
   name: string;
@@ -21,16 +23,198 @@ export interface HouseCatalogItem {
   price: number;
   description: string;
   xpReward: number;
-  stageNumber: number; // 1: Foundation, 2: Walls, 3: Roof, 4: Doors/Windows, 5: Yard, 6: Vehicles/Lights
-  prerequisite?: string; // e.g. 'requires_foundation', 'requires_wall'
+  stageNumber: number; // 1: Poydevor, 2: Devorlar, 3: Tomlar, 4: Eshik va deraza, 5: Hovli va ichki jihoz, 6: Transport va bezak
+  sortOrder?: number;
+  prerequisite?: string; // e.g. 'requires_foundation', 'requires_wall', or itemId
+  prerequisites?: string[];
+  dependencyLabel?: string;
+  tierRestriction?: HouseTierRestriction;
   zone: 'house' | 'yard' | 'driveway' | 'roof' | 'wall' | 'any';
   width: number;  // Grid cells width (typically 1 or 2)
   depth: number;  // Grid cells depth (typically 1 or 2)
   height: number; // Approximate 3D height
   defaultColor?: string;
   availableColors?: string[]; // E.g. for roofs: 5 free paint colors
+  modelUrl?: string;
+  modelLodUrl?: string;
+  thumbnailUrl?: string;
+  scale?: number;
+  posX?: number;
+  posY?: number;
+  posZ?: number;
+  rotX?: number;
+  rotY?: number;
+  rotZ?: number;
+  badge?: string | null; // 'Yangi' | 'Mashhur' | null
+  discountPercent?: number | null;
+  discountEndsAt?: string | null;
+  soldCount?: number;
   isSpecial?: boolean;
   isActive: boolean;
+  isDeleted?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+/**
+ * Canonical Category -> Construction Stage (1..6) mapping.
+ */
+export const HOUSE_CATEGORY_STAGE_MAP: Record<HouseItemCategory, number> = {
+  foundation: 1,
+  walls: 2,
+  roofs: 3,
+  doors: 4,
+  windows: 4,
+  yard: 5,
+  interior: 5,
+  vehicles: 6,
+  extras: 6,
+};
+
+export const HOUSE_CATEGORY_LABELS_UZ: Record<HouseItemCategory, string> = {
+  foundation: 'Poydevor',
+  walls: 'Devorlar',
+  roofs: 'Tomlar',
+  doors: 'Eshiklar',
+  windows: 'Derazalar',
+  yard: 'Hovli & Bog‘',
+  interior: 'Ichki jihozlar',
+  vehicles: 'Transport',
+  extras: 'Qo‘shimcha bezak',
+};
+
+const DEFAULT_PREREQ_BY_STAGE: Record<number, string> = {
+  1: '',
+  2: 'requires_foundation',
+  3: 'requires_wall',
+  4: 'requires_wall',
+  5: 'requires_foundation',
+  6: 'requires_roof',
+};
+
+const MAX_EXCLUSIVE_IDS = new Set([
+  'helicopter',
+  'helipad',
+  'swimming_pool',
+  'smart_home_hub',
+  'luxury_villa_gate',
+  'limousine',
+  'solar_villa_roof',
+]);
+
+const PRO_EXCLUSIVE_IDS = new Set([
+  'sports_car',
+  'modern_glass_wall',
+  'reinforced_basement',
+  'gazebo',
+  'fountain',
+  'luxury_chandelier',
+  'observatory_dome',
+  'tesla_ev',
+]);
+
+export function formatDependencyLabel(
+  prerequisite: string | undefined,
+  prerequisites: string[] = [],
+  stageNumber: number = 1,
+  catalog: HouseCatalogItem[] = INITIAL_HOUSE_CATALOG
+): string {
+  const list = prerequisites.length > 0 ? prerequisites : (prerequisite ? [prerequisite] : []);
+  if (list.length === 0) {
+    return stageNumber <= 1
+      ? 'Boshlang‘ich bosqich (shartsiz)'
+      : `Talab: ${Math.max(1, stageNumber - 1)}-bosqich sotib olingan bo‘lishi kerak`;
+  }
+  const labels = list.map((dep) => {
+    switch (dep) {
+      case 'requires_foundation':
+        return 'Poydevor (1-bosqich)';
+      case 'requires_wall':
+        return 'Devorlar (2-bosqich)';
+      case 'requires_roof':
+        return 'Uy tomi (3-bosqich)';
+      case 'requires_door_window':
+        return 'Eshik va deraza (4-bosqich)';
+      case 'requires_yard':
+        return 'Hovli (5-bosqich)';
+      default: {
+        const found = catalog.find((c) => c.id === dep);
+        return found ? found.name : dep;
+      }
+    }
+  });
+  return `Talab: ${labels.join(', ')} sotib olingan bo‘lishi kerak`;
+}
+
+export function enrichHouseCatalogItem(
+  item: HouseCatalogItem,
+  index: number = 0,
+  catalog: HouseCatalogItem[] = INITIAL_HOUSE_CATALOG
+): HouseCatalogItem {
+  const normalizedCat = (String(item.category || 'extras') === 'roof'
+    ? 'roofs'
+    : String(item.category || 'extras')) as HouseItemCategory;
+  const stage =
+    typeof item.stageNumber === 'number' && item.stageNumber >= 1 && item.stageNumber <= 6
+      ? item.stageNumber
+      : HOUSE_CATEGORY_STAGE_MAP[normalizedCat] || 1;
+  const price = Math.max(1, Math.min(500, Math.round(Number(item.price) || (stage * 35))));
+  const prereq =
+    item.prerequisite !== undefined
+      ? item.prerequisite
+      : DEFAULT_PREREQ_BY_STAGE[stage] || '';
+  const prereqs =
+    Array.isArray(item.prerequisites) && item.prerequisites.length > 0
+      ? item.prerequisites
+      : (prereq ? [prereq] : []);
+  const tier: HouseTierRestriction =
+    item.tierRestriction === 'PRO' || item.tierRestriction === 'MAX' || item.tierRestriction === 'ALL'
+      ? item.tierRestriction
+      : MAX_EXCLUSIVE_IDS.has(item.id)
+        ? 'MAX'
+        : PRO_EXCLUSIVE_IDS.has(item.id)
+          ? 'PRO'
+          : 'ALL';
+
+  return {
+    ...item,
+    category: normalizedCat,
+    stageNumber: stage,
+    price,
+    sortOrder: typeof item.sortOrder === 'number' ? item.sortOrder : index + 1,
+    xpReward: Math.max(5, Math.round(Number(item.xpReward) || Math.round(price * 0.9))),
+    prerequisite: prereq || undefined,
+    prerequisites: prereqs,
+    dependencyLabel:
+      item.dependencyLabel && item.dependencyLabel !== '—'
+        ? item.dependencyLabel
+        : formatDependencyLabel(prereq, prereqs, stage, catalog),
+    tierRestriction: tier,
+    scale: Number(item.scale ?? 1.0) || 1.0,
+    posX: Number(item.posX ?? 0) || 0,
+    posY: Number(item.posY ?? 0) || 0,
+    posZ: Number(item.posZ ?? 0) || 0,
+    rotX: Number(item.rotX ?? 0) || 0,
+    rotY: Number(item.rotY ?? 0) || 0,
+    rotZ: Number(item.rotZ ?? 0) || 0,
+    badge: item.badge || (index % 11 === 0 ? 'Mashhur' : index % 17 === 0 ? 'Yangi' : null),
+    discountPercent: item.discountPercent ?? null,
+    discountEndsAt: item.discountEndsAt ?? null,
+    soldCount: Math.max(0, Math.round(Number(item.soldCount) || 0)),
+    isActive: item.isActive !== false && item.isDeleted !== true,
+    isDeleted: item.isDeleted === true,
+  };
+}
+
+export function toHouseCatalogDto(item: HouseCatalogItem, allCatalog: HouseCatalogItem[] = INITIAL_HOUSE_CATALOG) {
+  const e = enrichHouseCatalogItem(item, 0, allCatalog);
+  return {
+    ...e,
+    // Canonical aliases for backward compatibility across Admin + App + Tests (no undefined anywhere)
+    stage: e.stageNumber,
+    coinPrice: e.price,
+    dependency: e.dependencyLabel || '—',
+  };
 }
 
 export const ROOF_COLORS = [

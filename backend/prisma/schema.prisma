@@ -837,12 +837,93 @@ model PaymentRecord {
   orderId       String?   @map("order_id")
   maskedCard    String?   @map("masked_card")
   paidAt        DateTime? @map("paid_at")
+  refundedAt    DateTime? @map("refunded_at")
+  refundReason  String?   @map("refund_reason")
+  refundedBy    String?   @map("refunded_by")
   createdAt     DateTime  @default(now()) @map("created_at")
   updatedAt     DateTime  @updatedAt @map("updated_at")
 
   @@index([userId, status])
   @@index([planTier, status, paidAt])
   @@map("payments")
+}
+
+model HouseStoreItem {
+  id                String    @id
+  name              String
+  category          String    @default("extras")
+  stageNumber       Int       @default(1) @map("stage_number")
+  price             Int       @default(50)
+  sortOrder         Int       @default(0) @map("sort_order")
+  description       String    @default("")
+  xpReward          Int       @default(10) @map("xp_reward")
+  prerequisite      String?
+  prerequisitesJson Json?     @map("prerequisites_json")
+  dependencyLabel   String    @default("—") @map("dependency_label")
+  tierRestriction   String    @default("ALL") @map("tier_restriction") // "ALL" | "PRO" | "MAX"
+  zone              String    @default("any")
+  width             Int       @default(1)
+  depth             Int       @default(1)
+  height            Float     @default(1.0)
+  defaultColor      String?   @map("default_color")
+  availableColors   Json?     @map("available_colors")
+  modelUrl          String?   @map("model_url")
+  modelLodUrl       String?   @map("model_lod_url")
+  thumbnailUrl      String?   @map("thumbnail_url")
+  scale             Float     @default(1.0)
+  posX              Float     @default(0.0) @map("pos_x")
+  posY              Float     @default(0.0) @map("pos_y")
+  posZ              Float     @default(0.0) @map("pos_z")
+  rotX              Float     @default(0.0) @map("rot_x")
+  rotY              Float     @default(0.0) @map("rot_y")
+  rotZ              Float     @default(0.0) @map("rot_z")
+  badge             String?
+  discountPercent   Int?      @map("discount_percent")
+  discountEndsAt    DateTime? @map("discount_ends_at")
+  soldCount         Int       @default(0) @map("sold_count")
+  isSpecial         Boolean   @default(false) @map("is_special")
+  isActive          Boolean   @default(true) @map("is_active")
+  isDeleted         Boolean   @default(false) @map("is_deleted")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  @@index([category, stageNumber, sortOrder])
+  @@index([isActive, isDeleted])
+  @@map("house_store_items")
+}
+
+model AdminBonus {
+  id                String   @id
+  userId            String   @map("user_id")
+  studentName       String   @default("O‘quvchi") @map("student_name")
+  studentUsername   String   @default("—") @map("student_username")
+  bonusType         String   @default("COIN") @map("bonus_type") // "COIN" | "XP" | "PRO_DAYS" | "MAX_DAYS"
+  coinsGranted      Int      @default(0) @map("coins_granted")
+  xpGranted         Int      @default(0) @map("xp_granted")
+  proDaysGranted    Int      @default(0) @map("pro_days_granted")
+  maxDaysGranted    Int      @default(0) @map("max_days_granted")
+  reason            String
+  adminId           String   @default("admin") @map("admin_id")
+  adminName         String   @default("MathCity Admin") @map("admin_name")
+  isRevenueIncluded Boolean  @default(false) @map("is_revenue_included")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@map("admin_bonuses")
+}
+
+model OwnerCardConfig {
+  id            String   @id @default("primary")
+  maskedCard    String   @map("masked_card")
+  last4         String   @default("7821")
+  brand         String   @default("HUMO") // "HUMO" | "UZCARD" | "VISA" | "MASTERCARD"
+  holderName    String   @default("MathCity AI") @map("holder_name")
+  providerToken String?  @map("provider_token")
+  isVerified    Boolean  @default(true) @map("is_verified")
+  updatedBy     String   @default("MathCity Admin") @map("updated_by")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@map("owner_card_configs")
 }
 
 model PlatformConfig {

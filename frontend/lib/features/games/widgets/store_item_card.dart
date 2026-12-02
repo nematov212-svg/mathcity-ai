@@ -26,8 +26,10 @@ class StoreItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = HouseBuildColors.of(context);
-    final isLocked = item.unlockStage > currentStage;
-    final canAfford = userCoins >= item.price;
+    final isLocked = !item.isOwned &&
+        (item.isLockedByServer ?? (item.unlockStage > currentStage));
+    final displayPrice = item.finalPrice;
+    final canAfford = userCoins >= displayPrice;
 
     return Container(
       decoration: BoxDecoration(
@@ -51,12 +53,13 @@ class StoreItemCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // 1. Top Illustration Box with Badge or Lock
+                // 1. Top Illustration / Thumbnail Box with Badge or Lock
                 Stack(
                   children: [
                     Container(
                       height: 88,
                       width: double.infinity,
+                      clipBehavior: Clip.antiAlias,
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [
@@ -68,19 +71,36 @@ class StoreItemCard extends StatelessWidget {
                         ),
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      child: Center(
-                        child: Icon(
-                          item.icon,
-                          size: 38,
-                          color: isLocked
-                              ? colors.textMuted.withValues(alpha: 0.6)
-                              : item.accentColor,
-                        ),
-                      ),
+                      child: (item.thumbnailUrl != null &&
+                              item.thumbnailUrl!.isNotEmpty)
+                          ? Image.network(
+                              item.thumbnailUrl!,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Center(
+                                child: Icon(
+                                  item.icon,
+                                  size: 38,
+                                  color: isLocked
+                                      ? colors.textMuted.withValues(alpha: 0.6)
+                                      : item.accentColor,
+                                ),
+                              ),
+                            )
+                          : Center(
+                              child: Icon(
+                                item.icon,
+                                size: 38,
+                                color: isLocked
+                                    ? colors.textMuted.withValues(alpha: 0.6)
+                                    : item.accentColor,
+                              ),
+                            ),
                     ),
 
-                    // Badges (Yangi, Mashhur, etc.)
-                    if (item.badge != null && !item.isOwned && !isLocked)
+                    // Badges (Yangi, Mashhur, PRO/MAX, etc.)
+                    if ((item.badge != null || item.tierRestriction != 'ALL') &&
+                        !item.isOwned &&
+                        !isLocked)
                       Positioned(
                         top: 6,
                         left: 6,
@@ -92,7 +112,32 @@ class StoreItemCard extends StatelessWidget {
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
-                            item.badge!,
+                            item.tierRestriction != 'ALL'
+                                ? item.tierRestriction
+                                : item.badge!,
+                            style: const TextStyle(
+                              fontSize: 9,
+                              fontWeight: FontWeight.w900,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+
+                    // Discount pill
+                    if (item.hasDiscount && !item.isOwned)
+                      Positioned(
+                        bottom: 6,
+                        right: 6,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 5, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF10B981),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            '-${item.discountPercent}%',
                             style: const TextStyle(
                               fontSize: 9,
                               fontWeight: FontWeight.w900,
@@ -163,7 +208,9 @@ class StoreItemCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     isLocked
-                        ? '${item.unlockStage}-bosqichda ochiladi'
+                        ? (item.lockReason ??
+                            item.dependencyLabel ??
+                            '${item.unlockStage}-bosqichda ochiladi')
                         : item.description,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -189,7 +236,7 @@ class StoreItemCard extends StatelessWidget {
                         const CoinIcon(size: 14),
                         const SizedBox(width: 4),
                         Text(
-                          '${item.price}',
+                          '$displayPrice',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w900,

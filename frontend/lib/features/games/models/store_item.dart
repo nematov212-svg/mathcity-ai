@@ -16,20 +16,63 @@ enum StoreCategory {
   final IconData icon;
 
   const StoreCategory(this.key, this.title, this.icon);
+
+  static StoreCategory fromBackend(String raw) {
+    switch (raw.toLowerCase().trim()) {
+      case 'foundation':
+      case 'materials':
+        return StoreCategory.materials;
+      case 'walls':
+        return StoreCategory.walls;
+      case 'roof':
+      case 'roofs':
+        return StoreCategory.roof;
+      case 'doors':
+      case 'windows':
+      case 'doors_windows':
+        return StoreCategory.doorsWindows;
+      case 'interior':
+        return StoreCategory.interior;
+      case 'yard':
+        return StoreCategory.yard;
+      case 'vehicles':
+      case 'extras':
+      case 'decor':
+      default:
+        return StoreCategory.decor;
+    }
+  }
 }
 
-/// Store item item model
+/// Store item model
 class StoreItem {
   final String id;
   final String name;
   final String description;
   final StoreCategory category;
+  final String? backendCategory;
   final int price;
+  final int? effectivePrice;
+  final int? discountPercent;
   final int unlockStage; // 1 to 6
   final String? badge; // 'Yangi', 'Mashhur', etc.
   final IconData icon;
   final Color accentColor;
   final String? defaultColor;
+  final String? thumbnailUrl;
+  final String? modelUrl;
+  final String? modelLodUrl;
+  final double scale;
+  final double posX;
+  final double posY;
+  final double posZ;
+  final double rotX;
+  final double rotY;
+  final double rotZ;
+  final String? dependencyLabel;
+  final String tierRestriction;
+  final bool? isLockedByServer;
+  final String? lockReason;
   final bool isOwned;
   final bool isPlaced;
 
@@ -38,18 +81,112 @@ class StoreItem {
     required this.name,
     required this.description,
     required this.category,
+    this.backendCategory,
     required this.price,
+    this.effectivePrice,
+    this.discountPercent,
     required this.unlockStage,
     this.badge,
     required this.icon,
     required this.accentColor,
     this.defaultColor,
+    this.thumbnailUrl,
+    this.modelUrl,
+    this.modelLodUrl,
+    this.scale = 1.0,
+    this.posX = 0.0,
+    this.posY = 0.0,
+    this.posZ = 0.0,
+    this.rotX = 0.0,
+    this.rotY = 0.0,
+    this.rotZ = 0.0,
+    this.dependencyLabel,
+    this.tierRestriction = 'ALL',
+    this.isLockedByServer,
+    this.lockReason,
     this.isOwned = false,
     this.isPlaced = false,
   });
 
   int get stage => unlockStage;
+  int get finalPrice => effectivePrice ?? price;
+  bool get hasDiscount =>
+      discountPercent != null && discountPercent! > 0 && finalPrice < price;
   int get xpReward => (price ~/ 5).clamp(5, 50);
+
+  factory StoreItem.fromJson(
+    Map<String, dynamic> json, {
+    Set<String> ownedIds = const {},
+    Set<String> placedIds = const {},
+  }) {
+    final id = (json['id'] ?? '').toString();
+    final rawCat = (json['category'] ?? 'extras').toString();
+    final cat = StoreCategory.fromBackend(rawCat);
+    final rawPrice =
+        (json['price'] as num?)?.toInt() ?? (json['coinPrice'] as num?)?.toInt() ?? 50;
+    final effPrice = (json['effectivePrice'] as num?)?.toInt() ?? rawPrice;
+    final stg =
+        (json['stageNumber'] as num?)?.toInt() ?? (json['stage'] as num?)?.toInt() ?? 1;
+
+    IconData iconData = cat.icon;
+    Color accent = const Color(0xFF6366F1);
+    switch (cat) {
+      case StoreCategory.materials:
+        accent = const Color(0xFF10B981);
+        break;
+      case StoreCategory.walls:
+        accent = const Color(0xFF3B82F6);
+        break;
+      case StoreCategory.roof:
+        accent = const Color(0xFFEA580C);
+        break;
+      case StoreCategory.doorsWindows:
+        accent = const Color(0xFF8B5CF6);
+        break;
+      case StoreCategory.interior:
+        accent = const Color(0xFFD97706);
+        break;
+      case StoreCategory.yard:
+        accent = const Color(0xFF16A34A);
+        break;
+      case StoreCategory.decor:
+      case StoreCategory.all:
+        accent = const Color(0xFF6366F1);
+        break;
+    }
+
+    return StoreItem(
+      id: id,
+      name: (json['name'] ?? id).toString(),
+      description: (json['description'] ?? '').toString(),
+      category: cat,
+      backendCategory: rawCat,
+      price: rawPrice,
+      effectivePrice: effPrice,
+      discountPercent: (json['discountPercent'] as num?)?.toInt(),
+      unlockStage: stg.clamp(1, 6),
+      badge: json['badge']?.toString(),
+      icon: iconData,
+      accentColor: accent,
+      defaultColor: json['defaultColor']?.toString(),
+      thumbnailUrl: json['thumbnailUrl']?.toString(),
+      modelUrl: json['modelUrl']?.toString(),
+      modelLodUrl: json['modelLodUrl']?.toString(),
+      scale: (json['scale'] as num?)?.toDouble() ?? 1.0,
+      posX: (json['posX'] as num?)?.toDouble() ?? 0.0,
+      posY: (json['posY'] as num?)?.toDouble() ?? 0.0,
+      posZ: (json['posZ'] as num?)?.toDouble() ?? 0.0,
+      rotX: (json['rotX'] as num?)?.toDouble() ?? 0.0,
+      rotY: (json['rotY'] as num?)?.toDouble() ?? 0.0,
+      rotZ: (json['rotZ'] as num?)?.toDouble() ?? 0.0,
+      dependencyLabel: json['dependencyLabel']?.toString() ?? json['dependency']?.toString(),
+      tierRestriction: (json['tierRestriction'] ?? 'ALL').toString(),
+      isLockedByServer: json['isLocked'] as bool?,
+      lockReason: json['lockReason']?.toString(),
+      isOwned: (json['isOwned'] as bool?) ?? ownedIds.contains(id),
+      isPlaced: (json['isPlaced'] as bool?) ?? placedIds.contains(id),
+    );
+  }
 
   StoreItem copyWith({
     bool? isOwned,
@@ -60,12 +197,29 @@ class StoreItem {
       name: name,
       description: description,
       category: category,
+      backendCategory: backendCategory,
       price: price,
+      effectivePrice: effectivePrice,
+      discountPercent: discountPercent,
       unlockStage: unlockStage,
       badge: badge,
       icon: icon,
       accentColor: accentColor,
       defaultColor: defaultColor,
+      thumbnailUrl: thumbnailUrl,
+      modelUrl: modelUrl,
+      modelLodUrl: modelLodUrl,
+      scale: scale,
+      posX: posX,
+      posY: posY,
+      posZ: posZ,
+      rotX: rotX,
+      rotY: rotY,
+      rotZ: rotZ,
+      dependencyLabel: dependencyLabel,
+      tierRestriction: tierRestriction,
+      isLockedByServer: isLockedByServer,
+      lockReason: lockReason,
       isOwned: isOwned ?? this.isOwned,
       isPlaced: isPlaced ?? this.isPlaced,
     );

@@ -202,6 +202,9 @@ class _HouseBuildingScreenState extends ConsumerState<HouseBuildingScreen>
   // Inventory & Store State
   final Set<String> _ownedItemIds = {};
   final Set<String> _placedItemIds = {};
+  List<StoreItem> _serverCatalog = [];
+  List<Map<String, dynamic>> _placedItemsPayload = [];
+  String? _coinDeltaNotice;
 
   // Onboarding Tooltip State
   int _tooltipStep = 0;
@@ -316,19 +319,64 @@ class _HouseBuildingScreenState extends ConsumerState<HouseBuildingScreen>
         final data = res.data['data'];
         final stage = (data['currentStage'] as num?)?.toInt() ?? cachedStage;
         final myState = data['myState'] as Map<String, dynamic>? ?? {};
-        final placedRaw = myState['placedItems'] as List? ?? [];
-        final inventoryList = (myState['inventory'] as List? ?? [])
-            .map((e) => e.toString())
+        final placedRaw = (myState['placed'] as List?) ?? (myState['placedItems'] as List?) ?? [];
+        final ownedRaw = (myState['owned'] as List?) ?? (myState['inventory'] as List?) ?? [];
+        final ownedList = ownedRaw.map((e) => e.toString()).toSet();
+        final placedIdSet = <String>{};
+        final placedPayload = <Map<String, dynamic>>[];
+
+        final rawCatalog = (data['catalog'] as List?) ?? [];
+        final catalogById = <String, Map<String, dynamic>>{};
+        for (final entry in rawCatalog) {
+          if (entry is Map) {
+            final map = Map<String, dynamic>.from(entry);
+            final cid = (map['id'] ?? '').toString();
+            if (cid.isNotEmpty) catalogById[cid] = map;
+          }
+        }
+
+        for (final p in placedRaw) {
+          if (p is Map && p['itemId'] != null) {
+            final pMap = Map<String, dynamic>.from(p);
+            final pid = pMap['itemId'].toString();
+            placedIdSet.add(pid);
+            final meta = catalogById[pid];
+            if (meta != null) {
+              pMap['modelUrl'] ??= meta['modelUrl'];
+              pMap['modelLodUrl'] ??= meta['modelLodUrl'];
+              pMap['scale'] ??= meta['scale'];
+              pMap['posX'] ??= meta['posX'];
+              pMap['posY'] ??= meta['posY'];
+              pMap['posZ'] ??= meta['posZ'];
+              pMap['rotX'] ??= meta['rotX'];
+              pMap['rotY'] ??= meta['rotY'];
+              pMap['rotZ'] ??= meta['rotZ'];
+            }
+            placedPayload.add(pMap);
+          }
+        }
+
+        final parsedCatalog = rawCatalog
+            .whereType<Map>()
+            .map((e) => StoreItem.fromJson(
+                  Map<String, dynamic>.from(e),
+                  ownedIds: ownedList,
+                  placedIds: placedIdSet,
+                ))
             .toList();
 
         if (mounted) {
           setState(() {
             _currentStage = stage;
-            _ownedItemIds.addAll(inventoryList);
-            for (final p in placedRaw) {
-              if (p is Map && p['itemId'] != null) {
-                _placedItemIds.add(p['itemId'].toString());
-              }
+            _ownedItemIds
+              ..clear()
+              ..addAll(ownedList);
+            _placedItemIds
+              ..clear()
+              ..addAll(placedIdSet);
+            _placedItemsPayload = placedPayload;
+            if (parsedCatalog.isNotEmpty) {
+              _serverCatalog = parsedCatalog;
             }
             _isLoading = false;
           });
@@ -353,6 +401,7 @@ class _HouseBuildingScreenState extends ConsumerState<HouseBuildingScreen>
     if (!_isSceneReady) return;
     postMessageToHouseGame('LOAD_STATE', {
       'stage': _currentStage,
+      'placedItems': _placedItemsPayload,
       'isDark': _isNightMode,
     });
   }
@@ -501,6 +550,8 @@ class _HouseBuildingScreenState extends ConsumerState<HouseBuildingScreen>
 
   /// Open Construction Store Bottom Sheet / Dialog
   void _openStore() {
+    // Refresh latest live catalog from backend in background
+    _loadGameData();
     final student = ref.read(studentProvider).student;
     final userCoins = student?.coinBalance ?? 0;
 
@@ -510,52 +561,109 @@ class _HouseBuildingScreenState extends ConsumerState<HouseBuildingScreen>
       currentStage: _currentStage,
       ownedItemIds: _ownedItemIds,
       placedItemIds: _placedItemIds,
+      catalog: _serverCatalog,
       onPurchaseItem: (item) => _handleStorePurchase(item),
       onTogglePlacement: (item) => _handleTogglePlacement(item),
     );
   }
 
-  Future<void> _handleStorePurchase(StoreItem item) async {
-    final student = ref.read(studentProvider).student;
-    final userCoins = student?.coinBalance ?? 0;
-
-    if (userCoins < item.price) {
-      _showSnackbar('Xarid qilish uchun coin yetarli emas!', isError: true);
-      return;
-    }
-
-    try {
-      await ApiClient().dio.post(
-        '/games/house-building/buy',
-        data: {'itemId': item.id},
-        options: Options(
-          validateStatus: (status) => true,
-          sendTimeout: const Duration(seconds: 5),
-          receiveTimeout: const Duration(seconds: 5),
-        ),
-      );
-    } catch (e) {
-      debugPrint('Store purchase fallback: $e');
-    }
-
-    ref.read(studentProvider.notifier).updateCoins(-item.price);
-    ref.read(studentProvider.notifier).updateXP(item.xpReward);
-
-    setState(() {
-      _ownedItemIds.add(item.id);
-      _placedItemIds.add(item.id);
-    });
-
-    postMessageToHouseGame('ITEM_PLACED', {
-      'item': {
-        'itemId': item.id,
-        'name': item.name,
-        'category': item.category.name,
-        'stage': item.stage,
+  void _triggerCoinSpendBadge(int spent) {
+    if (!mounted || spent <= 0) return;
+    setState(() => _coinDeltaNotice = '-$spent coin');
+    Future.delayed(const Duration(milliseconds: 2200), () {
+      if (mounted) {
+        setState(() => _coinDeltaNotice = null);
       }
     });
+  }
 
-    _showSnackbar('«${item.name}» xarid qilindi va o‘rnatildi! (+${item.xpReward} XP)');
+  Future<void> _handleStorePurchase(StoreItem item) async {
+    final student = ref.read(studentProvider).student;
+    final prevCoins = student?.coinBalance ?? 0;
+
+    try {
+      final res = await ApiClient().dio.post(
+            '/games/house-building/buy',
+            data: {'itemId': item.id},
+            options: Options(
+              validateStatus: (status) => true,
+              sendTimeout: const Duration(seconds: 6),
+              receiveTimeout: const Duration(seconds: 6),
+            ),
+          );
+
+      final body = res.data is Map ? Map<String, dynamic>.from(res.data) : <String, dynamic>{};
+      if (res.statusCode != 200 || body['success'] != true) {
+        final errMsg = (body['error'] ?? 'Sotib olish amalga oshmadi.').toString();
+        final code = (body['code'] ?? '').toString();
+        if (code == 'INSUFFICIENT_COINS' && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(errMsg, style: const TextStyle(fontWeight: FontWeight.w700)),
+              backgroundColor: const Color(0xFFDC2626),
+              behavior: SnackBarBehavior.floating,
+              action: SnackBarAction(
+                label: 'Misol yechish',
+                textColor: Colors.amberAccent,
+                onPressed: () {
+                  if (mounted) context.push('/kids/exercise');
+                },
+              ),
+            ),
+          );
+        } else {
+          _showSnackbar(errMsg, isError: true);
+        }
+        return;
+      }
+
+      final payload = body['data'] is Map ? Map<String, dynamic>.from(body['data']) : <String, dynamic>{};
+      final spent = (payload['coinsSpent'] as num?)?.toInt() ?? item.finalPrice;
+      final serverCoins = (payload['newCoinBalance'] as num?)?.toInt();
+      final xpEarned = (payload['xpEarned'] as num?)?.toInt() ?? item.xpReward;
+
+      if (serverCoins != null) {
+        final delta = serverCoins - prevCoins;
+        if (delta != 0) {
+          ref.read(studentProvider.notifier).updateCoins(delta);
+        }
+      }
+      if (xpEarned > 0) {
+        ref.read(studentProvider.notifier).updateXP(xpEarned);
+      }
+      ref.read(studentProvider.notifier).refreshProfile();
+
+      setState(() {
+        _ownedItemIds.add(item.id);
+        _placedItemIds.add(item.id);
+      });
+
+      _triggerCoinSpendBadge(spent);
+
+      postMessageToHouseGame('ITEM_PLACED', {
+        'item': {
+          'instanceId': 'placed_${item.id}',
+          'itemId': item.id,
+          'name': item.name,
+          'category': item.backendCategory ?? item.category.name,
+          'stage': item.stage,
+          'modelUrl': item.modelUrl,
+          'modelLodUrl': item.modelLodUrl,
+          'scale': item.scale,
+          'posX': item.posX,
+          'posY': item.posY,
+          'posZ': item.posZ,
+          'rotX': item.rotX,
+          'rotY': item.rotY,
+          'rotZ': item.rotZ,
+        }
+      });
+
+      _showSnackbar('«${item.name}» xarid qilindi (-$spent coin, +$xpEarned XP)!');
+      _loadGameData();
+    } catch (e) {
+      _showSnackbar('Server bilan aloqa xatosi: qayta urinib ko‘ring.', isError: true);
+    }
   }
 
   void _handleTogglePlacement(StoreItem item) {
@@ -780,6 +888,47 @@ class _HouseBuildingScreenState extends ConsumerState<HouseBuildingScreen>
                     ),
                   ),
                 ),
+
+                // Floating "-N coin" purchase animation badge
+                if (_coinDeltaNotice != null)
+                  Positioned(
+                    top: 68,
+                    right: 22,
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0.0, end: 1.0),
+                      duration: const Duration(milliseconds: 450),
+                      builder: (ctx, val, child) => Opacity(
+                        opacity: (1.0 - (val * 0.15)).clamp(0.0, 1.0),
+                        child: Transform.translate(
+                          offset: Offset(0, -14 * val),
+                          child: child,
+                        ),
+                      ),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEF4444),
+                          borderRadius: BorderRadius.circular(18),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Colors.black26,
+                              blurRadius: 8,
+                              offset: Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: Text(
+                          _coinDeltaNotice!,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
 
                 // Loading overlay
                 if (_isLoading)

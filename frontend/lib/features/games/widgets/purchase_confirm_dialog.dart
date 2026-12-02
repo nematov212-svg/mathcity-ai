@@ -83,7 +83,7 @@ class PurchaseConfirmDialog extends StatelessWidget {
 
             // Question prompt
             Text(
-              '${item.name} uchun ${item.price} coin to‘lanadi. Sotib olasizmi?',
+              '${item.name} uchun ${item.finalPrice} coin to‘lanadi. Sotib olasizmi?',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,

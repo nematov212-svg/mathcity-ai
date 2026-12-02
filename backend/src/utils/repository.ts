@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import { prisma, isDatabaseHealthy } from '../db/client.js';
 import { config } from '../config/env.js';
 import { platformConfigStore } from '../modules/admin/platformConfigStore.js';
+import { supportSocketManager } from '../modules/support/support.socket.js';
 
 import {
   initialLessons,
@@ -59,8 +60,14 @@ import {
 import {
   INITIAL_HOUSE_CATALOG,
   HouseCatalogItem,
+  HouseItemCategory,
+  HouseTierRestriction,
+  HOUSE_CATEGORY_STAGE_MAP,
   ROOF_COLORS,
   getCatalogItemById,
+  enrichHouseCatalogItem,
+  toHouseCatalogDto,
+  formatDependencyLabel,
 } from '../config/houseBuildingCatalog.js';
 
 export interface PlacedHouseItem {
@@ -543,7 +550,9 @@ class DataRepository {
     },
   ];
 
-  private houseCatalog: HouseCatalogItem[] = [...INITIAL_HOUSE_CATALOG];
+  private houseCatalog: HouseCatalogItem[] = INITIAL_HOUSE_CATALOG.map((item, idx) =>
+    enrichHouseCatalogItem(item, idx, INITIAL_HOUSE_CATALOG)
+  );
   public activeGameSessions = new Map<string, { sessionId: string; userId: string; gameId: string; startedAt: number; completed: boolean }>();
   private supportThreads = new Map<
     string,
@@ -1973,6 +1982,13 @@ class DataRepository {
         }
       } catch (e: any) {
         console.warn('⚠️ [Database Sync] AI Conversations preload notice:', e?.message);
+      }
+
+      // 6. Load & migrate 3D House Store catalog in PostgreSQL
+      try {
+        await this.initHouseStoreFromDatabase();
+      } catch (e: any) {
+        console.warn('⚠️ [Database Sync] House store preload notice:', e?.message);
       }
     } catch (err: any) {
       console.warn('⚠️ [Database Sync] initFromDatabase notice:', err?.message);
@@ -4973,25 +4989,526 @@ class DataRepository {
   }
 
   // --- Professional 3D House Building Engine & Sandbox State ---
-  getHouseCatalog(): HouseCatalogItem[] {
-    return this.houseCatalog;
+  private mapDbRowToHouseItem(row: any, idx: number, refCatalog: HouseCatalogItem[]): HouseCatalogItem {
+    let prereqs: string[] = [];
+    if (Array.isArray(row.prerequisitesJson)) {
+      prereqs = row.prerequisitesJson.map(String);
+    } else if (typeof row.prerequisitesJson === 'string' && row.prerequisitesJson.trim()) {
+      try {
+        const parsed = JSON.parse(row.prerequisitesJson);
+        if (Array.isArray(parsed)) prereqs = parsed.map(String);
+      } catch (_) {}
+    }
+    const raw: HouseCatalogItem = {
+      id: row.id,
+      name: row.name || row.id,
+      category: (row.category || 'extras') as HouseItemCategory,
+      stageNumber: typeof row.stageNumber === 'number' ? row.stageNumber : 1,
+      price: typeof row.price === 'number' ? row.price : 30,
+      sortOrder: typeof row.sortOrder === 'number' ? row.sortOrder : idx + 1,
+      xpReward: typeof row.xpReward === 'number' ? row.xpReward : 20,
+      description: row.description || '',
+      prerequisite: row.prerequisite || prereqs[0] || undefined,
+      prerequisites: prereqs,
+      dependencyLabel: row.dependencyLabel || undefined,
+      tierRestriction: (row.tierRestriction as HouseTierRestriction) || 'ALL',
+      zone: (row.zone || 'any') as any,
+      width: typeof row.width === 'number' ? row.width : 1,
+      depth: typeof row.depth === 'number' ? row.depth : 1,
+      height: typeof row.height === 'number' ? row.height : 1.0,
+      defaultColor: row.defaultColor || undefined,
+      availableColors: Array.isArray(row.availableColors) ? row.availableColors : undefined,
+      modelUrl: row.modelUrl || undefined,
+      modelLodUrl: row.modelLodUrl || undefined,
+      thumbnailUrl: row.thumbnailUrl || undefined,
+      scale: typeof row.scale === 'number' ? row.scale : 1.0,
+      posX: typeof row.posX === 'number' ? row.posX : 0,
+      posY: typeof row.posY === 'number' ? row.posY : 0,
+      posZ: typeof row.posZ === 'number' ? row.posZ : 0,
+      rotX: typeof row.rotX === 'number' ? row.rotX : 0,
+      rotY: typeof row.rotY === 'number' ? row.rotY : 0,
+      rotZ: typeof row.rotZ === 'number' ? row.rotZ : 0,
+      badge: row.badge || null,
+      discountPercent: row.discountPercent ?? null,
+      discountEndsAt: row.discountEndsAt ? new Date(row.discountEndsAt).toISOString() : null,
+      soldCount: typeof row.soldCount === 'number' ? row.soldCount : 0,
+      isSpecial: row.isSpecial === true,
+      isActive: row.isActive !== false && row.isDeleted !== true,
+      isDeleted: row.isDeleted === true,
+      createdAt: row.createdAt ? new Date(row.createdAt).toISOString() : undefined,
+      updatedAt: row.updatedAt ? new Date(row.updatedAt).toISOString() : undefined,
+    };
+    return enrichHouseCatalogItem(raw, idx, refCatalog);
+  }
+
+  private async persistHouseItemToDb(item: HouseCatalogItem): Promise<void> {
+    if (!isDatabaseHealthy()) return;
+    try {
+      const e = enrichHouseCatalogItem(item, item.sortOrder ?? 0, this.houseCatalog);
+      await (prisma as any).houseStoreItem?.upsert({
+        where: { id: e.id },
+        create: {
+          id: e.id,
+          name: e.name,
+          category: e.category,
+          stageNumber: e.stageNumber ?? 1,
+          price: e.price,
+          sortOrder: e.sortOrder ?? 1,
+          xpReward: e.xpReward ?? 10,
+          description: e.description || '',
+          prerequisite: e.prerequisite || null,
+          prerequisitesJson: e.prerequisites || [],
+          dependencyLabel: e.dependencyLabel || '—',
+          tierRestriction: e.tierRestriction || 'ALL',
+          zone: e.zone || 'any',
+          width: e.width || 1,
+          depth: e.depth || 1,
+          height: e.height || 1.0,
+          defaultColor: e.defaultColor || null,
+          availableColors: e.availableColors || null,
+          modelUrl: e.modelUrl || null,
+          modelLodUrl: e.modelLodUrl || null,
+          thumbnailUrl: e.thumbnailUrl || null,
+          scale: e.scale ?? 1.0,
+          posX: e.posX ?? 0,
+          posY: e.posY ?? 0,
+          posZ: e.posZ ?? 0,
+          rotX: e.rotX ?? 0,
+          rotY: e.rotY ?? 0,
+          rotZ: e.rotZ ?? 0,
+          badge: e.badge || null,
+          discountPercent: e.discountPercent ?? null,
+          discountEndsAt: e.discountEndsAt ? new Date(e.discountEndsAt) : null,
+          soldCount: e.soldCount ?? 0,
+          isSpecial: e.isSpecial === true,
+          isActive: e.isActive !== false && e.isDeleted !== true,
+          isDeleted: e.isDeleted === true,
+        },
+        update: {
+          name: e.name,
+          category: e.category,
+          stageNumber: e.stageNumber ?? 1,
+          price: e.price,
+          sortOrder: e.sortOrder ?? 1,
+          xpReward: e.xpReward ?? 10,
+          description: e.description || '',
+          prerequisite: e.prerequisite || null,
+          prerequisitesJson: e.prerequisites || [],
+          dependencyLabel: e.dependencyLabel || '—',
+          tierRestriction: e.tierRestriction || 'ALL',
+          zone: e.zone || 'any',
+          width: e.width || 1,
+          depth: e.depth || 1,
+          height: e.height || 1.0,
+          defaultColor: e.defaultColor || null,
+          availableColors: e.availableColors || null,
+          modelUrl: e.modelUrl || null,
+          modelLodUrl: e.modelLodUrl || null,
+          thumbnailUrl: e.thumbnailUrl || null,
+          scale: e.scale ?? 1.0,
+          posX: e.posX ?? 0,
+          posY: e.posY ?? 0,
+          posZ: e.posZ ?? 0,
+          rotX: e.rotX ?? 0,
+          rotY: e.rotY ?? 0,
+          rotZ: e.rotZ ?? 0,
+          badge: e.badge || null,
+          discountPercent: e.discountPercent ?? null,
+          discountEndsAt: e.discountEndsAt ? new Date(e.discountEndsAt) : null,
+          soldCount: e.soldCount ?? 0,
+          isSpecial: e.isSpecial === true,
+          isActive: e.isActive !== false && e.isDeleted !== true,
+          isDeleted: e.isDeleted === true,
+        },
+      });
+    } catch (_) {}
+  }
+
+  async initHouseStoreFromDatabase(): Promise<void> {
+    if (!isDatabaseHealthy() || !(prisma as any).houseStoreItem) return;
+    const rows = await (prisma as any).houseStoreItem.findMany({
+      orderBy: [{ sortOrder: 'asc' }, { stageNumber: 'asc' }],
+    });
+
+    // Compute real sold counts across loaded users
+    const soldCounts = new Map<string, number>();
+    const seenUserIds = new Set<string>();
+    for (const u of this.users.values()) {
+      if (seenUserIds.has(u.id)) continue;
+      seenUserIds.add(u.id);
+      for (const ownedId of u.houseState?.ownedItems || []) {
+        soldCounts.set(ownedId, (soldCounts.get(ownedId) || 0) + 1);
+      }
+    }
+
+    if (!rows || rows.length === 0) {
+      // Seed & migrate all initial catalog items cleanly to PostgreSQL
+      const seeded = INITIAL_HOUSE_CATALOG.map((item, idx) =>
+        enrichHouseCatalogItem(
+          { ...item, soldCount: Math.max(item.soldCount || 0, soldCounts.get(item.id) || 0) },
+          idx,
+          INITIAL_HOUSE_CATALOG
+        )
+      );
+      this.houseCatalog = seeded;
+      for (const item of seeded) {
+        await this.persistHouseItemToDb(item);
+      }
+      return;
+    }
+
+    const mapped: HouseCatalogItem[] = [];
+    const existingIds = new Set<string>();
+    for (let i = 0; i < rows.length; i++) {
+      const item = this.mapDbRowToHouseItem(rows[i], i, INITIAL_HOUSE_CATALOG);
+      item.soldCount = Math.max(item.soldCount || 0, soldCounts.get(item.id) || 0);
+      existingIds.add(item.id);
+      mapped.push(item);
+      // Backfill any newly added migration fields if DB row lacked them
+      if (
+        !rows[i].stageNumber ||
+        !rows[i].price ||
+        !rows[i].dependencyLabel ||
+        !rows[i].tierRestriction
+      ) {
+        await this.persistHouseItemToDb(item);
+      }
+    }
+
+    // Add any missing items from INITIAL_HOUSE_CATALOG (ensuring all 83+ exist)
+    for (let i = 0; i < INITIAL_HOUSE_CATALOG.length; i++) {
+      const seed = INITIAL_HOUSE_CATALOG[i];
+      if (!existingIds.has(seed.id)) {
+        const enriched = enrichHouseCatalogItem(
+          { ...seed, soldCount: soldCounts.get(seed.id) || 0 },
+          mapped.length,
+          INITIAL_HOUSE_CATALOG
+        );
+        mapped.push(enriched);
+        await this.persistHouseItemToDb(enriched);
+      }
+    }
+
+    this.houseCatalog = mapped.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+  }
+
+  private broadcastHouseCatalogUpdated(reason: string, itemId?: string): void {
+    try {
+      const payload = {
+        type: 'house:catalog_updated',
+        data: { reason, itemId, updatedAt: new Date().toISOString() },
+      };
+      supportSocketManager.sendToAdmins(payload);
+      const seen = new Set<string>();
+      for (const u of this.users.values()) {
+        if (seen.has(u.id)) continue;
+        seen.add(u.id);
+        supportSocketManager.sendToUser(u.id, payload);
+      }
+    } catch (_) {}
+  }
+
+  getHouseCatalog(includeDeleted: boolean = false): HouseCatalogItem[] {
+    return this.houseCatalog
+      .filter((i) => includeDeleted || i.isDeleted !== true)
+      .map((item, idx) => enrichHouseCatalogItem(item, idx, this.houseCatalog))
+      .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+  }
+
+  getHouseCatalogStats() {
+    const items = this.getHouseCatalog(false);
+    const active = items.filter((i) => i.isActive).length;
+    const inactive = items.length - active;
+    let totalSold = 0;
+    let totalCoinsSpent = 0;
+    for (const item of items) {
+      const sold = item.soldCount || 0;
+      totalSold += sold;
+      totalCoinsSpent += sold * item.price;
+    }
+    return {
+      total: items.length,
+      active,
+      inactive,
+      totalSold,
+      totalCoinsSpent,
+    };
   }
 
   getHouseCatalogItem(itemId: string): HouseCatalogItem | undefined {
-    return this.houseCatalog.find((i) => i.id === itemId);
+    const found = this.houseCatalog.find((i) => i.id === itemId && i.isDeleted !== true);
+    return found ? enrichHouseCatalogItem(found, found.sortOrder ?? 0, this.houseCatalog) : undefined;
   }
 
   updateHouseCatalogItem(itemId: string, patch: Partial<HouseCatalogItem>): boolean {
     const idx = this.houseCatalog.findIndex((i) => i.id === itemId);
     if (idx === -1) return false;
-    this.houseCatalog[idx] = { ...this.houseCatalog[idx], ...patch };
+    const merged: HouseCatalogItem = {
+      ...this.houseCatalog[idx],
+      ...patch,
+      updatedAt: new Date().toISOString(),
+    };
+    if (
+      patch.prerequisite !== undefined ||
+      patch.prerequisites !== undefined ||
+      patch.stageNumber !== undefined ||
+      patch.category !== undefined
+    ) {
+      const cat = (merged.category || 'extras') as HouseItemCategory;
+      if (patch.category !== undefined && patch.stageNumber === undefined) {
+        merged.stageNumber = HOUSE_CATEGORY_STAGE_MAP[cat] || merged.stageNumber || 1;
+      }
+      if (patch.dependencyLabel === undefined) {
+        merged.dependencyLabel = formatDependencyLabel(
+          merged.prerequisite,
+          merged.prerequisites || [],
+          merged.stageNumber || 1,
+          this.houseCatalog
+        );
+      }
+    }
+    const enriched = enrichHouseCatalogItem(merged, idx, this.houseCatalog);
+    this.houseCatalog[idx] = enriched;
+    void this.persistHouseItemToDb(enriched);
+    this.broadcastHouseCatalogUpdated('updated', itemId);
     return true;
   }
 
   addHouseCatalogItem(item: HouseCatalogItem): boolean {
-    if (this.houseCatalog.some((i) => i.id === item.id)) return false;
-    this.houseCatalog.push(item);
+    if (this.houseCatalog.some((i) => i.id === item.id && i.isDeleted !== true)) return false;
+    const existingIdx = this.houseCatalog.findIndex((i) => i.id === item.id);
+    const enriched = enrichHouseCatalogItem(
+      {
+        ...item,
+        sortOrder: item.sortOrder ?? this.houseCatalog.length + 1,
+        createdAt: item.createdAt || new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+      this.houseCatalog.length,
+      this.houseCatalog
+    );
+    if (existingIdx !== -1) {
+      this.houseCatalog[existingIdx] = { ...enriched, isDeleted: false };
+    } else {
+      this.houseCatalog.push(enriched);
+    }
+    void this.persistHouseItemToDb(enriched);
+    this.broadcastHouseCatalogUpdated('created', enriched.id);
     return true;
+  }
+
+  duplicateHouseCatalogItem(itemId: string): HouseCatalogItem | null {
+    const orig = this.getHouseCatalogItem(itemId);
+    if (!orig) return null;
+    let n = 1;
+    let newId = `${orig.id}_nusxa_${n}`;
+    while (this.houseCatalog.some((i) => i.id === newId)) {
+      n++;
+      newId = `${orig.id}_nusxa_${n}`;
+    }
+    const clone: HouseCatalogItem = enrichHouseCatalogItem(
+      {
+        ...orig,
+        id: newId,
+        name: `${orig.name} (nusxa)`,
+        soldCount: 0,
+        isActive: false,
+        isDeleted: false,
+        sortOrder: (orig.sortOrder ?? this.houseCatalog.length) + 1,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+      this.houseCatalog.length,
+      this.houseCatalog
+    );
+    this.houseCatalog.push(clone);
+    void this.persistHouseItemToDb(clone);
+    this.broadcastHouseCatalogUpdated('duplicated', clone.id);
+    return clone;
+  }
+
+  async deleteHouseCatalogItem(itemId: string): Promise<{ success: boolean; mode?: 'soft' | 'hard'; usedByCount?: number; error?: string }> {
+    const idx = this.houseCatalog.findIndex((i) => i.id === itemId);
+    if (idx === -1) return { success: false, error: 'Buyum topilmadi.' };
+    const item = this.houseCatalog[idx];
+
+    let usedByCount = 0;
+    const seenUsers = new Set<string>();
+    for (const u of this.users.values()) {
+      if (seenUsers.has(u.id)) continue;
+      seenUsers.add(u.id);
+      if (
+        u.houseState?.ownedItems?.includes(itemId) ||
+        u.houseState?.placedItems?.some((p) => p.itemId === itemId)
+      ) {
+        usedByCount++;
+      }
+    }
+
+    if (usedByCount > 0 || (item.soldCount || 0) > 0) {
+      // Soft delete so existing players keep their purchased buildings cleanly
+      item.isActive = false;
+      item.isDeleted = true;
+      item.updatedAt = new Date().toISOString();
+      this.houseCatalog[idx] = item;
+      await this.persistHouseItemToDb(item);
+      this.broadcastHouseCatalogUpdated('soft_deleted', itemId);
+      return { success: true, mode: 'soft', usedByCount };
+    }
+
+    this.houseCatalog.splice(idx, 1);
+    if (isDatabaseHealthy() && (prisma as any).houseStoreItem) {
+      try {
+        await (prisma as any).houseStoreItem.deleteMany({ where: { id: itemId } });
+      } catch (_) {}
+    }
+    this.broadcastHouseCatalogUpdated('deleted', itemId);
+    return { success: true, mode: 'hard', usedByCount: 0 };
+  }
+
+  reorderHouseCatalogItems(orderedIds: string[]): HouseCatalogItem[] {
+    const orderMap = new Map<string, number>();
+    orderedIds.forEach((id, idx) => orderMap.set(id, idx + 1));
+    let nextTail = orderedIds.length + 1;
+    for (const item of this.houseCatalog) {
+      const assigned = orderMap.get(item.id);
+      item.sortOrder = assigned !== undefined ? assigned : nextTail++;
+      item.updatedAt = new Date().toISOString();
+      void this.persistHouseItemToDb(item);
+    }
+    this.houseCatalog.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+    this.broadcastHouseCatalogUpdated('reordered');
+    return this.getHouseCatalog();
+  }
+
+  async bulkUpdateHouseCatalogItems(
+    ids: string[],
+    action: 'activate' | 'deactivate' | 'delete' | 'price_adjust',
+    percent?: number
+  ): Promise<{ updatedCount: number; softDeletedCount: number; hardDeletedCount: number }> {
+    const idSet = new Set(ids);
+    let updatedCount = 0;
+    let softDeletedCount = 0;
+    let hardDeletedCount = 0;
+
+    if (action === 'delete') {
+      for (const id of ids) {
+        const res = await this.deleteHouseCatalogItem(id);
+        if (res.success) {
+          if (res.mode === 'soft') softDeletedCount++;
+          else hardDeletedCount++;
+        }
+      }
+      return { updatedCount: softDeletedCount + hardDeletedCount, softDeletedCount, hardDeletedCount };
+    }
+
+    for (const item of this.houseCatalog) {
+      if (!idSet.has(item.id) || item.isDeleted) continue;
+      if (action === 'activate') {
+        item.isActive = true;
+      } else if (action === 'deactivate') {
+        item.isActive = false;
+      } else if (action === 'price_adjust' && typeof percent === 'number' && !Number.isNaN(percent)) {
+        const factor = 1 + percent / 100;
+        item.price = Math.max(1, Math.min(500, Math.round(item.price * factor)));
+      }
+      item.updatedAt = new Date().toISOString();
+      updatedCount++;
+      void this.persistHouseItemToDb(item);
+    }
+    this.broadcastHouseCatalogUpdated('bulk_updated');
+    return { updatedCount, softDeletedCount, hardDeletedCount };
+  }
+
+  computeEffectiveHousePrice(item: HouseCatalogItem): number {
+    if (
+      item.discountPercent &&
+      item.discountPercent > 0 &&
+      (!item.discountEndsAt || new Date(item.discountEndsAt).getTime() > Date.now())
+    ) {
+      return Math.max(1, Math.round(item.price * (1 - item.discountPercent / 100)));
+    }
+    return item.price;
+  }
+
+  evaluateHouseItemEligibility(
+    userId: string,
+    item: HouseCatalogItem
+  ): {
+    eligible: boolean;
+    alreadyOwned: boolean;
+    tierLocked: boolean;
+    prereqLocked: boolean;
+    lockReason?: string;
+  } {
+    const user = this.getUserById(userId);
+    if (!user) return { eligible: false, alreadyOwned: false, tierLocked: false, prereqLocked: false, lockReason: 'Foydalanuvchi topilmadi' };
+    const state = this.getUserHouseState(userId);
+    const alreadyOwned = state.ownedItems.includes(item.id);
+    const plan = this.getUserPlan(user);
+
+    if (item.tierRestriction === 'MAX' && plan !== 'MAX') {
+      return {
+        eligible: false,
+        alreadyOwned,
+        tierLocked: true,
+        prereqLocked: false,
+        lockReason: 'Faqat MAX tarifi uchun ochiq',
+      };
+    }
+    if (item.tierRestriction === 'PRO' && plan !== 'PRO' && plan !== 'MAX') {
+      return {
+        eligible: false,
+        alreadyOwned,
+        tierLocked: true,
+        prereqLocked: false,
+        lockReason: 'Faqat PRO yoki MAX tarifi uchun ochiq',
+      };
+    }
+
+    const ownedCatSet = new Set<string>();
+    for (const ownedId of state.ownedItems) {
+      const found = this.houseCatalog.find((c) => c.id === ownedId);
+      if (found) ownedCatSet.add(found.category);
+    }
+    for (const placed of state.placedItems) {
+      const found = this.houseCatalog.find((c) => c.id === placed.itemId);
+      if (found) ownedCatSet.add(found.category);
+    }
+
+    const prereqs =
+      item.prerequisites && item.prerequisites.length > 0
+        ? item.prerequisites
+        : item.prerequisite
+          ? [item.prerequisite]
+          : [];
+
+    for (const dep of prereqs) {
+      let ok = true;
+      if (dep === 'requires_foundation') ok = ownedCatSet.has('foundation');
+      else if (dep === 'requires_wall') ok = ownedCatSet.has('walls');
+      else if (dep === 'requires_roof') ok = ownedCatSet.has('roofs');
+      else if (dep === 'requires_door_window') ok = ownedCatSet.has('doors') || ownedCatSet.has('windows');
+      else if (dep === 'requires_yard') ok = ownedCatSet.has('yard');
+      else ok = state.ownedItems.includes(dep);
+
+      if (!ok) {
+        return {
+          eligible: false,
+          alreadyOwned,
+          tierLocked: false,
+          prereqLocked: true,
+          lockReason: item.dependencyLabel || formatDependencyLabel(item.prerequisite, prereqs, item.stageNumber || 1, this.houseCatalog),
+        };
+      }
+    }
+
+    return {
+      eligible: !alreadyOwned,
+      alreadyOwned,
+      tierLocked: false,
+      prereqLocked: false,
+    };
   }
 
   getUserHouseState(userId: string): UserHouseState {
@@ -5158,13 +5675,35 @@ class DataRepository {
     if (!user) throw new Error('Foydalanuvchi topilmadi');
     const state = this.getUserHouseState(userId);
     const stageInfo = this.recalculateHouseStages(userId);
+    const userPlan = this.getUserPlan(user);
+
+    const activeCatalog = this.getHouseCatalog(false)
+      .filter((item) => item.isActive)
+      .map((item) => {
+        const dto = toHouseCatalogDto(item, this.houseCatalog);
+        const eligibility = this.evaluateHouseItemEligibility(userId, item);
+        const effectivePrice = this.computeEffectiveHousePrice(item);
+        const isPlaced = state.placedItems.some((p) => p.itemId === item.id);
+        return {
+          ...dto,
+          effectivePrice,
+          isOwned: eligibility.alreadyOwned,
+          isPlaced,
+          isLocked: eligibility.tierLocked || eligibility.prereqLocked,
+          tierLocked: eligibility.tierLocked,
+          prereqLocked: eligibility.prereqLocked,
+          lockReason: eligibility.lockReason || null,
+        };
+      });
 
     return {
-      catalog: this.getHouseCatalog(),
+      catalog: activeCatalog,
       roofColors: ROOF_COLORS,
+      effectivePlan: userPlan,
       myState: {
         coins: user.coinBalance,
         xp: user.totalXP,
+        effectivePlan: userPlan,
         owned: state.ownedItems,
         placed: state.placedItems,
         currentStage: stageInfo.currentStage,
@@ -5191,39 +5730,81 @@ class DataRepository {
     const user = this.getUserById(userId);
     if (!user) throw new Error('Foydalanuvchi topilmadi');
     const item = this.getHouseCatalogItem(itemId);
-    if (!item) {
+    if (!item || item.isDeleted) {
       return { success: false, error: 'Bunday buyum katalogda mavjud emas.' };
     }
     if (!item.isActive) {
       return { success: false, error: 'Ushbu buyum hozirda faol emas.' };
     }
 
-    if (user.coinBalance < item.price) {
+    const state = this.getUserHouseState(userId);
+    if (state.ownedItems.includes(itemId)) {
       return {
         success: false,
-        error: `Tangalar yetarli emas! Sizda ${user.coinBalance} tanga bor, kerak: ${item.price} tanga.`,
-        neededCoins: item.price,
+        code: 'ALREADY_OWNED',
+        error: 'Siz bu buyumni allaqachon sotib olgansiz.',
+      };
+    }
+
+    const effectivePrice = this.computeEffectiveHousePrice(item);
+    if (user.coinBalance < effectivePrice) {
+      return {
+        success: false,
+        code: 'INSUFFICIENT_COINS',
+        error: `Tangalar yetarli emas! Sizda ${user.coinBalance} tanga bor, kerak: ${effectivePrice} tanga.`,
+        neededCoins: effectivePrice,
         userCoins: user.coinBalance,
       };
     }
 
+    const eligibility = this.evaluateHouseItemEligibility(userId, item);
+    if (eligibility.tierLocked) {
+      return {
+        success: false,
+        code: 'TIER_LOCKED',
+        error: eligibility.lockReason || 'Ushbu buyum yuqori tarif (PRO/MAX) uchun mo‘ljallangan.',
+      };
+    }
+    if (eligibility.prereqLocked) {
+      return {
+        success: false,
+        code: 'PREREQUISITE_NOT_MET',
+        error: eligibility.lockReason || 'Avvalgi bosqich buyumi hali sotib olinmagan.',
+      };
+    }
+
     // Atomic debit & XP award
-    this.debitCoins(userId, item.price, `Uy qurish do‘koni: ${item.name}`);
+    this.debitCoins(userId, effectivePrice, `Uy qurish do‘koni: ${item.name}`);
     if (item.xpReward > 0) {
       this.addXP(userId, item.xpReward);
     }
 
-    const state = this.getUserHouseState(userId);
     state.ownedItems.push(itemId);
     state.lastUpdated = new Date().toISOString();
 
+    // Update catalog soldCount atomically and persist
+    const catIdx = this.houseCatalog.findIndex((c) => c.id === item.id);
+    if (catIdx !== -1) {
+      this.houseCatalog[catIdx].soldCount = (this.houseCatalog[catIdx].soldCount || 0) + 1;
+      this.houseCatalog[catIdx].updatedAt = new Date().toISOString();
+      void this.persistHouseItemToDb(this.houseCatalog[catIdx]);
+    }
+
     this.persistUserToDatabase(user).catch(() => { });
+
+    try {
+      supportSocketManager.sendToUser(userId, {
+        type: 'user_updated',
+        data: { coinBalance: user.coinBalance, totalXP: user.totalXP, purchasedItemId: itemId },
+      });
+      this.broadcastHouseCatalogUpdated('item_purchased', itemId);
+    } catch (_) {}
 
     return {
       success: true,
-      item,
+      item: toHouseCatalogDto(item, this.houseCatalog),
       ownedCount: state.ownedItems.filter((id) => id === itemId).length,
-      coinsSpent: item.price,
+      coinsSpent: effectivePrice,
       xpEarned: item.xpReward,
       newCoinBalance: user.coinBalance,
       newTotalXP: user.totalXP,

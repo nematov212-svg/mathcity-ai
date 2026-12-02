@@ -9,6 +9,7 @@ import { initSmsReminderScheduler } from './modules/reminders/smsScheduler.js';
 import { platformConfigStore } from './modules/admin/platformConfigStore.js';
 import { ragKnowledgeStore } from './modules/admin/ragKnowledgeStore.js';
 import { aiAnalyticsStore } from './modules/admin/aiAnalyticsStore.js';
+import { bonusStore } from './modules/admin/bonusStore.js';
 import { paymentDataStore } from './modules/payments/paymentStore.js';
 import { exec } from 'child_process';
 import util from 'util';
@@ -249,6 +250,7 @@ server.listen(port, host, async () => {
         repository.getAllUsers(),
         (u) => repository.getUserPlan(u)
       );
+      await bonusStore.initFromDatabase();
     } catch (e: any) {
       console.error('Error syncing repository from database:', e?.message);
     }

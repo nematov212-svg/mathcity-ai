@@ -36,13 +36,91 @@ export const FILE_LIMITS = {
   IMAGE: 5 * 1024 * 1024,
   AUDIO: 20 * 1024 * 1024,
   VIDEO: 200 * 1024 * 1024,
+  MODEL_3D: 15 * 1024 * 1024,
 };
 
 export const ALLOWED_MIME_TYPES = {
   image: ['image/jpeg', 'image/png', 'image/webp'],
   audio: ['audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/ogg', 'audio/m4a', 'audio/aac'],
   video: ['video/mp4', 'video/webm', 'video/quicktime', 'video/x-msvideo'],
+  model3d: ['model/gltf-binary', 'model/gltf+json', 'application/octet-stream', 'application/json'],
 };
+
+/**
+ * Validates .glb (glTF binary magic header 0x46546C67) or .gltf (JSON asset object),
+ * checking file size against dynamic limit and flagging Draco/meshopt compression hint > 2MB.
+ */
+export function inspect3DModelBuffer(
+  buffer: Buffer,
+  originalName: string,
+  maxBytes: number = FILE_LIMITS.MODEL_3D
+): {
+  valid: boolean;
+  ext?: 'glb' | 'gltf';
+  mime?: string;
+  sizeBytes: number;
+  dracoRecommended: boolean;
+  error?: string;
+} {
+  const sizeBytes = buffer ? buffer.length : 0;
+  if (!buffer || sizeBytes < 12) {
+    return { valid: false, sizeBytes, dracoRecommended: false, error: '3D model fayli bo‘sh yoki shikastlangan.' };
+  }
+  if (sizeBytes > maxBytes) {
+    const maxMb = Math.round(maxBytes / (1024 * 1024));
+    return {
+      valid: false,
+      sizeBytes,
+      dracoRecommended: true,
+      error: `3D model hajmi ${maxMb} MB dan oshmasligi kerak.`,
+    };
+  }
+
+  const ext = path.extname(originalName || '').toLowerCase();
+  // Binary GLB magic header: "glTF" (0x67, 0x6C, 0x54, 0x46 -> little-endian uint32 0x46546C67)
+  if (ext === '.glb' || (buffer[0] === 0x67 && buffer[1] === 0x6c && buffer[2] === 0x54 && buffer[3] === 0x46)) {
+    if (buffer[0] !== 0x67 || buffer[1] !== 0x6c || buffer[2] !== 0x54 || buffer[3] !== 0x46) {
+      return { valid: false, sizeBytes, dracoRecommended: false, error: 'GLB fayli shikastlangan (magic header noto‘g‘ri).' };
+    }
+    const version = buffer.readUInt32LE(4);
+    const declaredLength = buffer.readUInt32LE(8);
+    if (version !== 2 || declaredLength < 20 || declaredLength > sizeBytes + 64) {
+      return { valid: false, sizeBytes, dracoRecommended: false, error: 'GLB v2 strukturasi yaroqsiz yoki shikastlangan.' };
+    }
+    return {
+      valid: true,
+      ext: 'glb',
+      mime: 'model/gltf-binary',
+      sizeBytes,
+      dracoRecommended: sizeBytes > 2 * 1024 * 1024,
+    };
+  }
+
+  if (ext === '.gltf') {
+    try {
+      const parsed = JSON.parse(buffer.toString('utf-8'));
+      if (!parsed || typeof parsed !== 'object' || !parsed.asset || !parsed.asset.version) {
+        return { valid: false, sizeBytes, dracoRecommended: false, error: 'glTF JSON faylida asset.version maydoni topilmadi.' };
+      }
+      return {
+        valid: true,
+        ext: 'gltf',
+        mime: 'model/gltf+json',
+        sizeBytes,
+        dracoRecommended: sizeBytes > 2 * 1024 * 1024,
+      };
+    } catch (_) {
+      return { valid: false, sizeBytes, dracoRecommended: false, error: 'glTF JSON fayli shikastlangan.' };
+    }
+  }
+
+  return {
+    valid: false,
+    sizeBytes,
+    dracoRecommended: false,
+    error: 'Faqat .glb yoki .gltf formatidagi 3D modellar qabul qilinadi.',
+  };
+}
 
 /**
  * Validates image buffer using magic bytes (rejection of SVG, GIF, PDF, EXE, etc.)

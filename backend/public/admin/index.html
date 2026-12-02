@@ -16,6 +16,9 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <style>
     :root,
     :root[data-theme="light"] {
@@ -2086,103 +2089,342 @@
              VIEW: MOLIYA VA KARTA (FINANCE)
              ===================================================================== -->
         <section id="view-finance" class="hidden space-y-6">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h3 class="text-base font-extrabold text-slate-900">Moliya va To‘lovlar Monitoringi</h3>
-              <p class="text-xs text-slate-500">MathCity Pro obuna xaridlari, komissiyalar va tranzaksiyalar</p>
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Moliya va To‘lovlar Monitoringi</h3>
+                <span id="finLiveBadge"
+                  class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                  <span>Jonli</span>
+                </span>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">Pro: 29 000 UZS/oy · Max: 56 000 UZS/oy — real vaqt tushum, karta va bonuslar boshqaruvi</p>
             </div>
-            <div class="flex items-center space-x-2">
-              <button onclick="exportFinanceCsv()"
-                class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold px-3.5 py-2 rounded-xl text-xs flex items-center space-x-1.5 transition">
-                <span>📥 CSV / Excel Eksport</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="openBonusGrantModal()"
+                class="brand-purple text-white font-bold px-4 py-2.5 min-h-[44px] rounded-xl text-xs shadow-sm flex items-center gap-1.5 transition hover:opacity-95">
+                <span>+ Bonus berish</span>
+              </button>
+              <button type="button" onclick="exportFinanceCsv()"
+                class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs flex items-center gap-1.5 transition">
+                <span>📥 CSV Eksport</span>
               </button>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-              <div class="text-xs text-slate-500 font-bold uppercase mb-1">Muvaffaqiyatli xaridlar</div>
-              <div id="fin-success-count" class="text-2xl font-black text-slate-900">0</div>
-              <div class="text-xs text-emerald-600 font-semibold mt-1">Tasdiqlangan to‘lovlar</div>
+          <!-- Period Filters (Asia/Tashkent UTC+5) -->
+          <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+              <button type="button" onclick="setFinancePeriod('today')" id="fin-per-today"
+                class="px-3 py-2 min-h-[44px] rounded-xl text-slate-600 hover:bg-slate-100 transition">Bugun</button>
+              <button type="button" onclick="setFinancePeriod('7d')" id="fin-per-7d"
+                class="px-3 py-2 min-h-[44px] rounded-xl text-slate-600 hover:bg-slate-100 transition">7 kun</button>
+              <button type="button" onclick="setFinancePeriod('30d')" id="fin-per-30d"
+                class="px-3 py-2 min-h-[44px] rounded-xl text-slate-600 hover:bg-slate-100 transition">30 kun</button>
+              <button type="button" onclick="setFinancePeriod('month')" id="fin-per-month"
+                class="px-3 py-2 min-h-[44px] rounded-xl text-slate-600 hover:bg-slate-100 transition">Shu oy</button>
+              <button type="button" onclick="setFinancePeriod('all')" id="fin-per-all"
+                class="px-3 py-2 min-h-[44px] rounded-xl bg-indigo-50 text-indigo-700 font-bold transition">Barchasi</button>
+              <button type="button" onclick="setFinancePeriod('custom')" id="fin-per-custom"
+                class="px-3 py-2 min-h-[44px] rounded-xl text-slate-600 hover:bg-slate-100 transition">Oraliq</button>
             </div>
-            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-              <div class="text-xs text-slate-500 font-bold uppercase mb-1">Sof daromad (Net)</div>
-              <div id="fin-net-proceeds" class="text-2xl font-black text-slate-900">0 UZS</div>
-              <div class="text-xs text-slate-500 font-semibold mt-1">2% Click/Bank komissiyasi chegirilgan</div>
-            </div>
-            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-              <div class="text-xs text-slate-500 font-bold uppercase mb-1">Eganing kartasi (Niqoblangan)</div>
-              <div id="fin-owner-card" class="text-lg font-mono font-bold text-indigo-700">4916 •••• •••• ****</div>
-              <div class="text-xs text-emerald-600 font-semibold mt-1">Bank hisobi tasdiqlangan (CVV yo‘q)</div>
+            <div id="finCustomDateBox" class="hidden flex flex-wrap items-center gap-2 text-xs">
+              <input type="date" id="finDateFrom" class="border border-slate-300 rounded-xl px-2.5 py-2 min-h-[44px] font-semibold">
+              <span class="text-slate-400 font-bold">—</span>
+              <input type="date" id="finDateTo" class="border border-slate-300 rounded-xl px-2.5 py-2 min-h-[44px] font-semibold">
+              <button type="button" onclick="loadFinance(true)"
+                class="px-3.5 py-2 min-h-[44px] rounded-xl bg-indigo-600 text-white font-bold">Qo‘llash</button>
             </div>
           </div>
 
-          <!-- Transactions Table -->
-          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-            <div
-              class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 font-bold text-xs text-slate-800">
-              <span>Tasdiqlangan Pro obuna tranzaksiyalari (29 000 UZS / 20 300 UZS)</span>
-              <div class="flex items-center space-x-2 text-xs font-semibold">
-                <button onclick="filterFinanceTable('ALL')" id="ff-all"
-                  class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-bold">Barchasi</button>
-                <button onclick="filterFinanceTable('TODAY')" id="ff-today"
-                  class="px-2.5 py-1 rounded-lg text-slate-500 hover:bg-slate-100">Bugun</button>
-                <button onclick="filterFinanceTable('WEEK')" id="ff-week"
-                  class="px-2.5 py-1 rounded-lg text-slate-500 hover:bg-slate-100">Shu hafta</button>
-                <button onclick="filterFinanceTable('MONTH')" id="ff-month"
-                  class="px-2.5 py-1 rounded-lg text-slate-500 hover:bg-slate-100">Shu oy</button>
+          <!-- KPI Stats Cards + Skeleton State -->
+          <div id="finKpiSkeleton" class="hidden grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 animate-pulse h-28"></div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 animate-pulse h-28"></div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 animate-pulse h-28"></div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 animate-pulse h-28"></div>
+          </div>
+
+          <div id="finKpiCards" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between text-xs text-slate-500 font-bold uppercase mb-1">
+                <span>Muvaffaqiyatli xaridlar</span>
+                <span id="fin-delta-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700">+0%</span>
+              </div>
+              <div id="fin-success-count" class="text-2xl font-black text-slate-900">0</div>
+              <div id="fin-avg-check" class="text-xs text-slate-500 font-semibold mt-1">O‘rtacha chek: 0 UZS</div>
+              <div id="fin-tier-share" class="text-[11px] text-indigo-600 font-bold mt-1.5">PRO: 0% · MAX: 0%</div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="text-xs text-slate-500 font-bold uppercase mb-1">Umumiy tushum (Gross)</div>
+              <div id="fin-gross-revenue" class="text-2xl font-black text-slate-900">0 UZS</div>
+              <div id="fin-tier-split-uzs" class="text-xs text-slate-500 font-semibold mt-1">Pro: 0 · Max: 0</div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="text-xs text-slate-500 font-bold uppercase mb-1">Sof daromad (Net)</div>
+              <div id="fin-net-proceeds" class="text-2xl font-black text-emerald-600">0 UZS</div>
+              <div id="fin-fee-subtitle" class="text-xs text-slate-500 font-semibold mt-1">2% komissiya (0 UZS) chegirilgan</div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="text-xs text-slate-500 font-bold uppercase mb-1">Kutilayotgan & Qaytarilgan</div>
+              <div class="flex items-baseline gap-3">
+                <span id="fin-pending-count" class="text-xl font-black text-amber-600">0 kutilmoqda</span>
+              </div>
+              <div id="fin-refunded-summary" class="text-xs text-rose-600 font-semibold mt-1">Qaytarilgan: 0 ta (0 UZS)</div>
+            </div>
+          </div>
+
+          <!-- Fintech Owner Card + Weekly Payouts Block -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Plastic Fintech Card -->
+            <div class="lg:col-span-5 rounded-3xl p-6 text-white shadow-lg relative overflow-hidden"
+              style="background: linear-gradient(135deg, #312e81 0%, #5b4cf0 52%, #7c3aed 100%);">
+              <div class="absolute -right-10 -top-10 w-36 h-36 rounded-full bg-white/10 pointer-events-none"></div>
+              <div class="flex items-center justify-between mb-5 relative z-10">
+                <div>
+                  <div class="text-[11px] uppercase tracking-wider text-indigo-100 font-bold">Eganing kartasi</div>
+                  <div class="flex items-center gap-1.5 mt-0.5">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-400/20 text-emerald-100 border border-emerald-300/30">✓ Tasdiqlangan</span>
+                    <span class="text-[10px] text-indigo-200">CVV/PAN saqlanmaydi</span>
+                  </div>
+                </div>
+                <div id="finOwnerCardBrand" class="flex items-center gap-1.5">
+                  <span class="px-2.5 py-1 rounded-lg bg-white/15 text-xs font-black tracking-wider">HUMO</span>
+                </div>
+              </div>
+              <div id="fin-owner-card" class="text-xl sm:text-2xl font-mono font-black tracking-widest mb-5 relative z-10">4916 •••• •••• 7821</div>
+              <div class="flex flex-wrap items-end justify-between gap-3 relative z-10">
+                <div>
+                  <div class="text-[10px] uppercase text-indigo-200 font-bold">Karta egasi</div>
+                  <div id="fin-owner-holder" class="text-xs font-extrabold tracking-wide uppercase">MATHCITY AI</div>
+                </div>
+                <button type="button" onclick="openOwnerCardModal()"
+                  class="px-3.5 py-2 min-h-[44px] rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-bold backdrop-blur transition">
+                  🔒 Karta almashtirish
+                </button>
               </div>
             </div>
-            <div class="overflow-x-auto">
+
+            <!-- Weekly Payouts Card -->
+            <div class="lg:col-span-7 bg-white rounded-3xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between gap-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                <div>
+                  <h4 class="text-sm font-extrabold text-slate-900">Haftalik hisob-kitob (Payout)</h4>
+                  <p class="text-xs text-slate-500">Keyingi to‘lov sanasi: <strong id="finNextPayoutDate" class="text-indigo-700">—</strong></p>
+                </div>
+                <div class="sm:text-right">
+                  <div class="text-[11px] text-slate-500 font-bold uppercase">Yig‘ilgan navbatdagi o‘tkazma</div>
+                  <div id="finPendingPayoutUzs" class="text-lg font-black text-emerald-600">0 UZS</div>
+                </div>
+              </div>
+              <div id="finPayoutsList" class="space-y-2 max-h-36 overflow-y-auto text-xs">
+                <div class="text-slate-400">Yuklanmoqda...</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Transactions Table & Filters -->
+          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+            <div class="p-4 border-b border-slate-200 space-y-3">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <span class="font-extrabold text-sm text-slate-900">Tranzaksiyalar tarixi</span>
+                <span id="finTxTotalBadge" class="text-xs font-bold text-slate-500">0 ta tranzaksiya</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 text-xs">
+                <input type="text" id="finTxSearch" oninput="debounceFinanceSearch()" placeholder="ID, @username, karta qidirish..."
+                  class="border border-slate-300 rounded-xl px-3 py-2 min-h-[44px] font-medium">
+                <select id="finTxTier" onchange="loadFinanceTransactions(1)" class="border border-slate-300 rounded-xl px-3 py-2 min-h-[44px] font-semibold">
+                  <option value="ALL">Barcha tariflar</option>
+                  <option value="PRO">PRO</option>
+                  <option value="MAX">MAX</option>
+                </select>
+                <select id="finTxMethod" onchange="loadFinanceTransactions(1)" class="border border-slate-300 rounded-xl px-3 py-2 min-h-[44px] font-semibold">
+                  <option value="ALL">Barcha usullar</option>
+                  <option value="CLICK">CLICK</option>
+                  <option value="PAYME">PAYME</option>
+                  <option value="UZCARD">UZCARD</option>
+                  <option value="HUMO">HUMO</option>
+                  <option value="VISA">VISA</option>
+                </select>
+                <select id="finTxStatus" onchange="loadFinanceTransactions(1)" class="border border-slate-300 rounded-xl px-3 py-2 min-h-[44px] font-semibold">
+                  <option value="ALL">Barcha holatlar</option>
+                  <option value="SUCCESS">Tasdiqlangan</option>
+                  <option value="PENDING">Kutilmoqda</option>
+                  <option value="REFUNDED">Qaytarilgan</option>
+                  <option value="FAILED">Muvaffaqiyatsiz</option>
+                </select>
+                <select id="finTxSort" onchange="loadFinanceTransactions(1)" class="border border-slate-300 rounded-xl px-3 py-2 min-h-[44px] font-semibold">
+                  <option value="createdAt:desc">Yangi → Eski</option>
+                  <option value="createdAt:asc">Eski → Yangi</option>
+                  <option value="amountUzs:desc">Summa (katta → kichik)</option>
+                  <option value="amountUzs:asc">Summa (kichik → katta)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Desktop Table -->
+            <div class="hidden md:block overflow-x-auto">
               <table class="w-full text-left text-xs">
                 <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold">
                   <tr>
-                    <th class="px-5 py-3.5">Tranzaksiya ID</th>
-                    <th class="px-5 py-3.5">Foydalanuvchi</th>
-                    <th class="px-5 py-3.5">Tarif & Summa</th>
-                    <th class="px-5 py-3.5">To‘lov usuli</th>
-                    <th class="px-5 py-3.5">Holat</th>
-                    <th class="px-5 py-3.5">Sana</th>
+                    <th class="px-4 py-3">Tranzaksiya ID</th>
+                    <th class="px-4 py-3">Foydalanuvchi</th>
+                    <th class="px-4 py-3">Tarif & Summa</th>
+                    <th class="px-4 py-3">Usul & Karta</th>
+                    <th class="px-4 py-3">Holat</th>
+                    <th class="px-4 py-3">Sana</th>
                   </tr>
                 </thead>
-                <tbody id="financeTableBody" class="divide-y divide-slate-100 font-medium text-slate-700">
-                  <!-- Populated via loadFinance() -->
-                </tbody>
+                <tbody id="financeTableBody" class="divide-y divide-slate-100 font-medium text-slate-700"></tbody>
               </table>
+            </div>
+
+            <!-- Mobile Cards (<md, 360px safe) -->
+            <div id="financeMobileCards" class="md:hidden divide-y divide-slate-100"></div>
+
+            <!-- Pagination -->
+            <div id="finTxPagination" class="p-3.5 border-t border-slate-200 flex items-center justify-between text-xs">
+              <span id="finTxPageInfo" class="text-slate-500 font-semibold">Sahifa 1</span>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="changeFinancePage(-1)" id="finPrevBtn"
+                  class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 font-bold disabled:opacity-40">← Oldingi</button>
+                <button type="button" onclick="changeFinancePage(1)" id="finNextBtn"
+                  class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 font-bold disabled:opacity-40">Keyingi →</button>
+              </div>
             </div>
           </div>
 
           <!-- Admin Bonuses Section (Separated from Cash Revenue) -->
           <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-            <div
-              class="p-4 border-b border-slate-200 flex justify-between items-center font-bold text-xs text-slate-800">
+            <div class="p-4 border-b border-slate-200 flex flex-wrap justify-between items-center gap-3 font-bold text-xs text-slate-800">
               <div>
                 <span class="text-sm font-extrabold text-slate-900">🎁 Admin tomonidan berilgan bonuslar</span>
-                <p class="text-[11px] text-slate-400 font-normal mt-0.5">Rag‘batlantirish uchun berilgan bonuslar
-                  tushumga qo‘shilmaydi (0 UZS)</p>
+                <p class="text-[11px] text-slate-400 font-normal mt-0.5">Rag‘batlantirish uchun berilgan bonuslar tushumga qo‘shilmaydi (0 UZS)</p>
               </div>
-              <span id="badgeBonusCount"
-                class="px-2.5 py-1 rounded-full bg-purple-100 text-purple-700 font-bold text-[10px]">0 ta bonus</span>
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="finBonusLimitBadge" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 font-bold text-[10px]">Kunlik limit: 0 / 5 000</span>
+                <span id="badgeBonusCount" class="px-2.5 py-1 rounded-full bg-purple-100 text-purple-700 font-bold text-[10px]">0 ta bonus</span>
+              </div>
             </div>
-            <div class="overflow-x-auto">
+            <div class="hidden md:block overflow-x-auto">
               <table class="w-full text-left text-xs">
                 <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold">
                   <tr>
-                    <th class="px-5 py-3.5">O‘quvchi</th>
-                    <th class="px-5 py-3.5">Berilgan bonus</th>
-                    <th class="px-5 py-3.5">Sababi</th>
-                    <th class="px-5 py-3.5">Admin</th>
-                    <th class="px-5 py-3.5">Sana</th>
-                    <th class="px-5 py-3.5 text-right">Moliya turi</th>
+                    <th class="px-4 py-3">O‘quvchi</th>
+                    <th class="px-4 py-3">Berilgan bonus</th>
+                    <th class="px-4 py-3">Sababi</th>
+                    <th class="px-4 py-3">Admin</th>
+                    <th class="px-4 py-3">Sana</th>
+                    <th class="px-4 py-3 text-right">Moliya turi</th>
                   </tr>
                 </thead>
-                <tbody id="bonusTableBody" class="divide-y divide-slate-100 font-medium text-slate-700">
-                  <!-- Populated dynamically -->
-                </tbody>
+                <tbody id="bonusTableBody" class="divide-y divide-slate-100 font-medium text-slate-700"></tbody>
               </table>
             </div>
+            <div id="bonusMobileCards" class="md:hidden divide-y divide-slate-100"></div>
           </div>
         </section>
+
+        <!-- Finance Modals & Detail Drawer -->
+        <div id="financeTxDrawerBackdrop" class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex justify-end" onclick="if(event.target===this) closeFinanceTxDrawer()">
+          <div class="w-full md:max-w-lg bg-white h-full overflow-y-auto p-6 space-y-5 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+              <h4 class="text-base font-extrabold text-slate-900">Tranzaksiya tafsiloti</h4>
+              <button type="button" onclick="closeFinanceTxDrawer()" class="w-11 h-11 rounded-xl bg-slate-100 font-bold">✕</button>
+            </div>
+            <div id="financeTxDrawerBody" class="space-y-4 text-xs"></div>
+          </div>
+        </div>
+
+        <div id="financeBonusModal" class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-3">
+          <div class="w-full max-w-md bg-white rounded-3xl p-6 space-y-4 shadow-2xl border border-slate-200">
+            <div class="flex items-center justify-between">
+              <h4 class="text-base font-extrabold text-slate-900">🎁 O‘quvchiga bonus berish</h4>
+              <button type="button" onclick="closeBonusGrantModal()" class="w-11 h-11 rounded-xl bg-slate-100 font-bold">✕</button>
+            </div>
+            <div class="space-y-3 text-xs">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Foydalanuvchi (ism yoki @username bo‘yicha qidirish)</label>
+                <input type="text" id="bonusUserSearchInput" oninput="searchBonusUsers(this.value)" placeholder="Kamida 2 ta harf yozing..."
+                  class="w-full border border-slate-300 rounded-xl px-3 py-2.5 min-h-[44px] font-medium">
+                <input type="hidden" id="bonusSelectedUserId">
+                <div id="bonusUserSearchResults" class="mt-1 max-h-36 overflow-y-auto border border-slate-200 rounded-xl hidden divide-y divide-slate-100"></div>
+                <div id="bonusSelectedUserPill" class="hidden mt-1.5 px-3 py-2 rounded-xl bg-indigo-50 text-indigo-800 font-bold flex items-center justify-between">
+                  <span id="bonusSelectedUserLabel"></span>
+                  <button type="button" onclick="clearBonusSelectedUser()" class="text-xs underline">Tozalash</button>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Bonus turi</label>
+                  <select id="bonusTypeSelect" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 min-h-[44px] font-bold">
+                    <option value="COIN">🪙 Coin</option>
+                    <option value="XP">⚡ XP</option>
+                    <option value="PRO_DAYS">👑 Pro kunlari</option>
+                    <option value="MAX_DAYS">💎 Max kunlari</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Miqdori</label>
+                  <input type="number" id="bonusAmountInput" min="1" value="100"
+                    class="w-full border border-slate-300 rounded-xl px-3 py-2.5 min-h-[44px] font-bold">
+                </div>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Majburiy sabab</label>
+                <textarea id="bonusReasonInput" rows="2" placeholder="Masalan: Olimpiada g‘olibligi uchun mukofot"
+                  class="w-full border border-slate-300 rounded-xl px-3 py-2 font-medium"></textarea>
+              </div>
+              <button type="button" onclick="submitFinanceBonus()"
+                class="w-full brand-purple text-white font-bold py-3 min-h-[44px] rounded-xl shadow-md">
+                Bonusni yuborish (0 UZS)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="financeCardModal" class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-3">
+          <div class="w-full max-w-md bg-white rounded-3xl p-6 space-y-4 shadow-2xl border border-slate-200">
+            <div class="flex items-center justify-between">
+              <h4 class="text-base font-extrabold text-slate-900">🔒 Eganing kartasini yangilash</h4>
+              <button type="button" onclick="closeOwnerCardModal()" class="w-11 h-11 rounded-xl bg-slate-100 font-bold">✕</button>
+            </div>
+            <p class="text-[11px] text-slate-500">To‘liq karta raqami va CVV bazada saqlanmaydi. Faqat oxirgi 4 raqam ko‘rinishida maskalanadi.</p>
+            <div class="space-y-3 text-xs">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Yangi karta raqami (16 ta raqam)</label>
+                <input type="text" id="ownerCardNumberInput" maxlength="19" placeholder="9860 1234 5678 7821"
+                  class="w-full border border-slate-300 rounded-xl px-3 py-2.5 min-h-[44px] font-mono font-bold">
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Karta egasi</label>
+                  <input type="text" id="ownerCardHolderInput" placeholder="MATHCITY AI"
+                    class="w-full border border-slate-300 rounded-xl px-3 py-2.5 min-h-[44px] font-bold uppercase">
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Tizim</label>
+                  <select id="ownerCardBrandInput" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 min-h-[44px] font-bold">
+                    <option value="HUMO">HUMO</option>
+                    <option value="UZCARD">UZCARD</option>
+                    <option value="VISA">VISA</option>
+                    <option value="MASTERCARD">MASTERCARD</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="block font-bold text-rose-700 mb-1">Administrator paroli (tasdiqlash uchun majburiy)</label>
+                <input type="password" id="ownerCardAdminPassInput" placeholder="Admin parolingizni kiriting"
+                  class="w-full border border-rose-300 rounded-xl px-3 py-2.5 min-h-[44px] font-bold">
+              </div>
+              <button type="button" onclick="submitOwnerCardUpdate()"
+                class="w-full brand-purple text-white font-bold py-3 min-h-[44px] rounded-xl shadow-md">
+                Kartani xavfsiz saqlash
+              </button>
+            </div>
+          </div>
+        </div>
 
         <!-- =====================================================================
              VIEW: HISOBOTLAR (REPORTS)
@@ -2984,6 +3226,33 @@
                 </div>
               </div>
             </div>
+
+            <!-- House 3D Model & Bonus Security Limits -->
+            <div class="mt-4 pt-4 border-t border-slate-100">
+              <div class="text-xs font-extrabold text-slate-800 mb-2.5">🏠 3D Uy Do‘koni va Admin Bonus Limitlari</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">3D model max hajmi (MB)</label>
+                  <input type="number" min="1" max="50" id="setHouseModelMaxMb" value="15"
+                    class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold">
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Kunlik bonus limiti (Coin)</label>
+                  <input type="number" min="10" max="500000" id="setBonusDailyLimitCoins" value="5000"
+                    class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold">
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Oylik bonus limiti (Coin)</label>
+                  <input type="number" min="100" max="5000000" id="setBonusMonthlyLimitCoins" value="50000"
+                    class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold">
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Max bonus kunlari (kun)</label>
+                  <input type="number" min="1" max="365" id="setBonusMaxDaysLimit" value="90"
+                    class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold">
+                </div>
+              </div>
+            </div>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
             <!-- Change Password Card -->
@@ -3414,65 +3683,378 @@
              VIEW: UY QURISH O'YINI VA DO'KON (HOUSE BUILDING & 3D STORE)
              ===================================================================== -->
         <section id="view-house" class="space-y-6 hidden">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h3 class="text-base font-extrabold text-slate-900">3D Uy qurish o‘yini do‘koni</h3>
-              <p class="text-xs text-slate-500">80+ buyumlar, ularning kategoriyalari, bosqichlari va narxlari (1 - 500
-                coin) boshqaruvi</p>
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <h3 class="text-base sm:text-lg font-extrabold text-slate-900">3D Uy qurish o‘yini do‘koni</h3>
+                <span class="text-xs px-3 py-0.5 bg-purple-50 text-purple-700 font-bold rounded-full border border-purple-200"
+                  id="houseItemCountBadge">Jami: 83 ta buyum</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">Katalog, .glb/.gltf 3D modellar, bosqichlar (1–6), bog‘liqlik va narxlar (1–500 coin)</p>
             </div>
-            <div class="flex items-center gap-2">
-              <span class="text-xs px-3 py-1 bg-purple-50 text-purple-700 font-bold rounded-lg border border-purple-200"
-                id="houseItemCountBadge">Jami: 80 ta buyum</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="openHouseItemDrawer()"
+                class="brand-purple text-white font-bold px-4 py-2.5 min-h-[44px] rounded-xl text-xs shadow-sm flex items-center gap-1.5 transition hover:opacity-95">
+                <span>+ Yangi buyum</span>
+              </button>
+              <button type="button" onclick="openHouseImportModal()"
+                class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs transition">
+                📤 Import
+              </button>
+              <button type="button" onclick="exportHouseCatalog('csv')"
+                class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs transition">
+                📥 CSV
+              </button>
+              <button type="button" onclick="exportHouseCatalog('json')"
+                class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs transition">
+                📥 JSON
+              </button>
             </div>
           </div>
 
-          <!-- Filter & Search Toolbar -->
-          <div
-            class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto min-w-0">
-              <label class="text-xs font-bold text-slate-600 shrink-0">Kategoriya:</label>
-              <select id="houseCategoryFilter" onchange="filterHouseCatalog()"
-                class="w-full sm:w-auto max-w-full text-xs border border-slate-300 rounded-xl px-3 py-1.5 font-semibold text-slate-800">
+          <!-- Top 5 Summary KPI Cards -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="text-[11px] font-bold text-slate-500 uppercase">Jami buyumlar</div>
+              <div id="houseStatTotal" class="text-xl font-black text-slate-900 mt-1">0</div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="text-[11px] font-bold text-emerald-600 uppercase">Faol</div>
+              <div id="houseStatActive" class="text-xl font-black text-emerald-600 mt-1">0</div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="text-[11px] font-bold text-slate-400 uppercase">Nofaol</div>
+              <div id="houseStatInactive" class="text-xl font-black text-slate-500 mt-1">0</div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="text-[11px] font-bold text-indigo-600 uppercase">Jami sotilgan</div>
+              <div id="houseStatSold" class="text-xl font-black text-indigo-700 mt-1">0</div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm col-span-2 sm:col-span-1">
+              <div class="text-[11px] font-bold text-amber-600 uppercase">Sarflangan coin</div>
+              <div id="houseStatCoins" class="text-xl font-black text-amber-600 mt-1">0</div>
+            </div>
+          </div>
+
+          <!-- Filter, Search & Sort Toolbar -->
+          <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs">
+              <input type="text" id="houseSearchInput" oninput="filterHouseCatalog(1)"
+                placeholder="Buyum nomi yoki ID qidirish..."
+                class="border border-slate-300 rounded-xl px-3 py-2 min-h-[44px] font-medium">
+              <select id="houseCategoryFilter" onchange="filterHouseCatalog(1)"
+                class="border border-slate-300 rounded-xl px-3 py-2 min-h-[44px] font-semibold text-slate-800">
                 <option value="all">Barcha kategoriyalar</option>
                 <option value="foundation">🧱 Poydevor (foundation)</option>
                 <option value="walls">🏠 Devorlar (walls)</option>
-                <option value="roof">🛖 Tomlar (roof)</option>
+                <option value="roofs">🛖 Tomlar (roofs)</option>
                 <option value="doors">🚪 Eshiklar (doors)</option>
                 <option value="windows">🪟 Derazalar (windows)</option>
+                <option value="yard">🌳 Hovli & Bog‘ (yard)</option>
                 <option value="interior">🛋️ Ichki jihozlar (interior)</option>
-                <option value="yard">🌳 Hovli & Bog' (yard)</option>
                 <option value="vehicles">🚗 Transport (vehicles)</option>
-                <option value="extras">✨ Qo'shimcha (extras)</option>
+                <option value="extras">✨ Qo‘shimcha (extras)</option>
+              </select>
+              <select id="houseStageFilter" onchange="filterHouseCatalog(1)"
+                class="border border-slate-300 rounded-xl px-3 py-2 min-h-[44px] font-semibold text-slate-800">
+                <option value="all">Barcha bosqichlar</option>
+                <option value="1">1-bosqich (Poydevor)</option>
+                <option value="2">2-bosqich (Devorlar)</option>
+                <option value="3">3-bosqich (Tom)</option>
+                <option value="4">4-bosqich (Eshik & Deraza)</option>
+                <option value="5">5-bosqich (Hovli & Jihoz)</option>
+                <option value="6">6-bosqich (Transport & Bezak)</option>
+              </select>
+              <select id="houseStatusFilter" onchange="filterHouseCatalog(1)"
+                class="border border-slate-300 rounded-xl px-3 py-2 min-h-[44px] font-semibold text-slate-800">
+                <option value="all">Barcha holatlar</option>
+                <option value="active">Faol buyumlar</option>
+                <option value="inactive">Nofaol (qoralama)</option>
+              </select>
+              <select id="houseSortSelect" onchange="filterHouseCatalog(1)"
+                class="border border-slate-300 rounded-xl px-3 py-2 min-h-[44px] font-semibold text-slate-800">
+                <option value="sortOrder:asc">Tartib bo‘yicha</option>
+                <option value="price:asc">Narx (arzon → qimmat)</option>
+                <option value="price:desc">Narx (qimmat → arzon)</option>
+                <option value="soldCount:desc">Eng ko‘p sotilgan</option>
+                <option value="stageNumber:asc">Bosqich bo‘yicha (1 → 6)</option>
               </select>
             </div>
-            <div class="flex items-center gap-2 w-full sm:w-auto">
-              <input type="text" id="houseSearchInput" oninput="filterHouseCatalog()"
-                placeholder="Buyum nomini qidirish..."
-                class="w-full sm:w-64 text-xs border border-slate-300 rounded-xl px-3 py-1.5 text-slate-800">
+
+            <!-- Bulk Actions Bar -->
+            <div id="houseBulkBar" class="hidden pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span id="houseBulkCount" class="font-extrabold text-indigo-700">0 ta buyum tanlandi</span>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="runHouseBulkAction('activate')"
+                  class="px-3 py-2 min-h-[44px] rounded-xl bg-emerald-50 text-emerald-700 font-bold">Faollashtirish</button>
+                <button type="button" onclick="runHouseBulkAction('deactivate')"
+                  class="px-3 py-2 min-h-[44px] rounded-xl bg-slate-100 text-slate-700 font-bold">Nofaol qilish</button>
+                <button type="button" onclick="promptHouseBulkPriceAdjust()"
+                  class="px-3 py-2 min-h-[44px] rounded-xl bg-amber-50 text-amber-800 font-bold">Narx +/-%</button>
+                <button type="button" onclick="runHouseBulkAction('delete')"
+                  class="px-3 py-2 min-h-[44px] rounded-xl bg-rose-50 text-rose-700 font-bold">O‘chirish</button>
+              </div>
             </div>
           </div>
 
-          <!-- Items Table -->
+          <!-- Items Table (Desktop) & Mobile Cards -->
           <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
-            <div class="overflow-x-auto">
+            <div class="hidden md:block overflow-x-auto">
               <table class="w-full text-left text-xs">
                 <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider">
                   <tr>
-                    <th class="px-5 py-3.5">ID / Buyum</th>
-                    <th class="px-5 py-3.5">Kategoriya</th>
-                    <th class="px-5 py-3.5">Bosqich</th>
-                    <th class="px-5 py-3.5">Shart / Bog'liqlik</th>
-                    <th class="px-5 py-3.5">Narxi (Coin)</th>
-                    <th class="px-5 py-3.5 text-right">Amallar</th>
+                    <th class="px-3 py-3 w-12">
+                      <input type="checkbox" id="houseSelectAllCb" onchange="toggleHouseSelectAll(this.checked)" class="w-4 h-4 rounded">
+                    </th>
+                    <th class="px-4 py-3">Buyum</th>
+                    <th class="px-3 py-3">Kategoriya</th>
+                    <th class="px-3 py-3">Bosqich</th>
+                    <th class="px-4 py-3">Shart / Bog‘liqlik</th>
+                    <th class="px-3 py-3">Narxi</th>
+                    <th class="px-3 py-3">Tarif</th>
+                    <th class="px-3 py-3">Sotilgan</th>
+                    <th class="px-3 py-3">Holat</th>
+                    <th class="px-4 py-3 text-right">Amallar</th>
                   </tr>
                 </thead>
-                <tbody id="houseCatalogTableBody" class="divide-y divide-slate-100 text-slate-700">
-                  <!-- Rendered dynamically -->
-                </tbody>
+                <tbody id="houseCatalogTableBody" class="divide-y divide-slate-100 text-slate-700"></tbody>
               </table>
+            </div>
+
+            <!-- Mobile Card View (360px safe) -->
+            <div id="houseCatalogMobileCards" class="md:hidden divide-y divide-slate-100"></div>
+
+            <!-- Pagination -->
+            <div class="p-3.5 border-t border-slate-200 flex items-center justify-between text-xs">
+              <span id="housePageInfo" class="text-slate-500 font-semibold">Sahifa 1</span>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="changeHousePage(-1)" id="housePrevBtn"
+                  class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 font-bold disabled:opacity-40">← Oldingi</button>
+                <button type="button" onclick="changeHousePage(1)" id="houseNextBtn"
+                  class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 font-bold disabled:opacity-40">Keyingi →</button>
+              </div>
             </div>
           </div>
         </section>
+
+        <!-- House Item Create/Edit Drawer (Right Drawer on Desktop, Fullscreen on Mobile) -->
+        <div id="houseItemDrawerBackdrop" class="hidden fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex justify-end" onclick="if(event.target===this) closeHouseItemDrawer()">
+          <div class="w-full lg:max-w-4xl bg-white h-full overflow-y-auto p-4 sm:p-6 space-y-5 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3 sticky top-0 bg-white z-20">
+              <div>
+                <h4 id="houseDrawerTitle" class="text-base font-extrabold text-slate-900">Yangi 3D buyum qo‘shish</h4>
+                <p class="text-[11px] text-slate-500">3D model (.glb/.gltf), thumbnail, masshtab, narx va bog‘liqlik sozlamalari</p>
+              </div>
+              <button type="button" onclick="closeHouseItemDrawer()" class="w-11 h-11 rounded-xl bg-slate-100 font-bold">✕</button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <!-- Left Column: Live 3D Preview + Model Upload -->
+              <div class="lg:col-span-5 space-y-4">
+                <div class="rounded-2xl border border-slate-200 overflow-hidden bg-slate-900 relative">
+                  <div id="house3dPreviewCanvasHost" class="w-full h-64"></div>
+                  <div class="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+                    <select id="house3dBgSelect" onchange="updateHousePreviewEnv()" class="text-[11px] font-bold bg-white/90 text-slate-900 rounded-lg px-2 py-1">
+                      <option value="day">☀️ Kun</option>
+                      <option value="night">🌙 Tun</option>
+                      <option value="studio">🎨 Studiya</option>
+                    </select>
+                  </div>
+                  <div class="absolute bottom-2.5 right-2.5">
+                    <button type="button" onclick="captureHouse3DThumbnail()"
+                      class="px-3 py-1.5 rounded-lg bg-white/95 hover:bg-white text-slate-900 font-bold text-[11px] shadow">
+                      📸 3D dan Thumbnail olish
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Transform Sliders -->
+                <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-2 text-[11px]">
+                  <div class="font-extrabold text-slate-700">📐 3D Joylashuv & Yoritish</div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <label class="block">
+                      <span class="text-slate-500 font-semibold">Yorug‘lik: <b id="lbl3dLight">1.2</b></span>
+                      <input type="range" id="house3dLightSlider" min="0.2" max="3" step="0.1" value="1.2" oninput="updateHousePreviewEnv()" class="w-full">
+                    </label>
+                    <label class="block">
+                      <span class="text-slate-500 font-semibold">Masshtab (Scale): <b id="lblScale">1.0</b></span>
+                      <input type="range" id="houseScaleInput" min="0.2" max="3" step="0.05" value="1.0" oninput="syncHousePreviewTransform()" class="w-full">
+                    </label>
+                    <label class="block">
+                      <span class="text-slate-500 font-semibold">Pos Y: <b id="lblPosY">0</b></span>
+                      <input type="range" id="housePosYInput" min="-3" max="3" step="0.05" value="0" oninput="syncHousePreviewTransform()" class="w-full">
+                    </label>
+                    <label class="block">
+                      <span class="text-slate-500 font-semibold">Rot Y (°): <b id="lblRotY">0</b></span>
+                      <input type="range" id="houseRotYInput" min="-180" max="180" step="5" value="0" oninput="syncHousePreviewTransform()" class="w-full">
+                    </label>
+                  </div>
+                </div>
+
+                <!-- Drag & Drop .GLB/.GLTF -->
+                <div id="houseModelDropzone"
+                  class="border-2 border-dashed border-indigo-300 rounded-2xl p-4 text-center space-y-2 bg-indigo-50/40 cursor-pointer hover:bg-indigo-50 transition"
+                  onclick="document.getElementById('houseModelFileInput').click()"
+                  ondragover="event.preventDefault(); this.classList.add('border-indigo-600')"
+                  ondragleave="this.classList.remove('border-indigo-600')"
+                  ondrop="handleHouseModelDrop(event)">
+                  <input type="file" id="houseModelFileInput" accept=".glb,.gltf" class="hidden" onchange="uploadHouse3DModelFile(this.files[0])">
+                  <div class="text-xs font-extrabold text-indigo-800">🧊 .GLB / .GLTF 3D model yuklash</div>
+                  <div id="houseModelMaxNote" class="text-[11px] text-slate-500">Faylni shu yerga tashlang yoki tanlang (max 15 MB)</div>
+                  <div id="houseModelUploadStatus" class="text-[11px] font-bold text-indigo-700 break-all"></div>
+                </div>
+
+                <!-- Thumbnail Upload / Preview -->
+                <div class="flex items-center gap-3 p-3 rounded-2xl border border-slate-200 bg-slate-50">
+                  <img id="houseThumbPreviewImg" src="" alt="" class="w-16 h-16 rounded-xl object-cover bg-white border border-slate-200 hidden">
+                  <div id="houseThumbPlaceholder" class="w-16 h-16 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-2xl">🏠</div>
+                  <div class="flex-1 min-w-0 text-xs space-y-1">
+                    <div class="font-bold text-slate-800">Thumbnail rasmi</div>
+                    <input type="file" id="houseThumbFileInput" accept="image/png,image/jpeg,image/webp" class="text-[11px] w-full" onchange="uploadHouseThumbFile(this.files[0])">
+                    <input type="hidden" id="houseModelUrlInput">
+                    <input type="hidden" id="houseThumbUrlInput">
+                    <input type="hidden" id="houseEditingIdInput">
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right Column: Catalog Metadata Form -->
+              <div class="lg:col-span-7 space-y-3 text-xs">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Nomi (o‘zbekcha) *</label>
+                    <input type="text" id="houseNameInput" oninput="autoFillHouseSlug()" placeholder="Masalan: Quyosh panelli villa tomi"
+                      class="w-full border border-slate-300 rounded-xl px-3 py-2.5 min-h-[44px] font-bold">
+                  </div>
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Texnik ID (slug) *</label>
+                    <input type="text" id="houseSlugInput" placeholder="quyosh_panelli_tom"
+                      class="w-full border border-slate-300 rounded-xl px-3 py-2.5 min-h-[44px] font-mono font-bold">
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div class="col-span-2">
+                    <label class="block font-bold text-slate-700 mb-1">Kategoriya *</label>
+                    <select id="houseCategoryInput" onchange="autoLinkHouseStage()" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 min-h-[44px] font-bold">
+                      <option value="foundation">🧱 Poydevor</option>
+                      <option value="walls">🏠 Devorlar</option>
+                      <option value="roofs">🛖 Tomlar</option>
+                      <option value="doors">🚪 Eshiklar</option>
+                      <option value="windows">🪟 Derazalar</option>
+                      <option value="yard">🌳 Hovli & Bog‘</option>
+                      <option value="interior">🛋️ Ichki jihozlar</option>
+                      <option value="vehicles">🚗 Transport</option>
+                      <option value="extras">✨ Qo‘shimcha</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Bosqich (1–6)</label>
+                    <input type="number" id="houseStageInput" min="1" max="6" value="1"
+                      class="w-full border border-slate-300 rounded-xl px-3 py-2.5 min-h-[44px] font-bold">
+                  </div>
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Tartib №</label>
+                    <input type="number" id="houseSortOrderInput" min="1" max="9999" value="1"
+                      class="w-full border border-slate-300 rounded-xl px-3 py-2.5 min-h-[44px] font-bold">
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Narx (1–500 coin) *</label>
+                    <input type="number" id="housePriceInput" min="1" max="500" value="50"
+                      class="w-full border border-slate-300 rounded-xl px-3 py-2.5 min-h-[44px] font-bold">
+                  </div>
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">XP mukofot</label>
+                    <input type="number" id="houseXpInput" min="0" max="5000" value="45"
+                      class="w-full border border-slate-300 rounded-xl px-3 py-2.5 min-h-[44px] font-bold">
+                  </div>
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Tarif talabi</label>
+                    <select id="houseTierInput" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 min-h-[44px] font-bold">
+                      <option value="ALL">Barchaga (ALL)</option>
+                      <option value="PRO">Faqat PRO / MAX</option>
+                      <option value="MAX">Faqat MAX</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Belgi (Badge)</label>
+                    <select id="houseBadgeInput" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 min-h-[44px] font-bold">
+                      <option value="">Yo‘q</option>
+                      <option value="Yangi">Yangi</option>
+                      <option value="Mashhur">Mashhur</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Shart / bog‘liqlik (Talab)</label>
+                    <select id="housePrereqInput" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 min-h-[44px] font-bold">
+                      <option value="">Shartsiz (1-bosqich)</option>
+                      <option value="requires_foundation">Talab: Poydevor (1-bosqich)</option>
+                      <option value="requires_wall">Talab: Devorlar (2-bosqich)</option>
+                      <option value="requires_roof">Talab: Uy tomi (3-bosqich)</option>
+                      <option value="requires_door_window">Talab: Eshik va deraza (4-bosqich)</option>
+                      <option value="requires_yard">Talab: Hovli (5-bosqich)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Chegirma (%) — ixtiyoriy</label>
+                    <input type="number" id="houseDiscountPercentInput" min="0" max="90" placeholder="0"
+                      class="w-full border border-slate-300 rounded-xl px-3 py-2.5 min-h-[44px] font-bold">
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Tavsif</label>
+                  <textarea id="houseDescInput" rows="2" placeholder="Buyum haqida qisqa tavsif..."
+                    class="w-full border border-slate-300 rounded-xl px-3 py-2 font-medium"></textarea>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200">
+                  <label class="inline-flex items-center gap-2 font-bold text-slate-700 cursor-pointer min-h-[44px]">
+                    <input type="checkbox" id="houseActiveInput" checked class="w-4 h-4 rounded">
+                    <span>Do‘konda ko‘rinsin (Faol)</span>
+                  </label>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="saveHouseCatalogItem(true)"
+                      class="px-4 py-2.5 min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">
+                      Qoralama (Nofaol)
+                    </button>
+                    <button type="button" onclick="saveHouseCatalogItem(false)"
+                      class="px-5 py-2.5 min-h-[44px] rounded-xl brand-purple text-white font-bold shadow-md">
+                      Saqlash
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- House Import Modal -->
+        <div id="houseImportModal" class="hidden fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-3">
+          <div class="w-full max-w-lg bg-white rounded-3xl p-6 space-y-4 shadow-2xl border border-slate-200">
+            <div class="flex items-center justify-between">
+              <h4 class="text-base font-extrabold text-slate-900">📤 Katalog Import (JSON / CSV)</h4>
+              <button type="button" onclick="closeHouseImportModal()" class="w-11 h-11 rounded-xl bg-slate-100 font-bold">✕</button>
+            </div>
+            <div class="space-y-3 text-xs">
+              <input type="file" id="houseImportFileInput" accept=".json,.csv" class="w-full border border-slate-300 rounded-xl p-2.5">
+              <label class="inline-flex items-center gap-2 font-bold text-slate-700">
+                <input type="checkbox" id="houseImportOverwriteCb" checked class="w-4 h-4 rounded">
+                <span>Mavjud ID larni yangilash (Overwrite)</span>
+              </label>
+              <button type="button" onclick="submitHouseImportFile()"
+                class="w-full brand-purple text-white font-bold py-3 min-h-[44px] rounded-xl">
+                Import qilish
+              </button>
+            </div>
+          </div>
+        </div>
 
         <!-- =====================================================================
              VIEW: SUPPORT (REAL-TIME CHAT INBOX)
@@ -5267,10 +5849,12 @@
         if (currentView === 'settings') loadOnlineUsers();
         if (currentView === 'students') loadStudents(true);
       }, 5000);
-      // 30-second backup revenue polling in case WS disconnects
+      // 30-second backup revenue & catalog polling in case WS disconnects
       revenueBackupInterval = setInterval(() => {
         if (!currentToken) return;
         if (currentView === 'overview') loadDashboardData(true);
+        if (currentView === 'finance') loadFinance(true);
+        if (currentView === 'house') loadHouseCatalog(true);
       }, 30000);
       // 5-second backup polling for Support Chat (even if WS drops)
       supportPollingInterval = setInterval(() => {
@@ -7001,127 +7585,556 @@
     let allFinanceTransactions = [];
     let currentFinanceFilter = 'ALL';
 
-    async function loadFinance(filter = 'ALL') {
-      currentFinanceFilter = filter;
+    let currentFinancePeriod = 'all';
+    let currentFinancePage = 1;
+    let currentFinanceTotalPages = 1;
+    let currentFinanceTxList = [];
+    let finSearchTimer = null;
+    let finBonusUserTimer = null;
+    let finHighlightTxId = null;
+
+    function formatUzsInt(n) {
+      const val = Math.round(Number(n) || 0);
+      return val.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' UZS';
+    }
+
+    function animateAdminNumber(el, targetVal, suffix = '') {
+      if (!el) return;
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const target = Math.round(Number(targetVal) || 0);
+      if (reduced) {
+        el.textContent = target.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + suffix;
+        return;
+      }
+      const start = Number(el.dataset.lastVal || 0);
+      el.dataset.lastVal = String(target);
+      if (start === target) {
+        el.textContent = target.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + suffix;
+        return;
+      }
+      const dur = 380;
+      const t0 = performance.now();
+      const step = (now) => {
+        const p = Math.min(1, (now - t0) / dur);
+        const eased = 1 - Math.pow(1 - p, 3);
+        const cur = Math.round(start + (target - start) * eased);
+        el.textContent = cur.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + suffix;
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+
+    function setFinancePeriod(period) {
+      currentFinancePeriod = period || 'all';
+      ['today', '7d', '30d', 'month', 'all', 'custom'].forEach(p => {
+        const btn = document.getElementById(`fin-per-${p}`);
+        if (btn) {
+          btn.className = p === currentFinancePeriod
+            ? 'px-3 py-2 min-h-[44px] rounded-xl bg-indigo-50 text-indigo-700 font-bold transition'
+            : 'px-3 py-2 min-h-[44px] rounded-xl text-slate-600 hover:bg-slate-100 transition';
+        }
+      });
+      const customBox = document.getElementById('finCustomDateBox');
+      if (customBox) customBox.classList.toggle('hidden', currentFinancePeriod !== 'custom');
+      if (currentFinancePeriod !== 'custom') {
+        loadFinance(false);
+      }
+    }
+
+    function getFinanceQueryParams(extra = {}) {
+      const params = new URLSearchParams();
+      params.set('range', currentFinancePeriod || 'all');
+      if (currentFinancePeriod === 'custom') {
+        const f = document.getElementById('finDateFrom')?.value;
+        const t = document.getElementById('finDateTo')?.value;
+        if (f) params.set('from', f);
+        if (t) params.set('to', t);
+      }
+      Object.entries(extra).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') params.set(k, String(v));
+      });
+      return params.toString();
+    }
+
+    function debounceFinanceSearch() {
+      clearTimeout(finSearchTimer);
+      finSearchTimer = setTimeout(() => loadFinanceTransactions(1), 280);
+    }
+
+    async function loadFinance(silent = false) {
+      const skel = document.getElementById('finKpiSkeleton');
+      const kpiWrap = document.getElementById('finKpiCards');
+      if (!silent && !document.getElementById('fin-success-count')?.dataset.loaded) {
+        if (skel) skel.classList.remove('hidden');
+        if (kpiWrap) kpiWrap.classList.add('hidden');
+      }
+
       try {
-        const res = await apiFetch('/api/admin/finance/overview', {
+        const qs = getFinanceQueryParams();
+        const res = await apiFetch(`/api/admin/finance/overview?${qs}`, {
           headers: { 'Authorization': `Bearer ${currentToken}` }
         });
         const json = await res.json();
         if (json.success && json.data) {
           const d = json.data;
-          document.getElementById('fin-success-count').textContent = d.successfulTransactionsCount || 0;
-          document.getElementById('fin-net-proceeds').textContent = `${(d.netProceedsUzs || 0).toLocaleString()} UZS`;
-          document.getElementById('fin-owner-card').textContent = d.ownerMaskedCard || '4916 •••• •••• ****';
-        }
+          const cntEl = document.getElementById('fin-success-count');
+          if (cntEl) cntEl.dataset.loaded = '1';
+          animateAdminNumber(cntEl, d.totalSalesCount ?? d.successfulTransactionsCount ?? 0, ' ta');
+          animateAdminNumber(document.getElementById('fin-gross-revenue'), d.verifiedRevenueUzs || 0, ' UZS');
+          animateAdminNumber(document.getElementById('fin-net-proceeds'), d.netProceedsUzs || 0, ' UZS');
 
-        const txRes = await apiFetch('/api/admin/payments/transactions', {
+          const avgEl = document.getElementById('fin-avg-check');
+          if (avgEl) avgEl.textContent = `O‘rtacha chek: ${formatUzsInt(d.avgCheckUzs || 0)}`;
+          const shareEl = document.getElementById('fin-tier-share');
+          if (shareEl) shareEl.textContent = `PRO: ${d.proSharePercent || 0}% · MAX: ${d.maxSharePercent || 0}%`;
+          const splitEl = document.getElementById('fin-tier-split-uzs');
+          if (splitEl) splitEl.textContent = `Pro: ${formatUzsInt(d.pro?.revenueUzs || 0)} · Max: ${formatUzsInt(d.max?.revenueUzs || 0)}`;
+          const feeEl = document.getElementById('fin-fee-subtitle');
+          if (feeEl) feeEl.textContent = `${d.commissionPercent ?? 2}% komissiya (${formatUzsInt(d.totalFeesUzs || 0)}) chegirilgan`;
+
+          const deltaBadge = document.getElementById('fin-delta-badge');
+          if (deltaBadge) {
+            const g = Number(d.growthPercent || 0);
+            deltaBadge.textContent = `${g >= 0 ? '+' : ''}${g}%`;
+            deltaBadge.className = g >= 0
+              ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700'
+              : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700';
+          }
+
+          const pendEl = document.getElementById('fin-pending-count');
+          if (pendEl) pendEl.textContent = `${d.pendingCount || 0} kutilmoqda (${formatUzsInt(d.pendingAmountUzs || 0)})`;
+          const refEl = document.getElementById('fin-refunded-summary');
+          if (refEl) refEl.textContent = `Qaytarilgan: ${d.refundedCount || 0} ta (${formatUzsInt(d.refundedAmountUzs || 0)})`;
+
+          // Owner Card & Payouts
+          const card = d.ownerCard || {};
+          const cardEl = document.getElementById('fin-owner-card');
+          if (cardEl) cardEl.textContent = card.maskedCard || d.ownerMaskedCard || '4916 •••• •••• 7821';
+          const holderEl = document.getElementById('fin-owner-holder');
+          if (holderEl) holderEl.textContent = card.holderName || 'MATHCITY AI';
+          const brandEl = document.getElementById('finOwnerCardBrand');
+          if (brandEl) {
+            const br = card.brand || 'HUMO';
+            brandEl.innerHTML = `<span class="px-2.5 py-1 rounded-lg bg-white/20 text-xs font-black tracking-wider">${escapeHtml(br)}</span>`;
+          }
+          const nextDateEl = document.getElementById('finNextPayoutDate');
+          if (nextDateEl && d.nextPayoutDate) {
+            nextDateEl.textContent = new Date(d.nextPayoutDate).toLocaleDateString('uz-UZ', { day: '2-digit', month: 'short', year: 'numeric' });
+          }
+          const pendPayEl = document.getElementById('finPendingPayoutUzs');
+          if (pendPayEl) pendPayEl.textContent = formatUzsInt(d.pendingPayoutUzs || 0);
+
+          renderPayoutsHistory(d.payouts || []);
+
+          if (d.bonusLimits) {
+            const lb = document.getElementById('finBonusLimitBadge');
+            if (lb) lb.textContent = `Kunlik limit: ${(d.bonusLimits.dailyCoinsUsed || 0).toLocaleString()} / ${(d.bonusLimits.dailyCoinLimit || 5000).toLocaleString()} coin`;
+          }
+        }
+      } catch (err) {
+        console.error('loadFinance overview error:', err);
+      } finally {
+        if (skel) skel.classList.add('hidden');
+        if (kpiWrap) kpiWrap.classList.remove('hidden');
+      }
+
+      await Promise.all([loadFinanceTransactions(currentFinancePage), loadBonusHistory()]);
+    }
+
+    function renderPayoutsHistory(payouts) {
+      const host = document.getElementById('finPayoutsList');
+      if (!host) return;
+      if (!payouts || payouts.length === 0) {
+        host.innerHTML = '<div class="text-slate-400">Hozircha o‘tkazmalar tarixi yo‘q.</div>';
+        return;
+      }
+      host.innerHTML = payouts.slice(0, 6).map(p => {
+        const badgeCls = p.status === 'SETTLED'
+          ? 'bg-emerald-50 text-emerald-700'
+          : (p.status === 'PROCESSING' ? 'bg-amber-50 text-amber-700' : 'bg-indigo-50 text-indigo-700');
+        const statusTxt = p.status === 'SETTLED' ? 'O‘tkazilgan' : (p.status === 'PROCESSING' ? 'Jarayonda' : 'Rejada');
+        return `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+            <div class="min-w-0">
+              <div class="font-bold text-slate-800 truncate">${escapeHtml(p.settlementBatchId)} · ${escapeHtml(p.maskedCard)}</div>
+              <div class="text-[10px] text-slate-400">${new Date(p.settledAt || p.createdAt).toLocaleDateString('uz-UZ')}</div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-extrabold text-slate-900">${formatUzsInt(p.netPayoutUzs || 0)}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeCls}">${statusTxt}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function loadFinanceTransactions(page = 1) {
+      currentFinancePage = Math.max(1, page);
+      const search = document.getElementById('finTxSearch')?.value || '';
+      const tier = document.getElementById('finTxTier')?.value || 'ALL';
+      const method = document.getElementById('finTxMethod')?.value || 'ALL';
+      const status = document.getElementById('finTxStatus')?.value || 'ALL';
+      const sortRaw = (document.getElementById('finTxSort')?.value || 'createdAt:desc').split(':');
+
+      const qs = getFinanceQueryParams({
+        search,
+        tier,
+        method,
+        status,
+        sortBy: sortRaw[0],
+        sortDir: sortRaw[1],
+        page: currentFinancePage,
+        limit: 15,
+      });
+
+      try {
+        const res = await apiFetch(`/api/admin/finance/transactions?${qs}`, {
           headers: { 'Authorization': `Bearer ${currentToken}` }
         });
-        const txJson = await txRes.json();
-        if (txJson.success && txJson.data && txJson.data.transactions) {
-          allFinanceTransactions = txJson.data.transactions;
+        const json = await res.json();
+        if (json.success && json.data) {
+          currentFinanceTxList = json.data.transactions || [];
+          allFinanceTransactions = currentFinanceTxList;
+          currentFinanceTotalPages = json.data.totalPages || 1;
+          const totBadge = document.getElementById('finTxTotalBadge');
+          if (totBadge) totBadge.textContent = `${json.data.total || 0} ta tranzaksiya`;
+          const pageInfo = document.getElementById('finTxPageInfo');
+          if (pageInfo) pageInfo.textContent = `Sahifa ${currentFinancePage} / ${currentFinanceTotalPages}`;
+          const prevBtn = document.getElementById('finPrevBtn');
+          const nextBtn = document.getElementById('finNextBtn');
+          if (prevBtn) prevBtn.disabled = currentFinancePage <= 1;
+          if (nextBtn) nextBtn.disabled = currentFinancePage >= currentFinanceTotalPages;
           renderFinanceTable();
         }
-
-        loadBonusHistory();
       } catch (err) {
-        console.error('loadFinance error:', err);
+        console.error('loadFinanceTransactions error:', err);
       }
     }
 
-    function filterFinanceTable(filter) {
-      ['all', 'today', 'week', 'month'].forEach(x => {
-        const btn = document.getElementById(`ff-${x}`);
-        if (btn) btn.className = 'px-2.5 py-1 rounded-lg text-slate-500 hover:bg-slate-100';
-      });
-      const activeBtn = document.getElementById(`ff-${filter.toLowerCase()}`);
-      if (activeBtn) activeBtn.className = 'px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-bold';
+    function changeFinancePage(delta) {
+      const next = currentFinancePage + delta;
+      if (next < 1 || next > currentFinanceTotalPages) return;
+      loadFinanceTransactions(next);
+    }
 
-      currentFinanceFilter = filter;
-      renderFinanceTable();
+    function txStatusBadgeHtml(t) {
+      if (t.status === 'GIFT' || t.paymentMethod === 'GIFT') {
+        return '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">🎁 Sovg‘a</span>';
+      }
+      if (t.status === 'SUCCESS' || t.status === 'CONFIRMED') {
+        return '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Tasdiqlangan</span>';
+      }
+      if (t.status === 'REFUNDED' || t.status === 'REVERSED' || t.status === 'CANCELED') {
+        return '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Qaytarilgan</span>';
+      }
+      if (t.status === 'FAILED') {
+        return '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Xato</span>';
+      }
+      return '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700">Kutilmoqda</span>';
     }
 
     function renderFinanceTable() {
       const tbody = document.getElementById('financeTableBody');
-      tbody.innerHTML = '';
+      const mobileHost = document.getElementById('financeMobileCards');
+      if (!tbody || !mobileHost) return;
 
-      const now = new Date();
-      const todayStr = new Date(now.getTime() + 5 * 3600000).toISOString().split('T')[0];
-      const oneWeekAgo = now.getTime() - 7 * 86400000;
-      const oneMonthAgo = now.getTime() - 30 * 86400000;
-
-      const filtered = allFinanceTransactions.filter(t => {
-        if (currentFinanceFilter === 'TODAY') {
-          return t.createdAt && t.createdAt.startsWith(todayStr);
-        }
-        if (currentFinanceFilter === 'WEEK') {
-          return new Date(t.createdAt).getTime() >= oneWeekAgo;
-        }
-        if (currentFinanceFilter === 'MONTH') {
-          return new Date(t.createdAt).getTime() >= oneMonthAgo;
-        }
-        return true;
-      });
-
-      if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="px-5 py-8 text-center text-slate-400">Ko‘rsatilgan oraliqda to‘lov tranzaksiyalari yo‘q.</td></tr>`;
+      if (!currentFinanceTxList || currentFinanceTxList.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="px-5 py-8 text-center text-slate-400">Ko‘rsatilgan filtr bo‘yicha tranzaksiyalar topilmadi.</td></tr>';
+        mobileHost.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">Tranzaksiyalar topilmadi.</div>';
         return;
       }
 
-      filtered.forEach(t => {
-        const tr = document.createElement('tr');
-        tr.className = 'hover:bg-slate-50 transition';
-        const isGift = t.status === 'GIFT' || t.paymentMethod === 'GIFT';
-        const amountVal = Number(t.amountUzs ?? 0);
-        const planLabel = t.planName ? escapeHtml(t.planName) : 'Pro Tarif';
-        const methodText = escapeHtml(t.paymentMethod || t.method || 'CLICK / UZCARD');
-        const statusBadge = isGift
-          ? '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">🎁 Sovg‘a (GIFT)</span>'
-          : (t.status === 'SUCCESS'
-            ? '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold badge-published">Muvaffaqiyatli</span>'
-            : '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold badge-draft">Kutilmoqda</span>');
+      tbody.innerHTML = currentFinanceTxList.map(t => {
+        const txKey = escapeHtml(t.transactionId || t.id);
+        const flashCls = finHighlightTxId === (t.transactionId || t.id) ? 'bg-emerald-50/90' : '';
+        const dateStr = new Date(t.paidAt || t.createdAt || Date.now()).toLocaleString('uz-UZ', { dateStyle: 'short', timeStyle: 'short' });
+        const cycleLbl = t.billingCycle === 'YEARLY' ? 'Yillik' : 'Oylik';
+        const tierBadge = (t.planTier || 'PRO') === 'MAX'
+          ? '<span class="px-2 py-0.5 rounded-md bg-purple-100 text-purple-700 text-[10px] font-extrabold">MAX</span>'
+          : '<span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-700 text-[10px] font-extrabold">PRO</span>';
 
-        tr.innerHTML = `
-          <td class="px-5 py-4 font-mono font-bold text-slate-700">${escapeHtml(t.id)}</td>
-          <td class="px-5 py-4 text-slate-900 font-medium">${escapeHtml(t.userId || t.userUsername || 'O‘quvchi')}</td>
-          <td class="px-5 py-4 font-bold text-slate-900">${amountVal.toLocaleString()} UZS <span class="text-[10px] ${isGift ? 'text-amber-600' : 'text-purple-600'} block">${isGift ? 'Sovg‘a — daromadga kirmaydi' : planLabel}</span></td>
-          <td class="px-5 py-4 text-slate-600">${methodText}</td>
-          <td class="px-5 py-4">${statusBadge}</td>
-          <td class="px-5 py-4 text-slate-400 text-[11px]">${new Date(t.createdAt || Date.now()).toLocaleDateString('uz-UZ')} ${new Date(t.createdAt || Date.now()).toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' })}</td>
+        return `
+          <tr onclick="openFinanceTxDrawer('${txKey}')" class="hover:bg-slate-50 cursor-pointer transition ${flashCls}">
+            <td class="px-4 py-3.5 font-mono text-[11px] font-bold text-slate-700">${txKey}</td>
+            <td class="px-4 py-3.5">
+              <div class="font-bold text-slate-900">${escapeHtml(t.displayName || 'O‘quvchi')}</div>
+              <div class="text-[11px] text-slate-400">@${escapeHtml(t.username || '—')}</div>
+            </td>
+            <td class="px-4 py-3.5">
+              <div class="flex items-center gap-1.5 font-extrabold text-slate-900">${tierBadge} <span>${formatUzsInt(t.amountUzs || 0)}</span></div>
+              <div class="text-[10px] text-slate-400">${cycleLbl} · Sof: ${formatUzsInt(t.netAmountUzs || 0)}</div>
+            </td>
+            <td class="px-4 py-3.5">
+              <div class="font-bold text-slate-700">${escapeHtml(t.paymentMethod || 'CLICK')}</div>
+              <div class="text-[10px] text-slate-400 font-mono">${escapeHtml(t.maskedCard || '—')}</div>
+            </td>
+            <td class="px-4 py-3.5">${txStatusBadgeHtml(t)}</td>
+            <td class="px-4 py-3.5 text-slate-500 text-[11px]">${dateStr}</td>
+          </tr>
         `;
-        tbody.appendChild(tr);
-      });
+      }).join('');
+
+      mobileHost.innerHTML = currentFinanceTxList.map(t => {
+        const txKey = escapeHtml(t.transactionId || t.id);
+        const dateStr = new Date(t.paidAt || t.createdAt || Date.now()).toLocaleString('uz-UZ', { dateStyle: 'short', timeStyle: 'short' });
+        return `
+          <div onclick="openFinanceTxDrawer('${txKey}')" class="p-4 space-y-2 cursor-pointer active:bg-slate-50">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-xs text-slate-900">${escapeHtml(t.displayName || 'O‘quvchi')} (@${escapeHtml(t.username || '—')})</span>
+              ${txStatusBadgeHtml(t)}
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-extrabold text-indigo-700">${escapeHtml(t.planTier || 'PRO')} · ${formatUzsInt(t.amountUzs || 0)}</span>
+              <span class="text-slate-500 font-semibold">${escapeHtml(t.paymentMethod || 'CLICK')}</span>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-slate-400 font-mono">
+              <span class="truncate max-w-[180px]">${txKey}</span>
+              <span>${dateStr}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
-    function exportFinanceCsv() {
-      if (!allFinanceTransactions || allFinanceTransactions.length === 0) {
-        alert('Eksport qilish uchun tranzaksiyalar mavjud emas.');
+    async function openFinanceTxDrawer(txId) {
+      const backdrop = document.getElementById('financeTxDrawerBackdrop');
+      const body = document.getElementById('financeTxDrawerBody');
+      if (!backdrop || !body) return;
+      backdrop.classList.remove('hidden');
+      body.innerHTML = '<div class="py-10 text-center text-slate-400">Yuklanmoqda...</div>';
+      try {
+        const res = await apiFetch(`/api/admin/finance/transactions/${encodeURIComponent(txId)}`, {
+          headers: { 'Authorization': `Bearer ${currentToken}` }
+        });
+        const json = await res.json();
+        if (!json.success || !json.data) {
+          body.innerHTML = `<div class="p-4 rounded-xl bg-rose-50 text-rose-700 font-bold">${escapeHtml(json.error || 'Ma’lumot topilmadi')}</div>`;
+          return;
+        }
+        const tx = json.data.transaction;
+        const canRefund = tx.status === 'SUCCESS' || tx.status === 'PENDING';
+        const histHtml = (json.data.userHistory || []).slice(0, 6).map(h => `
+          <div class="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-100">
+            <span class="font-mono text-[10px]">${escapeHtml(h.transactionId || h.id)}</span>
+            <span class="font-bold">${formatUzsInt(h.amountUzs || 0)}</span>
+            ${txStatusBadgeHtml(h)}
+          </div>
+        `).join('') || '<div class="text-slate-400">Tarix topilmadi</div>';
+
+        body.innerHTML = `
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-mono font-bold text-slate-800">${escapeHtml(tx.transactionId || tx.id)}</span>
+              ${txStatusBadgeHtml(tx)}
+            </div>
+            <div class="text-xl font-black text-slate-900">${formatUzsInt(tx.amountUzs || 0)}</div>
+            <div class="text-[11px] text-slate-500">Komissiya: ${formatUzsInt(tx.feeUzs || 0)} · Sof tushum: ${formatUzsInt(tx.netAmountUzs || 0)}</div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5 p-4 rounded-2xl border border-slate-200">
+            <div><span class="text-slate-400 block">Foydalanuvchi</span><b>${escapeHtml(tx.displayName)} (@${escapeHtml(tx.username)})</b></div>
+            <div><span class="text-slate-400 block">Tarif</span><b>${escapeHtml(tx.planTier || 'PRO')} (${escapeHtml(tx.billingCycle || 'MONTHLY')})</b></div>
+            <div><span class="text-slate-400 block">To‘lov usuli</span><b>${escapeHtml(tx.paymentMethod)} · ${escapeHtml(tx.maskedCard || '—')}</b></div>
+            <div><span class="text-slate-400 block">Sana</span><b>${new Date(tx.paidAt || tx.createdAt).toLocaleString('uz-UZ')}</b></div>
+          </div>
+          ${tx.refundReason ? `<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800"><b>Qaytarilgan sabab:</b> ${escapeHtml(tx.refundReason)} (${escapeHtml(tx.refundedBy || 'Admin')})</div>` : ''}
+          ${canRefund ? `
+            <div class="p-4 rounded-2xl border border-rose-200 bg-rose-50/40 space-y-2.5">
+              <div class="font-extrabold text-rose-800">↩️ To‘lovni qaytarish (Refund)</div>
+              <input type="text" id="refundReasonInput" placeholder="Qaytarish sababini kiriting (majburiy)..."
+                class="w-full border border-rose-300 bg-white rounded-xl px-3 py-2.5 min-h-[44px]">
+              <button type="button" onclick="submitTxRefund('${escapeHtml(tx.transactionId || tx.id)}')"
+                class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 min-h-[44px] rounded-xl">
+                Qaytarishni tasdiqlash
+              </button>
+            </div>
+          ` : ''}
+          <div class="space-y-2">
+            <div class="font-extrabold text-slate-800">Foydalanuvchi to‘lovlar tarixi</div>
+            ${histHtml}
+          </div>
+        `;
+      } catch (err) {
+        body.innerHTML = `<div class="p-4 text-rose-600 font-bold">Xatolik: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function closeFinanceTxDrawer() {
+      document.getElementById('financeTxDrawerBackdrop')?.classList.add('hidden');
+    }
+
+    async function submitTxRefund(txId) {
+      const reason = (document.getElementById('refundReasonInput')?.value || '').trim();
+      if (reason.length < 3) {
+        showToast('Qaytarish sababini kiriting (kamida 3 ta belgi).', 'error');
         return;
       }
-      let csv = 'Tranzaksiya ID,Foydalanuvchi,Tarif,Summa,Valyuta,Tolov Usuli,Holat,Sana\n';
-      allFinanceTransactions.forEach(t => {
-        const row = [
-          `"${t.id}"`,
-          `"${t.userId || t.userUsername || ''}"`,
-          '"Pro Obuna"',
-          t.amountUzs || 29000,
-          '"UZS"',
-          `"${t.method || 'CLICK'}"`,
-          `"${t.status}"`,
-          `"${t.createdAt || ''}"`
-        ];
-        csv += row.join(',') + '\n';
-      });
+      if (!confirm('Haqiqatan ham ushbu to‘lovni REFUNDED holatiga o‘tkazmoqchimisiz?')) return;
+      try {
+        const res = await apiFetch(`/api/admin/finance/transactions/${encodeURIComponent(txId)}/refund`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
+          body: JSON.stringify({ reason }),
+        });
+        const json = await res.json();
+        if (json.success) {
+          showToast('To‘lov muvaffaqiyatli qaytarildi!');
+          closeFinanceTxDrawer();
+          loadFinance(true);
+        } else {
+          showToast(json.error || 'Refund xatosi', 'error');
+        }
+      } catch (err) {
+        showToast('Xatolik: ' + err.message, 'error');
+      }
+    }
 
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.setAttribute('href', url);
-      link.setAttribute('download', `mathcity_moliya_${new Date().toISOString().slice(0, 10)}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+    async function exportFinanceCsv() {
+      const search = document.getElementById('finTxSearch')?.value || '';
+      const tier = document.getElementById('finTxTier')?.value || 'ALL';
+      const method = document.getElementById('finTxMethod')?.value || 'ALL';
+      const status = document.getElementById('finTxStatus')?.value || 'ALL';
+      const qs = getFinanceQueryParams({ search, tier, method, status });
+      try {
+        const res = await apiFetch(`/api/admin/finance/transactions/export?${qs}`, {
+          headers: { 'Authorization': `Bearer ${currentToken}` }
+        });
+        const text = await res.text();
+        const blob = new Blob([text], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `mathcity_moliya_${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        showToast('Eksport xatosi: ' + err.message, 'error');
+      }
+    }
+
+    function openBonusGrantModal() {
+      document.getElementById('financeBonusModal')?.classList.remove('hidden');
+    }
+    function closeBonusGrantModal() {
+      document.getElementById('financeBonusModal')?.classList.add('hidden');
+    }
+
+    function searchBonusUsers(q) {
+      clearTimeout(finBonusUserTimer);
+      const box = document.getElementById('bonusUserSearchResults');
+      if (!box) return;
+      const query = String(q || '').trim();
+      if (query.length < 2) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      finBonusUserTimer = setTimeout(async () => {
+        try {
+          const res = await apiFetch(`/api/admin/students?search=${encodeURIComponent(query)}&limit=8`, {
+            headers: { 'Authorization': `Bearer ${currentToken}` }
+          });
+          const json = await res.json();
+          const list = json.data?.students || json.data || [];
+          if (!Array.isArray(list) || list.length === 0) {
+            box.innerHTML = '<div class="p-2.5 text-slate-400">O‘quvchi topilmadi</div>';
+          } else {
+            box.innerHTML = list.slice(0, 8).map(u => `
+              <button type="button" onclick="selectBonusUser('${escapeHtml(u.id)}', '${escapeHtml((u.displayName || 'O‘quvchi').replace(/'/g, ''))}', '${escapeHtml(u.username || '')}')"
+                class="w-full text-left px-3 py-2 hover:bg-indigo-50 flex items-center justify-between">
+                <span class="font-bold text-slate-800">${escapeHtml(u.displayName || 'O‘quvchi')}</span>
+                <span class="text-slate-400 font-mono">@${escapeHtml(u.username || '—')}</span>
+              </button>
+            `).join('');
+          }
+          box.classList.remove('hidden');
+        } catch (_) {}
+      }, 220);
+    }
+
+    function selectBonusUser(id, name, username) {
+      document.getElementById('bonusSelectedUserId').value = id;
+      document.getElementById('bonusSelectedUserLabel').textContent = `${name} (@${username || '—'})`;
+      document.getElementById('bonusSelectedUserPill').classList.remove('hidden');
+      document.getElementById('bonusUserSearchResults').classList.add('hidden');
+    }
+
+    function clearBonusSelectedUser() {
+      document.getElementById('bonusSelectedUserId').value = '';
+      document.getElementById('bonusSelectedUserPill').classList.add('hidden');
+    }
+
+    async function submitFinanceBonus() {
+      const userId = document.getElementById('bonusSelectedUserId')?.value;
+      const bonusType = document.getElementById('bonusTypeSelect')?.value || 'COIN';
+      const amount = Number(document.getElementById('bonusAmountInput')?.value || 0);
+      const reason = (document.getElementById('bonusReasonInput')?.value || '').trim();
+      if (!userId) return showToast('Avval ro‘yxatdan o‘quvchini tanlang.', 'error');
+      if (amount <= 0) return showToast('Bonus miqdori musbat son bo‘lsin.', 'error');
+      if (reason.length < 3) return showToast('Bonus sababini kiriting (kamida 3 ta belgi).', 'error');
+
+      try {
+        const res = await apiFetch('/api/admin/finance/bonuses', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
+          body: JSON.stringify({ userId, bonusType, amount, reason }),
+        });
+        const json = await res.json();
+        if (json.success) {
+          showToast('Bonus muvaffaqiyatli yuborildi (0 UZS)!');
+          closeBonusGrantModal();
+          clearBonusSelectedUser();
+          document.getElementById('bonusReasonInput').value = '';
+          loadBonusHistory();
+        } else {
+          showToast(json.error || 'Bonus yuborilmadi', 'error');
+        }
+      } catch (err) {
+        showToast('Xatolik: ' + err.message, 'error');
+      }
+    }
+
+    function openOwnerCardModal() {
+      document.getElementById('financeCardModal')?.classList.remove('hidden');
+      document.getElementById('ownerCardAdminPassInput').value = '';
+    }
+    function closeOwnerCardModal() {
+      document.getElementById('financeCardModal')?.classList.add('hidden');
+    }
+
+    async function submitOwnerCardUpdate() {
+      const cardNumber = (document.getElementById('ownerCardNumberInput')?.value || '').trim();
+      const holderName = (document.getElementById('ownerCardHolderInput')?.value || '').trim();
+      const brand = document.getElementById('ownerCardBrandInput')?.value || 'HUMO';
+      const adminPassword = (document.getElementById('ownerCardAdminPassInput')?.value || '').trim();
+
+      if (cardNumber.replace(/\D/g, '').length !== 16) {
+        return showToast('Karta raqami aniq 16 ta raqamdan iborat bo‘lishi kerak.', 'error');
+      }
+      if (!adminPassword) {
+        return showToast('Tasdiqlash uchun administrator parolini kiriting.', 'error');
+      }
+
+      try {
+        const res = await apiFetch('/api/admin/finance/owner-card', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
+          body: JSON.stringify({ cardNumber, holderName, brand, adminPassword }),
+        });
+        const json = await res.json();
+        if (json.success) {
+          showToast('Eganing kartasi xavfsiz maskalangan holda yangilandi!');
+          closeOwnerCardModal();
+          document.getElementById('ownerCardNumberInput').value = '';
+          document.getElementById('ownerCardAdminPassInput').value = '';
+          loadFinance(true);
+        } else {
+          showToast(json.error || 'Karta yangilanmadi', 'error');
+        }
+      } catch (err) {
+        showToast('Xatolik: ' + err.message, 'error');
+      }
     }
 
     async function loadBonusHistory() {
@@ -7131,33 +8144,67 @@
         });
         const json = await res.json();
         const tbody = document.getElementById('bonusTableBody');
+        const mobileHost = document.getElementById('bonusMobileCards');
+        if (!tbody) return;
         tbody.innerHTML = '';
+        if (mobileHost) mobileHost.innerHTML = '';
         if (json.success && Array.isArray(json.data)) {
           const list = json.data;
           const badge = document.getElementById('badgeBonusCount');
           if (badge) badge.textContent = `${list.length} ta bonus`;
           if (list.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="6" class="px-5 py-6 text-center text-slate-400">Hozircha admin bonuslari berilmagan.</td></tr>`;
+            tbody.innerHTML = '<tr><td colspan="6" class="px-5 py-6 text-center text-slate-400">Hozircha admin bonuslari berilmagan.</td></tr>';
+            if (mobileHost) mobileHost.innerHTML = '<div class="p-5 text-center text-xs text-slate-400">Hozircha bonuslar berilmagan.</div>';
             return;
           }
           list.forEach(b => {
+            const coins = Number(b.coinsGranted ?? b.coins ?? 0);
+            const xp = Number(b.xpGranted ?? b.xp ?? 0);
+            const proDays = Number(b.proDaysGranted ?? b.proDays ?? 0);
+            const maxDays = Number(b.maxDaysGranted ?? 0);
+            const bonusParts = [];
+            if (coins > 0) bonusParts.push(`🪙 +${coins} coin`);
+            if (xp > 0) bonusParts.push(`⚡ +${xp} XP`);
+            if (proDays > 0) bonusParts.push(`👑 ${proDays} kun Pro`);
+            if (maxDays > 0) bonusParts.push(`💎 ${maxDays} kun Max`);
+
+            const studentLbl = `${b.studentName || 'O‘quvchi'} (@${b.studentUsername || b.userId || '—'})`;
+            const adminLbl = (b.adminName && b.adminName !== 'undefined')
+              ? b.adminName
+              : (b.adminUsername && b.adminUsername !== 'undefined' ? b.adminUsername : 'MathCity Admin');
+            const reasonLbl = (b.reason && b.reason.trim().length > 1) ? b.reason : 'Rag‘batlantiruvchi bonus';
+            const dateLbl = new Date(b.createdAt).toLocaleString('uz-UZ', { dateStyle: 'short', timeStyle: 'short' });
+
             const tr = document.createElement('tr');
             tr.className = 'hover:bg-slate-50 transition';
-            const bonusParts = [];
-            if (b.coins) bonusParts.push(`🪙 +${b.coins} coin`);
-            if (b.xp) bonusParts.push(`⚡ +${b.xp} XP`);
-            if (b.proDays) bonusParts.push(`👑 ${b.proDays} kun Pro`);
             tr.innerHTML = `
-              <td class="px-5 py-3 font-bold text-slate-900">${b.studentUsername || b.studentId}</td>
-              <td class="px-5 py-3 text-purple-700 font-bold">${bonusParts.join(', ') || 'Bonus'}</td>
-              <td class="px-5 py-3 text-slate-600">${b.reason || 'Rag‘batlantirish'}</td>
-              <td class="px-5 py-3 text-slate-500 font-medium">${b.grantedBy}</td>
-              <td class="px-5 py-3 text-slate-400 text-[11px]">${new Date(b.createdAt).toLocaleString('uz-UZ')}</td>
-              <td class="px-5 py-3 text-right">
+              <td class="px-4 py-3 font-bold text-slate-900">${escapeHtml(studentLbl)}</td>
+              <td class="px-4 py-3 text-purple-700 font-bold">${escapeHtml(bonusParts.join(', ') || 'Bonus')}</td>
+              <td class="px-4 py-3 text-slate-600">${escapeHtml(reasonLbl)}</td>
+              <td class="px-4 py-3 text-slate-700 font-semibold">${escapeHtml(adminLbl)}</td>
+              <td class="px-4 py-3 text-slate-400 text-[11px]">${escapeHtml(dateLbl)}</td>
+              <td class="px-4 py-3 text-right">
                 <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px]">0 UZS (Bonus tariqasida)</span>
               </td>
             `;
             tbody.appendChild(tr);
+
+            if (mobileHost) {
+              const card = document.createElement('div');
+              card.className = 'p-4 space-y-1.5 text-xs';
+              card.innerHTML = `
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-bold text-slate-900">${escapeHtml(studentLbl)}</span>
+                  <span class="text-purple-700 font-extrabold">${escapeHtml(bonusParts.join(', '))}</span>
+                </div>
+                <div class="text-slate-600">${escapeHtml(reasonLbl)}</div>
+                <div class="flex items-center justify-between text-[11px] text-slate-400">
+                  <span>Admin: ${escapeHtml(adminLbl)}</span>
+                  <span>0 UZS · ${escapeHtml(dateLbl)}</span>
+                </div>
+              `;
+              mobileHost.appendChild(card);
+            }
           });
         }
       } catch (err) {
@@ -7829,6 +8876,10 @@
           setVal('setDiffEasyMult', s.diffEasyMult ?? 1);
           setVal('setDiffMediumMult', s.diffMediumMult ?? 1.5);
           setVal('setDiffHardMult', s.diffHardMult ?? 2);
+          setVal('setHouseModelMaxMb', s.houseModelMaxMb ?? 15);
+          setVal('setBonusDailyLimitCoins', s.bonusDailyLimitCoins ?? 5000);
+          setVal('setBonusMonthlyLimitCoins', s.bonusMonthlyLimitCoins ?? 50000);
+          setVal('setBonusMaxDaysLimit', s.bonusMaxDaysLimit ?? 90);
         }
       } catch (_) { }
     }
@@ -7856,6 +8907,10 @@
             diffEasyMult: numVal('setDiffEasyMult', 1),
             diffMediumMult: numVal('setDiffMediumMult', 1.5),
             diffHardMult: numVal('setDiffHardMult', 2),
+            houseModelMaxMb: numVal('setHouseModelMaxMb', 15),
+            bonusDailyLimitCoins: numVal('setBonusDailyLimitCoins', 5000),
+            bonusMonthlyLimitCoins: numVal('setBonusMonthlyLimitCoins', 50000),
+            bonusMaxDaysLimit: numVal('setBonusMaxDaysLimit', 90),
           }),
         });
         const json = await res.json();
@@ -9173,11 +10228,52 @@
     }
 
     // =========================================================================
-    // HOUSE BUILDING GAME CATALOG STORE MANAGEMENT
+    // HOUSE BUILDING GAME CATALOG STORE MANAGEMENT + LIVE 3D PREVIEW
     // =========================================================================
     let houseCatalogList = [];
+    let houseFilteredList = [];
+    let houseSelectedIds = new Set();
+    let housePage = 1;
+    let housePerPage = 20;
+    let houseMaxModelMb = 15;
+    let houseSlugManuallyEdited = false;
+    let houseDragSourceId = null;
 
-    async function loadHouseCatalog() {
+    // Three.js preview state
+    let h3dScene = null;
+    let h3dCamera = null;
+    let h3dRenderer = null;
+    let h3dControls = null;
+    let h3dDirLight = null;
+    let h3dAmbLight = null;
+    let h3dCurrentMesh = null;
+    let h3dAnimFrame = null;
+
+    const HOUSE_STAGE_BY_CAT = {
+      foundation: 1,
+      walls: 2,
+      roofs: 3,
+      doors: 4,
+      windows: 4,
+      yard: 5,
+      interior: 5,
+      vehicles: 6,
+      extras: 6,
+    };
+
+    const HOUSE_CAT_META = {
+      foundation: { label: 'Poydevor', emoji: '🧱' },
+      walls: { label: 'Devorlar', emoji: '🏠' },
+      roofs: { label: 'Tomlar', emoji: '🛖' },
+      doors: { label: 'Eshiklar', emoji: '🚪' },
+      windows: { label: 'Derazalar', emoji: '🪟' },
+      yard: { label: 'Hovli & Bog‘', emoji: '🌳' },
+      interior: { label: 'Ichki jihozlar', emoji: '🛋️' },
+      vehicles: { label: 'Transport', emoji: '🚗' },
+      extras: { label: 'Qo‘shimcha', emoji: '✨' },
+    };
+
+    async function loadHouseCatalog(silent = false) {
       try {
         const res = await apiFetch('/api/admin/games/house/catalog', {
           headers: { 'Authorization': `Bearer ${currentToken}` }
@@ -9185,106 +10281,807 @@
         const json = await res.json();
         if (json.success && Array.isArray(json.data)) {
           houseCatalogList = json.data;
-          renderHouseCatalog(houseCatalogList);
-          const badge = document.getElementById('houseItemCountBadge');
-          if (badge) badge.textContent = `Jami: ${houseCatalogList.length} ta buyum`;
-          const navBadge = document.getElementById('badge-total-house-items');
-          if (navBadge) navBadge.textContent = houseCatalogList.length;
+          houseMaxModelMb = Number(json.maxModelMb || 15);
+          const maxNote = document.getElementById('houseModelMaxNote');
+          if (maxNote) maxNote.textContent = `Faylni shu yerga tashlang yoki tanlang (max ${houseMaxModelMb} MB)`;
+
+          const stats = json.stats || {
+            total: houseCatalogList.length,
+            active: houseCatalogList.filter(i => i.isActive !== false).length,
+            inactive: houseCatalogList.filter(i => i.isActive === false).length,
+            totalSold: houseCatalogList.reduce((s, i) => s + (i.soldCount || 0), 0),
+            totalCoinsSpent: houseCatalogList.reduce((s, i) => s + (i.soldCount || 0) * (i.price || i.coinPrice || 0), 0),
+          };
+          const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+          setT('houseItemCountBadge', `Jami: ${stats.total} ta buyum`);
+          setT('badge-total-house-items', stats.total);
+          setT('houseStatTotal', stats.total);
+          setT('houseStatActive', stats.active);
+          setT('houseStatInactive', stats.inactive);
+          setT('houseStatSold', stats.totalSold);
+          setT('houseStatCoins', (stats.totalCoinsSpent || 0).toLocaleString());
+
+          filterHouseCatalog(housePage);
         }
       } catch (e) {
-        console.error('Error loading house catalog:', e);
+        if (!silent) console.error('Error loading house catalog:', e);
       }
+    }
+
+    function filterHouseCatalog(page = 1) {
+      housePage = Math.max(1, page);
+      const cat = document.getElementById('houseCategoryFilter')?.value || 'all';
+      const stg = document.getElementById('houseStageFilter')?.value || 'all';
+      const status = document.getElementById('houseStatusFilter')?.value || 'all';
+      const search = (document.getElementById('houseSearchInput')?.value || '').toLowerCase().trim();
+      const sortRaw = (document.getElementById('houseSortSelect')?.value || 'sortOrder:asc').split(':');
+      const sortKey = sortRaw[0];
+      const sortDir = sortRaw[1] === 'desc' ? -1 : 1;
+
+      let filtered = [...houseCatalogList];
+      if (cat !== 'all') {
+        filtered = filtered.filter(x => x.category === cat);
+      }
+      if (stg !== 'all') {
+        const stgNum = parseInt(stg, 10);
+        filtered = filtered.filter(x => Number(x.stageNumber ?? x.stage ?? 1) === stgNum);
+      }
+      if (status === 'active') filtered = filtered.filter(x => x.isActive !== false);
+      else if (status === 'inactive') filtered = filtered.filter(x => x.isActive === false);
+      if (search) {
+        filtered = filtered.filter(x =>
+          `${x.name || ''} ${x.id || ''} ${x.description || ''}`.toLowerCase().includes(search)
+        );
+      }
+
+      filtered.sort((a, b) => {
+        if (sortKey === 'price') return ((a.price ?? a.coinPrice ?? 0) - (b.price ?? b.coinPrice ?? 0)) * sortDir;
+        if (sortKey === 'soldCount') return ((a.soldCount || 0) - (b.soldCount || 0)) * sortDir;
+        if (sortKey === 'stageNumber') return ((a.stageNumber ?? a.stage ?? 1) - (b.stageNumber ?? b.stage ?? 1)) * sortDir;
+        return ((a.sortOrder || 0) - (b.sortOrder || 0)) * sortDir;
+      });
+
+      houseFilteredList = filtered;
+      const totalPages = Math.max(1, Math.ceil(filtered.length / housePerPage));
+      if (housePage > totalPages) housePage = totalPages;
+      const start = (housePage - 1) * housePerPage;
+      const paged = filtered.slice(start, start + housePerPage);
+
+      const pageInfo = document.getElementById('housePageInfo');
+      if (pageInfo) pageInfo.textContent = `Sahifa ${housePage} / ${totalPages} (${filtered.length} ta buyum)`;
+      const prevBtn = document.getElementById('housePrevBtn');
+      const nextBtn = document.getElementById('houseNextBtn');
+      if (prevBtn) prevBtn.disabled = housePage <= 1;
+      if (nextBtn) nextBtn.disabled = housePage >= totalPages;
+
+      renderHouseCatalog(paged);
+      updateHouseBulkBar();
+    }
+
+    function changeHousePage(delta) {
+      filterHouseCatalog(housePage + delta);
     }
 
     function renderHouseCatalog(items) {
       const tbody = document.getElementById('houseCatalogTableBody');
+      const mobileHost = document.getElementById('houseCatalogMobileCards');
       if (!tbody) return;
       if (!items || !items.length) {
-        tbody.innerHTML = '<tr><td colspan="6" class="px-5 py-8 text-center text-slate-400">Buyumlar topilmadi.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="10" class="px-5 py-8 text-center text-slate-400">Buyumlar topilmadi.</td></tr>';
+        if (mobileHost) mobileHost.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">Buyumlar topilmadi.</div>';
         return;
       }
 
       tbody.innerHTML = items.map(item => {
-        let catEmoji = '📦';
-        if (item.category === 'foundation') catEmoji = '🧱';
-        else if (item.category === 'walls') catEmoji = '🏠';
-        else if (item.category === 'roof') catEmoji = '🛖';
-        else if (item.category === 'doors') catEmoji = '🚪';
-        else if (item.category === 'windows') catEmoji = '🪟';
-        else if (item.category === 'interior') catEmoji = '🛋️';
-        else if (item.category === 'yard') catEmoji = '🌳';
-        else if (item.category === 'vehicles') catEmoji = '🚗';
-        else if (item.category === 'extras') catEmoji = '✨';
+        const meta = HOUSE_CAT_META[item.category] || { label: item.category || 'Boshqa', emoji: '📦' };
+        const stageVal = Number(item.stageNumber ?? item.stage ?? HOUSE_STAGE_BY_CAT[item.category] ?? 1);
+        const priceVal = Number(item.price ?? item.coinPrice ?? 0);
+        const depText = item.dependencyLabel || item.dependency || '—';
+        const tier = item.tierRestriction || 'ALL';
+        const tierBadge = tier === 'MAX'
+          ? '<span class="px-2 py-0.5 rounded bg-purple-100 text-purple-700 font-extrabold text-[10px]">MAX</span>'
+          : (tier === 'PRO'
+            ? '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-extrabold text-[10px]">PRO</span>'
+            : '<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold text-[10px]">ALL</span>');
+        const checkedAttr = houseSelectedIds.has(item.id) ? 'checked' : '';
+        const thumbHtml = item.thumbnailUrl
+          ? `<img src="${escapeHtml(item.thumbnailUrl)}" alt="" class="w-10 h-10 rounded-xl object-cover border border-slate-200 shrink-0">`
+          : `<div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-lg shrink-0">${meta.emoji}</div>`;
+        const badgePill = item.badge
+          ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[9px] font-extrabold">${escapeHtml(item.badge)}</span>`
+          : '';
+        const discTag = item.discountPercent > 0
+          ? `<span class="block text-[10px] text-emerald-600 font-bold">-${item.discountPercent}% chegirma</span>`
+          : '';
 
         return `
-          <tr class="hover:bg-slate-50/80 transition">
-            <td class="px-5 py-3 font-semibold text-slate-900 flex items-center gap-2">
-              <span class="text-lg">${catEmoji}</span>
-              <div>
-                <div>${item.name}</div>
-                <div class="text-[10px] text-slate-400 font-mono">${item.id}</div>
+          <tr draggable="true"
+            ondragstart="handleHouseRowDragStart('${escapeHtml(item.id)}')"
+            ondragover="event.preventDefault()"
+            ondrop="handleHouseRowDrop('${escapeHtml(item.id)}')"
+            class="hover:bg-slate-50/90 transition">
+            <td class="px-3 py-3">
+              <div class="flex items-center gap-1.5">
+                <span class="cursor-grab text-slate-300 select-none" title="Sudrab tartiblash">⋮⋮</span>
+                <input type="checkbox" ${checkedAttr} onchange="toggleHouseItemSelect('${escapeHtml(item.id)}', this.checked)" class="w-4 h-4 rounded">
               </div>
             </td>
-            <td class="px-5 py-3 text-slate-600 font-medium">
-              <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-bold">${item.category}</span>
+            <td class="px-4 py-3">
+              <div class="flex items-center gap-2.5 min-w-[180px]">
+                ${thumbHtml}
+                <div class="min-w-0">
+                  <div class="font-bold text-slate-900 truncate">${escapeHtml(item.name)}${badgePill}</div>
+                  <div class="text-[10px] text-slate-400 font-mono truncate">${escapeHtml(item.id)}</div>
+                </div>
+              </div>
             </td>
-            <td class="px-5 py-3 text-slate-700 font-bold">${item.stage}-bosqich</td>
-            <td class="px-5 py-3 text-slate-500 text-[11px]">${item.dependency || '—'}</td>
-            <td class="px-5 py-3 text-amber-600 font-extrabold text-sm flex items-center gap-1">
-              <span>🪙</span>
-              <span>${item.coinPrice} coin</span>
+            <td class="px-3 py-3">
+              <span class="px-2 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold whitespace-nowrap">${meta.emoji} ${escapeHtml(meta.label)}</span>
             </td>
-            <td class="px-5 py-3 text-right">
-              <button onclick="editHouseItemPrice('${item.id}', ${item.coinPrice}, '${(item.name || '').replace(/'/g, "\\'")}')" class="px-3 py-1.5 text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg transition">
-                Narxni o‘zgartirish
+            <td class="px-3 py-3 font-extrabold text-slate-700 whitespace-nowrap">${stageVal}-bosqich</td>
+            <td class="px-4 py-3 text-slate-500 text-[11px] max-w-[220px]">${escapeHtml(depText)}</td>
+            <td class="px-3 py-3 whitespace-nowrap">
+              <button type="button" onclick="editHouseItemPrice('${escapeHtml(item.id)}', ${priceVal}, '${escapeHtml((item.name || '').replace(/'/g, ''))}')"
+                class="text-amber-600 hover:text-amber-700 font-extrabold text-xs flex items-center gap-1 bg-amber-50 px-2.5 py-1 rounded-lg" title="Narxni tez tahrirlash">
+                <span>🪙</span><span>${priceVal}</span>
               </button>
+              ${discTag}
+            </td>
+            <td class="px-3 py-3">${tierBadge}</td>
+            <td class="px-3 py-3 font-bold text-slate-700">${item.soldCount || 0}</td>
+            <td class="px-3 py-3">
+              <button type="button" onclick="toggleHouseItemActive('${escapeHtml(item.id)}', ${item.isActive !== false})"
+                class="px-2.5 py-1 rounded-full text-[10px] font-extrabold ${item.isActive !== false ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">
+                ${item.isActive !== false ? 'Faol' : 'Nofaol'}
+              </button>
+            </td>
+            <td class="px-4 py-3 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1">
+                <button type="button" onclick="openHouseItemDrawer('${escapeHtml(item.id)}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[11px]">Tahrir</button>
+                <button type="button" onclick="duplicateHouseItem('${escapeHtml(item.id)}')" class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px]" title="Nusxa olish">📋</button>
+                <button type="button" onclick="deleteHouseItem('${escapeHtml(item.id)}', '${escapeHtml((item.name || '').replace(/'/g, ''))}')" class="px-2 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px]" title="O‘chirish">🗑️</button>
+              </div>
             </td>
           </tr>
         `;
       }).join('');
+
+      if (mobileHost) {
+        mobileHost.innerHTML = items.map(item => {
+          const meta = HOUSE_CAT_META[item.category] || { label: item.category || 'Boshqa', emoji: '📦' };
+          const stageVal = Number(item.stageNumber ?? item.stage ?? 1);
+          const priceVal = Number(item.price ?? item.coinPrice ?? 0);
+          const depText = item.dependencyLabel || item.dependency || '—';
+          return `
+            <div class="p-4 space-y-2.5 text-xs">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  ${item.thumbnailUrl ? `<img src="${escapeHtml(item.thumbnailUrl)}" class="w-11 h-11 rounded-xl object-cover shrink-0">` : `<div class="w-11 h-11 rounded-xl bg-slate-100 flex items-center justify-center text-xl shrink-0">${meta.emoji}</div>`}
+                  <div class="min-w-0">
+                    <div class="font-extrabold text-slate-900 truncate">${escapeHtml(item.name)}</div>
+                    <div class="text-[10px] text-slate-400 font-mono truncate">${escapeHtml(meta.label)} · ${stageVal}-bosqich</div>
+                  </div>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 font-extrabold shrink-0">🪙 ${priceVal}</span>
+              </div>
+              <div class="text-[11px] text-slate-500">${escapeHtml(depText)}</div>
+              <div class="flex items-center justify-between gap-2 pt-1">
+                <button type="button" onclick="toggleHouseItemActive('${escapeHtml(item.id)}', ${item.isActive !== false})"
+                  class="px-3 py-2 min-h-[44px] rounded-xl font-bold ${item.isActive !== false ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}">
+                  ${item.isActive !== false ? '● Faol' : '○ Nofaol'}
+                </button>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="openHouseItemDrawer('${escapeHtml(item.id)}')" class="px-3 py-2 min-h-[44px] rounded-xl bg-indigo-50 text-indigo-700 font-bold">Tahrirlash</button>
+                  <button type="button" onclick="deleteHouseItem('${escapeHtml(item.id)}', '${escapeHtml((item.name || '').replace(/'/g, ''))}')" class="px-3 py-2 min-h-[44px] rounded-xl bg-rose-50 text-rose-700 font-bold">🗑️</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
     }
 
-    function filterHouseCatalog() {
-      const cat = document.getElementById('houseCategoryFilter')?.value || 'all';
-      const search = (document.getElementById('houseSearchInput')?.value || '').toLowerCase().trim();
+    function toggleHouseItemSelect(id, checked) {
+      if (checked) houseSelectedIds.add(id);
+      else houseSelectedIds.delete(id);
+      updateHouseBulkBar();
+    }
 
-      let filtered = houseCatalogList;
-      if (cat !== 'all') {
-        filtered = filtered.filter(x => x.category === cat);
+    function toggleHouseSelectAll(checked) {
+      houseFilteredList.slice((housePage - 1) * housePerPage, housePage * housePerPage).forEach(i => {
+        if (checked) houseSelectedIds.add(i.id);
+        else houseSelectedIds.delete(i.id);
+      });
+      updateHouseBulkBar();
+      filterHouseCatalog(housePage);
+    }
+
+    function updateHouseBulkBar() {
+      const bar = document.getElementById('houseBulkBar');
+      const cnt = document.getElementById('houseBulkCount');
+      if (!bar || !cnt) return;
+      if (houseSelectedIds.size > 0) {
+        bar.classList.remove('hidden');
+        cnt.textContent = `${houseSelectedIds.size} ta buyum tanlandi`;
+      } else {
+        bar.classList.add('hidden');
       }
-      if (search) {
-        filtered = filtered.filter(x => (x.name || '').toLowerCase().includes(search) || (x.id || '').toLowerCase().includes(search));
+    }
+
+    async function runHouseBulkAction(action, percent = undefined) {
+      if (houseSelectedIds.size === 0) return;
+      if (action === 'delete' && !confirm(`Tanlangan ${houseSelectedIds.size} ta buyumni o‘chirmoqchimisiz?`)) return;
+      try {
+        const res = await apiFetch('/api/admin/games/house/catalog/bulk', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
+          body: JSON.stringify({ ids: Array.from(houseSelectedIds), action, percent }),
+        });
+        const json = await res.json();
+        if (json.success) {
+          showToast('Ommaviy amal bajarildi!');
+          houseSelectedIds.clear();
+          const cb = document.getElementById('houseSelectAllCb');
+          if (cb) cb.checked = false;
+          loadHouseCatalog();
+        } else {
+          showToast(json.error || 'Xatolik', 'error');
+        }
+      } catch (err) {
+        showToast('Xatolik: ' + err.message, 'error');
       }
-      renderHouseCatalog(filtered);
+    }
+
+    function promptHouseBulkPriceAdjust() {
+      const p = prompt('Narxni necha foizga o‘zgartirish kerak? (Masalan: 10 yoki -15):', '10');
+      if (p === null) return;
+      const num = Number(p.trim());
+      if (isNaN(num) || num === 0) return showToast('Noto‘g‘ri foiz qiymati', 'error');
+      runHouseBulkAction('price_adjust', num);
+    }
+
+    function handleHouseRowDragStart(id) {
+      houseDragSourceId = id;
+    }
+
+    async function handleHouseRowDrop(targetId) {
+      if (!houseDragSourceId || houseDragSourceId === targetId) return;
+      const ids = houseCatalogList.map(i => i.id);
+      const fromIdx = ids.indexOf(houseDragSourceId);
+      const toIdx = ids.indexOf(targetId);
+      if (fromIdx === -1 || toIdx === -1) return;
+      ids.splice(fromIdx, 1);
+      ids.splice(toIdx, 0, houseDragSourceId);
+      houseDragSourceId = null;
+
+      try {
+        await apiFetch('/api/admin/games/house/catalog/reorder', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
+          body: JSON.stringify({ orderedIds: ids }),
+        });
+        showToast('Tartib saqlandi');
+        loadHouseCatalog(true);
+      } catch (_) {}
+    }
+
+    async function toggleHouseItemActive(id, currentActive) {
+      try {
+        const res = await apiFetch(`/api/admin/games/house/catalog/${encodeURIComponent(id)}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
+          body: JSON.stringify({ isActive: !currentActive }),
+        });
+        const json = await res.json();
+        if (json.success) {
+          showToast(!currentActive ? 'Buyum faollashtirildi' : 'Buyum nofaol qilindi');
+          loadHouseCatalog(true);
+        }
+      } catch (err) {
+        showToast('Xatolik: ' + err.message, 'error');
+      }
+    }
+
+    async function duplicateHouseItem(id) {
+      try {
+        const res = await apiFetch(`/api/admin/games/house/catalog/${encodeURIComponent(id)}/duplicate`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${currentToken}` },
+        });
+        const json = await res.json();
+        if (json.success) {
+          showToast('Buyum nusxalandi (nofaol qoralama holatida)!');
+          loadHouseCatalog();
+        } else {
+          showToast(json.error || 'Nusxalab bo‘lmadi', 'error');
+        }
+      } catch (err) {
+        showToast('Xatolik: ' + err.message, 'error');
+      }
+    }
+
+    async function deleteHouseItem(id, name) {
+      if (!confirm(`«${name}» buyumini o‘chirishni tasdiqlaysizmi?`)) return;
+      try {
+        const res = await apiFetch(`/api/admin/games/house/catalog/${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${currentToken}` },
+        });
+        const json = await res.json();
+        if (json.success) {
+          showToast(json.message || 'O‘chirildi!');
+          loadHouseCatalog();
+        } else {
+          showToast(json.error || 'O‘chirib bo‘lmadi', 'error');
+        }
+      } catch (err) {
+        showToast('Xatolik: ' + err.message, 'error');
+      }
     }
 
     async function editHouseItemPrice(id, currentPrice, name) {
-      const input = prompt(`«${name}» uchun yangi coin narxini kiriting (1 – 5000):`, currentPrice);
+      const input = prompt(`«${name}» uchun yangi coin narxini kiriting (1 – 500):`, currentPrice);
       if (input === null) return;
       const newPrice = parseInt(input.trim(), 10);
-      if (isNaN(newPrice) || newPrice < 1 || newPrice > 5000) {
-        alert('Noto‘g‘ri narx kiritildi! 1 dan 5000 gacha raqam kiriting.');
+      if (isNaN(newPrice) || newPrice < 1 || newPrice > 500) {
+        showToast('Narx 1 dan 500 coin oralig‘ida bo‘lishi shart!', 'error');
         return;
       }
 
       try {
-        const res = await apiFetch(`/api/admin/games/house/catalog/${id}`, {
+        const res = await apiFetch(`/api/admin/games/house/catalog/${encodeURIComponent(id)}`, {
           method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${currentToken}`
-          },
-          body: JSON.stringify({ coinPrice: newPrice })
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
+          body: JSON.stringify({ price: newPrice, coinPrice: newPrice }),
         });
         const json = await res.json();
         if (json.success) {
-          alert(`«${name}» narxi ${newPrice} coinga o‘zgartirildi!`);
-          loadHouseCatalog();
+          showToast(`«${name}» narxi ${newPrice} coin ga yangilandi!`);
+          loadHouseCatalog(true);
         } else {
-          alert('Xatolik: ' + (json.error || 'Saqlanmadi'));
+          showToast(json.error || 'Saqlanmadi', 'error');
         }
       } catch (err) {
-        alert('Server bilan aloqa uzildi: ' + err.message);
+        showToast('Server bilan aloqa uzildi: ' + err.message, 'error');
+      }
+    }
+
+    function autoFillHouseSlug() {
+      if (houseSlugManuallyEdited || document.getElementById('houseEditingIdInput')?.value) return;
+      const name = document.getElementById('houseNameInput')?.value || '';
+      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+      const el = document.getElementById('houseSlugInput');
+      if (el) el.value = slug;
+    }
+
+    function autoLinkHouseStage() {
+      const cat = document.getElementById('houseCategoryInput')?.value || 'extras';
+      const stg = HOUSE_STAGE_BY_CAT[cat] || 1;
+      const stgEl = document.getElementById('houseStageInput');
+      if (stgEl) stgEl.value = stg;
+      const prEl = document.getElementById('housePrereqInput');
+      if (prEl) {
+        if (stg <= 1) prEl.value = '';
+        else if (stg === 2) prEl.value = 'requires_foundation';
+        else if (stg === 3) prEl.value = 'requires_wall';
+        else if (stg === 4) prEl.value = 'requires_wall';
+        else if (stg === 5) prEl.value = 'requires_foundation';
+        else prEl.value = 'requires_roof';
+      }
+      initOrUpdateHouse3DPreview(document.getElementById('houseModelUrlInput')?.value || '', cat);
+    }
+
+    function openHouseItemDrawer(itemId = null) {
+      const backdrop = document.getElementById('houseItemDrawerBackdrop');
+      if (!backdrop) return;
+      backdrop.classList.remove('hidden');
+
+      const editing = itemId ? houseCatalogList.find(i => i.id === itemId) : null;
+      houseSlugManuallyEdited = false;
+
+      document.getElementById('houseDrawerTitle').textContent = editing ? `Tahrirlash: ${editing.name}` : 'Yangi 3D buyum qo‘shish';
+      document.getElementById('houseEditingIdInput').value = editing ? editing.id : '';
+      document.getElementById('houseNameInput').value = editing ? (editing.name || '') : '';
+      const slugInput = document.getElementById('houseSlugInput');
+      slugInput.value = editing ? (editing.id || '') : '';
+      slugInput.readOnly = Boolean(editing);
+
+      document.getElementById('houseCategoryInput').value = editing ? (editing.category || 'extras') : 'foundation';
+      document.getElementById('houseStageInput').value = editing ? (editing.stageNumber ?? editing.stage ?? 1) : 1;
+      document.getElementById('houseSortOrderInput').value = editing ? (editing.sortOrder || 1) : (houseCatalogList.length + 1);
+      document.getElementById('housePriceInput').value = editing ? (editing.price ?? editing.coinPrice ?? 50) : 50;
+      document.getElementById('houseXpInput').value = editing ? (editing.xpReward ?? 45) : 45;
+      document.getElementById('houseTierInput').value = editing ? (editing.tierRestriction || 'ALL') : 'ALL';
+      document.getElementById('houseBadgeInput').value = editing ? (editing.badge || '') : '';
+      document.getElementById('housePrereqInput').value = editing ? (editing.prerequisite || (editing.prerequisites && editing.prerequisites[0]) || '') : '';
+      document.getElementById('houseDiscountPercentInput').value = editing && editing.discountPercent ? editing.discountPercent : '';
+      document.getElementById('houseDescInput').value = editing ? (editing.description || '') : '';
+      document.getElementById('houseActiveInput').checked = editing ? (editing.isActive !== false) : true;
+
+      document.getElementById('houseScaleInput').value = editing ? (editing.scale ?? 1.0) : 1.0;
+      document.getElementById('housePosYInput').value = editing ? (editing.posY ?? 0) : 0;
+      document.getElementById('houseRotYInput').value = editing ? (editing.rotY ?? 0) : 0;
+      document.getElementById('houseModelUrlInput').value = editing ? (editing.modelUrl || '') : '';
+      document.getElementById('houseModelUploadStatus').textContent = editing && editing.modelUrl ? `Model: ${editing.modelUrl}` : '';
+
+      setHouseThumbnailPreview(editing ? (editing.thumbnailUrl || '') : '');
+      setTimeout(() => {
+        initOrUpdateHouse3DPreview(editing ? (editing.modelUrl || '') : '', editing ? (editing.category || 'foundation') : 'foundation');
+      }, 60);
+    }
+
+    function closeHouseItemDrawer() {
+      document.getElementById('houseItemDrawerBackdrop')?.classList.add('hidden');
+      if (h3dAnimFrame) {
+        cancelAnimationFrame(h3dAnimFrame);
+        h3dAnimFrame = null;
+      }
+    }
+
+    function setHouseThumbnailPreview(url) {
+      const hidden = document.getElementById('houseThumbUrlInput');
+      const img = document.getElementById('houseThumbPreviewImg');
+      const ph = document.getElementById('houseThumbPlaceholder');
+      if (hidden) hidden.value = url || '';
+      if (url && img && ph) {
+        img.src = url;
+        img.classList.remove('hidden');
+        ph.classList.add('hidden');
+      } else if (img && ph) {
+        img.classList.add('hidden');
+        ph.classList.remove('hidden');
+      }
+    }
+
+    function handleHouseModelDrop(ev) {
+      ev.preventDefault();
+      ev.currentTarget.classList.remove('border-indigo-600');
+      const file = ev.dataTransfer?.files?.[0];
+      if (file) uploadHouse3DModelFile(file);
+    }
+
+    async function uploadHouse3DModelFile(file) {
+      if (!file) return;
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+      if (ext !== 'glb' && ext !== 'gltf') {
+        return showToast('Faqat .glb yoki .gltf 3D model fayllari ruxsat etiladi.', 'error');
+      }
+      if (file.size > houseMaxModelMb * 1024 * 1024) {
+        return showToast(`Model hajmi ${houseMaxModelMb} MB dan oshmasligi kerak.`, 'error');
+      }
+      const statusEl = document.getElementById('houseModelUploadStatus');
+      if (statusEl) statusEl.textContent = '⏳ Yuklanmoqda...';
+
+      const fd = new FormData();
+      fd.append('file', file);
+      try {
+        const res = await apiFetch('/api/admin/games/house/upload-model', {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${currentToken}` },
+          body: fd,
+        });
+        const json = await res.json();
+        if (json.success && json.data?.url) {
+          document.getElementById('houseModelUrlInput').value = json.data.url;
+          if (statusEl) {
+            statusEl.textContent = json.data.dracoRecommended
+              ? `✅ Yuklandi (${(json.data.sizeBytes / 1048576).toFixed(1)} MB) — ⚠️ Draco siqish tavsiya etiladi!`
+              : `✅ Yuklandi (${Math.round(json.data.sizeBytes / 1024)} KB)`;
+          }
+          initOrUpdateHouse3DPreview(json.data.url, document.getElementById('houseCategoryInput')?.value || 'extras');
+        } else {
+          if (statusEl) statusEl.textContent = '❌ ' + (json.error || 'Yuklanmadi');
+          showToast(json.error || '3D model yuklanmadi', 'error');
+        }
+      } catch (err) {
+        if (statusEl) statusEl.textContent = '❌ Xatolik';
+        showToast('Xatolik: ' + err.message, 'error');
+      }
+    }
+
+    async function uploadHouseThumbFile(file) {
+      if (!file) return;
+      const fd = new FormData();
+      fd.append('file', file);
+      try {
+        const res = await apiFetch('/api/admin/games/house/upload-thumbnail', {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${currentToken}` },
+          body: fd,
+        });
+        const json = await res.json();
+        if (json.success && json.data?.url) {
+          setHouseThumbnailPreview(json.data.url);
+          showToast('Thumbnail yuklandi!');
+        } else {
+          showToast(json.error || 'Rasm yuklanmadi', 'error');
+        }
+      } catch (err) {
+        showToast('Xatolik: ' + err.message, 'error');
+      }
+    }
+
+    async function captureHouse3DThumbnail() {
+      if (!h3dRenderer || !h3dScene || !h3dCamera) {
+        return showToast('3D preview tayyor emas', 'error');
+      }
+      h3dRenderer.render(h3dScene, h3dCamera);
+      const dataUrl = h3dRenderer.domElement.toDataURL('image/png');
+      try {
+        const res = await apiFetch('/api/admin/games/house/upload-thumbnail', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
+          body: JSON.stringify({ dataUrl }),
+        });
+        const json = await res.json();
+        if (json.success && json.data?.url) {
+          setHouseThumbnailPreview(json.data.url);
+          showToast('📸 3D ko‘rinishdan thumbnail saqlandi!');
+        } else {
+          showToast(json.error || 'Thumbnail saqlanmadi', 'error');
+        }
+      } catch (err) {
+        showToast('Xatolik: ' + err.message, 'error');
+      }
+    }
+
+    function initOrUpdateHouse3DPreview(modelUrl, category) {
+      const host = document.getElementById('house3dPreviewCanvasHost');
+      if (!host) return;
+      if (typeof THREE === 'undefined') {
+        host.innerHTML = '<div class="w-full h-full flex items-center justify-center text-white/70 text-xs">3D kutubxona yuklanmoqda...</div>';
+        return;
+      }
+
+      if (!h3dRenderer) {
+        host.innerHTML = '';
+        const w = host.clientWidth || 320;
+        const h = host.clientHeight || 256;
+        h3dScene = new THREE.Scene();
+        h3dCamera = new THREE.PerspectiveCamera(45, w / h, 0.1, 100);
+        h3dCamera.position.set(3.2, 2.5, 3.6);
+
+        h3dRenderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+        h3dRenderer.setSize(w, h);
+        h3dRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        host.appendChild(h3dRenderer.domElement);
+
+        h3dAmbLight = new THREE.AmbientLight(0xffffff, 0.7);
+        h3dScene.add(h3dAmbLight);
+        h3dDirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+        h3dDirLight.position.set(4, 7, 5);
+        h3dScene.add(h3dDirLight);
+
+        const grid = new THREE.GridHelper(6, 12, 0x6366f1, 0x334155);
+        h3dScene.add(grid);
+
+        if (THREE.OrbitControls) {
+          h3dControls = new THREE.OrbitControls(h3dCamera, h3dRenderer.domElement);
+          h3dControls.enableDamping = true;
+        }
+      }
+
+      updateHousePreviewEnv();
+
+      if (h3dCurrentMesh) {
+        h3dScene.remove(h3dCurrentMesh);
+        h3dCurrentMesh = null;
+      }
+
+      const loadFallbackPrimitive = () => {
+        const colorMap = {
+          foundation: 0x94a3b8,
+          walls: 0xe11d48,
+          roofs: 0x2563eb,
+          doors: 0x92400e,
+          windows: 0x38bdf8,
+          yard: 0x16a34a,
+          interior: 0xd97706,
+          vehicles: 0x4f46e5,
+          extras: 0xa855f7,
+        };
+        const geo = category === 'roofs'
+          ? new THREE.ConeGeometry(1.1, 0.9, 4)
+          : (category === 'yard' ? new THREE.SphereGeometry(0.75, 16, 12) : new THREE.BoxGeometry(1.4, category === 'foundation' ? 0.35 : 1.1, 1.4));
+        const mat = new THREE.MeshStandardMaterial({ color: colorMap[category] || 0x6366f1, roughness: 0.45, metalness: 0.1 });
+        h3dCurrentMesh = new THREE.Mesh(geo, mat);
+        syncHousePreviewTransform();
+        h3dScene.add(h3dCurrentMesh);
+      };
+
+      if (modelUrl && THREE.GLTFLoader) {
+        const loader = new THREE.GLTFLoader();
+        loader.load(
+          modelUrl,
+          (gltf) => {
+            if (h3dCurrentMesh) h3dScene.remove(h3dCurrentMesh);
+            h3dCurrentMesh = gltf.scene;
+            const box = new THREE.Box3().setFromObject(h3dCurrentMesh);
+            const size = new THREE.Vector3();
+            box.getSize(size);
+            const maxDim = Math.max(size.x, size.y, size.z) || 1;
+            const normFactor = 1.8 / maxDim;
+            h3dCurrentMesh.userData.baseNorm = normFactor;
+            syncHousePreviewTransform();
+            h3dScene.add(h3dCurrentMesh);
+          },
+          undefined,
+          () => loadFallbackPrimitive()
+        );
+      } else {
+        loadFallbackPrimitive();
+      }
+
+      if (!h3dAnimFrame) {
+        const tick = () => {
+          h3dAnimFrame = requestAnimationFrame(tick);
+          if (h3dControls) h3dControls.update();
+          if (h3dRenderer && h3dScene && h3dCamera) {
+            h3dRenderer.render(h3dScene, h3dCamera);
+          }
+        };
+        tick();
+      }
+    }
+
+    function updateHousePreviewEnv() {
+      if (!h3dScene || !h3dDirLight) return;
+      const bg = document.getElementById('house3dBgSelect')?.value || 'day';
+      const intensity = Number(document.getElementById('house3dLightSlider')?.value || 1.2);
+      const lbl = document.getElementById('lbl3dLight');
+      if (lbl) lbl.textContent = intensity.toFixed(1);
+      h3dDirLight.intensity = intensity;
+      if (bg === 'night') h3dScene.background = new THREE.Color(0x0f172a);
+      else if (bg === 'studio') h3dScene.background = new THREE.Color(0x312e81);
+      else h3dScene.background = new THREE.Color(0xe0f2fe);
+    }
+
+    function syncHousePreviewTransform() {
+      const sc = Number(document.getElementById('houseScaleInput')?.value || 1.0);
+      const py = Number(document.getElementById('housePosYInput')?.value || 0);
+      const ry = Number(document.getElementById('houseRotYInput')?.value || 0);
+      const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setT('lblScale', sc.toFixed(2));
+      setT('lblPosY', py.toFixed(2));
+      setT('lblRotY', String(ry));
+      if (h3dCurrentMesh) {
+        const norm = h3dCurrentMesh.userData?.baseNorm || 1;
+        h3dCurrentMesh.scale.setScalar(sc * norm);
+        h3dCurrentMesh.position.set(0, py + 0.5, 0);
+        h3dCurrentMesh.rotation.set(0, (ry * Math.PI) / 180, 0);
+      }
+    }
+
+    async function saveHouseCatalogItem(saveAsDraft = false) {
+      const editingId = document.getElementById('houseEditingIdInput')?.value || '';
+      const name = (document.getElementById('houseNameInput')?.value || '').trim();
+      const id = (document.getElementById('houseSlugInput')?.value || '').trim().toLowerCase();
+      const category = document.getElementById('houseCategoryInput')?.value || 'extras';
+      const stageNumber = parseInt(document.getElementById('houseStageInput')?.value || '1', 10);
+      const sortOrder = parseInt(document.getElementById('houseSortOrderInput')?.value || '1', 10);
+      const price = parseInt(document.getElementById('housePriceInput')?.value || '0', 10);
+      const xpReward = parseInt(document.getElementById('houseXpInput')?.value || '0', 10);
+      const tierRestriction = document.getElementById('houseTierInput')?.value || 'ALL';
+      const badge = document.getElementById('houseBadgeInput')?.value || null;
+      const prereq = document.getElementById('housePrereqInput')?.value || '';
+      const discountRaw = document.getElementById('houseDiscountPercentInput')?.value;
+      const discountPercent = discountRaw ? parseInt(discountRaw, 10) : null;
+      const description = (document.getElementById('houseDescInput')?.value || '').trim();
+      const isActive = saveAsDraft ? false : Boolean(document.getElementById('houseActiveInput')?.checked);
+      const modelUrl = document.getElementById('houseModelUrlInput')?.value || null;
+      const thumbnailUrl = document.getElementById('houseThumbUrlInput')?.value || null;
+      const scale = Number(document.getElementById('houseScaleInput')?.value || 1.0);
+      const posY = Number(document.getElementById('housePosYInput')?.value || 0);
+      const rotY = Number(document.getElementById('houseRotYInput')?.value || 0);
+
+      if (!name) return showToast('Buyum nomini kiriting!', 'error');
+      if (!id || !/^[a-z0-9_]+$/.test(id)) return showToast('Texnik ID faqat kichik harf, raqam va _ bo‘lishi kerak.', 'error');
+      if (isNaN(price) || price < 1 || price > 500) return showToast('Narx 1 dan 500 coin oralig‘ida bo‘lishi shart.', 'error');
+
+      const payload = {
+        id,
+        name,
+        category,
+        stageNumber,
+        price,
+        sortOrder,
+        xpReward,
+        tierRestriction,
+        badge,
+        prerequisite: prereq || null,
+        prerequisites: prereq ? [prereq] : [],
+        discountPercent,
+        description,
+        isActive,
+        modelUrl,
+        thumbnailUrl,
+        scale,
+        posY,
+        rotY,
+      };
+
+      try {
+        const url = editingId ? `/api/admin/games/house/catalog/${encodeURIComponent(editingId)}` : '/api/admin/games/house/catalog';
+        const res = await apiFetch(url, {
+          method: editingId ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
+          body: JSON.stringify(payload),
+        });
+        const json = await res.json();
+        if (json.success) {
+          showToast(editingId ? 'Buyum yangilandi!' : 'Yangi 3D buyum katalogga qo‘shildi!');
+          closeHouseItemDrawer();
+          loadHouseCatalog();
+        } else {
+          showToast(json.error || 'Saqlashda xatolik', 'error');
+        }
+      } catch (err) {
+        showToast('Xatolik: ' + err.message, 'error');
+      }
+    }
+
+    async function exportHouseCatalog(format = 'csv') {
+      try {
+        const res = await apiFetch(`/api/admin/games/house/catalog/export?format=${format}`, {
+          headers: { 'Authorization': `Bearer ${currentToken}` }
+        });
+        const text = await res.text();
+        const blob = new Blob([text], { type: format === 'csv' ? 'text/csv;charset=utf-8;' : 'application/json;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `mathcity-house-catalog-${new Date().toISOString().slice(0, 10)}.${format}`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        showToast('Eksport xatosi: ' + err.message, 'error');
+      }
+    }
+
+    function openHouseImportModal() {
+      document.getElementById('houseImportModal')?.classList.remove('hidden');
+    }
+    function closeHouseImportModal() {
+      document.getElementById('houseImportModal')?.classList.add('hidden');
+    }
+
+    async function submitHouseImportFile() {
+      const file = document.getElementById('houseImportFileInput')?.files?.[0];
+      if (!file) return showToast('JSON yoki CSV fayl tanlang', 'error');
+      const overwrite = Boolean(document.getElementById('houseImportOverwriteCb')?.checked);
+      try {
+        const rawText = await file.text();
+        let items = [];
+        if (file.name.toLowerCase().endsWith('.json')) {
+          const parsed = JSON.parse(rawText);
+          items = Array.isArray(parsed) ? parsed : (parsed.items || parsed.data || []);
+        } else {
+          const lines = rawText.split(/\r?\n/).filter(Boolean);
+          const headers = (lines[0] || '').split(',').map(h => h.replace(/^"|"$/g, '').trim());
+          for (let i = 1; i < lines.length; i++) {
+            const cols = lines[i].split(',').map(c => c.replace(/^"|"$/g, '').trim());
+            const obj = {};
+            headers.forEach((h, idx) => { obj[h] = cols[idx]; });
+            if (obj.id && obj.name) items.push(obj);
+          }
+        }
+        const res = await apiFetch('/api/admin/games/house/catalog/import', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
+          body: JSON.stringify({ items, overwrite }),
+        });
+        const json = await res.json();
+        if (json.success) {
+          showToast(json.message || 'Import muvaffaqiyatli yakunlandi!');
+          closeHouseImportModal();
+          loadHouseCatalog();
+        } else {
+          showToast(json.error || 'Import xatosi', 'error');
+        }
+      } catch (err) {
+        showToast('Fayl tahlil xatosi: ' + err.message, 'error');
       }
     }
 
@@ -9458,13 +11255,17 @@
             else if (msgType === 'revenue:updated') {
               const deltaAmt = Number(data.data?.amountUzs || 0);
               const tierLbl = data.data?.planTier || 'PRO';
+              if (data.data?.transactionId) finHighlightTxId = data.data.transactionId;
               if (deltaAmt > 0) {
                 triggerRevenuePulse(deltaAmt);
                 showToast(`Yangi ${tierLbl} to‘lovi: +${formatUzs(deltaAmt)} 💳`);
               }
               loadDashboardData(true);
               if (currentView === 'reports') loadReports();
-              if (currentView === 'finance') loadFinance();
+              if (currentView === 'finance') loadFinance(true);
+            }
+            else if (msgType === 'house:catalog_updated') {
+              if (currentView === 'house') loadHouseCatalog(true);
             }
             // 5. User update (coins, plan, etc.)
             else if (msgType === 'user_updated') {

@@ -110,8 +110,11 @@ mediaRouter.get('/files/:filename', (req: Request, res: Response) => {
   else if (['.m4a'].includes(ext)) contentType = 'audio/mp4';
   else if (['.mp4'].includes(ext)) contentType = 'video/mp4';
   else if (['.webm'].includes(ext)) contentType = 'video/webm';
+  else if (ext === '.glb') contentType = 'model/gltf-binary';
+  else if (ext === '.gltf') contentType = 'model/gltf+json';
 
   res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+  res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Cache-Control', 'public, max-age=86400');
 
   if (range) {
