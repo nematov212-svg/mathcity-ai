@@ -1,0 +1,291 @@
+{
+  "order": 10,
+  "bookNumber": 51,
+  "unitType": "LESSON",
+  "title": "Uch xonali sonlarni qo‘shish (2)",
+  "emoji": "🚀",
+  "shortDesc": "Darslik: 51-dars · Birliklar yoki o‘nliklar xonasidan o‘tib uch xonali sonlarni qo‘shish",
+  "intro": "Ba’zan birliklarni qo‘shganda 10 yoki undan katta son chiqadi. Bunday paytda 1 ta o‘nlikni qo‘shni o‘nliklar xonasiga o‘tkazamiz (\"1 dilda\")!",
+  "keyPoints": [
+    "Birliklar yig‘indisi 10 dan oshsa, o‘nligini o‘nliklar xonasiga qo‘shamiz.",
+    "O‘nliklar yig‘indisi 10 dan oshsa, 1 ta yuzlikni yuzliklar xonasiga qo‘shamiz.",
+    "Har doim ustunni o‘ngdan chapga — birlikdan yuzlikka qarab hisoblang."
+  ],
+  "miniExample": {
+    "emojis": "💡 248 + 135 = 383",
+    "text": "8 + 5 = 13 (3 ni yozamiz, 1 dilda). 4 + 3 + 1 = 8. 2 + 1 = 3 -> 383!"
+  },
+  "textExplanation": "### Xonadan o‘tib qo‘shish qadamlari\nMasalan: 367 + 258:\n1) 7 + 8 = 15 -> 5 yoziladi, 1 dilda.\n2) 6 + 5 + 1 = 12 -> 2 yoziladi, 1 dilda.\n3) 3 + 2 + 1 = 6.\nNatija: 625.",
+  "examples": [
+    {
+      "title": "Birlikdan o‘tish",
+      "problem": "247 + 136 = ?",
+      "solution": "7+6=13 (3, 1 dilda); 4+3+1=8; 2+1=3 -> 383."
+    },
+    {
+      "title": "Ikki xonadan o‘tish",
+      "problem": "478 + 265 = ?",
+      "solution": "8+5=13 (3, 1 dilda); 7+6+1=14 (4, 1 dilda); 4+2+1=7 -> 743."
+    }
+  ],
+  "xpReward": 90,
+  "coinReward": 10,
+  "estMinutes": 8,
+  "practice": [
+    {
+      "text": "Hisoblang: 147 + 236",
+      "options": [
+        "383",
+        "373",
+        "393",
+        "381"
+      ],
+      "correctIndex": 0,
+      "explanation": "7+6=13, 4+3+1=8, 1+2=3 -> 383."
+    },
+    {
+      "text": "Hisoblang: 274 + 152",
+      "options": [
+        "326",
+        "426",
+        "416",
+        "436"
+      ],
+      "correctIndex": 1,
+      "explanation": "4+2=6, 7+5=12 (2, 1 dilda), 2+1+1=4 -> 426."
+    },
+    {
+      "text": "Hisoblang: 368 + 254",
+      "options": [
+        "612",
+        "522",
+        "622",
+        "632"
+      ],
+      "correctIndex": 2,
+      "explanation": "368 + 254 = 622."
+    }
+  ],
+  "test": [
+    {
+      "text": "Hisoblang: 248 + 135",
+      "options": [
+        "373",
+        "393",
+        "283",
+        "383"
+      ],
+      "correctIndex": 3,
+      "explanation": "248 + 135 = 383."
+    },
+    {
+      "text": "Hisoblang: 327 + 146",
+      "options": [
+        "473",
+        "463",
+        "483",
+        "373"
+      ],
+      "correctIndex": 0,
+      "explanation": "327 + 146 = 473."
+    },
+    {
+      "text": "Hisoblang: 419 + 254",
+      "options": [
+        "663",
+        "683",
+        "673",
+        "573"
+      ],
+      "correctIndex": 2,
+      "explanation": "419 + 254 = 673."
+    },
+    {
+      "text": "Hisoblang: 536 + 128",
+      "options": [
+        "654",
+        "664",
+        "674",
+        "564"
+      ],
+      "correctIndex": 1,
+      "explanation": "536 + 128 = 664."
+    },
+    {
+      "text": "Hisoblang: 265 + 317",
+      "options": [
+        "582",
+        "572",
+        "592",
+        "482"
+      ],
+      "correctIndex": 0,
+      "explanation": "265 + 317 = 582."
+    },
+    {
+      "text": "Hisoblang: 174 + 243",
+      "options": [
+        "407",
+        "417",
+        "427",
+        "317"
+      ],
+      "correctIndex": 1,
+      "explanation": "174 + 243 = 417."
+    },
+    {
+      "text": "Hisoblang: 382 + 154",
+      "options": [
+        "536",
+        "526",
+        "546",
+        "436"
+      ],
+      "correctIndex": 0,
+      "explanation": "382 + 154 = 536."
+    },
+    {
+      "text": "Hisoblang: 463 + 275",
+      "options": [
+        "728",
+        "748",
+        "638",
+        "738"
+      ],
+      "correctIndex": 3,
+      "explanation": "463 + 275 = 738."
+    },
+    {
+      "text": "Hisoblang: 291 + 346",
+      "options": [
+        "627",
+        "637",
+        "647",
+        "537"
+      ],
+      "correctIndex": 1,
+      "explanation": "291 + 346 = 637."
+    },
+    {
+      "text": "Hisoblang: 583 + 261",
+      "options": [
+        "834",
+        "854",
+        "744",
+        "844"
+      ],
+      "correctIndex": 3,
+      "explanation": "583 + 261 = 844."
+    },
+    {
+      "text": "Hisoblang: 268 + 175",
+      "options": [
+        "443",
+        "433",
+        "453",
+        "343"
+      ],
+      "correctIndex": 0,
+      "explanation": "268 + 175 = 443."
+    },
+    {
+      "text": "Hisoblang: 379 + 246",
+      "options": [
+        "615",
+        "635",
+        "625",
+        "525"
+      ],
+      "correctIndex": 2,
+      "explanation": "379 + 246 = 625."
+    },
+    {
+      "text": "Hisoblang: 486 + 357",
+      "options": [
+        "833",
+        "853",
+        "843",
+        "743"
+      ],
+      "correctIndex": 2,
+      "explanation": "486 + 357 = 843."
+    },
+    {
+      "text": "Hisoblang: 195 + 248",
+      "options": [
+        "433",
+        "443",
+        "453",
+        "343"
+      ],
+      "correctIndex": 1,
+      "explanation": "195 + 248 = 443."
+    },
+    {
+      "text": "Hisoblang: 367 + 258",
+      "options": [
+        "625",
+        "615",
+        "635",
+        "525"
+      ],
+      "correctIndex": 0,
+      "explanation": "367 + 258 = 625."
+    },
+    {
+      "text": "Hisoblang: 459 + 184",
+      "options": [
+        "633",
+        "653",
+        "643",
+        "543"
+      ],
+      "correctIndex": 2,
+      "explanation": "459 + 184 = 643."
+    },
+    {
+      "text": "Hisoblang: 284 + 379",
+      "options": [
+        "653",
+        "663",
+        "673",
+        "563"
+      ],
+      "correctIndex": 1,
+      "explanation": "284 + 379 = 663."
+    },
+    {
+      "text": "Hisoblang: 548 + 276",
+      "options": [
+        "814",
+        "834",
+        "724",
+        "824"
+      ],
+      "correctIndex": 3,
+      "explanation": "548 + 276 = 824."
+    },
+    {
+      "text": "Fermerda 268 ta qo‘y va 145 ta echki bor. Jami nechta mol bor?",
+      "options": [
+        "403",
+        "313",
+        "423",
+        "413"
+      ],
+      "correctIndex": 3,
+      "explanation": "268 + 145 = 413."
+    },
+    {
+      "text": "Po‘lat simning birinchi bo‘lagi 347 sm, ikkinchisi 286 sm. Jami uzunligi necha sm?",
+      "options": [
+        "623",
+        "533",
+        "633",
+        "643"
+      ],
+      "correctIndex": 2,
+      "explanation": "347 + 286 = 633 sm."
+    }
+  ]
+}

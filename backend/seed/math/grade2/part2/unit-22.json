@@ -1,0 +1,291 @@
+{
+  "order": 22,
+  "bookNumber": 63,
+  "unitType": "LESSON",
+  "title": "Detsimetr, santimetr, millimetr",
+  "emoji": "🔬",
+  "shortDesc": "Darslik: 63-dars · Eng kichik uzunlik birligi — millimetr (mm) va 1 sm = 10 mm bog‘lanishi",
+  "intro": "Chizg‘ichdagi har 1 santimetr ichida 10 ta mayda bo‘lakcha bor — bu millimetr (mm)! Millimetr juda mayda narsalarni, masalan chumoli yoki tanga qalinligini o‘lchashda kerak.",
+  "keyPoints": [
+    "1 santimetr = 10 millimetr (1 sm = 10 mm).",
+    "1 detsimetr = 10 santimetr = 100 millimetr (1 dm = 100 mm).",
+    "Kichik birlikdan kattasiga o‘tishda 10 ga bo‘lamiz: 40 mm = 4 sm."
+  ],
+  "miniExample": {
+    "emojis": "🐜 1 sm = 10 mm | 3 sm 5 mm = 35 mm",
+    "text": "Chizg‘ichda 3 sm va yana 5 ta mayda chiziqcha — jami 35 mm!"
+  },
+  "textExplanation": "### Millimetr bilan tanishuv\n1 sm = 10 mm\n1 dm = 10 sm = 100 mm\nMasalan: 6 sm 4 mm = 64 mm; 2 dm = 200 mm.",
+  "examples": [
+    {
+      "title": "Millimetrga o‘tkazish",
+      "problem": "5 sm 7 mm necha mm?",
+      "solution": "50 mm + 7 mm = 57 mm."
+    },
+    {
+      "title": "Santimetrga ajratish",
+      "problem": "83 mm necha sm va mm?",
+      "solution": "80 mm = 8 sm, qolgani 3 mm -> 8 sm 3 mm."
+    }
+  ],
+  "xpReward": 90,
+  "coinReward": 10,
+  "estMinutes": 7,
+  "practice": [
+    {
+      "text": "1 sm necha mm?",
+      "options": [
+        "10 mm",
+        "100 mm",
+        "1 mm",
+        "5 mm"
+      ],
+      "correctIndex": 0,
+      "explanation": "1 santimetrda 10 millimetr bor."
+    },
+    {
+      "text": "4 sm 3 mm necha mm?",
+      "options": [
+        "403 mm",
+        "43 mm",
+        "34 mm",
+        "7 mm"
+      ],
+      "correctIndex": 1,
+      "explanation": "40 + 3 = 43 mm."
+    },
+    {
+      "text": "1 dm necha mm?",
+      "options": [
+        "10 mm",
+        "1000 mm",
+        "100 mm",
+        "50 mm"
+      ],
+      "correctIndex": 2,
+      "explanation": "1 dm = 10 sm = 100 mm."
+    }
+  ],
+  "test": [
+    {
+      "text": "1 sm necha mm?",
+      "options": [
+        "100 mm",
+        "5 mm",
+        "10 mm",
+        "20 mm"
+      ],
+      "correctIndex": 2,
+      "explanation": "1 sm = 10 mm."
+    },
+    {
+      "text": "1 dm necha mm?",
+      "options": [
+        "10 mm",
+        "1000 mm",
+        "100 mm",
+        "200 mm"
+      ],
+      "correctIndex": 2,
+      "explanation": "1 dm = 10 sm = 100 mm."
+    },
+    {
+      "text": "5 sm necha mm?",
+      "options": [
+        "500 mm",
+        "5 mm",
+        "50 mm",
+        "15 mm"
+      ],
+      "correctIndex": 2,
+      "explanation": "5 × 10 = 50 mm."
+    },
+    {
+      "text": "7 sm 4 mm necha mm?",
+      "options": [
+        "704 mm",
+        "74 mm",
+        "47 mm",
+        "11 mm"
+      ],
+      "correctIndex": 1,
+      "explanation": "70 + 4 = 74 mm."
+    },
+    {
+      "text": "9 sm 8 mm necha mm?",
+      "options": [
+        "89 mm",
+        "908 mm",
+        "17 mm",
+        "98 mm"
+      ],
+      "correctIndex": 3,
+      "explanation": "90 + 8 = 98 mm."
+    },
+    {
+      "text": "60 mm necha sm?",
+      "options": [
+        "6 sm",
+        "60 sm",
+        "600 sm",
+        "16 sm"
+      ],
+      "correctIndex": 0,
+      "explanation": "60 mm = 6 sm."
+    },
+    {
+      "text": "45 mm necha sm va mm?",
+      "options": [
+        "4 sm 5 mm",
+        "5 sm 4 mm",
+        "40 sm 5 mm",
+        "4 dm 5 sm"
+      ],
+      "correctIndex": 0,
+      "explanation": "40 mm = 4 sm, 5 mm."
+    },
+    {
+      "text": "3 dm 5 sm necha mm?",
+      "options": [
+        "35 mm",
+        "305 mm",
+        "530 mm",
+        "350 mm"
+      ],
+      "correctIndex": 3,
+      "explanation": "35 sm = 350 mm."
+    },
+    {
+      "text": "200 mm necha dm?",
+      "options": [
+        "20 dm",
+        "200 dm",
+        "12 dm",
+        "2 dm"
+      ],
+      "correctIndex": 3,
+      "explanation": "200 mm = 20 sm = 2 dm."
+    },
+    {
+      "text": "8 sm - 30 mm = ? (sm da)",
+      "options": [
+        "50 sm",
+        "5 sm",
+        "11 sm",
+        "22 sm"
+      ],
+      "correctIndex": 1,
+      "explanation": "30 mm = 3 sm; 8 - 3 = 5 sm."
+    },
+    {
+      "text": "4 sm 5 mm + 2 sm 5 mm = ?",
+      "options": [
+        "6 sm",
+        "7 sm",
+        "7 sm 10 mm",
+        "6 sm 5 mm"
+      ],
+      "correctIndex": 1,
+      "explanation": "45 + 25 = 70 mm = 7 sm."
+    },
+    {
+      "text": "1 dm - 45 mm = ? (mm da)",
+      "options": [
+        "65 mm",
+        "45 mm",
+        "35 mm",
+        "55 mm"
+      ],
+      "correctIndex": 3,
+      "explanation": "100 - 45 = 55 mm."
+    },
+    {
+      "text": "6 sm ... 58 mm taqqoslang:",
+      "options": [
+        "<",
+        "=",
+        ">",
+        "+"
+      ],
+      "correctIndex": 2,
+      "explanation": "60 mm > 58 mm."
+    },
+    {
+      "text": "3 dm ... 300 mm taqqoslang:",
+      "options": [
+        "=",
+        ">",
+        "<",
+        "-"
+      ],
+      "correctIndex": 0,
+      "explanation": "3 dm = 30 sm = 300 mm."
+    },
+    {
+      "text": "2 sm 8 mm ... 3 sm taqqoslang:",
+      "options": [
+        ">",
+        "<",
+        "=",
+        "+"
+      ],
+      "correctIndex": 1,
+      "explanation": "28 mm < 30 mm."
+    },
+    {
+      "text": "Daftar varag‘ining qalinligi taxminan qancha?",
+      "options": [
+        "1 m",
+        "1 mm",
+        "1 dm",
+        "10 sm"
+      ],
+      "correctIndex": 1,
+      "explanation": "Yupqa qog‘oz millimetrda (hatto 1 mm dan kam) o‘lchanadi."
+    },
+    {
+      "text": "55 mm + 45 mm necha detsimetr?",
+      "options": [
+        "10 dm",
+        "100 dm",
+        "2 dm",
+        "1 dm"
+      ],
+      "correctIndex": 3,
+      "explanation": "55+45 = 100 mm = 1 dm."
+    },
+    {
+      "text": "2 sm 7 mm + 1 sm 8 mm = ?",
+      "options": [
+        "4 sm 5 mm",
+        "3 sm 5 mm",
+        "4 sm 15 mm",
+        "3 sm 15 mm"
+      ],
+      "correctIndex": 0,
+      "explanation": "27 + 18 = 45 mm = 4 sm 5 mm."
+    },
+    {
+      "text": "9 sm 2 mm - 4 sm 7 mm = ?",
+      "options": [
+        "5 sm 5 mm",
+        "4 sm 9 mm",
+        "4 sm 5 mm",
+        "5 sm 2 mm"
+      ],
+      "correctIndex": 2,
+      "explanation": "92 - 47 = 45 mm = 4 sm 5 mm."
+    },
+    {
+      "text": "1 m necha millimetrga teng?",
+      "options": [
+        "1000 mm",
+        "100 mm",
+        "10 mm",
+        "500 mm"
+      ],
+      "correctIndex": 0,
+      "explanation": "1 m = 100 sm = 1000 mm."
+    }
+  ]
+}

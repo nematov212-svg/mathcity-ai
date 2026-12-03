@@ -1,0 +1,291 @@
+{
+  "order": 11,
+  "bookNumber": 52,
+  "unitType": "LESSON",
+  "title": "Uch xonali sonlarni ayirish (1)",
+  "emoji": "➖",
+  "shortDesc": "Darslik: 52-dars · Xonadan qarz olmasdan uch xonali sonlarni ayirish",
+  "intro": "Kamayuvchining har bir xonasidagi raqam ayriluvchining mos raqamidan katta yoki teng bo‘lsa, har bir xona alohida ayiriladi.",
+  "keyPoints": [
+    "Ustun usulida birlik tagiga birlik, o‘nlik tagiga o‘nlik, yuzlik tagiga yuzlik yoziladi.",
+    "Avval birliklar, keyin o‘nliklar, so‘ng yuzliklar ayiriladi.",
+    "Tekshirish uchun ayirmaga ayriluvchini qo‘shib ko‘rish mumkin."
+  ],
+  "miniExample": {
+    "emojis": "📉 687 - 243 = 444",
+    "text": "7 - 3 = 4, 8 - 4 = 4, 6 - 2 = 4 -> Natija: 444!"
+  },
+  "textExplanation": "### Xonadan qarz olmasdan ayirish\nMasalan: 795 - 342:\n- Birliklar: 5 - 2 = 3.\n- O‘nliklar: 9 - 4 = 5.\n- Yuzliklar: 7 - 3 = 4.\nJavob: 453.",
+  "examples": [
+    {
+      "title": "To‘liq uch xonali ayirish",
+      "problem": "876 - 352 = ?",
+      "solution": "6-2=4, 7-5=2, 8-3=5 -> 524."
+    },
+    {
+      "title": "Ikki xonali sonni ayirish",
+      "problem": "568 - 43 = ?",
+      "solution": "500 + (68 - 43) = 525."
+    }
+  ],
+  "xpReward": 90,
+  "coinReward": 10,
+  "estMinutes": 7,
+  "practice": [
+    {
+      "text": "Hisoblang: 579 - 243",
+      "options": [
+        "336",
+        "326",
+        "346",
+        "236"
+      ],
+      "correctIndex": 0,
+      "explanation": "579 - 243 = 336."
+    },
+    {
+      "text": "Hisoblang: 847 - 32",
+      "options": [
+        "825",
+        "815",
+        "805",
+        "715"
+      ],
+      "correctIndex": 1,
+      "explanation": "847 - 32 = 815."
+    },
+    {
+      "text": "Hisoblang: 765 - 402",
+      "options": [
+        "353",
+        "373",
+        "363",
+        "463"
+      ],
+      "correctIndex": 2,
+      "explanation": "765 - 402 = 363."
+    }
+  ],
+  "test": [
+    {
+      "text": "Hisoblang: 687 - 243",
+      "options": [
+        "454",
+        "434",
+        "464",
+        "444"
+      ],
+      "correctIndex": 3,
+      "explanation": "687 - 243 = 444."
+    },
+    {
+      "text": "Hisoblang: 795 - 342",
+      "options": [
+        "463",
+        "443",
+        "473",
+        "453"
+      ],
+      "correctIndex": 3,
+      "explanation": "795 - 342 = 453."
+    },
+    {
+      "text": "Hisoblang: 864 - 521",
+      "options": [
+        "353",
+        "343",
+        "333",
+        "363"
+      ],
+      "correctIndex": 1,
+      "explanation": "864 - 521 = 343."
+    },
+    {
+      "text": "Hisoblang: 978 - 435",
+      "options": [
+        "553",
+        "533",
+        "563",
+        "543"
+      ],
+      "correctIndex": 3,
+      "explanation": "978 - 435 = 543."
+    },
+    {
+      "text": "Hisoblang: 586 - 241",
+      "options": [
+        "355",
+        "345",
+        "335",
+        "365"
+      ],
+      "correctIndex": 1,
+      "explanation": "586 - 241 = 345."
+    },
+    {
+      "text": "Hisoblang: 497 - 163",
+      "options": [
+        "334",
+        "344",
+        "324",
+        "354"
+      ],
+      "correctIndex": 0,
+      "explanation": "497 - 163 = 334."
+    },
+    {
+      "text": "Hisoblang: 748 - 326",
+      "options": [
+        "432",
+        "422",
+        "412",
+        "442"
+      ],
+      "correctIndex": 1,
+      "explanation": "748 - 326 = 422."
+    },
+    {
+      "text": "Hisoblang: 659 - 415",
+      "options": [
+        "254",
+        "234",
+        "244",
+        "264"
+      ],
+      "correctIndex": 2,
+      "explanation": "659 - 415 = 244."
+    },
+    {
+      "text": "Hisoblang: 895 - 273",
+      "options": [
+        "632",
+        "612",
+        "642",
+        "622"
+      ],
+      "correctIndex": 3,
+      "explanation": "895 - 273 = 622."
+    },
+    {
+      "text": "Hisoblang: 964 - 642",
+      "options": [
+        "332",
+        "322",
+        "312",
+        "342"
+      ],
+      "correctIndex": 1,
+      "explanation": "964 - 642 = 322."
+    },
+    {
+      "text": "Hisoblang: 578 - 45",
+      "options": [
+        "543",
+        "523",
+        "533",
+        "553"
+      ],
+      "correctIndex": 2,
+      "explanation": "578 - 45 = 533."
+    },
+    {
+      "text": "Hisoblang: 689 - 53",
+      "options": [
+        "646",
+        "626",
+        "656",
+        "636"
+      ],
+      "correctIndex": 3,
+      "explanation": "689 - 53 = 636."
+    },
+    {
+      "text": "Hisoblang: 476 - 62",
+      "options": [
+        "424",
+        "404",
+        "414",
+        "434"
+      ],
+      "correctIndex": 2,
+      "explanation": "476 - 62 = 414."
+    },
+    {
+      "text": "Hisoblang: 890 - 340",
+      "options": [
+        "560",
+        "550",
+        "540",
+        "570"
+      ],
+      "correctIndex": 1,
+      "explanation": "890 - 340 = 550."
+    },
+    {
+      "text": "Hisoblang: 760 - 420",
+      "options": [
+        "340",
+        "350",
+        "330",
+        "360"
+      ],
+      "correctIndex": 0,
+      "explanation": "760 - 420 = 340."
+    },
+    {
+      "text": "Hisoblang: 938 - 504",
+      "options": [
+        "434",
+        "444",
+        "424",
+        "454"
+      ],
+      "correctIndex": 0,
+      "explanation": "938 - 504 = 434."
+    },
+    {
+      "text": "Hisoblang: 649 - 207",
+      "options": [
+        "442",
+        "452",
+        "432",
+        "462"
+      ],
+      "correctIndex": 0,
+      "explanation": "649 - 207 = 442."
+    },
+    {
+      "text": "Hisoblang: 785 - 302",
+      "options": [
+        "483",
+        "493",
+        "473",
+        "503"
+      ],
+      "correctIndex": 0,
+      "explanation": "785 - 302 = 483."
+    },
+    {
+      "text": "Omborda 678 kg un bor edi, 245 kg sotildi. Necha kg un qoldi?",
+      "options": [
+        "423",
+        "443",
+        "433",
+        "333"
+      ],
+      "correctIndex": 2,
+      "explanation": "678 - 245 = 433 kg."
+    },
+    {
+      "text": "Kitob 389 betlik. Nodir 154 betini o‘qidi. O‘qilmagan necha bet qoldi?",
+      "options": [
+        "245",
+        "225",
+        "235",
+        "335"
+      ],
+      "correctIndex": 2,
+      "explanation": "389 - 154 = 235 bet."
+    }
+  ]
+}

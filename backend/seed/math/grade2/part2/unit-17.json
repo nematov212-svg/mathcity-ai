@@ -1,0 +1,291 @@
+{
+  "order": 17,
+  "bookNumber": 58,
+  "unitType": "LESSON",
+  "title": "Mavzu bo‘yicha yakuniy dars (1-bo‘lim: uch xonali sonlar)",
+  "emoji": "🏆",
+  "shortDesc": "Darslik: 58-dars · 1-bo‘lim yakuni: uch xonali sonlarni o‘qish, yozish, taqqoslash, qo‘shish va ayirish",
+  "intro": "Birinchi bo‘limni muvaffaqiyatli tugatyapsiz! Bu yakuniy darsda uch xonali sonlar bo‘yicha barcha bilimlarimizni takrorlaymiz va mustahkamlaymiz.",
+  "keyPoints": [
+    "Uch xonali sonlar: yuzlik, o‘nlik va birlikdan iborat.",
+    "Taqqoslashda avval yuzlikka, keyin o‘nlikka, oxirida birlikka qaraymiz.",
+    "Qo‘shish va ayirishda xona tartibi va qarz olish/dilda saqlash qoidalarini qo‘llaymiz."
+  ],
+  "miniExample": {
+    "emojis": "🏆 604 > 599 | 475 + 225 = 700",
+    "text": "Uch xonali sonlarning ustasi bo‘lish uchun diqqat bilan tekshiring!"
+  },
+  "textExplanation": "### 1-bo‘lim sarhisobi\nSiz allaqachon 100 dan 1000 gacha bo‘lgan sonlarni yozishni, taqqoslashni, ustunda qo‘shish-ayirishni va masalalar yechishni o‘rgandingiz. Endi nazorat mini-testiga tayyorsiz!",
+  "examples": [
+    {
+      "title": "Xona tarkibi va amal",
+      "problem": "6 yuzlik 4 birlikdan 248 ni ayiring",
+      "solution": "604 - 248 = 356."
+    },
+    {
+      "title": "Taqqoslash va qo‘shish",
+      "problem": "398 + 202 va 599 ning qaysi katta?",
+      "solution": "398 + 202 = 600, demak 600 > 599."
+    }
+  ],
+  "xpReward": 90,
+  "coinReward": 10,
+  "estMinutes": 8,
+  "practice": [
+    {
+      "text": "7 yuzlik 0 o‘nlik 9 birlik qaysi son?",
+      "options": [
+        "709",
+        "790",
+        "79",
+        "907"
+      ],
+      "correctIndex": 0,
+      "explanation": "700 + 9 = 709."
+    },
+    {
+      "text": "458 + 264 = ?",
+      "options": [
+        "712",
+        "722",
+        "622",
+        "732"
+      ],
+      "correctIndex": 1,
+      "explanation": "458 + 264 = 722."
+    },
+    {
+      "text": "700 - 285 = ?",
+      "options": [
+        "515",
+        "425",
+        "415",
+        "585"
+      ],
+      "correctIndex": 2,
+      "explanation": "700 - 285 = 415."
+    }
+  ],
+  "test": [
+    {
+      "text": "8 yuzlik 5 o‘nlik 3 birlik qaysi son?",
+      "options": [
+        "835",
+        "583",
+        "853",
+        "358"
+      ],
+      "correctIndex": 2,
+      "explanation": "800 + 50 + 3 = 853."
+    },
+    {
+      "text": "4 yuzlik 7 birlik qaysi son?",
+      "options": [
+        "470",
+        "47",
+        "704",
+        "407"
+      ],
+      "correctIndex": 3,
+      "explanation": "O‘nlik yo‘q — o‘rtada 0: 407."
+    },
+    {
+      "text": "509 dan keyingi va 511 dan oldingi son qaysi?",
+      "options": [
+        "508",
+        "510",
+        "512",
+        "500"
+      ],
+      "correctIndex": 1,
+      "explanation": "509, 510, 511."
+    },
+    {
+      "text": "734 sonida jami nechta o‘nlik bor?",
+      "options": [
+        "3",
+        "73",
+        "7",
+        "734"
+      ],
+      "correctIndex": 1,
+      "explanation": "734 = 73 ta o‘nlik + 4 birlik."
+    },
+    {
+      "text": "608 ... 680 qaysi belgi to‘g‘ri?",
+      "options": [
+        ">",
+        "=",
+        "+",
+        "<"
+      ],
+      "correctIndex": 3,
+      "explanation": "608 < 680."
+    },
+    {
+      "text": "400 + 50 ... 500 - 50 taqqoslang:",
+      "options": [
+        ">",
+        "=",
+        "<",
+        "-"
+      ],
+      "correctIndex": 1,
+      "explanation": "Ikkalasi ham 450."
+    },
+    {
+      "text": "Hisoblang: 342 + 256",
+      "options": [
+        "598",
+        "588",
+        "698",
+        "596"
+      ],
+      "correctIndex": 0,
+      "explanation": "342 + 256 = 598."
+    },
+    {
+      "text": "Hisoblang: 478 + 265",
+      "options": [
+        "733",
+        "643",
+        "753",
+        "743"
+      ],
+      "correctIndex": 3,
+      "explanation": "478 + 265 = 743."
+    },
+    {
+      "text": "Hisoblang: 896 - 352",
+      "options": [
+        "534",
+        "554",
+        "544",
+        "444"
+      ],
+      "correctIndex": 2,
+      "explanation": "896 - 352 = 544."
+    },
+    {
+      "text": "Hisoblang: 600 - 237",
+      "options": [
+        "363",
+        "463",
+        "373",
+        "437"
+      ],
+      "correctIndex": 0,
+      "explanation": "600 - 237 = 363."
+    },
+    {
+      "text": "Hisoblang: 704 - 358",
+      "options": [
+        "446",
+        "346",
+        "356",
+        "456"
+      ],
+      "correctIndex": 1,
+      "explanation": "704 - 358 = 346."
+    },
+    {
+      "text": "Hisoblang: 145 + 230 + 125",
+      "options": [
+        "490",
+        "510",
+        "500",
+        "400"
+      ],
+      "correctIndex": 2,
+      "explanation": "145 + 125 = 270; 270 + 230 = 500."
+    },
+    {
+      "text": "Hisoblang: 850 - (240 + 160)",
+      "options": [
+        "550",
+        "450",
+        "350",
+        "770"
+      ],
+      "correctIndex": 1,
+      "explanation": "240 + 160 = 400; 850 - 400 = 450."
+    },
+    {
+      "text": "Eng katta va eng kichik uch xonali sonlarning ayirmasi:",
+      "options": [
+        "899",
+        "900",
+        "898",
+        "999"
+      ],
+      "correctIndex": 0,
+      "explanation": "999 - 100 = 899."
+    },
+    {
+      "text": "Qaysi son 465 dan 135 ta katta?",
+      "options": [
+        "590",
+        "330",
+        "610",
+        "600"
+      ],
+      "correctIndex": 3,
+      "explanation": "465 + 135 = 600."
+    },
+    {
+      "text": "Qaysi son 820 dan 270 ta kichik?",
+      "options": [
+        "550",
+        "650",
+        "560",
+        "540"
+      ],
+      "correctIndex": 0,
+      "explanation": "820 - 270 = 550."
+    },
+    {
+      "text": "1-kun 215 ta, 2-kun 185 ta ko‘chat ekildi. Jami nechta?",
+      "options": [
+        "390",
+        "410",
+        "400",
+        "300"
+      ],
+      "correctIndex": 2,
+      "explanation": "215 + 185 = 400."
+    },
+    {
+      "text": "Omborda 900 kg sabzi bor edi. 340 kg va 260 kg olib ketildi. Qancha qoldi?",
+      "options": [
+        "400",
+        "200",
+        "300",
+        "320"
+      ],
+      "correctIndex": 2,
+      "explanation": "340 + 260 = 600; 900 - 600 = 300 kg."
+    },
+    {
+      "text": "2, 8, 5 raqamlaridan tuzilgan eng katta va eng kichik uch xonali sonlar ayirmasi (852 - 258):",
+      "options": [
+        "594",
+        "584",
+        "604",
+        "596"
+      ],
+      "correctIndex": 0,
+      "explanation": "852 - 258 = 594."
+    },
+    {
+      "text": "350 + 250 - 175 = ?",
+      "options": [
+        "435",
+        "525",
+        "475",
+        "425"
+      ],
+      "correctIndex": 3,
+      "explanation": "600 - 175 = 425."
+    }
+  ]
+}

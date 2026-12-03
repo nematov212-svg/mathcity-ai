@@ -1,0 +1,291 @@
+{
+  "order": 2,
+  "bookNumber": 43,
+  "unitType": "LESSON",
+  "title": "Uch xonali sonlarning nomlanishi va yozilishi (1)",
+  "emoji": "🔢",
+  "shortDesc": "Darslik: 43-dars · Yuzlik, o‘nlik va birliklardan uch xonali son tuzish hamda o‘qish",
+  "intro": "Uch xonali sonlar uchta raqam bilan yoziladi. Chapdan birinchi raqam yuzliklarni, ikkinchisi o‘nliklarni, uchinchisi birliklarni ko‘rsatadi.",
+  "keyPoints": [
+    "Birinchi xona (chapda) — yuzliklar, o‘rtada — o‘nliklar, o‘ngda — birliklar.",
+    "Masalan: 5 yuzlik 3 o‘nlik 2 birlik = 532 (\"besh yuz o‘ttiz ikki\").",
+    "Eng kichik uch xonali son — 100, eng kattasi — 999."
+  ],
+  "miniExample": {
+    "emojis": "🟦500 + 🟨30 + 🟩2 = 532",
+    "text": "5 ta yuzlik, 3 ta o‘nlik va 2 ta birlikdan 532 soni hosil bo‘ladi!"
+  },
+  "textExplanation": "### Xonalar jadvali\nUch xonali sonni yozish uchun yuzlik, o‘nlik va birlik raqamlarini ketma-ket joylashtiramiz.\n- 2 yuzlik 4 o‘nlik 7 birlik -> 247.\n- 6 yuzlik 1 o‘nlik 5 birlik -> 615.",
+  "examples": [
+    {
+      "title": "Son tuzish",
+      "problem": "5 yuzlik 3 o‘nlik 2 birlik qaysi son?",
+      "solution": "500 + 30 + 2 = 532."
+    },
+    {
+      "title": "Sonni o‘qish",
+      "problem": "748 sonida nechta yuzlik, o‘nlik va birlik bor?",
+      "solution": "7 ta yuzlik, 4 ta o‘nlik, 8 ta birlik."
+    }
+  ],
+  "xpReward": 90,
+  "coinReward": 10,
+  "estMinutes": 8,
+  "practice": [
+    {
+      "text": "3 yuzlik 5 o‘nlik 7 birlik qaysi son?",
+      "options": [
+        "357",
+        "375",
+        "537",
+        "350"
+      ],
+      "correctIndex": 0,
+      "explanation": "300 + 50 + 7 = 357."
+    },
+    {
+      "text": "629 sonida nechta o‘nlik raqami bor?",
+      "options": [
+        "6",
+        "2",
+        "9",
+        "29"
+      ],
+      "correctIndex": 1,
+      "explanation": "O‘rtadagi raqam 2 o‘nlikni bildiradi."
+    },
+    {
+      "text": "500 + 80 + 4 = ?",
+      "options": [
+        "548",
+        "854",
+        "584",
+        "504"
+      ],
+      "correctIndex": 2,
+      "explanation": "500 + 80 + 4 = 584."
+    }
+  ],
+  "test": [
+    {
+      "text": "5 yuzlik 3 o‘nlik 2 birlik qaysi son?",
+      "options": [
+        "352",
+        "523",
+        "53",
+        "532"
+      ],
+      "correctIndex": 3,
+      "explanation": "5×100 + 3×10 + 2 = 532."
+    },
+    {
+      "text": "2 yuzlik 4 o‘nlik 7 birlik qaysi son?",
+      "options": [
+        "427",
+        "274",
+        "247",
+        "24"
+      ],
+      "correctIndex": 2,
+      "explanation": "2×100 + 4×10 + 7 = 247."
+    },
+    {
+      "text": "6 yuzlik 1 o‘nlik 5 birlik qaysi son?",
+      "options": [
+        "165",
+        "651",
+        "615",
+        "61"
+      ],
+      "correctIndex": 2,
+      "explanation": "6×100 + 1×10 + 5 = 615."
+    },
+    {
+      "text": "8 yuzlik 9 o‘nlik 3 birlik qaysi son?",
+      "options": [
+        "983",
+        "839",
+        "89",
+        "893"
+      ],
+      "correctIndex": 3,
+      "explanation": "8×100 + 9×10 + 3 = 893."
+    },
+    {
+      "text": "3 yuzlik 6 o‘nlik 4 birlik qaysi son?",
+      "options": [
+        "364",
+        "634",
+        "346",
+        "36"
+      ],
+      "correctIndex": 0,
+      "explanation": "3×100 + 6×10 + 4 = 364."
+    },
+    {
+      "text": "7 yuzlik 2 o‘nlik 8 birlik qaysi son?",
+      "options": [
+        "278",
+        "728",
+        "782",
+        "72"
+      ],
+      "correctIndex": 1,
+      "explanation": "7×100 + 2×10 + 8 = 728."
+    },
+    {
+      "text": "4 yuzlik 5 o‘nlik 1 birlik qaysi son?",
+      "options": [
+        "541",
+        "415",
+        "45",
+        "451"
+      ],
+      "correctIndex": 3,
+      "explanation": "4×100 + 5×10 + 1 = 451."
+    },
+    {
+      "text": "9 yuzlik 1 o‘nlik 6 birlik qaysi son?",
+      "options": [
+        "196",
+        "961",
+        "91",
+        "916"
+      ],
+      "correctIndex": 3,
+      "explanation": "9×100 + 1×10 + 6 = 916."
+    },
+    {
+      "text": "1 yuzlik 8 o‘nlik 9 birlik qaysi son?",
+      "options": [
+        "819",
+        "198",
+        "189",
+        "18"
+      ],
+      "correctIndex": 2,
+      "explanation": "1×100 + 8×10 + 9 = 189."
+    },
+    {
+      "text": "3 yuzlik 4 o‘nlik 5 birlik qaysi son?",
+      "options": [
+        "345",
+        "435",
+        "354",
+        "34"
+      ],
+      "correctIndex": 0,
+      "explanation": "3×100 + 4×10 + 5 = 345."
+    },
+    {
+      "text": "Eng kichik uch xonali son qaysi?",
+      "options": [
+        "100",
+        "99",
+        "101",
+        "111"
+      ],
+      "correctIndex": 0,
+      "explanation": "Uch xonali sonlar 100 dan boshlanadi."
+    },
+    {
+      "text": "Eng katta uch xonali son qaysi?",
+      "options": [
+        "999",
+        "900",
+        "990",
+        "1000"
+      ],
+      "correctIndex": 0,
+      "explanation": "999 dan keyin 1000 (to‘rt xonali son) keladi."
+    },
+    {
+      "text": "486 sonida yuzliklar xonasida qaysi raqam turibdi?",
+      "options": [
+        "8",
+        "4",
+        "6",
+        "48"
+      ],
+      "correctIndex": 1,
+      "explanation": "Chapdan birinchi raqam 4 yuzliklarni bildiradi."
+    },
+    {
+      "text": "753 sonida o‘nliklar xonasida qaysi raqam bor?",
+      "options": [
+        "7",
+        "3",
+        "50",
+        "5"
+      ],
+      "correctIndex": 3,
+      "explanation": "O‘rtadagi raqam 5 o‘nliklarni bildiradi."
+    },
+    {
+      "text": "921 sonida birliklar xonasida qaysi raqam turibdi?",
+      "options": [
+        "9",
+        "2",
+        "1",
+        "21"
+      ],
+      "correctIndex": 2,
+      "explanation": "Eng o‘ngdagi raqam 1 birliklarni bildiradi."
+    },
+    {
+      "text": "«To‘rt yuz yigirma olti» soni raqamlar bilan qanday yoziladi?",
+      "options": [
+        "462",
+        "426",
+        "246",
+        "406"
+      ],
+      "correctIndex": 1,
+      "explanation": "4 yuzlik 2 o‘nlik 6 birlik = 426."
+    },
+    {
+      "text": "«Yetti yuz sakson besh» sonini toping:",
+      "options": [
+        "758",
+        "785",
+        "875",
+        "705"
+      ],
+      "correctIndex": 1,
+      "explanation": "7 yuzlik 8 o‘nlik 5 birlik = 785."
+    },
+    {
+      "text": "600 + 40 + 9 yig‘indisi qaysi son?",
+      "options": [
+        "649",
+        "694",
+        "469",
+        "640"
+      ],
+      "correctIndex": 0,
+      "explanation": "600 + 40 + 9 = 649."
+    },
+    {
+      "text": "300 + 70 + 2 yig‘indisini toping:",
+      "options": [
+        "327",
+        "732",
+        "372",
+        "370"
+      ],
+      "correctIndex": 2,
+      "explanation": "300 + 70 + 2 = 372."
+    },
+    {
+      "text": "268 sonini xona qo‘shiluvchilari yig‘indisiga ajrating:",
+      "options": [
+        "200 + 6 + 8",
+        "200 + 60 + 8",
+        "20 + 60 + 8",
+        "200 + 80 + 6"
+      ],
+      "correctIndex": 1,
+      "explanation": "268 = 200 + 60 + 8."
+    }
+  ]
+}

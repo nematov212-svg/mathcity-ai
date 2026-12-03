@@ -1,0 +1,291 @@
+{
+  "order": 3,
+  "bookNumber": 44,
+  "unitType": "LESSON",
+  "title": "Uch xonali sonlarning nomlanishi va yozilishi (2)",
+  "emoji": "🧮",
+  "shortDesc": "Darslik: 44-dars · Tarkibida 0 raqami bo‘lgan uch xonali sonlarni o‘qish va yozish",
+  "intro": "Ba’zi uch xonali sonlarda o‘nliklar yoki birliklar bo‘lmasligi mumkin. Bunday bo‘sh xonaning o‘rniga albatta 0 raqami yoziladi!",
+  "keyPoints": [
+    "O‘nlik bo‘lmasa, o‘rtasiga 0 yoziladi: 4 yuzlik 7 birlik = 407.",
+    "Birlik bo‘lmasa, oxiriga 0 yoziladi: 6 yuzlik 5 o‘nlik = 650.",
+    "0 raqami xonani saqlab turish uchun juda muhim (407 va 47 har xil sonlar)."
+  ],
+  "miniExample": {
+    "emojis": "🟦300 + ⬜0 + 🟩5 = 305",
+    "text": "3 ta yuzlik va 5 ta birlik bo‘lsa, o‘nlik yo‘q — o‘rtasiga 0 qo‘yamiz: 305!"
+  },
+  "textExplanation": "### Nol qatnashgan uch xonali sonlar\nAgar son tarkibida o‘nlik bo‘lmasa, uni yozishda 0 tushib qolmaydi.\n- «Ikki yuz to‘qqiz» = 209 (2 yuzlik, 0 o‘nlik, 9 birlik).\n- «Besh yuz qirq» = 540 (5 yuzlik, 4 o‘nlik, 0 birlik).",
+  "examples": [
+    {
+      "title": "O‘nliksiz son",
+      "problem": "8 yuzlik va 6 birlik qaysi son?",
+      "solution": "O‘nliklar xonasiga 0 qo‘yamiz: 806."
+    },
+    {
+      "title": "Birliksiz son",
+      "problem": "7 yuzlik va 3 o‘nlik qaysi son?",
+      "solution": "Birliklar xonasiga 0 qo‘yamiz: 730."
+    }
+  ],
+  "xpReward": 90,
+  "coinReward": 10,
+  "estMinutes": 7,
+  "practice": [
+    {
+      "text": "4 yuzlik 0 o‘nlik 8 birlik qaysi son?",
+      "options": [
+        "408",
+        "480",
+        "48",
+        "804"
+      ],
+      "correctIndex": 0,
+      "explanation": "400 + 0 + 8 = 408."
+    },
+    {
+      "text": "«Olti yuz yetmish» soni qanday yoziladi?",
+      "options": [
+        "607",
+        "670",
+        "67",
+        "760"
+      ],
+      "correctIndex": 1,
+      "explanation": "6 yuzlik 7 o‘nlik 0 birlik = 670."
+    },
+    {
+      "text": "509 sonini xona qo‘shiluvchilariga ajrating:",
+      "options": [
+        "500 + 90",
+        "50 + 9",
+        "500 + 9",
+        "500 + 19"
+      ],
+      "correctIndex": 2,
+      "explanation": "O‘nlik 0 bo‘lgani uchun 509 = 500 + 9."
+    }
+  ],
+  "test": [
+    {
+      "text": "3 yuzlik 0 o‘nlik 4 birlik qaysi son?",
+      "options": [
+        "340",
+        "34",
+        "304",
+        "403"
+      ],
+      "correctIndex": 2,
+      "explanation": "300 + 4 = 304."
+    },
+    {
+      "text": "7 yuzlik 2 o‘nlik 0 birlik qaysi son?",
+      "options": [
+        "720",
+        "702",
+        "270",
+        "72"
+      ],
+      "correctIndex": 0,
+      "explanation": "700 + 20 = 720."
+    },
+    {
+      "text": "«To‘qqiz yuz besh» sonini raqamlar bilan yozing:",
+      "options": [
+        "950",
+        "905",
+        "95",
+        "509"
+      ],
+      "correctIndex": 1,
+      "explanation": "9 yuzlik va 5 birlik = 905."
+    },
+    {
+      "text": "«Ikki yuz saksan» soni qanday yoziladi?",
+      "options": [
+        "280",
+        "208",
+        "28",
+        "820"
+      ],
+      "correctIndex": 0,
+      "explanation": "2 yuzlik 8 o‘nlik 0 birlik = 280."
+    },
+    {
+      "text": "608 sonida nechta o‘nlik bor?",
+      "options": [
+        "6",
+        "8",
+        "60",
+        "0"
+      ],
+      "correctIndex": 3,
+      "explanation": "O‘rtadagi raqam 0 — o‘nliklar xonasida 0 turibdi."
+    },
+    {
+      "text": "430 sonida birliklar xonasida qaysi raqam bor?",
+      "options": [
+        "0",
+        "3",
+        "4",
+        "30"
+      ],
+      "correctIndex": 0,
+      "explanation": "Oxirgi raqam 0 — birliklar xonasi 0."
+    },
+    {
+      "text": "800 + 7 yig‘indisi qaysi son?",
+      "options": [
+        "870",
+        "807",
+        "87",
+        "708"
+      ],
+      "correctIndex": 1,
+      "explanation": "800 + 7 = 807."
+    },
+    {
+      "text": "500 + 60 yig‘indisi qaysi son?",
+      "options": [
+        "506",
+        "560",
+        "56",
+        "650"
+      ],
+      "correctIndex": 1,
+      "explanation": "500 + 60 = 560."
+    },
+    {
+      "text": "309 dan keyin keladigan son qaysi?",
+      "options": [
+        "308",
+        "400",
+        "310",
+        "311"
+      ],
+      "correctIndex": 2,
+      "explanation": "309 + 1 = 310."
+    },
+    {
+      "text": "500 dan oldin keladigan son qaysi?",
+      "options": [
+        "490",
+        "501",
+        "409",
+        "499"
+      ],
+      "correctIndex": 3,
+      "explanation": "500 - 1 = 499."
+    },
+    {
+      "text": "799 dan keyin keladigan son qaysi?",
+      "options": [
+        "798",
+        "800",
+        "801",
+        "710"
+      ],
+      "correctIndex": 1,
+      "explanation": "799 + 1 = 800."
+    },
+    {
+      "text": "«Bir yuz to‘qson» sonini toping:",
+      "options": [
+        "109",
+        "19",
+        "190",
+        "910"
+      ],
+      "correctIndex": 2,
+      "explanation": "1 yuzlik 9 o‘nlik 0 birlik = 190."
+    },
+    {
+      "text": "901 soni so‘z bilan qanday o‘qiladi?",
+      "options": [
+        "To‘qqiz yuz o‘n",
+        "Bir yuz to‘qqiz",
+        "To‘qson bir",
+        "To‘qqiz yuz bir"
+      ],
+      "correctIndex": 3,
+      "explanation": "901 = 9 yuzlik 0 o‘nlik 1 birlik — to‘qqiz yuz bir."
+    },
+    {
+      "text": "650 va 605 sonlarining qaysi birida o‘nlik 0 ga teng?",
+      "options": [
+        "650",
+        "Ikkalasida ham",
+        "Hech birida",
+        "605"
+      ],
+      "correctIndex": 3,
+      "explanation": "605 da o‘rtadagi o‘nlik raqami 0."
+    },
+    {
+      "text": "4, 0, 7 raqamlaridan tuzilgan 400 dan katta va oxiri 0 bilan tugaydigan uch xonali son:",
+      "options": [
+        "407",
+        "704",
+        "74",
+        "470"
+      ],
+      "correctIndex": 3,
+      "explanation": "400 dan katta va 4 bilan boshlanib 0 bilan tugaydigan son — 470."
+    },
+    {
+      "text": "205 soniga 10 qo‘shsak qaysi son hosil bo‘ladi?",
+      "options": [
+        "305",
+        "206",
+        "215",
+        "250"
+      ],
+      "correctIndex": 2,
+      "explanation": "205 + 10 = 215."
+    },
+    {
+      "text": "480 sonidan 80 ni ayirsak necha chiqadi?",
+      "options": [
+        "400",
+        "408",
+        "470",
+        "300"
+      ],
+      "correctIndex": 0,
+      "explanation": "480 - 80 = 400."
+    },
+    {
+      "text": "109 + 1 nechaga teng?",
+      "options": [
+        "110",
+        "200",
+        "108",
+        "119"
+      ],
+      "correctIndex": 0,
+      "explanation": "109 + 1 = 110."
+    },
+    {
+      "text": "600 - 1 nechaga teng?",
+      "options": [
+        "509",
+        "590",
+        "599",
+        "601"
+      ],
+      "correctIndex": 2,
+      "explanation": "600 dan 1 ta oldingi son 599."
+    },
+    {
+      "text": "3 ta yuzlik va 9 ta birlikdan tuzilgan sonni 1 taga oshirsak necha bo‘ladi?",
+      "options": [
+        "391",
+        "310",
+        "308",
+        "400"
+      ],
+      "correctIndex": 1,
+      "explanation": "309 + 1 = 310."
+    }
+  ]
+}

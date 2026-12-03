@@ -1,0 +1,291 @@
+{
+  "order": 28,
+  "bookNumber": 69,
+  "unitType": "LESSON",
+  "title": "Teskari operatsiyalar",
+  "emoji": "🔁",
+  "shortDesc": "Darslik: 69-dars · Qo‘shishga teskari — ayirish, ko‘paytirishga teskari — bo‘lish, teskari yurish masalalari",
+  "intro": "Har bir amalning o‘zining teskarisi bor! Kiyim kiyishning teskarisi yechish bo‘lganidek, +50 ning teskarisi -50, ×2 ning teskarisi ÷2 dir.",
+  "keyPoints": [
+    "+ a amaliga teskari amal: - a.",
+    "− a amaliga teskari amal: + a.",
+    "Oxiridan boshiga qarab teskari amallarni bajarsak, o‘ylangan boshlang‘ich son chiqadi!"
+  ],
+  "miniExample": {
+    "emojis": "🔁 (? + 30) - 10 = 100 -> 100 + 10 - 30 = 80",
+    "text": "Oxiridan qaytamiz: 100 + 10 = 110, 110 - 30 = 80!"
+  },
+  "textExplanation": "### Teskari amal bilan topish\nAgar biror songa avval 40 qo‘shilib, keyin 15 ayirilib 100 chiqqan bo‘lsa, boshlang‘ich sonni topish uchun orqaga teskari yuramiz:\n100 + 15 - 40 = 75.",
+  "examples": [
+    {
+      "title": "Teskari amal tanlash",
+      "problem": "+125 ga teskari operatsiya nima?",
+      "solution": "-125."
+    },
+    {
+      "title": "O‘ylangan son",
+      "problem": "Son o‘yladim, unga 60 qo‘shib, 20 ayirdim — 90 chiqdi. Qaysi son?",
+      "solution": "90 + 20 = 110; 110 - 60 = 50."
+    }
+  ],
+  "xpReward": 90,
+  "coinReward": 10,
+  "estMinutes": 7,
+  "practice": [
+    {
+      "text": "«+ 75» amaliga teskari operatsiya qaysi?",
+      "options": [
+        "- 75",
+        "+ 75",
+        "× 75",
+        "- 25"
+      ],
+      "correctIndex": 0,
+      "explanation": "Qo‘shishga teskari amal — ayirish."
+    },
+    {
+      "text": "Son o‘yladim, undan 30 ayirib 70 oldim. Qaysi son o‘ylaganman?",
+      "options": [
+        "40",
+        "100",
+        "90",
+        "110"
+      ],
+      "correctIndex": 1,
+      "explanation": "70 + 30 = 100."
+    },
+    {
+      "text": "250 ga 50 qo‘shib, keyin teskari amal bajarsak necha chiqadi?",
+      "options": [
+        "300",
+        "200",
+        "250",
+        "350"
+      ],
+      "correctIndex": 2,
+      "explanation": "250 + 50 - 50 = 250."
+    }
+  ],
+  "test": [
+    {
+      "text": "«+ 140» amaliga teskari amal qaysi?",
+      "options": [
+        "+ 140",
+        "- 40",
+        "- 140",
+        "+ 40"
+      ],
+      "correctIndex": 2,
+      "explanation": "Qo‘shishning teskarisi ayirishdir."
+    },
+    {
+      "text": "«- 85» amaliga teskari amal qaysi?",
+      "options": [
+        "- 85",
+        "+ 15",
+        "- 15",
+        "+ 85"
+      ],
+      "correctIndex": 3,
+      "explanation": "Ayirishning teskarisi qo‘shishdir."
+    },
+    {
+      "text": "«2 qadam oldinga» amaliga teskari harakat:",
+      "options": [
+        "2 qadam oldinga",
+        "4 qadam oldinga",
+        "To‘xtash",
+        "2 qadam orqaga"
+      ],
+      "correctIndex": 3,
+      "explanation": "Oldinga harakatning teskarisi orqaga qaytish."
+    },
+    {
+      "text": "Son o‘yladim, unga 120 qo‘shsam 300 chiqdi. Qaysi son?",
+      "options": [
+        "180",
+        "420",
+        "280",
+        "120"
+      ],
+      "correctIndex": 0,
+      "explanation": "300 - 120 = 180."
+    },
+    {
+      "text": "Son o‘yladim, undan 90 ayirsam 110 chiqdi. Qaysi son?",
+      "options": [
+        "200",
+        "20",
+        "190",
+        "210"
+      ],
+      "correctIndex": 0,
+      "explanation": "110 + 90 = 200."
+    },
+    {
+      "text": "Son o‘yladim, 40 qo‘shdim, keyin 10 ayirdim — 80 chiqdi. Qaysi son?",
+      "options": [
+        "110",
+        "50",
+        "30",
+        "60"
+      ],
+      "correctIndex": 1,
+      "explanation": "80 + 10 - 40 = 50."
+    },
+    {
+      "text": "Son o‘yladim, 50 ayirdim, keyin 20 qo‘shdim — 70 chiqdi. Qaysi son?",
+      "options": [
+        "40",
+        "100",
+        "120",
+        "90"
+      ],
+      "correctIndex": 1,
+      "explanation": "70 - 20 + 50 = 100."
+    },
+    {
+      "text": "Son o‘yladim, unga 100 qo‘shib 50 qo‘shdim — 250 chiqdi. Qaysi son?",
+      "options": [
+        "150",
+        "200",
+        "50",
+        "100"
+      ],
+      "correctIndex": 3,
+      "explanation": "250 - 50 - 100 = 100."
+    },
+    {
+      "text": "320 soniga 80 qo‘shib, keyin yana 80 ayirdik. Natija necha?",
+      "options": [
+        "400",
+        "320",
+        "240",
+        "160"
+      ],
+      "correctIndex": 1,
+      "explanation": "O‘zaro teskari amallar sonni o‘zgartirmaydi."
+    },
+    {
+      "text": "600 sonidan 150 ayirib, keyin 150 qo‘shsak necha chiqadi?",
+      "options": [
+        "600",
+        "450",
+        "750",
+        "300"
+      ],
+      "correctIndex": 0,
+      "explanation": "600 - 150 + 150 = 600."
+    },
+    {
+      "text": "Mashinadan avval 30 kishi tushdi, keyin 10 kishi chiqdi va 50 kishi qoldi. Boshida necha kishi edi?",
+      "options": [
+        "30",
+        "80",
+        "60",
+        "70"
+      ],
+      "correctIndex": 3,
+      "explanation": "50 - 10 + 30 = 70."
+    },
+    {
+      "text": "Hisobdan 125 so‘m olindi, so‘ng 75 so‘m solindi va 300 so‘m qoldi. Boshida qancha bor edi?",
+      "options": [
+        "350",
+        "250",
+        "400",
+        "200"
+      ],
+      "correctIndex": 0,
+      "explanation": "300 - 75 + 125 = 350 so‘m."
+    },
+    {
+      "text": "«× 2» amaliga teskari amal:",
+      "options": [
+        "÷ 2",
+        "+ 2",
+        "- 2",
+        "× 4"
+      ],
+      "correctIndex": 0,
+      "explanation": "Ko‘paytirishning teskarisi bo‘lish."
+    },
+    {
+      "text": "«÷ 5» amaliga teskari amal:",
+      "options": [
+        "+ 5",
+        "- 5",
+        "× 5",
+        "÷ 2"
+      ],
+      "correctIndex": 2,
+      "explanation": "Bo‘lishning teskarisi ko‘paytirish."
+    },
+    {
+      "text": "Sonni 2 ga ko‘paytirib 14 oldim. Qaysi son o‘yladim?",
+      "options": [
+        "28",
+        "12",
+        "7",
+        "16"
+      ],
+      "correctIndex": 2,
+      "explanation": "14 ÷ 2 = 7."
+    },
+    {
+      "text": "Sonni 3 ga bo‘lib 5 oldim. Qaysi son o‘yladim?",
+      "options": [
+        "8",
+        "15",
+        "2",
+        "12"
+      ],
+      "correctIndex": 1,
+      "explanation": "5 × 3 = 15."
+    },
+    {
+      "text": "«+ 25» va «- 15» amallari ketma-ket bajarilsa, bitta amal bilan nimaga teng?",
+      "options": [
+        "- 10",
+        "+ 40",
+        "+ 10",
+        "- 40"
+      ],
+      "correctIndex": 2,
+      "explanation": "25 - 15 = +10."
+    },
+    {
+      "text": "Alida x ta konfet bor edi. 10 ta yedi va do‘sti 15 ta berdi — 35 ta bo‘ldi. Boshida nechta edi?",
+      "options": [
+        "40",
+        "20",
+        "30",
+        "25"
+      ],
+      "correctIndex": 2,
+      "explanation": "35 - 15 + 10 = 30."
+    },
+    {
+      "text": "Qaysi amallar o‘zaro teskari EMAS?",
+      "options": [
+        "+ 10 va - 10",
+        "- 20 va + 20",
+        "× 3 va ÷ 3",
+        "+ 5 va + 5"
+      ],
+      "correctIndex": 3,
+      "explanation": "+5 va +5 bir xil amal."
+    },
+    {
+      "text": "(145 + 55) - 55 = ?",
+      "options": [
+        "200",
+        "145",
+        "90",
+        "255"
+      ],
+      "correctIndex": 1,
+      "explanation": "+55 va -55 teskari amallar -> 145."
+    }
+  ]
+}

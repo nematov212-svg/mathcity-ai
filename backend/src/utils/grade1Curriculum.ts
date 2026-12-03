@@ -39,6 +39,8 @@ export interface CurriculumLesson {
   intro: string;
   keyPoints: string[];
   miniExample: string;
+  textExplanation?: string;
+  examples?: Array<{ id: string; title: string; problem: string; solution: string }>;
   xpReward: number;
   coinReward: number;
   estMinutes: number;
@@ -103,6 +105,24 @@ export const allCurriculumModules: CurriculumModule[] = [
     part: 2,
     title: 'Matematika · 2-qism',
     orderIndex: 2,
+    comingSoon: false,
+  },
+  {
+    id: 'module-g2-p3',
+    grade: 2,
+    subject: 'Matematika',
+    part: 3,
+    title: 'Matematika · 3-qism',
+    orderIndex: 3,
+    comingSoon: true,
+  },
+  {
+    id: 'module-g2-p4',
+    grade: 2,
+    subject: 'Matematika',
+    part: 4,
+    title: 'Matematika · 4-qism',
+    orderIndex: 4,
     comingSoon: true,
   },
   // 3-11 sinflar

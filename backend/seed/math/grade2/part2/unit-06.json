@@ -1,0 +1,291 @@
+{
+  "order": 6,
+  "bookNumber": 47,
+  "unitType": "LESSON",
+  "title": "Uch xonali sonlarni taqqoslash (1)",
+  "emoji": "⚖️",
+  "shortDesc": "Darslik: 47-dars · Uch xonali sonlarni yuzliklariga qarab taqqoslash (<, >, =)",
+  "intro": "Ikki uch xonali sonni taqqoslashda avval yuzliklariga qaraymiz. Qaysi sonning yuzliklari ko‘p bo‘lsa, o‘sha son katta bo‘ladi!",
+  "keyPoints": [
+    "Avval eng katta xona — yuzliklarni solishtiramiz.",
+    "Masalan: 512 va 499 da 5 yuzlik > 4 yuzlik, shuning uchun 512 > 499.",
+    "Uch xonali son har doim ikki xonali sondan katta (masalan: 100 > 99)."
+  ],
+  "miniExample": {
+    "emojis": "⚖️ 605 > 598",
+    "text": "6 yuzlik 5 yuzlikdan katta, shuning uchun 605 > 598!"
+  },
+  "textExplanation": "### Taqqoslashning 1-qoidasi\nSonlarni chapdan o‘ngga qarab taqqoslaymiz:\n1) Yuzliklar har xil bo‘lsa, yuzligi kattasi katta.\n2) Ikki xonali va uch xonali sonda uch xonali doim katta.",
+  "examples": [
+    {
+      "title": "Yuzlik bo‘yicha",
+      "problem": "301 va 299 ni taqqoslang",
+      "solution": "3 yuzlik > 2 yuzlik, demak 301 > 299."
+    },
+    {
+      "title": "Xonalar soni bo‘yicha",
+      "problem": "98 va 102 ni taqqoslang",
+      "solution": "102 uch xonali, 98 ikki xonali, demak 98 < 102."
+    }
+  ],
+  "xpReward": 90,
+  "coinReward": 10,
+  "estMinutes": 7,
+  "practice": [
+    {
+      "text": "514 ... 499 qaysi belgi qo‘yiladi?",
+      "options": [
+        ">",
+        "<",
+        "=",
+        "+"
+      ],
+      "correctIndex": 0,
+      "explanation": "5 yuzlik > 4 yuzlik, demak 514 > 499."
+    },
+    {
+      "text": "289 ... 301 taqqoslang:",
+      "options": [
+        ">",
+        "<",
+        "=",
+        "-"
+      ],
+      "correctIndex": 1,
+      "explanation": "2 yuzlik < 3 yuzlik, demak 289 < 301."
+    },
+    {
+      "text": "Qaysi son eng katta: 412, 399, 501, 198?",
+      "options": [
+        "412",
+        "399",
+        "501",
+        "198"
+      ],
+      "correctIndex": 2,
+      "explanation": "501 ning yuzligi eng katta (5)."
+    }
+  ],
+  "test": [
+    {
+      "text": "405 ... 398 taqqoslang:",
+      "options": [
+        "<",
+        "=",
+        "+",
+        ">"
+      ],
+      "correctIndex": 3,
+      "explanation": "4 yuzlik > 3 yuzlik, demak 405 > 398."
+    },
+    {
+      "text": "199 ... 200 taqqoslang:",
+      "options": [
+        ">",
+        "=",
+        "<",
+        "-"
+      ],
+      "correctIndex": 2,
+      "explanation": "1 yuzlik < 2 yuzlik."
+    },
+    {
+      "text": "99 ... 100 taqqoslang:",
+      "options": [
+        "<",
+        ">",
+        "=",
+        "+"
+      ],
+      "correctIndex": 0,
+      "explanation": "Ikki xonali 99 soni uch xonali 100 dan kichik."
+    },
+    {
+      "text": "812 ... 799 taqqoslang:",
+      "options": [
+        "<",
+        "=",
+        ">",
+        "-"
+      ],
+      "correctIndex": 2,
+      "explanation": "8 yuzlik > 7 yuzlik."
+    },
+    {
+      "text": "600 ... 599 taqqoslang:",
+      "options": [
+        "<",
+        "=",
+        ">",
+        "+"
+      ],
+      "correctIndex": 2,
+      "explanation": "600 soni 599 dan 1 ta katta."
+    },
+    {
+      "text": "Qaysi son eng katta?",
+      "options": [
+        "710",
+        "699",
+        "598",
+        "495"
+      ],
+      "correctIndex": 0,
+      "explanation": "710 ning yuzligi eng katta (7)."
+    },
+    {
+      "text": "Qaysi son eng kichik?",
+      "options": [
+        "310",
+        "205",
+        "400",
+        "298"
+      ],
+      "correctIndex": 1,
+      "explanation": "205 eng kichik (205 < 298 < 310 < 400)."
+    },
+    {
+      "text": "Qaysi tengsizlik to‘g‘ri?",
+      "options": [
+        "450 > 399",
+        "399 > 450",
+        "210 < 199",
+        "100 < 99"
+      ],
+      "correctIndex": 0,
+      "explanation": "450 soni 399 dan katta."
+    },
+    {
+      "text": "Qaysi tengsizlik noto‘g‘ri?",
+      "options": [
+        "502 < 498",
+        "601 > 599",
+        "300 > 299",
+        "105 < 200"
+      ],
+      "correctIndex": 0,
+      "explanation": "502 soni 498 dan katta, kichik emas."
+    },
+    {
+      "text": "315, 290, 410, 185 sonlarining eng kattasi qaysi?",
+      "options": [
+        "410",
+        "315",
+        "290",
+        "185"
+      ],
+      "correctIndex": 0,
+      "explanation": "4 yuzlik eng katta."
+    },
+    {
+      "text": "720, 810, 690, 599 sonlarining eng kichigi qaysi?",
+      "options": [
+        "690",
+        "599",
+        "720",
+        "810"
+      ],
+      "correctIndex": 1,
+      "explanation": "5 yuzlik eng kichik."
+    },
+    {
+      "text": "... > 685 shartni qanoatlantiradigan sonni toping:",
+      "options": [
+        "599",
+        "702",
+        "680",
+        "490"
+      ],
+      "correctIndex": 1,
+      "explanation": "702 > 685."
+    },
+    {
+      "text": "... < 310 shartni qanoatlantiradigan sonni toping:",
+      "options": [
+        "400",
+        "315",
+        "295",
+        "501"
+      ],
+      "correctIndex": 2,
+      "explanation": "295 < 310."
+    },
+    {
+      "text": "300 + 40 ... 290 + 100 taqqoslang:",
+      "options": [
+        ">",
+        "=",
+        "+",
+        "<"
+      ],
+      "correctIndex": 3,
+      "explanation": "340 < 390."
+    },
+    {
+      "text": "500 + 20 ... 400 + 120 taqqoslang:",
+      "options": [
+        ">",
+        "<",
+        "=",
+        "+"
+      ],
+      "correctIndex": 2,
+      "explanation": "Ikkalasi ham 520 ga teng."
+    },
+    {
+      "text": "Alida 312 ta, Valida 298 ta stiker bor. Kimda ko‘p?",
+      "options": [
+        "Valida",
+        "Teng",
+        "Bilish mumkin emas",
+        "Alida"
+      ],
+      "correctIndex": 3,
+      "explanation": "312 > 298, demak Alida ko‘p."
+    },
+    {
+      "text": "Birinchi savatda 405 g, ikkinchisida 399 g olma bor. Qaysi biri yengil?",
+      "options": [
+        "Birinchisi",
+        "Teng",
+        "Ikkalasi og‘ir",
+        "Ikkinchisi"
+      ],
+      "correctIndex": 3,
+      "explanation": "399 < 405."
+    },
+    {
+      "text": "100, 300, 200, 400 sonlarini o‘sish tartibida qo‘ysak, 2-o‘rinda qaysi keladi?",
+      "options": [
+        "100",
+        "300",
+        "400",
+        "200"
+      ],
+      "correctIndex": 3,
+      "explanation": "100, 200, 300, 400 — 2-o‘rinda 200."
+    },
+    {
+      "text": "750, 550, 950 sonlarini kamayish tartibida qo‘ysak, birinchi qaysi turadi?",
+      "options": [
+        "750",
+        "950",
+        "550",
+        "500"
+      ],
+      "correctIndex": 1,
+      "explanation": "Eng kattasi 950 birinchi turadi."
+    },
+    {
+      "text": "8 ta yuzlik ... 799 taqqoslang:",
+      "options": [
+        "<",
+        ">",
+        "=",
+        "+"
+      ],
+      "correctIndex": 1,
+      "explanation": "800 > 799."
+    }
+  ]
+}

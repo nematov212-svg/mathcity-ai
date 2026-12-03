@@ -1,0 +1,291 @@
+{
+  "order": 19,
+  "bookNumber": 60,
+  "unitType": "LESSON",
+  "title": "Metr, detsimetr, santimetr (2)",
+  "emoji": "📐",
+  "shortDesc": "Darslik: 60-dars · Murakkab uzunliklarni (m va sm, dm va sm) bir xil birlikka keltirish",
+  "intro": "Ko‘pincha uzunlik ikki xil birlikda beriladi, masalan \"2 m 40 sm\". Bugun bunday aralash uzunliklarni faqat santimetrga yoki detsimetrga aylantirishni mashq qilamiz.",
+  "keyPoints": [
+    "2 m 40 sm = 200 sm + 40 sm = 240 sm.",
+    "3 dm 8 sm = 30 sm + 8 sm = 38 sm.",
+    "Teskari aylantirish: 325 sm = 300 sm + 25 sm = 3 m 25 sm."
+  ],
+  "miniExample": {
+    "emojis": "📐 1 m 25 sm = 125 sm",
+    "text": "1 m = 100 sm, unga 25 sm ni qo‘shsak 125 sm bo‘ladi!"
+  },
+  "textExplanation": "### Aralash uzunliklarni aylantirish\nMetrni 100 ga ko‘paytirib, yonidagi santimetrga qo‘shamiz:\n- 4 m 15 sm = 400 + 15 = 415 sm.\n- 1 m 3 dm = 10 dm + 3 dm = 13 dm.",
+  "examples": [
+    {
+      "title": "Santimetrga o‘tish",
+      "problem": "3 m 45 sm necha sm?",
+      "solution": "300 sm + 45 sm = 345 sm."
+    },
+    {
+      "title": "Metr va sm ajratish",
+      "problem": "560 sm necha m va sm?",
+      "solution": "500 sm + 60 sm = 5 m 60 sm."
+    }
+  ],
+  "xpReward": 90,
+  "coinReward": 10,
+  "estMinutes": 7,
+  "practice": [
+    {
+      "text": "2 m 30 sm necha sm?",
+      "options": [
+        "230 sm",
+        "23 sm",
+        "320 sm",
+        "203 sm"
+      ],
+      "correctIndex": 0,
+      "explanation": "200 + 30 = 230 sm."
+    },
+    {
+      "text": "4 dm 5 sm necha sm?",
+      "options": [
+        "405 sm",
+        "45 sm",
+        "54 sm",
+        "45 dm"
+      ],
+      "correctIndex": 1,
+      "explanation": "40 + 5 = 45 sm."
+    },
+    {
+      "text": "315 sm necha m va sm?",
+      "options": [
+        "31 m 5 sm",
+        "3 m 51 sm",
+        "3 m 15 sm",
+        "1 m 35 sm"
+      ],
+      "correctIndex": 2,
+      "explanation": "300 sm = 3 m, qoldi 15 sm."
+    }
+  ],
+  "test": [
+    {
+      "text": "1 m 40 sm necha sm?",
+      "options": [
+        "14 sm",
+        "104 sm",
+        "140 sm",
+        "410 sm"
+      ],
+      "correctIndex": 2,
+      "explanation": "100 + 40 = 140 sm."
+    },
+    {
+      "text": "2 m 5 sm necha sm?",
+      "options": [
+        "250 sm",
+        "205 sm",
+        "25 sm",
+        "502 sm"
+      ],
+      "correctIndex": 1,
+      "explanation": "200 + 5 = 205 sm."
+    },
+    {
+      "text": "5 m 68 sm necha sm?",
+      "options": [
+        "586 sm",
+        "568 sm",
+        "658 sm",
+        "56 sm"
+      ],
+      "correctIndex": 1,
+      "explanation": "500 + 68 = 568 sm."
+    },
+    {
+      "text": "3 m 4 dm necha dm?",
+      "options": [
+        "34 dm",
+        "304 dm",
+        "43 dm",
+        "340 dm"
+      ],
+      "correctIndex": 0,
+      "explanation": "30 dm + 4 dm = 34 dm."
+    },
+    {
+      "text": "6 dm 9 sm necha sm?",
+      "options": [
+        "609 sm",
+        "96 sm",
+        "690 sm",
+        "69 sm"
+      ],
+      "correctIndex": 3,
+      "explanation": "60 + 9 = 69 sm."
+    },
+    {
+      "text": "435 sm necha m va sm?",
+      "options": [
+        "4 m 35 sm",
+        "43 m 5 sm",
+        "4 m 53 sm",
+        "3 m 45 sm"
+      ],
+      "correctIndex": 0,
+      "explanation": "400 sm = 4 m, 35 sm."
+    },
+    {
+      "text": "708 sm necha m va sm?",
+      "options": [
+        "7 m 80 sm",
+        "70 m 8 sm",
+        "7 m 8 sm",
+        "8 m 7 sm"
+      ],
+      "correctIndex": 2,
+      "explanation": "700 sm = 7 m, 8 sm."
+    },
+    {
+      "text": "26 dm necha m va dm?",
+      "options": [
+        "2 m 6 dm",
+        "2 m 60 dm",
+        "6 m 2 dm",
+        "26 m"
+      ],
+      "correctIndex": 0,
+      "explanation": "20 dm = 2 m va 6 dm."
+    },
+    {
+      "text": "54 sm necha dm va sm?",
+      "options": [
+        "5 m 4 sm",
+        "4 dm 5 sm",
+        "5 dm 4 sm",
+        "54 dm"
+      ],
+      "correctIndex": 2,
+      "explanation": "50 sm = 5 dm, qoldi 4 sm."
+    },
+    {
+      "text": "1 m 2 dm 5 sm necha sm?",
+      "options": [
+        "125 sm",
+        "152 sm",
+        "105 sm",
+        "215 sm"
+      ],
+      "correctIndex": 0,
+      "explanation": "100 + 20 + 5 = 125 sm."
+    },
+    {
+      "text": "3 m 4 dm ... 34 dm taqqoslang:",
+      "options": [
+        ">",
+        "=",
+        "<",
+        "+"
+      ],
+      "correctIndex": 1,
+      "explanation": "Ikkalasi ham 34 dm."
+    },
+    {
+      "text": "2 m 8 sm ... 280 sm taqqoslang:",
+      "options": [
+        ">",
+        "=",
+        "-",
+        "<"
+      ],
+      "correctIndex": 3,
+      "explanation": "208 sm < 280 sm."
+    },
+    {
+      "text": "4 m 50 sm ... 405 sm taqqoslang:",
+      "options": [
+        "<",
+        "=",
+        "+",
+        ">"
+      ],
+      "correctIndex": 3,
+      "explanation": "450 sm > 405 sm."
+    },
+    {
+      "text": "6 dm 3 sm ... 63 sm taqqoslang:",
+      "options": [
+        ">",
+        "=",
+        "<",
+        "+"
+      ],
+      "correctIndex": 1,
+      "explanation": "63 sm = 63 sm."
+    },
+    {
+      "text": "Qaysi uzunlik eng katta: 2 m 50 sm, 205 sm, 24 dm?",
+      "options": [
+        "205 sm",
+        "2 m 50 sm",
+        "24 dm",
+        "Hammasi teng"
+      ],
+      "correctIndex": 1,
+      "explanation": "250 sm > 240 sm > 205 sm."
+    },
+    {
+      "text": "Qaysi uzunlik eng kichik: 1 m 30 sm, 12 dm, 135 sm?",
+      "options": [
+        "1 m 30 sm",
+        "135 sm",
+        "12 dm",
+        "Teng"
+      ],
+      "correctIndex": 2,
+      "explanation": "12 dm = 120 sm < 130 sm < 135 sm."
+    },
+    {
+      "text": "Arqonning uzunligi 3 m 70 sm. Bu necha dm?",
+      "options": [
+        "37 dm",
+        "370 dm",
+        "307 dm",
+        "73 dm"
+      ],
+      "correctIndex": 0,
+      "explanation": "3 m = 30 dm, 70 sm = 7 dm -> 37 dm."
+    },
+    {
+      "text": "82 dm necha m va sm ga teng?",
+      "options": [
+        "8 m 2 sm",
+        "82 sm",
+        "8 m 20 sm",
+        "2 m 80 sm"
+      ],
+      "correctIndex": 2,
+      "explanation": "80 dm = 8 m, 2 dm = 20 sm."
+    },
+    {
+      "text": "1 m + 5 dm + 6 sm = ? (sm da)",
+      "options": [
+        "165 sm",
+        "150 sm",
+        "106 sm",
+        "156 sm"
+      ],
+      "correctIndex": 3,
+      "explanation": "100 + 50 + 6 = 156 sm."
+    },
+    {
+      "text": "9 m 9 sm necha sm?",
+      "options": [
+        "990 sm",
+        "99 sm",
+        "199 sm",
+        "909 sm"
+      ],
+      "correctIndex": 3,
+      "explanation": "900 + 9 = 909 sm."
+    }
+  ]
+}

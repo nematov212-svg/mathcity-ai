@@ -85,16 +85,41 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
   }
 
   ModuleModel _createFallbackModule() {
-    final isG2P1 = widget.moduleId == 'module-g2-p1' || widget.moduleId.contains('g2');
+    final isG2P2 = widget.moduleId == 'module-g2-p2';
+    final isG2P1 = widget.moduleId == 'module-g2-p1' || (!isG2P2 && widget.moduleId.contains('g2'));
     final isP4 = widget.moduleId.contains('p4');
     final isP3 = widget.moduleId.contains('p3');
     final isP2 = widget.moduleId.contains('p2');
-    final completedCount = _lessons.where((l) => l.isCompleted).length;
+    final completedCount = _lessons.where((l) => l.isCompleted || l.bestPercent >= 60).length;
+
+    if (isG2P2) {
+      final total = _lessons.isEmpty ? 35 : _lessons.length;
+      final sumBest = _lessons.fold<int>(0, (acc, l) => acc + l.bestPercent);
+      final pct = _lessons.isNotEmpty ? (sumBest / total).round() : 0;
+      final earnedXp = _lessons.fold<int>(0, (acc, l) => acc + (l.earnedXp > 0 ? l.earnedXp : ((l.rewardXP * l.bestPercent) / 100).round()));
+      final totalXp = _lessons.fold<int>(0, (acc, l) => acc + l.rewardXP);
+      return ModuleModel(
+        id: widget.moduleId,
+        grade: 2,
+        subject: 'Matematika',
+        part: 2,
+        title: 'Matematika · 2-qism',
+        orderIndex: 2,
+        comingSoon: false,
+        lessonCount: total,
+        questionCount: 700,
+        totalMinutes: 260,
+        percent: pct,
+        earnedXp: earnedXp,
+        totalXp: totalXp > 0 ? totalXp : 3150,
+      );
+    }
 
     if (isG2P1) {
       final total = _lessons.isEmpty ? 44 : _lessons.length;
-      final pct = (completedCount / total * 100).round();
-      final earnedXp = _lessons.fold(0, (acc, l) => acc + (l.isCompleted ? l.rewardXP : 0));
+      final sumBest = _lessons.fold<int>(0, (acc, l) => acc + l.bestPercent);
+      final pct = _lessons.isNotEmpty ? (sumBest / total).round() : (completedCount / total * 100).round();
+      final earnedXp = _lessons.fold<int>(0, (acc, l) => acc + (l.earnedXp > 0 ? l.earnedXp : ((l.rewardXP * l.bestPercent) / 100).round()));
       final totalXp = _lessons.fold(0, (acc, l) => acc + l.rewardXP);
       return ModuleModel(
         id: widget.moduleId,
@@ -114,8 +139,9 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
     }
 
     final total = _lessons.isEmpty ? (isP4 ? 33 : (isP3 ? 40 : (isP2 ? 33 : 41))) : _lessons.length;
-    final pct = (completedCount / total * 100).round();
-    final earnedXp = _lessons.fold(0, (acc, l) => acc + (l.isCompleted ? l.rewardXP : 0));
+    final sumBest = _lessons.fold<int>(0, (acc, l) => acc + l.bestPercent);
+    final pct = _lessons.isNotEmpty ? (sumBest / total).round() : (completedCount / total * 100).round();
+    final earnedXp = _lessons.fold<int>(0, (acc, l) => acc + (l.earnedXp > 0 ? l.earnedXp : ((l.rewardXP * l.bestPercent) / 100).round()));
     final defaultTotalXp = isP4 ? 3275 : (isP3 ? 4060 : (isP2 ? 3160 : 3440));
     final totalXp = _lessons.fold(0, (acc, l) => acc + l.rewardXP);
 
@@ -141,10 +167,91 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
   }
 
   void _loadFallbackData() {
-    final isG2P1 = widget.moduleId == 'module-g2-p1' || widget.moduleId.contains('g2');
+    final isG2P2 = widget.moduleId == 'module-g2-p2';
+    final isG2P1 = widget.moduleId == 'module-g2-p1' || (!isG2P2 && widget.moduleId.contains('g2'));
     final isP4 = widget.moduleId.contains('p4');
     final isP3 = widget.moduleId.contains('p3');
     final isP2 = widget.moduleId.contains('p2');
+
+    if (isG2P2) {
+      const partG2P2Titles = [
+        'Yuzlik. Yuzliklar bilan hisoblash',
+        'Uch xonali sonlarning nomlanishi va yozilishi (1)',
+        'Uch xonali sonlarning nomlanishi va yozilishi (2)',
+        'Uch xonali sonlarning nomlanishi va yozilishi (3)',
+        'Uch xonali sonlarning nomlanishi va yozilishi (4)',
+        'Uch xonali sonlarni taqqoslash (1)',
+        'Uch xonali sonlarni taqqoslash (2)',
+        'Uch xonali sonlarni taqqoslash (3)',
+        'Uch xonali sonlarni qo‘shish (1)',
+        'Uch xonali sonlarni qo‘shish (2)',
+        'Uch xonali sonlarni ayirish (1)',
+        'Uch xonali sonlarni ayirish (2)',
+        'Uch xonali sonlarni ayirish (3)',
+        'Uch xonali sonlarni qo‘shish va ayirish',
+        'Bir nechta sonni ustun ko‘rinishida qo‘shish',
+        'Masalalar yechish',
+        'Mavzu bo‘yicha yakuniy dars (1-bo‘lim: uch xonali sonlar)',
+        'Metr, detsimetr, santimetr (1)',
+        'Metr, detsimetr, santimetr (2)',
+        'Metr, detsimetr, santimetr (3)',
+        'Metr, detsimetr, santimetr (4)',
+        'Detsimetr, santimetr, millimetr',
+        'Siniq chiziq uzunligi, ko‘pburchak perimetri',
+        'Qo‘shish va ayirish operatsiyalari, ularning bog‘liqligi (1)',
+        'Qo‘shish va ayirish operatsiyalari, ularning bog‘liqligi (2)',
+        'Qo‘shish va ayirish operatsiyalari, ularning bog‘liqligi (3)',
+        'Uch xonali sonlar ustida amallar',
+        'Masalalar yechish (1)',
+        'Masalalar yechish (2)',
+        'Masalalar yechish (3)',
+        'Masalalar yechish (4)',
+        'Mavzu bo‘yicha yakuniy dars (2-bo‘lim: amallar)',
+        'Qiziqarli masalalar',
+        'Qadimiy o‘lchov birliklari',
+        'Mantiqiy masalalar (boshqotirmalar, blits so‘rov, tarozi, qum soati)',
+      ];
+      final list = List.generate(partG2P2Titles.length, (index) {
+        final order = index + 1;
+        final bookLessonNum = order + 41;
+        final pad = order.toString().padLeft(2, '0');
+        final ch = order <= 17
+            ? 'I bo‘lim. Uch xonali sonlar'
+            : (order <= 23
+                ? 'II bo‘lim. Uzunlik va perimetr'
+                : (order <= 32 ? 'III bo‘lim. Amallar va masalalar' : 'IV bo‘lim. Mantiqiy va qiziqarli masalalar'));
+        return LessonModel(
+          id: 'lesson-g2-p2-$pad',
+          courseId: 'course-g2-p2',
+          moduleId: widget.moduleId,
+          grade: 2,
+          mode: 'KIDS',
+          title: partG2P2Titles[index],
+          chapterTitle: ch,
+          topicKey: 'topic-lesson-g2-p2-$pad',
+          description: 'Darslik: $bookLessonNum-dars · $ch',
+          emoji: order == 17 || order == 32 ? '🏆' : '📘',
+          rewardXP: 90,
+          rewardCoins: 10,
+          orderIndex: order,
+          bookNumber: order,
+          isReview: false,
+          sectionCount: 20,
+          isCompleted: false,
+          isLocked: order > 1,
+          completedSteps: 0,
+          percent: 0,
+          bestPercent: 0,
+          estMinutes: order <= 15 ? 8 : 7,
+        );
+      });
+      setState(() {
+        _lessons = list;
+        _module = _createFallbackModule();
+        _isLoading = false;
+      });
+      return;
+    }
 
     if (isG2P1) {
       final partG2P1Def = [
@@ -550,11 +657,18 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
           l.description.toLowerCase().contains(q);
     }).toList();
 
-    final completedLessons = _lessons.where((l) => l.isCompleted).length;
-    final totalLessons = _lessons.isEmpty ? 41 : _lessons.length;
-    final percent = totalLessons > 0 ? ((completedLessons / totalLessons) * 100).round() : 0;
-    final earnedXp = _lessons.fold(0, (acc, l) => acc + (l.isCompleted ? l.rewardXP : 0));
-    final totalXp = _lessons.fold(0, (acc, l) => acc + l.rewardXP);
+    final completedLessons = _lessons.where((l) => l.isCompleted || l.bestPercent >= 60).length;
+    final totalLessons = _lessons.isEmpty ? (_module?.lessonCount ?? (widget.moduleId == 'module-g2-p2' ? 35 : 41)) : _lessons.length;
+    final sumBest = _lessons.fold<int>(0, (acc, l) => acc + l.bestPercent);
+    final percent = _lessons.isNotEmpty
+        ? (sumBest / _lessons.length).round()
+        : (_module?.percent ?? 0);
+    final earnedXp = _lessons.isNotEmpty
+        ? _lessons.fold<int>(0, (acc, l) => acc + (l.earnedXp > 0 ? l.earnedXp : ((l.rewardXP * l.bestPercent) / 100).round()))
+        : (_module?.earnedXp ?? 0);
+    final totalXp = _lessons.isNotEmpty
+        ? _lessons.fold(0, (acc, l) => acc + l.rewardXP)
+        : (_module?.totalXp ?? 3150);
 
     return AppResponsiveScaffold(
       currentNavIndex: -1,
@@ -603,15 +717,7 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
                               overflow: TextOverflow.ellipsis,
                             ),
                             Text(
-                              widget.moduleId.contains('g2')
-                                  ? '2-sinf • Barcha 44 ta mavzu'
-                                  : (widget.moduleId.contains('p4')
-                                      ? '1-sinf • Barcha 33 ta mavzu'
-                                      : (widget.moduleId.contains('p3')
-                                          ? '1-sinf • Barcha 40 ta mavzu'
-                                          : (widget.moduleId.contains('p2')
-                                              ? '1-sinf • Barcha 33 ta mavzu'
-                                              : '1-sinf • Barcha 41 ta mavzu'))),
+                              '${_module?.grade ?? (widget.moduleId.contains('g2') ? 2 : 1)}-sinf • Barcha $totalLessons ta mavzu',
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
@@ -894,11 +1000,11 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
               ),
               _buildMiniChip(
                 icon: Icons.help_outline_rounded,
-                text: '${_module?.questionCount ?? (totalCount == 40 ? 800 : (totalCount == 33 ? 660 : 820))} ta savol',
+                text: '${_module?.questionCount ?? (totalCount * 20)} ta savol',
               ),
               _buildMiniChip(
                 icon: Icons.timer_outlined,
-                text: '~${_module?.totalMinutes ?? (totalCount == 40 ? 341 : (totalCount == 33 ? 217 : 244))} daqiqa',
+                text: '~${_module?.totalMinutes ?? (totalCount == 35 ? 260 : (totalCount == 40 ? 341 : (totalCount == 33 ? 217 : 244)))} daqiqa',
               ),
             ],
           ),
@@ -985,7 +1091,7 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
     }
 
     return GestureDetector(
-      onTap: () {
+      onTap: () async {
         if (effectiveLocked) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
@@ -995,7 +1101,10 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
           );
           return;
         }
-        context.push('/kids/lesson/${lesson.id}');
+        await context.push('/kids/lesson/${lesson.id}');
+        if (mounted) {
+          _fetchModuleData(silent: true);
+        }
       },
       child: Container(
         padding: const EdgeInsets.all(16),

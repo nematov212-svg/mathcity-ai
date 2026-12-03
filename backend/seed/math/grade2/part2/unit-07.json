@@ -1,0 +1,291 @@
+{
+  "order": 7,
+  "bookNumber": 48,
+  "unitType": "LESSON",
+  "title": "Uch xonali sonlarni taqqoslash (2)",
+  "emoji": "🔍",
+  "shortDesc": "Darslik: 48-dars · Yuzliklari teng bo‘lganda o‘nliklar va birliklar bo‘yicha taqqoslash",
+  "intro": "Agar ikki sonning yuzliklari bir xil bo‘lsa, navbat o‘nliklarga keladi. O‘nliklari ham teng bo‘lsa, birliklarni solishtiramiz!",
+  "keyPoints": [
+    "Yuzliklar teng bo‘lsa -> o‘nliklarni taqqoslaymiz (masalan: 452 < 461, chunki 5 < 6).",
+    "Yuzlik va o‘nliklar teng bo‘lsa -> birliklarni taqqoslaymiz (458 > 453).",
+    "Barcha raqamlari bir xil bo‘lsa, sonlar teng (=)."
+  ],
+  "miniExample": {
+    "emojis": "🔎 473 vs 459 -> 473 > 459",
+    "text": "Yuzliklar teng (4 = 4), o‘nliklarda 7 > 5, shuning uchun 473 > 459!"
+  },
+  "textExplanation": "### Bosqichma-bosqich taqqoslash\n538 va 532 ni taqqoslaymiz:\n1) Yuzliklar: 5 = 5.\n2) O‘nliklar: 3 = 3.\n3) Birliklar: 8 > 2. Demak, 538 > 532.",
+  "examples": [
+    {
+      "title": "O‘nlik bo‘yicha",
+      "problem": "642 va 671 ni taqqoslang",
+      "solution": "Yuzliklar 6 = 6, o‘nliklarda 4 < 7. Demak 642 < 671."
+    },
+    {
+      "title": "Birlik bo‘yicha",
+      "problem": "829 va 824 ni taqqoslang",
+      "solution": "82 = 82, birliklarda 9 > 4. Demak 829 > 824."
+    }
+  ],
+  "xpReward": 90,
+  "coinReward": 10,
+  "estMinutes": 7,
+  "practice": [
+    {
+      "text": "542 ... 561 taqqoslang:",
+      "options": [
+        "<",
+        ">",
+        "=",
+        "+"
+      ],
+      "correctIndex": 0,
+      "explanation": "Yuzliklar teng (5=5), 4 o‘nlik < 6 o‘nlik."
+    },
+    {
+      "text": "738 ... 735 taqqoslang:",
+      "options": [
+        "<",
+        ">",
+        "=",
+        "-"
+      ],
+      "correctIndex": 1,
+      "explanation": "73 = 73, 8 birlik > 5 birlik."
+    },
+    {
+      "text": "605 ... 650 taqqoslang:",
+      "options": [
+        ">",
+        "=",
+        "<",
+        "+"
+      ],
+      "correctIndex": 2,
+      "explanation": "0 o‘nlik < 5 o‘nlik, demak 605 < 650."
+    }
+  ],
+  "test": [
+    {
+      "text": "348 ... 362 taqqoslang:",
+      "options": [
+        "<",
+        ">",
+        "=",
+        "+"
+      ],
+      "correctIndex": 0,
+      "explanation": "3 = 3, 4 o‘nlik < 6 o‘nlik."
+    },
+    {
+      "text": "781 ... 759 taqqoslang:",
+      "options": [
+        "<",
+        "=",
+        "-",
+        ">"
+      ],
+      "correctIndex": 3,
+      "explanation": "7 = 7, 8 o‘nlik > 5 o‘nlik."
+    },
+    {
+      "text": "429 ... 424 taqqoslang:",
+      "options": [
+        "<",
+        "=",
+        ">",
+        "+"
+      ],
+      "correctIndex": 2,
+      "explanation": "42 = 42, 9 > 4."
+    },
+    {
+      "text": "913 ... 918 taqqoslang:",
+      "options": [
+        ">",
+        "<",
+        "=",
+        "-"
+      ],
+      "correctIndex": 1,
+      "explanation": "91 = 91, 3 < 8."
+    },
+    {
+      "text": "507 ... 570 taqqoslang:",
+      "options": [
+        "<",
+        ">",
+        "=",
+        "+"
+      ],
+      "correctIndex": 0,
+      "explanation": "507 da o‘nlik 0, 570 da o‘nlik 7."
+    },
+    {
+      "text": "890 ... 809 taqqoslang:",
+      "options": [
+        ">",
+        "<",
+        "=",
+        "-"
+      ],
+      "correctIndex": 0,
+      "explanation": "890 da o‘nlik 9, 809 da 0."
+    },
+    {
+      "text": "640 ... 640 taqqoslang:",
+      "options": [
+        ">",
+        "<",
+        "=",
+        "+"
+      ],
+      "correctIndex": 2,
+      "explanation": "Hamma xonalari bir xil."
+    },
+    {
+      "text": "Qaysi son eng katta: 542, 524, 548, 539?",
+      "options": [
+        "542",
+        "524",
+        "548",
+        "539"
+      ],
+      "correctIndex": 2,
+      "explanation": "548 > 542 > 539 > 524."
+    },
+    {
+      "text": "Qaysi son eng kichik: 781, 718, 709, 790?",
+      "options": [
+        "718",
+        "709",
+        "781",
+        "790"
+      ],
+      "correctIndex": 1,
+      "explanation": "709 da o‘nlik 0 — eng kichigi."
+    },
+    {
+      "text": "45* > 457 bo‘lishi uchun * o‘rniga qaysi raqam mos keladi?",
+      "options": [
+        "6",
+        "9",
+        "7",
+        "4"
+      ],
+      "correctIndex": 1,
+      "explanation": "459 > 457."
+    },
+    {
+      "text": "6*2 < 632 bo‘lishi uchun * o‘rniga qaysi raqam qo‘yish mumkin?",
+      "options": [
+        "3",
+        "5",
+        "8",
+        "2"
+      ],
+      "correctIndex": 3,
+      "explanation": "622 < 632."
+    },
+    {
+      "text": "38* < 383 bo‘lishi uchun * o‘rniga qaysi raqam bo‘ladi?",
+      "options": [
+        "3",
+        "5",
+        "9",
+        "1"
+      ],
+      "correctIndex": 3,
+      "explanation": "381 < 383."
+    },
+    {
+      "text": "205, 250, 215, 209 sonlarining eng kattasi:",
+      "options": [
+        "215",
+        "250",
+        "209",
+        "205"
+      ],
+      "correctIndex": 1,
+      "explanation": "250 da 5 ta o‘nlik bor."
+    },
+    {
+      "text": "842, 824, 845, 819 sonlarining eng kichigi:",
+      "options": [
+        "824",
+        "842",
+        "845",
+        "819"
+      ],
+      "correctIndex": 3,
+      "explanation": "819 da 1 ta o‘nlik bor."
+    },
+    {
+      "text": "300 + 40 + 5 ... 300 + 50 + 4 taqqoslang:",
+      "options": [
+        "<",
+        ">",
+        "=",
+        "+"
+      ],
+      "correctIndex": 0,
+      "explanation": "345 < 354."
+    },
+    {
+      "text": "600 + 8 ... 600 + 80 taqqoslang:",
+      "options": [
+        ">",
+        "=",
+        "<",
+        "+"
+      ],
+      "correctIndex": 2,
+      "explanation": "608 < 680."
+    },
+    {
+      "text": "745 va 754 sonlari o‘rtasidagi to‘g‘ri belgi:",
+      "options": [
+        ">",
+        "<",
+        "=",
+        "-"
+      ],
+      "correctIndex": 1,
+      "explanation": "745 < 754."
+    },
+    {
+      "text": "Ikki aka-uka 435 va 453 ball to‘pladi. Kim yutdi?",
+      "options": [
+        "435 ball olgan",
+        "Durang",
+        "Farqi yo‘q",
+        "453 ball olgan"
+      ],
+      "correctIndex": 3,
+      "explanation": "453 > 435."
+    },
+    {
+      "text": "472 dan katta, lekin 476 dan kichik juft sonni toping:",
+      "options": [
+        "474",
+        "473",
+        "475",
+        "478"
+      ],
+      "correctIndex": 0,
+      "explanation": "472 < 474 < 476."
+    },
+    {
+      "text": "900 + 15 ... 915 taqqoslang:",
+      "options": [
+        ">",
+        "<",
+        "=",
+        "+"
+      ],
+      "correctIndex": 2,
+      "explanation": "Ikkalasi ham 915 ga teng."
+    }
+  ]
+}

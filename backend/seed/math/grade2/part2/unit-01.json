@@ -1,0 +1,291 @@
+{
+  "order": 1,
+  "bookNumber": 42,
+  "unitType": "LESSON",
+  "title": "Yuzlik. Yuzliklar bilan hisoblash",
+  "emoji": "💯",
+  "shortDesc": "Darslik: 42-dars · Yuzlik tushunchasi, 100 dan 1000 gacha yaxlit yuzliklarni sanash va qo‘shish",
+  "intro": "10 ta o‘nlik birlashganda bitta katta guruh — 1 yuzlik (100) hosil bo‘ladi. Bu darsda 100, 200, 300 dan 1000 gacha bo‘lgan yaxlit yuzliklarni sanash, qo‘shish va ayirishni o‘rganamiz.",
+  "keyPoints": [
+    "10 ta o‘nlik = 1 ta yuzlik = 100.",
+    "10 ta yuzlik birlashganda 1000 (ming) hosil bo‘ladi.",
+    "Yaxlit yuzliklarni qo‘shish va ayirish xuddi bir xonali sonlarni hisoblashga o‘xshaydi (masalan: 3 yuzl. + 4 yuzl. = 7 yuzl. = 700)."
+  ],
+  "miniExample": {
+    "emojis": "📦📦📦 + 📦📦 = 500",
+    "text": "3 ta yuzlik qutiga 2 ta yuzlik quti qo‘shsak, 5 ta yuzlik ya’ni 500 ta bo‘ladi!"
+  },
+  "textExplanation": "### Yuzliklar bilan tanishuv\nHar bir 100 soni bitta yuzlikni bildiradi. 200 — ikki yuzlik, 500 — besh yuzlik, 1000 — o‘n yuzlik.\n\n### Qanday hisoblaymiz?\n- 400 + 300 ni hisoblash uchun 4 yuzlikka 3 yuzlikni qo‘shamiz: 7 yuzlik = 700.\n- 900 - 500 ni hisoblash uchun 9 yuzlikdan 5 yuzlikni ayiramiz: 4 yuzlik = 400.",
+  "examples": [
+    {
+      "title": "Yuzliklarni qo‘shish",
+      "problem": "300 + 500 nechaga teng?",
+      "solution": "3 yuzlik + 5 yuzlik = 8 yuzlik = 800."
+    },
+    {
+      "title": "O‘nlikdan yuzlikka o‘tish",
+      "problem": "6 ta yuzlik va 10 ta o‘nlik yig‘indisi necha?",
+      "solution": "10 ta o‘nlik = 1 yuzlik. Shunda 6 yuzlik + 1 yuzlik = 7 yuzlik = 700."
+    }
+  ],
+  "xpReward": 90,
+  "coinReward": 10,
+  "estMinutes": 8,
+  "practice": [
+    {
+      "text": "4 ta yuzlik nechaga teng?",
+      "options": [
+        "400",
+        "40",
+        "4000",
+        "140"
+      ],
+      "correctIndex": 0,
+      "explanation": "Har bir yuzlik 100 ga teng, 4 ta yuzlik = 400."
+    },
+    {
+      "text": "200 + 500 yig‘indisini toping:",
+      "options": [
+        "600",
+        "700",
+        "800",
+        "300"
+      ],
+      "correctIndex": 1,
+      "explanation": "2 yuzlik + 5 yuzlik = 7 yuzlik = 700."
+    },
+    {
+      "text": "900 - 400 ayirmasini hisoblang:",
+      "options": [
+        "400",
+        "600",
+        "500",
+        "450"
+      ],
+      "correctIndex": 2,
+      "explanation": "9 yuzlik - 4 yuzlik = 5 yuzlik = 500."
+    }
+  ],
+  "test": [
+    {
+      "text": "10 ta o‘nlik nechaga teng?",
+      "options": [
+        "10",
+        "200",
+        "1000",
+        "100"
+      ],
+      "correctIndex": 3,
+      "explanation": "10 ta o‘nlik = 1 yuzlik = 100."
+    },
+    {
+      "text": "3 ta yuzlik qaysi son?",
+      "options": [
+        "30",
+        "303",
+        "300",
+        "3000"
+      ],
+      "correctIndex": 2,
+      "explanation": "3 ta yuzlik 300 sonini beradi."
+    },
+    {
+      "text": "7 ta yuzlik nechta o‘nlikka teng?",
+      "options": [
+        "7",
+        "700",
+        "17",
+        "70"
+      ],
+      "correctIndex": 3,
+      "explanation": "1 yuzlik = 10 o‘nlik, demak 7 yuzlik = 70 ta o‘nlik."
+    },
+    {
+      "text": "10 ta yuzlik nechaga teng?",
+      "options": [
+        "100",
+        "1000",
+        "500",
+        "900"
+      ],
+      "correctIndex": 1,
+      "explanation": "10 ta yuzlik 1000 (ming) ni tashkil qiladi."
+    },
+    {
+      "text": "100 + 300 = ?",
+      "options": [
+        "300",
+        "500",
+        "400",
+        "200"
+      ],
+      "correctIndex": 2,
+      "explanation": "1 yuzlik + 3 yuzlik = 4 yuzlik = 400."
+    },
+    {
+      "text": "500 + 400 = ?",
+      "options": [
+        "900",
+        "800",
+        "1000",
+        "700"
+      ],
+      "correctIndex": 0,
+      "explanation": "5 yuzlik + 4 yuzlik = 900."
+    },
+    {
+      "text": "800 - 300 = ?",
+      "options": [
+        "500",
+        "400",
+        "600",
+        "300"
+      ],
+      "correctIndex": 0,
+      "explanation": "8 yuzlik - 3 yuzlik = 5 yuzlik = 500."
+    },
+    {
+      "text": "1000 - 600 = ?",
+      "options": [
+        "500",
+        "300",
+        "600",
+        "400"
+      ],
+      "correctIndex": 3,
+      "explanation": "10 yuzlik - 6 yuzlik = 4 yuzlik = 400."
+    },
+    {
+      "text": "600 + 400 nechaga teng?",
+      "options": [
+        "900",
+        "1000",
+        "800",
+        "1100"
+      ],
+      "correctIndex": 1,
+      "explanation": "6 yuzlik + 4 yuzlik = 10 yuzlik = 1000."
+    },
+    {
+      "text": "Qaysi son 500 dan 2 yuzlik katta?",
+      "options": [
+        "300",
+        "600",
+        "700",
+        "502"
+      ],
+      "correctIndex": 2,
+      "explanation": "500 + 200 = 700."
+    },
+    {
+      "text": "Qaysi son 800 dan 3 yuzlik kichik?",
+      "options": [
+        "600",
+        "500",
+        "400",
+        "797"
+      ],
+      "correctIndex": 1,
+      "explanation": "800 - 300 = 500."
+    },
+    {
+      "text": "200 + 200 + 300 = ?",
+      "options": [
+        "700",
+        "600",
+        "800",
+        "500"
+      ],
+      "correctIndex": 0,
+      "explanation": "2 + 2 + 3 = 7 yuzlik = 700."
+    },
+    {
+      "text": "900 - 200 - 100 = ?",
+      "options": [
+        "500",
+        "700",
+        "600",
+        "800"
+      ],
+      "correctIndex": 2,
+      "explanation": "900 - 200 = 700, 700 - 100 = 600."
+    },
+    {
+      "text": "Do‘konga 400 ta qizil va 300 ta ko‘k shar keltirildi. Jami nechta shar?",
+      "options": [
+        "700",
+        "600",
+        "800",
+        "100"
+      ],
+      "correctIndex": 0,
+      "explanation": "400 + 300 = 700 ta shar."
+    },
+    {
+      "text": "Qutida 900 ta daftar bor edi, 500 tasi sotildi. Nechta qoldi?",
+      "options": [
+        "500",
+        "400",
+        "300",
+        "600"
+      ],
+      "correctIndex": 1,
+      "explanation": "900 - 500 = 400 ta daftar qoldi."
+    },
+    {
+      "text": "500 sonida nechta yuzlik bor?",
+      "options": [
+        "5",
+        "50",
+        "500",
+        "10"
+      ],
+      "correctIndex": 0,
+      "explanation": "500 = 5 × 100, demak 5 ta yuzlik."
+    },
+    {
+      "text": "800 dan keyingi yaxlit yuzlik qaysi?",
+      "options": [
+        "801",
+        "700",
+        "900",
+        "1000"
+      ],
+      "correctIndex": 2,
+      "explanation": "Yuzliklar qatorida 800 dan keyin 900 keladi."
+    },
+    {
+      "text": "400 dan oldingi yaxlit yuzlik qaysi?",
+      "options": [
+        "399",
+        "500",
+        "200",
+        "300"
+      ],
+      "correctIndex": 3,
+      "explanation": "Yuzliklar qatorida 400 dan oldin 300 keladi."
+    },
+    {
+      "text": "300 + ... = 800 tenglikdagi tushib qolgan sonni toping:",
+      "options": [
+        "400",
+        "600",
+        "300",
+        "500"
+      ],
+      "correctIndex": 3,
+      "explanation": "800 - 300 = 500."
+    },
+    {
+      "text": "700 - ... = 200 tenglikdagi tushib qolgan sonni toping:",
+      "options": [
+        "400",
+        "500",
+        "600",
+        "900"
+      ],
+      "correctIndex": 1,
+      "explanation": "700 - 200 = 500."
+    }
+  ]
+}

@@ -1,0 +1,291 @@
+{
+  "order": 35,
+  "bookNumber": 76,
+  "unitType": "LESSON",
+  "title": "Mantiqiy masalalar (boshqotirmalar, blits so‘rov, tarozi, qum soati)",
+  "emoji": "🧩",
+  "shortDesc": "Darslik: 76-dars · Qum soati, tarozi toshlari, sonli boshqotirmalar, ketma-ketliklar va blits savollar",
+  "intro": "Eng qiziqarli dars — mantiqiy boshqotirmalar! Qum soatlari yordamida vaqt o‘lchash, tarozida toshlarni muvozanatlash va tezkor blits savollar bilan aqlingizni charxlang!",
+  "keyPoints": [
+    "Qum soati masalalarida ikkita soatni baravar ag‘darib, farqidan foydalanamiz (masalan: 5 - 3 = 2 min).",
+    "Tarozi muvozanatda bo‘lishi uchun chap va o‘ng pallasidagi og‘irliklar teng bo‘lishi shart.",
+    "Ketma-ketlikda qo‘shni sonlar orasidagi qonuniyatni topamiz."
+  ],
+  "miniExample": {
+    "emojis": "⏳ 5 min va 3 min -> 2 min o‘lchash!",
+    "text": "5 va 3 minutlik qum soatlarini bir vaqtda ag‘daring: 3 min tugaganda 5 minlikda roppa-rosa 2 min qoladi!"
+  },
+  "textExplanation": "### Mantiq sirlari\n1) Qum soati: ikki soat farqini (5 - 3 = 2) yoki yig‘indisini (3 + 5 = 8) o‘lchash.\n2) Tarozi: bir pallaga yuk, ikkinchi pallaga toshlarni qo‘yib tenglashtirish (ba’zan yuk yoniga ham tosh qo‘yiladi!).\n3) Blits: tez va hushyor o‘ylab javob berish.",
+  "examples": [
+    {
+      "title": "Qum soati boshqotirmasi",
+      "problem": "3 min va 5 min qum soatlari bilan 2 minutni qanday o‘lchaymiz?",
+      "solution": "Ikkalasini baravar ag‘daramiz. 3 minutlik tugaganda, 5 minutlikda qolgan qum roppa-rosa 2 minutni ko‘rsatadi!"
+    },
+    {
+      "title": "Tarozi masalasi",
+      "problem": "Chap pallada 5 kg olma va 2 kg tosh, o‘ng pallada qanday tosh bo‘lsa tenglashadi?",
+      "solution": "5 + 2 = 7 kg."
+    }
+  ],
+  "xpReward": 90,
+  "coinReward": 10,
+  "estMinutes": 8,
+  "practice": [
+    {
+      "text": "3 min va 5 min qum soatlari birga ag‘darildi. 3 minutlik tugaganda 5 minutlikda necha minut qum qoladi?",
+      "options": [
+        "2 minut",
+        "3 minut",
+        "1 minut",
+        "4 minut"
+      ],
+      "correctIndex": 0,
+      "explanation": "5 - 3 = 2 minut."
+    },
+    {
+      "text": "Tarozining chap pallasida 10 kg qovun, o‘ngida 4 kg tosh bor. Muvozanat uchun o‘ngga yana necha kg tosh qo‘yish kerak?",
+      "options": [
+        "14 kg",
+        "6 kg",
+        "4 kg",
+        "5 kg"
+      ],
+      "correctIndex": 1,
+      "explanation": "10 - 4 = 6 kg."
+    },
+    {
+      "text": "Ketma-ketlikni davom ettiring: 2, 5, 8, 11, ...",
+      "options": [
+        "13",
+        "15",
+        "14",
+        "12"
+      ],
+      "correctIndex": 2,
+      "explanation": "Har safar +3 qo‘shilmoqda: 11 + 3 = 14."
+    }
+  ],
+  "test": [
+    {
+      "text": "3 min va 5 min qum soatlari baravar ag‘darildi. 3 min tugaganda 5 minlikda necha minut qoladi?",
+      "options": [
+        "1 minut",
+        "3 minut",
+        "2 minut",
+        "4 minut"
+      ],
+      "correctIndex": 2,
+      "explanation": "5 - 3 = 2 minut."
+    },
+    {
+      "text": "4 min va 7 min qum soatlari bilan bir marta ag‘darish farqidan necha minut o‘lchash mumkin?",
+      "options": [
+        "2 minut",
+        "3 minut",
+        "1 minut",
+        "5 minut"
+      ],
+      "correctIndex": 1,
+      "explanation": "7 - 4 = 3 minut."
+    },
+    {
+      "text": "5 min va 8 min qum soatlari ketma-ket ishlatilsa, jami necha minut o‘lchanadi?",
+      "options": [
+        "13 minut",
+        "3 minut",
+        "12 minut",
+        "15 minut"
+      ],
+      "correctIndex": 0,
+      "explanation": "5 + 8 = 13 minut."
+    },
+    {
+      "text": "Tarozining chap pallasida 8 kg olma, o‘ngida 3 kg va ... kg tosh bor. Muvozanat uchun bo‘sh tosh necha kg?",
+      "options": [
+        "11 kg",
+        "5 kg",
+        "4 kg",
+        "6 kg"
+      ],
+      "correctIndex": 1,
+      "explanation": "8 - 3 = 5 kg."
+    },
+    {
+      "text": "Chap pallada 2 ta bir xil qovun, o‘ng pallada 10 kg tosh turibdi. Bitta qovun necha kg?",
+      "options": [
+        "5 kg",
+        "20 kg",
+        "8 kg",
+        "4 kg"
+      ],
+      "correctIndex": 0,
+      "explanation": "5 + 5 = 10 kg."
+    },
+    {
+      "text": "Chap pallada 3 kg tosh va 1 ta tarvuz, o‘ng pallada 12 kg tosh bo‘lib tarozi tenglashdi. Tarvuz necha kg?",
+      "options": [
+        "15 kg",
+        "8 kg",
+        "6 kg",
+        "9 kg"
+      ],
+      "correctIndex": 3,
+      "explanation": "12 - 3 = 9 kg."
+    },
+    {
+      "text": "Ketma-ketlikda keyingi sonni toping: 10, 20, 30, 50, 80, ...",
+      "options": [
+        "130",
+        "100",
+        "110",
+        "120"
+      ],
+      "correctIndex": 0,
+      "explanation": "Har bir keyingi son oldingi ikkitasining yig‘indisi: 50 + 80 = 130."
+    },
+    {
+      "text": "Ketma-ketlikni davom ettiring: 100, 95, 85, 70, ...",
+      "options": [
+        "55",
+        "60",
+        "45",
+        "50"
+      ],
+      "correctIndex": 3,
+      "explanation": "-5, -10, -15, keyin -20: 70 - 20 = 50."
+    },
+    {
+      "text": "Boshqotirma: Uchburchak + Uchburchak = 16, Uchburchak + Doira = 13. Doira nechaga teng?",
+      "options": [
+        "8",
+        "5",
+        "3",
+        "6"
+      ],
+      "correctIndex": 1,
+      "explanation": "Uchburchak = 8; 8 + Doira = 13 -> Doira = 5."
+    },
+    {
+      "text": "Boshqotirma: Kvadrat + 15 = 40, Yulduz - Kvadrat = 10. Yulduz nechaga teng?",
+      "options": [
+        "25",
+        "15",
+        "35",
+        "45"
+      ],
+      "correctIndex": 2,
+      "explanation": "Kvadrat = 25; Yulduz = 25 + 10 = 35."
+    },
+    {
+      "text": "Blits: 2 ta mushukning nechta panjasi bor?",
+      "options": [
+        "4 ta",
+        "6 ta",
+        "8 ta",
+        "10 ta"
+      ],
+      "correctIndex": 2,
+      "explanation": "Har mushukda 4 tadan: 4 + 4 = 8 ta."
+    },
+    {
+      "text": "Blits: 1 kg temir og‘irmi yoki 1 kg paxtami?",
+      "options": [
+        "Ikkalasi teng",
+        "1 kg temir og‘ir",
+        "1 kg paxta og‘ir",
+        "Bilish qiyin"
+      ],
+      "correctIndex": 0,
+      "explanation": "Ikkalasi ham roppa-rosa 1 kg."
+    },
+    {
+      "text": "Blits: Stolning 4 ta burchagi bor. Bitta burchagini kesib tashlasak, nechta burchak qoladi?",
+      "options": [
+        "3 ta",
+        "4 ta",
+        "2 ta",
+        "5 ta"
+      ],
+      "correctIndex": 3,
+      "explanation": "1 ta burchak o‘rnida 2 ta yangi burchak hosil bo‘ladi: 3 + 2 = 5 ta."
+    },
+    {
+      "text": "Blits: Alining 3 ta opasi bor. Har bir opasining 1 tadan ukasi bor. Oilada nechta bola bor?",
+      "options": [
+        "6 ta",
+        "4 ta",
+        "3 ta",
+        "7 ta"
+      ],
+      "correctIndex": 1,
+      "explanation": "3 ta opa + 1 ta uka (Ali) = 4 ta bola."
+    },
+    {
+      "text": "Yugurish musobaqasida Jasur 2-o‘rindagi boladan o‘zib ketdi. Jasur nechanchi o‘ringa o‘tdi?",
+      "options": [
+        "1-o‘ringa",
+        "3-o‘ringa",
+        "2-o‘ringa",
+        "4-o‘ringa"
+      ],
+      "correctIndex": 2,
+      "explanation": "2-o‘rindagidan o‘zib ketsangiz, uning o‘rniga (2-o‘ringa) o‘tasiz!"
+    },
+    {
+      "text": "Qatorda Madina chapdan 4-chi, o‘ngdan ham 4-chi. Qatorda nechta bola bor?",
+      "options": [
+        "8 ta",
+        "6 ta",
+        "9 ta",
+        "7 ta"
+      ],
+      "correctIndex": 3,
+      "explanation": "3 ta chapda + Madina + 3 ta o‘ngda = 7 ta."
+    },
+    {
+      "text": "5 ta sham yonib turgan edi, 2 tasi o‘chirildi. Oxirida nechta sham qoldi?",
+      "options": [
+        "3 ta",
+        "5 ta",
+        "0 ta",
+        "2 ta"
+      ],
+      "correctIndex": 3,
+      "explanation": "Yonib turgan 3 tasi erib tugaydi, o‘chirilgan 2 tasi qoladi!"
+    },
+    {
+      "text": "Ikki xonali eng katta son bilan uch xonali eng kichik son yig‘indisi:",
+      "options": [
+        "109",
+        "199",
+        "189",
+        "200"
+      ],
+      "correctIndex": 1,
+      "explanation": "99 + 100 = 199."
+    },
+    {
+      "text": "3 ta do‘st uchrashganda har biri bir-biri bilan qo‘l berib ko‘rishdi. Jami nechta qo‘l siqish bo‘ldi?",
+      "options": [
+        "3 marta",
+        "6 marta",
+        "2 marta",
+        "4 marta"
+      ],
+      "correctIndex": 0,
+      "explanation": "A-B, A-C, B-C — jami 3 marta."
+    },
+    {
+      "text": "Qaysi so‘z sonlar qatoriga mos keladi: 100, 200, 300, ... , 500?",
+      "options": [
+        "350",
+        "450",
+        "400",
+        "600"
+      ],
+      "correctIndex": 2,
+      "explanation": "100 tadan ortuvchi qator: 400."
+    }
+  ]
+}

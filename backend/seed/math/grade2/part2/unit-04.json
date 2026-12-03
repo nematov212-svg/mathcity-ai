@@ -1,0 +1,291 @@
+{
+  "order": 4,
+  "bookNumber": 45,
+  "unitType": "LESSON",
+  "title": "Uch xonali sonlarning nomlanishi va yozilishi (3)",
+  "emoji": "📏",
+  "shortDesc": "Darslik: 45-dars · Sonlar qatorida uch xonali sonlarning o‘rni, qo‘shni sonlar va yaxlit o‘nliklar",
+  "intro": "Uch xonali sonlar tartib bilan bitta chiziqda joylashadi. Har bir sondan oldingi va keyingi sonni topish hisoblashni osonlashtiradi.",
+  "keyPoints": [
+    "Sonning oldingi qo‘shnisi 1 ta kichik (n - 1), keyingi qo‘shnisi 1 ta katta (n + 1).",
+    "10 tadan sanaganda o‘nliklar xonasi 1 taga ortadi: 230, 240, 250...",
+    "100 tadan sanaganda yuzliklar xonasi 1 taga ortadi: 150, 250, 350..."
+  ],
+  "miniExample": {
+    "emojis": "⬅️ 399 | 400 | 401 ➡️",
+    "text": "400 sonining oldingi qo‘shnisi 399, keyingi qo‘shnisi esa 401!"
+  },
+  "textExplanation": "### Sonlar qatorida harakat\nUch xonali sonlarni 1 tadan, 10 tadan va 100 tadan sanash orqali tartibni mustahkamlaymiz.\n- 299 + 1 = 300\n- 456 + 10 = 466\n- 456 + 100 = 556.",
+  "examples": [
+    {
+      "title": "Qo‘shni sonlar",
+      "problem": "599 va 601 ning o‘rtasida qaysi son turadi?",
+      "solution": "599 dan keyin 600 keladi, 601 dan oldin ham 600."
+    },
+    {
+      "title": "10 tadan orttirish",
+      "problem": "345 ga 20 ni qo‘shsak qaysi son chiqadi?",
+      "solution": "O‘nliklar xonasi 4 dan 6 ga o‘zgaradi: 365."
+    }
+  ],
+  "xpReward": 90,
+  "coinReward": 10,
+  "estMinutes": 7,
+  "practice": [
+    {
+      "text": "299 dan keyingi son qaysi?",
+      "options": [
+        "300",
+        "298",
+        "301",
+        "290"
+      ],
+      "correctIndex": 0,
+      "explanation": "299 + 1 = 300."
+    },
+    {
+      "text": "750 dan 10 ta katta sonni toping:",
+      "options": [
+        "740",
+        "760",
+        "850",
+        "751"
+      ],
+      "correctIndex": 1,
+      "explanation": "750 + 10 = 760."
+    },
+    {
+      "text": "412, 413, ..., 415 qatoridagi tushib qolgan son:",
+      "options": [
+        "411",
+        "424",
+        "414",
+        "404"
+      ],
+      "correctIndex": 2,
+      "explanation": "413 dan keyin 414 keladi."
+    }
+  ],
+  "test": [
+    {
+      "text": "199 dan keyingi son qaysi?",
+      "options": [
+        "200",
+        "198",
+        "201",
+        "210"
+      ],
+      "correctIndex": 0,
+      "explanation": "199 + 1 = 200."
+    },
+    {
+      "text": "700 dan oldingi son qaysi?",
+      "options": [
+        "690",
+        "699",
+        "701",
+        "609"
+      ],
+      "correctIndex": 1,
+      "explanation": "700 - 1 = 699."
+    },
+    {
+      "text": "459 dan keyingi sonni toping:",
+      "options": [
+        "458",
+        "469",
+        "500",
+        "460"
+      ],
+      "correctIndex": 3,
+      "explanation": "459 + 1 = 460."
+    },
+    {
+      "text": "810 dan oldingi sonni toping:",
+      "options": [
+        "811",
+        "809",
+        "800",
+        "799"
+      ],
+      "correctIndex": 1,
+      "explanation": "810 - 1 = 809."
+    },
+    {
+      "text": "325 + 10 nechaga teng?",
+      "options": [
+        "335",
+        "425",
+        "326",
+        "315"
+      ],
+      "correctIndex": 0,
+      "explanation": "10 qo‘shganda o‘nlik 2 dan 3 ga o‘zgaradi: 335."
+    },
+    {
+      "text": "648 - 10 nechaga teng?",
+      "options": [
+        "548",
+        "658",
+        "647",
+        "638"
+      ],
+      "correctIndex": 3,
+      "explanation": "10 ayirganda o‘nlik 4 dan 3 ga kamayadi: 638."
+    },
+    {
+      "text": "274 + 100 nechaga teng?",
+      "options": [
+        "374",
+        "284",
+        "174",
+        "275"
+      ],
+      "correctIndex": 0,
+      "explanation": "100 qo‘shganda yuzlik 2 dan 3 ga ortadi: 374."
+    },
+    {
+      "text": "915 - 100 nechaga teng?",
+      "options": [
+        "905",
+        "914",
+        "815",
+        "715"
+      ],
+      "correctIndex": 2,
+      "explanation": "100 ayirganda yuzlik 9 dan 8 ga kamayadi: 815."
+    },
+    {
+      "text": "Ketma-ketlikni davom ettiring: 240, 250, 260, ...",
+      "options": [
+        "261",
+        "280",
+        "360",
+        "270"
+      ],
+      "correctIndex": 3,
+      "explanation": "Har safar 10 taga ortmoqda: 260 + 10 = 270."
+    },
+    {
+      "text": "Ketma-ketlikni davom ettiring: 350, 450, 550, ...",
+      "options": [
+        "650",
+        "560",
+        "750",
+        "600"
+      ],
+      "correctIndex": 0,
+      "explanation": "Har safar 100 taga ortmoqda: 550 + 100 = 650."
+    },
+    {
+      "text": "589 va 591 sonlari orasida qaysi son turadi?",
+      "options": [
+        "588",
+        "592",
+        "590",
+        "600"
+      ],
+      "correctIndex": 2,
+      "explanation": "589, 590, 591."
+    },
+    {
+      "text": "998 va 1000 sonlari orasida qaysi son bor?",
+      "options": [
+        "997",
+        "999",
+        "990",
+        "909"
+      ],
+      "correctIndex": 1,
+      "explanation": "998 dan keyin 999 keladi."
+    },
+    {
+      "text": "400 dan 398 gacha sanaganda o‘rtada qaysi son bo‘ladi?",
+      "options": [
+        "399",
+        "397",
+        "401",
+        "390"
+      ],
+      "correctIndex": 0,
+      "explanation": "400, 399, 398."
+    },
+    {
+      "text": "600 + 90 + 9 sonidan keyingi son qaysi?",
+      "options": [
+        "698",
+        "690",
+        "700",
+        "701"
+      ],
+      "correctIndex": 2,
+      "explanation": "699 + 1 = 700."
+    },
+    {
+      "text": "520 dan 500 gacha 10 tadan kamaysak, 510 dan keyin nima keladi?",
+      "options": [
+        "520",
+        "490",
+        "509",
+        "500"
+      ],
+      "correctIndex": 3,
+      "explanation": "520, 510, 500."
+    },
+    {
+      "text": "310 ga nechta qo‘shsak 320 bo‘ladi?",
+      "options": [
+        "1",
+        "100",
+        "20",
+        "10"
+      ],
+      "correctIndex": 3,
+      "explanation": "320 - 310 = 10."
+    },
+    {
+      "text": "743 sonining o‘nliklar xonasini 2 taga oshirsak qaysi son chiqadi?",
+      "options": [
+        "943",
+        "745",
+        "763",
+        "723"
+      ],
+      "correctIndex": 2,
+      "explanation": "4 o‘nlik + 2 o‘nlik = 6 o‘nlik, ya’ni 763."
+    },
+    {
+      "text": "865 sonining yuzliklar xonasini 3 taga kamaytirsak qaysi son chiqadi?",
+      "options": [
+        "835",
+        "565",
+        "862",
+        "665"
+      ],
+      "correctIndex": 1,
+      "explanation": "8 yuzlik - 3 yuzlik = 5 yuzlik, ya’ni 565."
+    },
+    {
+      "text": "2, 5, 8 raqamlaridan raqamlari takrorlanmagan eng kichik uch xonali son:",
+      "options": [
+        "285",
+        "528",
+        "258",
+        "852"
+      ],
+      "correctIndex": 2,
+      "explanation": "Eng kichik raqam 2 ni yuzlikka, 5 ni o‘nlikka, 8 ni birlikka qo‘yamiz: 258."
+    },
+    {
+      "text": "3, 7, 1 raqamlaridan raqamlari takrorlanmagan eng katta uch xonali son:",
+      "options": [
+        "713",
+        "731",
+        "371",
+        "777"
+      ],
+      "correctIndex": 1,
+      "explanation": "Eng katta raqam 7 ni yuzlikka, keyin 3 va 1 ni qo‘yamiz: 731."
+    }
+  ]
+}

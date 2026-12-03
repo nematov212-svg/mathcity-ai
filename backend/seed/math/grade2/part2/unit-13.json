@@ -1,0 +1,291 @@
+{
+  "order": 13,
+  "bookNumber": 54,
+  "unitType": "LESSON",
+  "title": "Uch xonali sonlarni ayirish (3)",
+  "emoji": "🎯",
+  "shortDesc": "Darslik: 54-dars · Ikki marta qarz olib ayirish hamda yaxlit yuzliklardan (500, 700, 1000) ayirish",
+  "intro": "Ba’zan ikkala xonadan ham qarz olishga to‘g‘ri keladi. Ayniqsa 500, 600, 800 kabi o‘rtasida 0 bor sonlardan ayirishda ehtiyot bo‘ling!",
+  "keyPoints": [
+    "0 dan qarz olib bo‘lmaydi: avval yuzlikdan o‘nlikka (10 o‘nlik), keyin o‘nlikdan birlikka olamiz (o‘rtada 9 o‘nlik qoladi!).",
+    "Masalan: 500 - 234 -> 10-4=6, 9-3=6, 4-2=2 -> 266.",
+    "Natijani tekshirish: 266 + 234 = 500."
+  ],
+  "miniExample": {
+    "emojis": "🎯 600 - 247 = 353",
+    "text": "600 dan 1 yuzlik olsak, o‘nliklar 9 ga aylanadi, birlik 10 bo‘ladi: 10-7=3, 9-4=5, 5-2=3 -> 353!"
+  },
+  "textExplanation": "### Nollardan qarz olish siri\n600 - 158 da:\n- Birliklar: 10 - 8 = 2.\n- O‘nliklar: 9 - 5 = 4.\n- Yuzliklar: 5 - 1 = 4.\nJavob: 442.",
+  "examples": [
+    {
+      "title": "Yaxlit yuzlikdan ayirish",
+      "problem": "500 - 163 = ?",
+      "solution": "10-3=7, 9-6=3, 4-1=3 -> 337."
+    },
+    {
+      "title": "O‘rtada 0 bo‘lganda",
+      "problem": "702 - 248 = ?",
+      "solution": "12-8=4, 9-4=5, 6-2=4 -> 454."
+    }
+  ],
+  "xpReward": 90,
+  "coinReward": 10,
+  "estMinutes": 8,
+  "practice": [
+    {
+      "text": "Hisoblang: 500 - 163",
+      "options": [
+        "337",
+        "437",
+        "347",
+        "367"
+      ],
+      "correctIndex": 0,
+      "explanation": "500 - 163 = 337."
+    },
+    {
+      "text": "Hisoblang: 703 - 258",
+      "options": [
+        "545",
+        "445",
+        "455",
+        "555"
+      ],
+      "correctIndex": 1,
+      "explanation": "703 - 258 = 445."
+    },
+    {
+      "text": "Hisoblang: 1000 - 250",
+      "options": [
+        "850",
+        "740",
+        "750",
+        "650"
+      ],
+      "correctIndex": 2,
+      "explanation": "1000 - 250 = 750."
+    }
+  ],
+  "test": [
+    {
+      "text": "Hisoblang: 500 - 234",
+      "options": [
+        "276",
+        "366",
+        "266",
+        "256"
+      ],
+      "correctIndex": 2,
+      "explanation": "500 - 234 = 266."
+    },
+    {
+      "text": "Hisoblang: 600 - 247",
+      "options": [
+        "363",
+        "353",
+        "453",
+        "343"
+      ],
+      "correctIndex": 1,
+      "explanation": "600 - 247 = 353."
+    },
+    {
+      "text": "Hisoblang: 700 - 356",
+      "options": [
+        "354",
+        "344",
+        "444",
+        "334"
+      ],
+      "correctIndex": 1,
+      "explanation": "700 - 356 = 344."
+    },
+    {
+      "text": "Hisoblang: 800 - 419",
+      "options": [
+        "381",
+        "391",
+        "481",
+        "371"
+      ],
+      "correctIndex": 0,
+      "explanation": "800 - 419 = 381."
+    },
+    {
+      "text": "Hisoblang: 400 - 175",
+      "options": [
+        "235",
+        "225",
+        "325",
+        "215"
+      ],
+      "correctIndex": 1,
+      "explanation": "400 - 175 = 225."
+    },
+    {
+      "text": "Hisoblang: 900 - 562",
+      "options": [
+        "348",
+        "338",
+        "438",
+        "328"
+      ],
+      "correctIndex": 1,
+      "explanation": "900 - 562 = 338."
+    },
+    {
+      "text": "Hisoblang: 300 - 128",
+      "options": [
+        "182",
+        "272",
+        "162",
+        "172"
+      ],
+      "correctIndex": 3,
+      "explanation": "300 - 128 = 172."
+    },
+    {
+      "text": "Hisoblang: 1000 - 345",
+      "options": [
+        "665",
+        "755",
+        "645",
+        "655"
+      ],
+      "correctIndex": 3,
+      "explanation": "1000 - 345 = 655."
+    },
+    {
+      "text": "Hisoblang: 1000 - 628",
+      "options": [
+        "382",
+        "472",
+        "372",
+        "362"
+      ],
+      "correctIndex": 2,
+      "explanation": "1000 - 628 = 372."
+    },
+    {
+      "text": "Hisoblang: 702 - 248",
+      "options": [
+        "464",
+        "554",
+        "444",
+        "454"
+      ],
+      "correctIndex": 3,
+      "explanation": "702 - 248 = 454."
+    },
+    {
+      "text": "Hisoblang: 604 - 159",
+      "options": [
+        "445",
+        "455",
+        "545",
+        "435"
+      ],
+      "correctIndex": 0,
+      "explanation": "604 - 159 = 445."
+    },
+    {
+      "text": "Hisoblang: 803 - 376",
+      "options": [
+        "437",
+        "527",
+        "417",
+        "427"
+      ],
+      "correctIndex": 3,
+      "explanation": "803 - 376 = 427."
+    },
+    {
+      "text": "Hisoblang: 501 - 246",
+      "options": [
+        "255",
+        "265",
+        "355",
+        "245"
+      ],
+      "correctIndex": 0,
+      "explanation": "501 - 246 = 255."
+    },
+    {
+      "text": "Hisoblang: 905 - 438",
+      "options": [
+        "467",
+        "477",
+        "567",
+        "457"
+      ],
+      "correctIndex": 0,
+      "explanation": "905 - 438 = 467."
+    },
+    {
+      "text": "Hisoblang: 623 - 278",
+      "options": [
+        "355",
+        "445",
+        "335",
+        "345"
+      ],
+      "correctIndex": 3,
+      "explanation": "623 - 278 = 345."
+    },
+    {
+      "text": "Hisoblang: 714 - 369",
+      "options": [
+        "355",
+        "445",
+        "345",
+        "335"
+      ],
+      "correctIndex": 2,
+      "explanation": "714 - 369 = 345."
+    },
+    {
+      "text": "Hisoblang: 832 - 475",
+      "options": [
+        "367",
+        "357",
+        "457",
+        "347"
+      ],
+      "correctIndex": 1,
+      "explanation": "832 - 475 = 357."
+    },
+    {
+      "text": "Hisoblang: 541 - 287",
+      "options": [
+        "254",
+        "264",
+        "354",
+        "244"
+      ],
+      "correctIndex": 0,
+      "explanation": "541 - 287 = 254."
+    },
+    {
+      "text": "Maktabga 800 ta daftar olindi, 346 tasi tarqatildi. Nechta daftar qoldi?",
+      "options": [
+        "554",
+        "464",
+        "454",
+        "544"
+      ],
+      "correctIndex": 2,
+      "explanation": "800 - 346 = 454."
+    },
+    {
+      "text": "1000 so‘mlik puldan 475 so‘m ishlatildi. Qancha pul qoldi?",
+      "options": [
+        "625",
+        "535",
+        "525",
+        "575"
+      ],
+      "correctIndex": 2,
+      "explanation": "1000 - 475 = 525 so‘m."
+    }
+  ]
+}

@@ -1,0 +1,291 @@
+{
+  "order": 8,
+  "bookNumber": 49,
+  "unitType": "LESSON",
+  "title": "Uch xonali sonlarni taqqoslash (3)",
+  "emoji": "📊",
+  "shortDesc": "Darslik: 49-dars · Sonlarni o‘sish va kamayish tartibida joylashtirish hamda oraliqdagi sonlar",
+  "intro": "Endi bir nechta uch xonali sonni kichikdan kattaga (o‘sish) va kattadan kichikka (kamayish) tartiblab, bo‘sh kataklarga mos sonlarni topamiz.",
+  "keyPoints": [
+    "O‘sish tartibi — eng kichigidan eng kattasigacha.",
+    "Kamayish tartibi — eng kattasidan eng kichigigacha.",
+    "Masalalar va ifodalar qiymatini ham hisoblab taqqoslash mumkin."
+  ],
+  "miniExample": {
+    "emojis": "📈 198 < 205 < 250 < 301",
+    "text": "Sonlarni kichikdan kattaga qarab joylashtirsak: 198, 205, 250, 301!"
+  },
+  "textExplanation": "### Tartiblash siri\nSonlar guruhini tartiblash uchun avval yuzliklarga, so‘ng o‘nliklarga qaraymiz.\nIfodali taqqoslashda esa avval har ikki tomonni hisoblab olamiz, so‘ng >, < yoki = belgisini qo‘yamiz.",
+  "examples": [
+    {
+      "title": "O‘sish tartibi",
+      "problem": "340, 304, 430 ni o‘sish tartibida yozing",
+      "solution": "304 < 340 < 430."
+    },
+    {
+      "title": "Ifodali taqqoslash",
+      "problem": "500 + 20 va 500 + 2 ning qaysi katta?",
+      "solution": "520 > 502."
+    }
+  ],
+  "xpReward": 90,
+  "coinReward": 10,
+  "estMinutes": 7,
+  "practice": [
+    {
+      "text": "215, 199, 251 sonlarini o‘sish tartibida joylashtiring:",
+      "options": [
+        "199, 215, 251",
+        "251, 215, 199",
+        "215, 199, 251",
+        "199, 251, 215"
+      ],
+      "correctIndex": 0,
+      "explanation": "199 < 215 < 251."
+    },
+    {
+      "text": "600 + 40 ... 604 taqqoslang:",
+      "options": [
+        "<",
+        ">",
+        "=",
+        "+"
+      ],
+      "correctIndex": 1,
+      "explanation": "640 > 604."
+    },
+    {
+      "text": "480 < ... < 490 orasiga mos sonni tanlang:",
+      "options": [
+        "475",
+        "495",
+        "485",
+        "500"
+      ],
+      "correctIndex": 2,
+      "explanation": "485 soni 480 va 490 orasida joylashgan."
+    }
+  ],
+  "test": [
+    {
+      "text": "O‘sish tartibida to‘g‘ri yozilgan qatorni toping:",
+      "options": [
+        "251, 215, 125",
+        "215, 125, 251",
+        "125, 251, 215",
+        "125, 215, 251"
+      ],
+      "correctIndex": 3,
+      "explanation": "125 < 215 < 251."
+    },
+    {
+      "text": "Kamayish tartibida to‘g‘ri yozilgan qatorni toping:",
+      "options": [
+        "480, 804, 840",
+        "840, 804, 480",
+        "804, 840, 480",
+        "840, 480, 804"
+      ],
+      "correctIndex": 1,
+      "explanation": "840 > 804 > 480."
+    },
+    {
+      "text": "400 + 50 ... 450 taqqoslang:",
+      "options": [
+        ">",
+        "=",
+        "<",
+        "+"
+      ],
+      "correctIndex": 1,
+      "explanation": "450 = 450."
+    },
+    {
+      "text": "700 - 100 ... 590 taqqoslang:",
+      "options": [
+        "<",
+        "=",
+        ">",
+        "-"
+      ],
+      "correctIndex": 2,
+      "explanation": "600 > 590."
+    },
+    {
+      "text": "320 + 30 ... 360 taqqoslang:",
+      "options": [
+        ">",
+        "<",
+        "=",
+        "+"
+      ],
+      "correctIndex": 1,
+      "explanation": "350 < 360."
+    },
+    {
+      "text": "850 - 50 ... 799 taqqoslang:",
+      "options": [
+        "<",
+        "=",
+        "-",
+        ">"
+      ],
+      "correctIndex": 3,
+      "explanation": "800 > 799."
+    },
+    {
+      "text": "595 < ... < 605 shartiga mos keladigan son:",
+      "options": [
+        "600",
+        "590",
+        "610",
+        "580"
+      ],
+      "correctIndex": 0,
+      "explanation": "595 < 600 < 605."
+    },
+    {
+      "text": "299 dan katta, lekin 302 dan kichik sonlar nechta?",
+      "options": [
+        "2",
+        "1",
+        "3",
+        "4"
+      ],
+      "correctIndex": 0,
+      "explanation": "300 va 301 — jami 2 ta."
+    },
+    {
+      "text": "450, 540, 405, 504 sonlari o‘sish tartibida yozilsa, 3-o‘rindagi son:",
+      "options": [
+        "405",
+        "450",
+        "540",
+        "504"
+      ],
+      "correctIndex": 3,
+      "explanation": "405, 450, 504, 540 — 3-o‘rinda 504."
+    },
+    {
+      "text": "712, 721, 172, 271 sonlari kamayish tartibida yozilsa, oxirgisi:",
+      "options": [
+        "172",
+        "271",
+        "712",
+        "721"
+      ],
+      "correctIndex": 0,
+      "explanation": "721, 712, 271, 172 — eng kichigi oxirida."
+    },
+    {
+      "text": "1, 0, 5 raqamlaridan tuziladigan eng katta uch xonali son:",
+      "options": [
+        "501",
+        "150",
+        "510",
+        "105"
+      ],
+      "correctIndex": 2,
+      "explanation": "Eng katta raqamdan boshlab: 510."
+    },
+    {
+      "text": "1, 0, 5 raqamlaridan tuziladigan eng kichik uch xonali son:",
+      "options": [
+        "015",
+        "150",
+        "501",
+        "105"
+      ],
+      "correctIndex": 3,
+      "explanation": "0 boshida tura olmaydi, shuning uchun 105."
+    },
+    {
+      "text": "600 + 20 + 8 ... 682 taqqoslang:",
+      "options": [
+        ">",
+        "<",
+        "=",
+        "+"
+      ],
+      "correctIndex": 1,
+      "explanation": "628 < 682."
+    },
+    {
+      "text": "900 + 30 ... 903 taqqoslang:",
+      "options": [
+        "<",
+        "=",
+        ">",
+        "-"
+      ],
+      "correctIndex": 2,
+      "explanation": "930 > 903."
+    },
+    {
+      "text": "380 va 410 sonlari orasida nechta yaxlit yuzlik bor?",
+      "options": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "correctIndex": 1,
+      "explanation": "Faqat 400 bor (1 ta)."
+    },
+    {
+      "text": "Qaysi tengsizlik TO‘G‘RI?",
+      "options": [
+        "780 < 708",
+        "409 > 490",
+        "210 = 201",
+        "708 < 780"
+      ],
+      "correctIndex": 3,
+      "explanation": "708 < 780."
+    },
+    {
+      "text": "Sardorda 245, Madinada 254, Temurda 239 tanga bor. Eng kam tanga kimda?",
+      "options": [
+        "Temurda",
+        "Sardorda",
+        "Madinada",
+        "Teng"
+      ],
+      "correctIndex": 0,
+      "explanation": "239 < 245 < 254."
+    },
+    {
+      "text": "500 dan 1 ta kichik son va 498 ni taqqoslang: 499 ... 498",
+      "options": [
+        "<",
+        "=",
+        ">",
+        "+"
+      ],
+      "correctIndex": 2,
+      "explanation": "499 > 498."
+    },
+    {
+      "text": "2 * 100 + 50 ... 250 taqqoslang:",
+      "options": [
+        "=",
+        ">",
+        "<",
+        "-"
+      ],
+      "correctIndex": 0,
+      "explanation": "250 = 250."
+    },
+    {
+      "text": "389 < x < 392 shartga mos eng katta natural son x ni toping:",
+      "options": [
+        "390",
+        "392",
+        "391",
+        "389"
+      ],
+      "correctIndex": 2,
+      "explanation": "390 va 391 mos keladi, eng kattasi 391."
+    }
+  ]
+}

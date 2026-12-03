@@ -1,0 +1,291 @@
+{
+  "order": 33,
+  "bookNumber": 74,
+  "unitType": "LESSON",
+  "title": "Soatlar va minutlar ishtirok etgan ifodalarni hisoblash (3)",
+  "emoji": "⏰",
+  "shortDesc": "Darslik: 74-dars · Aralash vaqt ifodalari, vaqt birliklarini taqqoslash va qavsli misollar",
+  "intro": "Bu darsda soat va minutlar bilan ko‘p amalli va qavsli ifodalarni hisoblaymiz hamda vaqtlarni taqqoslashni mustahkamlaymiz!",
+  "keyPoints": [
+    "Qavs ichidagi vaqt ifodasi birinchi hisoblanadi.",
+    "Taqqoslashdan oldin ikkala tomonni ham minutga yoki bir xil ko‘rinishga keltiring.",
+    "1 soat = 60 minut ekanligini har doim yodda tuting."
+  ],
+  "miniExample": {
+    "emojis": "⏰ 5 soat - (1 soat 20 min + 40 min) = 3 soat",
+    "text": "1 soat 20 min + 40 min = 2 soat; 5 soat - 2 soat = 3 soat!"
+  },
+  "textExplanation": "### Murakkab vaqt ifodalari\n- 2 soat 15 min + 1 soat 45 min - 50 min = 4 soat - 50 min = 3 soat 10 min.\n- 1 soat 30 min va 85 minutni taqqoslash: 90 min > 85 min.",
+  "examples": [
+    {
+      "title": "Qavsli vaqt ifodasi",
+      "problem": "4 soat - (1 soat 35 min + 25 min) = ?",
+      "solution": "Qavs ichida = 2 soat; 4 soat - 2 soat = 2 soat."
+    },
+    {
+      "title": "Taqqoslash",
+      "problem": "2 soat 10 min va 125 minutning qaysi katta?",
+      "solution": "2 soat 10 min = 130 min > 125 min."
+    }
+  ],
+  "xpReward": 90,
+  "coinReward": 10,
+  "estMinutes": 7,
+  "practice": [
+    {
+      "text": "3 soat - (40 min + 20 min) = ?",
+      "options": [
+        "2 soat",
+        "2 soat 20 min",
+        "1 soat 40 min",
+        "3 soat"
+      ],
+      "correctIndex": 0,
+      "explanation": "40+20 = 60 min = 1 soat; 3 - 1 = 2 soat."
+    },
+    {
+      "text": "1 soat 25 min ... 80 min taqqoslang:",
+      "options": [
+        "<",
+        ">",
+        "=",
+        "+"
+      ],
+      "correctIndex": 1,
+      "explanation": "85 min > 80 min."
+    },
+    {
+      "text": "2 soat 10 min + 50 min - 30 min = ?",
+      "options": [
+        "2 soat 10 min",
+        "3 soat",
+        "2 soat 30 min",
+        "1 soat 30 min"
+      ],
+      "correctIndex": 2,
+      "explanation": "3 soat - 30 min = 2 soat 30 min."
+    }
+  ],
+  "test": [
+    {
+      "text": "4 soat - (1 soat 20 min + 40 min) = ?",
+      "options": [
+        "2 soat",
+        "2 soat 20 min",
+        "3 soat",
+        "1 soat 40 min"
+      ],
+      "correctIndex": 0,
+      "explanation": "1:20 + 0:40 = 2 soat; 4 - 2 = 2 soat."
+    },
+    {
+      "text": "5 soat - (2 soat 15 min + 45 min) = ?",
+      "options": [
+        "2 soat",
+        "3 soat",
+        "2 soat 30 min",
+        "1 soat 45 min"
+      ],
+      "correctIndex": 0,
+      "explanation": "2:15 + 0:45 = 3 soat; 5 - 3 = 2 soat."
+    },
+    {
+      "text": "1 soat 40 min + 50 min - 30 min = ?",
+      "options": [
+        "2 soat 20 min",
+        "2 soat",
+        "1 soat 50 min",
+        "2 soat 10 min"
+      ],
+      "correctIndex": 1,
+      "explanation": "2 soat 30 min - 30 min = 2 soat."
+    },
+    {
+      "text": "3 soat 20 min - 1 soat 50 min + 30 min = ?",
+      "options": [
+        "2 soat",
+        "1 soat 30 min",
+        "2 soat 20 min",
+        "2 soat 10 min"
+      ],
+      "correctIndex": 0,
+      "explanation": "1 soat 30 min + 30 min = 2 soat."
+    },
+    {
+      "text": "2 soat 5 min ... 125 min taqqoslang:",
+      "options": [
+        ">",
+        "<",
+        "=",
+        "+"
+      ],
+      "correctIndex": 2,
+      "explanation": "120 + 5 = 125 min."
+    },
+    {
+      "text": "1 soat 50 min ... 105 min taqqoslang:",
+      "options": [
+        "<",
+        ">",
+        "=",
+        "-"
+      ],
+      "correctIndex": 1,
+      "explanation": "110 min > 105 min."
+    },
+    {
+      "text": "3 soat 10 min ... 195 min taqqoslang:",
+      "options": [
+        ">",
+        "=",
+        "<",
+        "+"
+      ],
+      "correctIndex": 2,
+      "explanation": "190 min < 195 min."
+    },
+    {
+      "text": "2 soat + 45 min + 15 min = ?",
+      "options": [
+        "2 soat 50 min",
+        "3 soat 10 min",
+        "3 soat",
+        "2 soat 60 min"
+      ],
+      "correctIndex": 2,
+      "explanation": "45 + 15 = 60 min = 1 soat -> 3 soat."
+    },
+    {
+      "text": "(2 soat 30 min + 30 min) - 45 min = ?",
+      "options": [
+        "2 soat 45 min",
+        "1 soat 45 min",
+        "2 soat 35 min",
+        "2 soat 15 min"
+      ],
+      "correctIndex": 3,
+      "explanation": "3 soat - 45 min = 2 soat 15 min."
+    },
+    {
+      "text": "6 soat - (3 soat - 30 min) = ?",
+      "options": [
+        "2 soat 30 min",
+        "3 soat",
+        "4 soat 30 min",
+        "3 soat 30 min"
+      ],
+      "correctIndex": 3,
+      "explanation": "6 soat - 2 soat 30 min = 3 soat 30 min."
+    },
+    {
+      "text": "1 soat 20 min + 1 soat 20 min + 20 min = ?",
+      "options": [
+        "2 soat 60 min",
+        "3 soat",
+        "2 soat 40 min",
+        "3 soat 20 min"
+      ],
+      "correctIndex": 1,
+      "explanation": "80 + 80 + 20 = 180 min = 3 soat."
+    },
+    {
+      "text": "4 soat 10 min - 2 soat 40 min = ?",
+      "options": [
+        "2 soat 30 min",
+        "1 soat 50 min",
+        "2 soat 10 min",
+        "1 soat 30 min"
+      ],
+      "correctIndex": 3,
+      "explanation": "3 soat 70 min - 2 soat 40 min = 1 soat 30 min."
+    },
+    {
+      "text": "Qaysi vaqt eng uzun: 1 soat 45 min, 110 min, 1 soat 55 min?",
+      "options": [
+        "1 soat 45 min",
+        "110 min",
+        "Teng",
+        "1 soat 55 min"
+      ],
+      "correctIndex": 3,
+      "explanation": "115 min > 110 min > 105 min."
+    },
+    {
+      "text": "Qaysi vaqt eng qisqa: 2 soat 10 min, 125 min, 2 soat 5 min?",
+      "options": [
+        "2 soat 10 min",
+        "125 min",
+        "2 soat 5 min",
+        "Hammasi teng"
+      ],
+      "correctIndex": 2,
+      "explanation": "125 min va 2 soat 5 min teng (125 min), 2:10 esa 130 min. Eng qisqa 125 min (2 soat 5 min)."
+    },
+    {
+      "text": "70 min + 50 min + 60 min necha soat?",
+      "options": [
+        "2 soat",
+        "3 soat",
+        "180 soat",
+        "4 soat"
+      ],
+      "correctIndex": 1,
+      "explanation": "180 min = 3 soat."
+    },
+    {
+      "text": "2 soat 45 min + ... = 4 soat. Tushib qolgan vaqtni toping:",
+      "options": [
+        "1 soat 15 min",
+        "1 soat 45 min",
+        "2 soat 15 min",
+        "1 soat 25 min"
+      ],
+      "correctIndex": 0,
+      "explanation": "4:00 - 2:45 = 1 soat 15 min."
+    },
+    {
+      "text": "3 soat - ... = 1 soat 40 min. Tushib qolgan vaqtni toping:",
+      "options": [
+        "2 soat 20 min",
+        "1 soat 40 min",
+        "2 soat 40 min",
+        "1 soat 20 min"
+      ],
+      "correctIndex": 3,
+      "explanation": "3:00 - 1:40 = 1 soat 20 min."
+    },
+    {
+      "text": "... + 45 min = 2 soat 15 min. Tushib qolgan vaqtni toping:",
+      "options": [
+        "1 soat 30 min",
+        "1 soat 45 min",
+        "2 soat 30 min",
+        "1 soat 15 min"
+      ],
+      "correctIndex": 0,
+      "explanation": "2:15 - 0:45 = 1:75 - 0:45 = 1 soat 30 min."
+    },
+    {
+      "text": "1 soat 10 min + 2 soat 50 min - 1 soat = ?",
+      "options": [
+        "4 soat",
+        "3 soat",
+        "2 soat 50 min",
+        "3 soat 10 min"
+      ],
+      "correctIndex": 1,
+      "explanation": "4 soat - 1 soat = 3 soat."
+    },
+    {
+      "text": "90 min + 90 min - 1 soat = ? (soatda)",
+      "options": [
+        "3 soat",
+        "1 soat 30 min",
+        "2 soat",
+        "2 soat 30 min"
+      ],
+      "correctIndex": 2,
+      "explanation": "180 min (3 soat) - 1 soat = 2 soat."
+    }
+  ]
+}

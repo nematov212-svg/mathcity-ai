@@ -1,0 +1,291 @@
+{
+  "order": 27,
+  "bookNumber": 68,
+  "unitType": "LESSON",
+  "title": "Tenglamalar",
+  "emoji": "❓",
+  "shortDesc": "Darslik: 68-dars · Noma’lum x ishtirok etgan sodda tenglamalarni yechish va tekshirish",
+  "intro": "Tenglama — bu ichida x harfi bilan belgilangan noma’lum son bor tenglikdir. x ning qiymatini topish tenglamani yechish deyiladi!",
+  "keyPoints": [
+    "x + a = b ko‘rinishida: x = b - a.",
+    "x - a = b ko‘rinishida: x = b + a.",
+    "a - x = b ko‘rinishida: x = a - b."
+  ],
+  "miniExample": {
+    "emojis": "❓ x + 120 = 350 -> x = 230",
+    "text": "x = 350 - 120 = 230. Tekshiramiz: 230 + 120 = 350!"
+  },
+  "textExplanation": "### Tenglama yechish bosqichlari\n1) Noma’lum x qaysi had (qo‘shiluvchi, kamayuvchi yoki ayriluvchi) ekanini aniqlaymiz.\n2) Mos amal (qo‘shish yoki ayirish) bilan x ni topamiz.\n3) x o‘rniga topilgan sonni qo‘yib tekshiramiz.",
+  "examples": [
+    {
+      "title": "Qo‘shishli tenglama",
+      "problem": "x + 240 = 500",
+      "solution": "x = 500 - 240 = 260."
+    },
+    {
+      "title": "Ayirishli tenglama",
+      "problem": "x - 130 = 270",
+      "solution": "x = 270 + 130 = 400."
+    }
+  ],
+  "xpReward": 90,
+  "coinReward": 10,
+  "estMinutes": 8,
+  "practice": [
+    {
+      "text": "x + 150 = 400 tenglamani yeching:",
+      "options": [
+        "x = 250",
+        "x = 550",
+        "x = 350",
+        "x = 150"
+      ],
+      "correctIndex": 0,
+      "explanation": "x = 400 - 150 = 250."
+    },
+    {
+      "text": "x - 80 = 120 tenglamani yeching:",
+      "options": [
+        "x = 40",
+        "x = 200",
+        "x = 180",
+        "x = 220"
+      ],
+      "correctIndex": 1,
+      "explanation": "x = 120 + 80 = 200."
+    },
+    {
+      "text": "300 - x = 140 tenglamani yeching:",
+      "options": [
+        "x = 440",
+        "x = 260",
+        "x = 160",
+        "x = 140"
+      ],
+      "correctIndex": 2,
+      "explanation": "x = 300 - 140 = 160."
+    }
+  ],
+  "test": [
+    {
+      "text": "x + 120 = 350 tenglamani yeching:",
+      "options": [
+        "470",
+        "230",
+        "220",
+        "130"
+      ],
+      "correctIndex": 1,
+      "explanation": "x = 350 - 120 = 230."
+    },
+    {
+      "text": "240 + x = 600 tenglamani yeching:",
+      "options": [
+        "360",
+        "840",
+        "460",
+        "260"
+      ],
+      "correctIndex": 0,
+      "explanation": "x = 600 - 240 = 360."
+    },
+    {
+      "text": "x - 150 = 250 tenglamani yeching:",
+      "options": [
+        "100",
+        "300",
+        "500",
+        "400"
+      ],
+      "correctIndex": 3,
+      "explanation": "x = 250 + 150 = 400."
+    },
+    {
+      "text": "400 - x = 150 tenglamani yeching:",
+      "options": [
+        "250",
+        "550",
+        "350",
+        "150"
+      ],
+      "correctIndex": 0,
+      "explanation": "x = 400 - 150 = 250."
+    },
+    {
+      "text": "x + 45 = 125 tenglamani yeching:",
+      "options": [
+        "170",
+        "70",
+        "80",
+        "90"
+      ],
+      "correctIndex": 2,
+      "explanation": "x = 125 - 45 = 80."
+    },
+    {
+      "text": "x - 95 = 205 tenglamani yeching:",
+      "options": [
+        "110",
+        "300",
+        "290",
+        "310"
+      ],
+      "correctIndex": 1,
+      "explanation": "x = 205 + 95 = 300."
+    },
+    {
+      "text": "520 - x = 320 tenglamani yeching:",
+      "options": [
+        "840",
+        "220",
+        "180",
+        "200"
+      ],
+      "correctIndex": 3,
+      "explanation": "x = 520 - 320 = 200."
+    },
+    {
+      "text": "175 + x = 500 tenglamani yeching:",
+      "options": [
+        "325",
+        "335",
+        "675",
+        "225"
+      ],
+      "correctIndex": 0,
+      "explanation": "x = 500 - 175 = 325."
+    },
+    {
+      "text": "x - 240 = 360 tenglamani yeching:",
+      "options": [
+        "120",
+        "500",
+        "600",
+        "620"
+      ],
+      "correctIndex": 2,
+      "explanation": "x = 360 + 240 = 600."
+    },
+    {
+      "text": "750 - x = 250 tenglamani yeching:",
+      "options": [
+        "1000",
+        "500",
+        "450",
+        "550"
+      ],
+      "correctIndex": 1,
+      "explanation": "x = 750 - 250 = 500."
+    },
+    {
+      "text": "x + 300 = 900 tenglamani yeching:",
+      "options": [
+        "1200",
+        "500",
+        "600",
+        "700"
+      ],
+      "correctIndex": 2,
+      "explanation": "x = 900 - 300 = 600."
+    },
+    {
+      "text": "x - 420 = 180 tenglamani yeching:",
+      "options": [
+        "240",
+        "500",
+        "700",
+        "600"
+      ],
+      "correctIndex": 3,
+      "explanation": "x = 180 + 420 = 600."
+    },
+    {
+      "text": "640 - x = 140 tenglamani yeching:",
+      "options": [
+        "500",
+        "780",
+        "400",
+        "540"
+      ],
+      "correctIndex": 0,
+      "explanation": "x = 640 - 140 = 500."
+    },
+    {
+      "text": "x = 50 qiymati qaysi tenglamaning yechimi?",
+      "options": [
+        "x - 50 = 100",
+        "x + 150 = 200",
+        "200 - x = 100",
+        "x + 50 = 150"
+      ],
+      "correctIndex": 1,
+      "explanation": "50 + 150 = 200 to‘g‘ri."
+    },
+    {
+      "text": "x = 100 qiymati qaysi tenglamaning yechimi?",
+      "options": [
+        "x + 40 = 100",
+        "150 - x = 100",
+        "x - 40 = 60",
+        "x - 60 = 100"
+      ],
+      "correctIndex": 2,
+      "explanation": "100 - 40 = 60."
+    },
+    {
+      "text": "Son o‘yladim, unga 120 qo‘shsam 300 chiqdi. Qaysi tenglama mos?",
+      "options": [
+        "x - 120 = 300",
+        "300 + 120 = x",
+        "120 - x = 300",
+        "x + 120 = 300"
+      ],
+      "correctIndex": 3,
+      "explanation": "Noma’lum songa 120 qo‘shilgan: x + 120 = 300."
+    },
+    {
+      "text": "Savatda x ta olma bor edi, 35 tasi yeyilgach 65 ta qoldi. x necha?",
+      "options": [
+        "100",
+        "30",
+        "90",
+        "110"
+      ],
+      "correctIndex": 0,
+      "explanation": "x - 35 = 65 -> x = 100."
+    },
+    {
+      "text": "x + 285 = 500 tenglamaning ildizini toping:",
+      "options": [
+        "225",
+        "785",
+        "215",
+        "205"
+      ],
+      "correctIndex": 2,
+      "explanation": "x = 500 - 285 = 215."
+    },
+    {
+      "text": "800 - x = 365 tenglamaning ildizini toping:",
+      "options": [
+        "535",
+        "445",
+        "425",
+        "435"
+      ],
+      "correctIndex": 3,
+      "explanation": "x = 800 - 365 = 435."
+    },
+    {
+      "text": "x - 199 = 101 tenglamaning ildizini toping:",
+      "options": [
+        "98",
+        "300",
+        "200",
+        "302"
+      ],
+      "correctIndex": 1,
+      "explanation": "x = 101 + 199 = 300."
+    }
+  ]
+}

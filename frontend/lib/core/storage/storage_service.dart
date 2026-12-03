@@ -174,6 +174,78 @@ class StorageService {
     };
   }
 
+  static String _activeTestKey(String userId, String lessonId) =>
+      'active_lesson_test_v1_${userId}_$lessonId';
+
+  static String _latestActiveLessonKey(String userId) =>
+      'active_lesson_last_v1_$userId';
+
+  static Future<void> saveActiveLessonTest({
+    required String userId,
+    required String lessonId,
+    String? attemptId,
+    required Map<String, int> answers,
+    int step = 4,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final payload = {
+        'userId': userId,
+        'lessonId': lessonId,
+        'attemptId': attemptId,
+        'step': step,
+        'answers': answers,
+        'updatedAt': DateTime.now().toIso8601String(),
+      };
+      await prefs.setString(_activeTestKey(userId, lessonId), jsonEncode(payload));
+      await prefs.setString(_latestActiveLessonKey(userId), lessonId);
+    } catch (_) {}
+  }
+
+  static Future<Map<String, dynamic>?> getActiveLessonTest({
+    required String userId,
+    required String lessonId,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_activeTestKey(userId, lessonId));
+      if (raw == null || raw.isEmpty) return null;
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) {
+        return decoded;
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> clearActiveLessonTest({
+    required String userId,
+    required String lessonId,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_activeTestKey(userId, lessonId));
+      final latest = prefs.getString(_latestActiveLessonKey(userId));
+      if (latest == lessonId) {
+        await prefs.remove(_latestActiveLessonKey(userId));
+      }
+    } catch (_) {}
+  }
+
+  static Future<String?> getLatestActiveLessonId(String userId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final lessonId = prefs.getString(_latestActiveLessonKey(userId));
+      if (lessonId == null || lessonId.isEmpty) return null;
+      final active = await getActiveLessonTest(userId: userId, lessonId: lessonId);
+      return active != null ? lessonId : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Future<void> clear() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();

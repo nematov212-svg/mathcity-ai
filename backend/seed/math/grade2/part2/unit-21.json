@@ -1,0 +1,291 @@
+{
+  "order": 21,
+  "bookNumber": 62,
+  "unitType": "LESSON",
+  "title": "Metr, detsimetr, santimetr (4)",
+  "emoji": "🏗️",
+  "shortDesc": "Darslik: 62-dars · Uzunlik birliklari bo‘yicha amaliy masalalar va taqqoslashlar",
+  "intro": "Endi uzunlik o‘lchovlarini real hayotiy masalalarda qo‘llaymiz: masofa, bo‘y, mato, sakrash va arqon masalalarini yechamiz!",
+  "keyPoints": [
+    "Masaladagi barcha o‘lchovlar bir xil birlikda bo‘lishini tekshiring.",
+    "Masofa farqini topishda kattadan kichikni ayiramiz.",
+    "Jami uzunlikni topishda barcha bo‘laklarni qo‘shamiz."
+  ],
+  "miniExample": {
+    "emojis": "🐸 1 m 20 sm + 85 sm = 2 m 5 sm",
+    "text": "Qurbaqa 1-sakrashda 120 sm, 2-sakrashda 85 sm sakradi — jami 205 sm = 2 m 5 sm!"
+  },
+  "textExplanation": "### Uzunlik masalalari\nHar doim birliklarga qarang! Agar biri metrda, ikkinchisi santimetrda berilgan bo‘lsa, avval ikkalasini ham santimetrga (yoki detsimetrga) o‘tkazing.",
+  "examples": [
+    {
+      "title": "Bo‘y o‘lchash",
+      "problem": "Jasur bo‘yi 1 m 34 sm, ukasiniki 98 sm. Jasur necha sm baland?",
+      "solution": "134 - 98 = 36 sm baland."
+    },
+    {
+      "title": "Mato masalasi",
+      "problem": "5 m matodan 2 m 30 sm ko‘ylakka, 1 m 70 sm shimga ketdi. Necha m qoldi?",
+      "solution": "Ishlatildi: 230+170=400 sm = 4 m. Qoldi: 5 - 4 = 1 m."
+    }
+  ],
+  "xpReward": 90,
+  "coinReward": 10,
+  "estMinutes": 7,
+  "practice": [
+    {
+      "text": "Olimning bo‘yi 1 m 28 sm, Aliniki 1 m 19 sm. Olim necha sm baland?",
+      "options": [
+        "9 sm",
+        "11 sm",
+        "19 sm",
+        "7 sm"
+      ],
+      "correctIndex": 0,
+      "explanation": "128 - 119 = 9 sm."
+    },
+    {
+      "text": "3 m simdan 1 m 40 sm kesib olindi. Necha sm qoldi?",
+      "options": [
+        "260 sm",
+        "160 sm",
+        "140 sm",
+        "240 sm"
+      ],
+      "correctIndex": 1,
+      "explanation": "300 - 140 = 160 sm."
+    },
+    {
+      "text": "Sportchi uzunlikka 2 m 45 sm, ikkinchisi 2 m 30 sm sakradi. Farq necha sm?",
+      "options": [
+        "25 sm",
+        "75 sm",
+        "15 sm",
+        "5 sm"
+      ],
+      "correctIndex": 2,
+      "explanation": "245 - 230 = 15 sm."
+    }
+  ],
+  "test": [
+    {
+      "text": "Madinaning bo‘yi 1 m 32 sm, singlisiniki 96 sm. Madina necha sm baland?",
+      "options": [
+        "46 sm",
+        "26 sm",
+        "44 sm",
+        "36 sm"
+      ],
+      "correctIndex": 3,
+      "explanation": "132 - 96 = 36 sm."
+    },
+    {
+      "text": "5 m lentadan 1 m 80 sm va 2 m 20 sm kesildi. Qancha lenta qoldi?",
+      "options": [
+        "1 m",
+        "2 m",
+        "1 m 20 sm",
+        "80 sm"
+      ],
+      "correctIndex": 0,
+      "explanation": "180+220=400 sm = 4 m; 5-4=1 m."
+    },
+    {
+      "text": "Birinchi taxta 2 m 40 sm, ikkinchisi undan 70 sm uzun. Ikkinchi taxta uzunligi:",
+      "options": [
+        "1 m 70 sm",
+        "2 m 90 sm",
+        "3 m 10 sm",
+        "3 m 20 sm"
+      ],
+      "correctIndex": 2,
+      "explanation": "240 + 70 = 310 sm = 3 m 10 sm."
+    },
+    {
+      "text": "Qalam 18 sm, chizg‘ich 3 dm. Chizg‘ich qalamdan necha sm uzun?",
+      "options": [
+        "15 sm",
+        "12 sm",
+        "22 sm",
+        "8 sm"
+      ],
+      "correctIndex": 1,
+      "explanation": "3 dm = 30 sm; 30 - 18 = 12 sm."
+    },
+    {
+      "text": "Stolning bo‘yi 1 m 20 sm, eni 80 sm. Bo‘yi enidan necha sm uzun?",
+      "options": [
+        "20 sm",
+        "60 sm",
+        "1 m",
+        "40 sm"
+      ],
+      "correctIndex": 3,
+      "explanation": "120 - 80 = 40 sm."
+    },
+    {
+      "text": "Daraxtning bo‘yi 4 m, ustuni esa 2 m 50 sm. Daraxt qancha baland?",
+      "options": [
+        "2 m 50 sm",
+        "1 m 30 sm",
+        "2 m",
+        "1 m 50 sm"
+      ],
+      "correctIndex": 3,
+      "explanation": "400 - 250 = 150 sm = 1 m 50 sm."
+    },
+    {
+      "text": "4 m 50 sm + 2 m 50 sm uzunlik necha metrga teng?",
+      "options": [
+        "6 m",
+        "7 m",
+        "6 m 50 sm",
+        "8 m"
+      ],
+      "correctIndex": 1,
+      "explanation": "450 + 250 = 700 sm = 7 m."
+    },
+    {
+      "text": "10 m ipdan 3 m 45 sm ishlatildi. Qolgan ip uzunligi:",
+      "options": [
+        "7 m 55 sm",
+        "6 m 45 sm",
+        "7 m 45 sm",
+        "6 m 55 sm"
+      ],
+      "correctIndex": 3,
+      "explanation": "1000 - 345 = 655 sm = 6 m 55 sm."
+    },
+    {
+      "text": "Toshbaqa 1-daqiqada 80 sm, 2-daqiqada 1 m 20 sm yurdi. Jami necha m yurdi?",
+      "options": [
+        "1 m 80 sm",
+        "2 m",
+        "2 m 20 sm",
+        "3 m"
+      ],
+      "correctIndex": 1,
+      "explanation": "80 + 120 = 200 sm = 2 m."
+    },
+    {
+      "text": "Bolalar 4 m 60 sm masofaga yugurib, yana 2 m 40 sm yurishdi. Jami masofa:",
+      "options": [
+        "6 m 20 sm",
+        "7 m 20 sm",
+        "7 m",
+        "6 m"
+      ],
+      "correctIndex": 2,
+      "explanation": "460 + 240 = 700 sm = 7 m."
+    },
+    {
+      "text": "Eshikning balandligi 2 m, derazaniki 1 m 40 sm. Farqi qancha?",
+      "options": [
+        "40 sm",
+        "80 sm",
+        "60 sm",
+        "1 m 60 sm"
+      ],
+      "correctIndex": 2,
+      "explanation": "200 - 140 = 60 sm."
+    },
+    {
+      "text": "Ikki qadamimiz 1 m 10 sm. 4 qadamimiz necha sm bo‘ladi?",
+      "options": [
+        "220 sm",
+        "110 sm",
+        "200 sm",
+        "240 sm"
+      ],
+      "correctIndex": 0,
+      "explanation": "110 + 110 = 220 sm."
+    },
+    {
+      "text": "6 dm + 1 m 4 dm = ? (m da)",
+      "options": [
+        "1 m 10 dm",
+        "2 m",
+        "3 m",
+        "20 m"
+      ],
+      "correctIndex": 1,
+      "explanation": "6 + 14 = 20 dm = 2 m."
+    },
+    {
+      "text": "5 m 15 sm ... 515 sm taqqoslang:",
+      "options": [
+        ">",
+        "<",
+        "=",
+        "+"
+      ],
+      "correctIndex": 2,
+      "explanation": "5 m 15 sm = 515 sm."
+    },
+    {
+      "text": "3 m 9 sm ... 39 dm taqqoslang:",
+      "options": [
+        "<",
+        ">",
+        "=",
+        "-"
+      ],
+      "correctIndex": 0,
+      "explanation": "309 sm < 390 sm."
+    },
+    {
+      "text": "Kuzda daraxt 2 m 40 sm edi, bahorda 35 sm o‘sdi. Bo‘yi qancha bo‘ldi?",
+      "options": [
+        "2 m 75 sm",
+        "2 m 5 sm",
+        "2 m 85 sm",
+        "3 m 15 sm"
+      ],
+      "correctIndex": 0,
+      "explanation": "240 + 35 = 275 sm = 2 m 75 sm."
+    },
+    {
+      "text": "8 dm uzunlikdagi tasmadan 25 sm qirqildi. Necha sm qoldi?",
+      "options": [
+        "65 sm",
+        "55 sm",
+        "45 sm",
+        "17 sm"
+      ],
+      "correctIndex": 1,
+      "explanation": "80 - 25 = 55 sm."
+    },
+    {
+      "text": "Uchta tayoqcha uzunligi: 40 sm, 30 sm, 30 sm. Hammasi necha metr?",
+      "options": [
+        "10 m",
+        "100 m",
+        "90 sm",
+        "1 m"
+      ],
+      "correctIndex": 3,
+      "explanation": "40+30+30 = 100 sm = 1 m."
+    },
+    {
+      "text": "6 m arqon teng ikkiga bo‘lindi. Har bir bo‘lak necha dm?",
+      "options": [
+        "3 dm",
+        "300 dm",
+        "30 dm",
+        "60 dm"
+      ],
+      "correctIndex": 2,
+      "explanation": "6 m / 2 = 3 m = 30 dm."
+    },
+    {
+      "text": "1 m 5 sm + 95 sm necha metr?",
+      "options": [
+        "2 m",
+        "1 m 10 sm",
+        "2 m 5 sm",
+        "3 m"
+      ],
+      "correctIndex": 0,
+      "explanation": "105 + 95 = 200 sm = 2 m."
+    }
+  ]
+}

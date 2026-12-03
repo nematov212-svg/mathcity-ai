@@ -1,0 +1,291 @@
+{
+  "order": 16,
+  "bookNumber": 57,
+  "unitType": "LESSON",
+  "title": "Masalalar yechish",
+  "emoji": "📝",
+  "shortDesc": "Darslik: 57-dars · Uch xonali sonlar bilan bir va ikki amalli matnli masalalarni yechish",
+  "intro": "Matnli masalani yechish uchun avval nima ma’lum va nimani topish kerakligini aniqlaymiz. \"Ortiq\", \"jami\" — qo‘shish; \"kam\", \"qoldi\" — ayirishni bildiradi.",
+  "keyPoints": [
+    "Birinchi navbatda masala shartini diqqat bilan o‘qing.",
+    "\"... ta ortiq\" bo‘lsa qo‘shamiz, \"... ta kam\" bo‘lsa ayiramiz.",
+    "Ikki amalli masalada avval oraliq savolga javob topib, keyin asosiy savolni yechamiz."
+  ],
+  "miniExample": {
+    "emojis": "🍎 240 + (240 - 60) = 420",
+    "text": "1-savatda 240 ta, 2-savatda undan 60 ta kam (180 ta) olma bor. Jami: 240 + 180 = 420 ta!"
+  },
+  "textExplanation": "### Ikki amalli masala rejasi\n1) Ikkinchi kattalikni topish (masalan: 1-savatdan 50 ta ko‘p yoki kam).\n2) Ikkala kattalikning jami yig‘indisini yoki farqini topish.",
+  "examples": [
+    {
+      "title": "Ikki amalli masala",
+      "problem": "Alida 230 ta, Valida undan 70 ta ko‘p marka bor. Ikkalasida jami nechta?",
+      "solution": "1) Valida: 230 + 70 = 300. 2) Jami: 230 + 300 = 530."
+    },
+    {
+      "title": "Qoldiq topish",
+      "problem": "Kutubxonaga 450 ta kitob keltirildi. 120 tasi 1-sinfga, 130 tasi 2-sinfga berildi. Nechta qoldi?",
+      "solution": "Berildi: 120 + 130 = 250. Qoldi: 450 - 250 = 200."
+    }
+  ],
+  "xpReward": 90,
+  "coinReward": 10,
+  "estMinutes": 8,
+  "practice": [
+    {
+      "text": "1-kun 140 ta, 2-kun undan 60 ta ko‘p bilet sotildi. 2-kun nechta sotilgan?",
+      "options": [
+        "200",
+        "80",
+        "160",
+        "220"
+      ],
+      "correctIndex": 0,
+      "explanation": "140 + 60 = 200 ta bilet."
+    },
+    {
+      "text": "Bog‘da 320 ta olma va 180 ta nok daraxti bor. Olma daraxti nokdan nechta ko‘p?",
+      "options": [
+        "500",
+        "140",
+        "160",
+        "240"
+      ],
+      "correctIndex": 1,
+      "explanation": "320 - 180 = 140 ta ko‘p."
+    },
+    {
+      "text": "Avtobusda 120 kishi bor edi. 35 tasi tushdi, 15 tasi chiqdi. Necha kishi bo‘ldi?",
+      "options": [
+        "90",
+        "110",
+        "100",
+        "140"
+      ],
+      "correctIndex": 2,
+      "explanation": "120 - 35 + 15 = 100."
+    }
+  ],
+  "test": [
+    {
+      "text": "Do‘konda 345 kg guruch va undan 125 kg kam mosh bor. Do‘konda necha kg mosh bor?",
+      "options": [
+        "470",
+        "220",
+        "210",
+        "230"
+      ],
+      "correctIndex": 1,
+      "explanation": "345 - 125 = 220 kg."
+    },
+    {
+      "text": "Birinchi savatda 180 ta, ikkinchisida undan 45 ta ko‘p olma bor. Ikkalasida jami nechta olma?",
+      "options": [
+        "405",
+        "225",
+        "315",
+        "395"
+      ],
+      "correctIndex": 0,
+      "explanation": "2-savat: 180+45=225. Jami: 180+225=405."
+    },
+    {
+      "text": "Maktabda 450 o‘quvchi bor. 210 nafari qizlar, qolgani o‘g‘il bolalar. O‘g‘il bolalar nechta?",
+      "options": [
+        "250",
+        "230",
+        "660",
+        "240"
+      ],
+      "correctIndex": 3,
+      "explanation": "450 - 210 = 240."
+    },
+    {
+      "text": "Po‘lat 260 betlik kitobning 1-kun 85 betini, 2-kun 75 betini o‘qidi. Necha bet qoldi?",
+      "options": [
+        "160",
+        "110",
+        "100",
+        "90"
+      ],
+      "correctIndex": 2,
+      "explanation": "85+75=160; 260-160=100 bet."
+    },
+    {
+      "text": "Katta bog‘da 320 ta chinor, undan 110 ta kam archa ekildi. Jami nechta daraxt ekildi?",
+      "options": [
+        "210",
+        "430",
+        "530",
+        "540"
+      ],
+      "correctIndex": 2,
+      "explanation": "Archa: 320-110=210; Jami: 320+210=530."
+    },
+    {
+      "text": "Omborda 600 ta g‘isht bor edi. Ertalab 180 ta, tushdan keyin 220 ta olindi. Nechta qoldi?",
+      "options": [
+        "400",
+        "200",
+        "220",
+        "180"
+      ],
+      "correctIndex": 1,
+      "explanation": "180+220=400; 600-400=200."
+    },
+    {
+      "text": "Birinchi jo‘yakda 245 ta, ikkinchisida 155 ta qulupnay terildi. Uchinchi jo‘yakda esa ikkalasining yig‘indisidan 100 ta kam terildi. Uchinchi jo‘yakda nechta?",
+      "options": [
+        "300",
+        "400",
+        "500",
+        "200"
+      ],
+      "correctIndex": 0,
+      "explanation": "245+155=400; 400-100=300."
+    },
+    {
+      "text": "Layloda 420 so‘m, Dilnozada 280 so‘m bor. Layloning puli Dilnozanikidan qancha ko‘p?",
+      "options": [
+        "700",
+        "160",
+        "240",
+        "140"
+      ],
+      "correctIndex": 3,
+      "explanation": "420 - 280 = 140 so‘m."
+    },
+    {
+      "text": "Yuk mashinasi 375 km yo‘l yurishi kerak. U 195 km yurdi. Yana necha km qoldi?",
+      "options": [
+        "190",
+        "180",
+        "570",
+        "280"
+      ],
+      "correctIndex": 1,
+      "explanation": "375 - 195 = 180 km."
+    },
+    {
+      "text": "Fermer 240 litr sutni ertalab va 160 litrni kechqurun sog‘di. 310 litr sotildi. Necha litr qoldi?",
+      "options": [
+        "400",
+        "90",
+        "110",
+        "80"
+      ],
+      "correctIndex": 1,
+      "explanation": "240+160=400; 400-310=90 litr."
+    },
+    {
+      "text": "Bir qutida 165 ta, ikkinchisida 235 ta qalam bor. Jami qalamlar sonini toping:",
+      "options": [
+        "390",
+        "410",
+        "300",
+        "400"
+      ],
+      "correctIndex": 3,
+      "explanation": "165 + 235 = 400."
+    },
+    {
+      "text": "Bog‘bon 520 ta lola va undan 140 ta ko‘p atirgul ekdi. Nechta atirgul ekilgan?",
+      "options": [
+        "660",
+        "380",
+        "640",
+        "680"
+      ],
+      "correctIndex": 0,
+      "explanation": "520 + 140 = 660."
+    },
+    {
+      "text": "Sirkka 350 ta bola va 120 ta kattalar keldi. Bolalar kattalardan nechta ko‘p?",
+      "options": [
+        "470",
+        "220",
+        "240",
+        "230"
+      ],
+      "correctIndex": 3,
+      "explanation": "350 - 120 = 230."
+    },
+    {
+      "text": "Do‘konga 480 ta non keldi. Tushgacha 235 tasi, kechgacha 145 tasi sotildi. Nechta non qoldi?",
+      "options": [
+        "380",
+        "120",
+        "100",
+        "90"
+      ],
+      "correctIndex": 2,
+      "explanation": "235+145=380; 480-380=100."
+    },
+    {
+      "text": "Birinchi kunda 175 ta, ikkinchi kunda 225 ta mashina o‘tdi. Ikki kunda jami nechta mashina o‘tgan?",
+      "options": [
+        "390",
+        "410",
+        "400",
+        "350"
+      ],
+      "correctIndex": 2,
+      "explanation": "175 + 225 = 400."
+    },
+    {
+      "text": "Anvarda 500 ta tanga bor edi. U 185 tasiga o‘yinchoq, 115 tasiga kitob oldi. Nechta tanga qoldi?",
+      "options": [
+        "300",
+        "210",
+        "200",
+        "190"
+      ],
+      "correctIndex": 2,
+      "explanation": "185+115=300; 500-300=200."
+    },
+    {
+      "text": "Pechda 320 ta somsa pishdi. 140 tasi go‘shtli, qolgani kartoshkali. Kartoshkali somsa nechta?",
+      "options": [
+        "180",
+        "170",
+        "190",
+        "460"
+      ],
+      "correctIndex": 0,
+      "explanation": "320 - 140 = 180."
+    },
+    {
+      "text": "Shahardagi ikki maktabdan birida 430, ikkinchisida 390 o‘quvchi bor. Jami o‘quvchilar:",
+      "options": [
+        "720",
+        "820",
+        "810",
+        "830"
+      ],
+      "correctIndex": 1,
+      "explanation": "430 + 390 = 820."
+    },
+    {
+      "text": "900 metr masofadan sportchi 565 metr yugurdi. Finishgacha necha metr qoldi?",
+      "options": [
+        "335",
+        "345",
+        "435",
+        "325"
+      ],
+      "correctIndex": 0,
+      "explanation": "900 - 565 = 335 metr."
+    },
+    {
+      "text": "150 ta oq va 250 ta qora tugma uchta qutiga solindi. Jami nechta tugma?",
+      "options": [
+        "300",
+        "350",
+        "450",
+        "400"
+      ],
+      "correctIndex": 3,
+      "explanation": "150 + 250 = 400."
+    }
+  ]
+}

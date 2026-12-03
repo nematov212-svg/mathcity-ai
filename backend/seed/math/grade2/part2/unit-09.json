@@ -1,0 +1,291 @@
+{
+  "order": 9,
+  "bookNumber": 50,
+  "unitType": "LESSON",
+  "title": "Uch xonali sonlarni qo‘shish (1)",
+  "emoji": "➕",
+  "shortDesc": "Darslik: 50-dars · Xonadan o‘tmasdan uch xonali sonlarni og‘zaki va ustun ko‘rinishida qo‘shish",
+  "intro": "Uch xonali sonlarni qo‘shganda yuzlikka yuzlik, o‘nlikka o‘nlik va birlikka birlik qo‘shiladi. Ustun usulida hisoblash esa o‘ngdan — birliklardan boshlanadi.",
+  "keyPoints": [
+    "Birliklar tagiga birlik, o‘nlik tagiga o‘nlik, yuzlik tagiga yuzlik yoziladi.",
+    "Avval birliklarni, keyin o‘nliklarni, oxirida yuzliklarni qo‘shamiz.",
+    "Masalan: 324 + 152 -> 4+2=6, 2+5=7, 3+1=4 -> 476."
+  ],
+  "miniExample": {
+    "emojis": "🧮 234 + 145 = 379",
+    "text": "200+100=300, 30+40=70, 4+5=9 -> Jami: 379!"
+  },
+  "textExplanation": "### Xonadan o‘tmasdan qo‘shish\nHar bir xona alohida qo‘shilib, 10 dan oshmasa, hech narsani yodda saqlash shart emas:\n- 412 + 235 = (400+200) + (10+30) + (2+5) = 647.",
+  "examples": [
+    {
+      "title": "Uch xonali + uch xonali",
+      "problem": "325 + 243 = ?",
+      "solution": "Birlik: 5+3=8; O‘nlik: 2+4=6; Yuzlik: 3+2=5. Javob: 568."
+    },
+    {
+      "title": "Uch xonali + ikki xonali",
+      "problem": "431 + 56 = ?",
+      "solution": "400 + (31 + 56) = 487."
+    }
+  ],
+  "xpReward": 90,
+  "coinReward": 10,
+  "estMinutes": 8,
+  "practice": [
+    {
+      "text": "Hisoblang: 213 + 145",
+      "options": [
+        "358",
+        "348",
+        "368",
+        "258"
+      ],
+      "correctIndex": 0,
+      "explanation": "213 + 145 = 358."
+    },
+    {
+      "text": "Hisoblang: 432 + 56",
+      "options": [
+        "478",
+        "488",
+        "498",
+        "588"
+      ],
+      "correctIndex": 1,
+      "explanation": "432 + 56 = 488."
+    },
+    {
+      "text": "Hisoblang: 304 + 271",
+      "options": [
+        "565",
+        "585",
+        "575",
+        "475"
+      ],
+      "correctIndex": 2,
+      "explanation": "304 + 271 = 575."
+    }
+  ],
+  "test": [
+    {
+      "text": "Hisoblang: 234 + 145",
+      "options": [
+        "389",
+        "379",
+        "369",
+        "399"
+      ],
+      "correctIndex": 1,
+      "explanation": "234 + 145 = 379."
+    },
+    {
+      "text": "Hisoblang: 312 + 246",
+      "options": [
+        "568",
+        "548",
+        "558",
+        "578"
+      ],
+      "correctIndex": 2,
+      "explanation": "312 + 246 = 558."
+    },
+    {
+      "text": "Hisoblang: 521 + 134",
+      "options": [
+        "655",
+        "665",
+        "645",
+        "675"
+      ],
+      "correctIndex": 0,
+      "explanation": "521 + 134 = 655."
+    },
+    {
+      "text": "Hisoblang: 415 + 263",
+      "options": [
+        "688",
+        "668",
+        "698",
+        "678"
+      ],
+      "correctIndex": 3,
+      "explanation": "415 + 263 = 678."
+    },
+    {
+      "text": "Hisoblang: 612 + 254",
+      "options": [
+        "876",
+        "856",
+        "866",
+        "886"
+      ],
+      "correctIndex": 2,
+      "explanation": "612 + 254 = 866."
+    },
+    {
+      "text": "Hisoblang: 142 + 325",
+      "options": [
+        "467",
+        "477",
+        "457",
+        "487"
+      ],
+      "correctIndex": 0,
+      "explanation": "142 + 325 = 467."
+    },
+    {
+      "text": "Hisoblang: 351 + 427",
+      "options": [
+        "788",
+        "768",
+        "798",
+        "778"
+      ],
+      "correctIndex": 3,
+      "explanation": "351 + 427 = 778."
+    },
+    {
+      "text": "Hisoblang: 713 + 142",
+      "options": [
+        "865",
+        "845",
+        "855",
+        "875"
+      ],
+      "correctIndex": 2,
+      "explanation": "713 + 142 = 855."
+    },
+    {
+      "text": "Hisoblang: 224 + 543",
+      "options": [
+        "777",
+        "767",
+        "757",
+        "787"
+      ],
+      "correctIndex": 1,
+      "explanation": "224 + 543 = 767."
+    },
+    {
+      "text": "Hisoblang: 116 + 472",
+      "options": [
+        "598",
+        "588",
+        "578",
+        "608"
+      ],
+      "correctIndex": 1,
+      "explanation": "116 + 472 = 588."
+    },
+    {
+      "text": "Hisoblang: 432 + 54",
+      "options": [
+        "496",
+        "486",
+        "476",
+        "506"
+      ],
+      "correctIndex": 1,
+      "explanation": "432 + 54 = 486."
+    },
+    {
+      "text": "Hisoblang: 621 + 47",
+      "options": [
+        "668",
+        "678",
+        "658",
+        "688"
+      ],
+      "correctIndex": 0,
+      "explanation": "621 + 47 = 668."
+    },
+    {
+      "text": "Hisoblang: 514 + 75",
+      "options": [
+        "589",
+        "599",
+        "579",
+        "609"
+      ],
+      "correctIndex": 0,
+      "explanation": "514 + 75 = 589."
+    },
+    {
+      "text": "Hisoblang: 320 + 450",
+      "options": [
+        "770",
+        "780",
+        "760",
+        "790"
+      ],
+      "correctIndex": 0,
+      "explanation": "320 + 450 = 770."
+    },
+    {
+      "text": "Hisoblang: 230 + 540",
+      "options": [
+        "780",
+        "760",
+        "790",
+        "770"
+      ],
+      "correctIndex": 3,
+      "explanation": "230 + 540 = 770."
+    },
+    {
+      "text": "Hisoblang: 405 + 234",
+      "options": [
+        "649",
+        "639",
+        "629",
+        "659"
+      ],
+      "correctIndex": 1,
+      "explanation": "405 + 234 = 639."
+    },
+    {
+      "text": "Hisoblang: 302 + 185",
+      "options": [
+        "497",
+        "477",
+        "507",
+        "487"
+      ],
+      "correctIndex": 3,
+      "explanation": "302 + 185 = 487."
+    },
+    {
+      "text": "Hisoblang: 510 + 208",
+      "options": [
+        "728",
+        "708",
+        "718",
+        "738"
+      ],
+      "correctIndex": 2,
+      "explanation": "510 + 208 = 718."
+    },
+    {
+      "text": "Maktab kutubxonasida 234 ta o‘zbek va 142 ta ingliz tilidagi kitob bor. Jami nechta kitob bor?",
+      "options": [
+        "366",
+        "386",
+        "276",
+        "376"
+      ],
+      "correctIndex": 3,
+      "explanation": "234 + 142 = 376."
+    },
+    {
+      "text": "Bog‘ga birinchi kuni 315 ta, ikkinchi kuni 243 ta ko‘chat ekildi. Jami nechta ko‘chat ekilgan?",
+      "options": [
+        "548",
+        "568",
+        "558",
+        "458"
+      ],
+      "correctIndex": 2,
+      "explanation": "315 + 243 = 558."
+    }
+  ]
+}

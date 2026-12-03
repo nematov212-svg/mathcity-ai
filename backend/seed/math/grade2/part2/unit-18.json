@@ -1,0 +1,291 @@
+{
+  "order": 18,
+  "bookNumber": 59,
+  "unitType": "LESSON",
+  "title": "Metr, detsimetr, santimetr (1)",
+  "emoji": "📏",
+  "shortDesc": "Darslik: 59-dars · Uzunlik birliklari orasidagi bog‘lanish: 1 m = 10 dm = 100 sm",
+  "intro": "Xonaning bo‘yini metr (m) da, kitobni detsimetr (dm) da, qalamni esa santimetr (sm) da o‘lchash qulay. Ularning bir-biriga qanday aylanishini bilib olamiz!",
+  "keyPoints": [
+    "1 metr = 10 detsimetr = 100 santimetr.",
+    "1 detsimetr = 10 santimetr.",
+    "Katta birlikdan kichigiga o‘tishda 10 ga yoki 100 ga ko‘paytiramiz."
+  ],
+  "miniExample": {
+    "emojis": "📏 1 m = 10 dm = 100 sm",
+    "text": "2 metr = 20 detsimetr = 200 santimetr!"
+  },
+  "textExplanation": "### Uzunlik birliklari zinapoyasi\n1 m = 10 dm\n1 dm = 10 sm\n1 m = 100 sm\nMasalan: 3 m = 300 sm; 5 dm = 50 sm.",
+  "examples": [
+    {
+      "title": "Metrdan detsimetrga",
+      "problem": "4 m necha dm bo‘ladi?",
+      "solution": "1 m = 10 dm bo‘lgani uchun 4 m = 40 dm."
+    },
+    {
+      "title": "Metrdan santimetrga",
+      "problem": "3 m necha sm bo‘ladi?",
+      "solution": "1 m = 100 sm bo‘lgani uchun 3 m = 300 sm."
+    }
+  ],
+  "xpReward": 90,
+  "coinReward": 10,
+  "estMinutes": 8,
+  "practice": [
+    {
+      "text": "1 m necha dm?",
+      "options": [
+        "10 dm",
+        "100 dm",
+        "1 dm",
+        "20 dm"
+      ],
+      "correctIndex": 0,
+      "explanation": "1 metrda 10 ta detsimetr bor."
+    },
+    {
+      "text": "1 m necha sm?",
+      "options": [
+        "10 sm",
+        "100 sm",
+        "1000 sm",
+        "50 sm"
+      ],
+      "correctIndex": 1,
+      "explanation": "1 metr = 100 santimetr."
+    },
+    {
+      "text": "4 dm necha sm?",
+      "options": [
+        "400 sm",
+        "4 sm",
+        "40 sm",
+        "14 sm"
+      ],
+      "correctIndex": 2,
+      "explanation": "1 dm = 10 sm, demak 4 dm = 40 sm."
+    }
+  ],
+  "test": [
+    {
+      "text": "1 m necha dm?",
+      "options": [
+        "10 dm",
+        "100 dm",
+        "5 dm",
+        "20 dm"
+      ],
+      "correctIndex": 0,
+      "explanation": "1 m = 10 dm."
+    },
+    {
+      "text": "1 dm necha sm?",
+      "options": [
+        "100 sm",
+        "1 sm",
+        "10 sm",
+        "5 sm"
+      ],
+      "correctIndex": 2,
+      "explanation": "1 dm = 10 sm."
+    },
+    {
+      "text": "1 m necha sm?",
+      "options": [
+        "100 sm",
+        "10 sm",
+        "1000 sm",
+        "200 sm"
+      ],
+      "correctIndex": 0,
+      "explanation": "1 m = 100 sm."
+    },
+    {
+      "text": "3 m necha dm?",
+      "options": [
+        "300 dm",
+        "3 dm",
+        "30 dm",
+        "13 dm"
+      ],
+      "correctIndex": 2,
+      "explanation": "3 × 10 = 30 dm."
+    },
+    {
+      "text": "6 m necha sm?",
+      "options": [
+        "600 sm",
+        "60 sm",
+        "6 sm",
+        "6000 sm"
+      ],
+      "correctIndex": 0,
+      "explanation": "6 × 100 = 600 sm."
+    },
+    {
+      "text": "50 dm necha m ga teng?",
+      "options": [
+        "5 m",
+        "50 m",
+        "500 m",
+        "15 m"
+      ],
+      "correctIndex": 0,
+      "explanation": "50 dm = 5 m."
+    },
+    {
+      "text": "400 sm necha m ga teng?",
+      "options": [
+        "40 m",
+        "400 m",
+        "4 m",
+        "14 m"
+      ],
+      "correctIndex": 2,
+      "explanation": "400 sm = 4 m."
+    },
+    {
+      "text": "7 dm necha sm?",
+      "options": [
+        "700 sm",
+        "70 sm",
+        "7 sm",
+        "17 sm"
+      ],
+      "correctIndex": 1,
+      "explanation": "7 × 10 = 70 sm."
+    },
+    {
+      "text": "80 sm necha dm?",
+      "options": [
+        "80 dm",
+        "8 dm",
+        "800 dm",
+        "18 dm"
+      ],
+      "correctIndex": 1,
+      "explanation": "80 sm = 8 dm."
+    },
+    {
+      "text": "9 m necha dm?",
+      "options": [
+        "900 dm",
+        "90 dm",
+        "9 dm",
+        "19 dm"
+      ],
+      "correctIndex": 1,
+      "explanation": "9 m = 90 dm."
+    },
+    {
+      "text": "2 m va 200 sm dan qaysi biri katta?",
+      "options": [
+        "2 m katta",
+        "200 sm katta",
+        "Bilish qiyin",
+        "Teng (=)"
+      ],
+      "correctIndex": 3,
+      "explanation": "2 m = 200 sm, demak teng."
+    },
+    {
+      "text": "5 dm ... 45 sm taqqoslang:",
+      "options": [
+        "<",
+        "=",
+        "+",
+        ">"
+      ],
+      "correctIndex": 3,
+      "explanation": "5 dm = 50 sm > 45 sm."
+    },
+    {
+      "text": "1 m ... 90 sm taqqoslang:",
+      "options": [
+        "<",
+        "=",
+        ">",
+        "-"
+      ],
+      "correctIndex": 2,
+      "explanation": "100 sm > 90 sm."
+    },
+    {
+      "text": "30 dm ... 3 m taqqoslang:",
+      "options": [
+        ">",
+        "<",
+        "+",
+        "="
+      ],
+      "correctIndex": 3,
+      "explanation": "30 dm = 3 m."
+    },
+    {
+      "text": "10 dm dan 3 dm ni ayiring:",
+      "options": [
+        "7 dm",
+        "70 dm",
+        "13 dm",
+        "7 sm"
+      ],
+      "correctIndex": 0,
+      "explanation": "10 - 3 = 7 dm."
+    },
+    {
+      "text": "1 m dan 40 sm ni ayirsak necha sm qoladi?",
+      "options": [
+        "40 sm",
+        "60 sm",
+        "50 sm",
+        "140 sm"
+      ],
+      "correctIndex": 1,
+      "explanation": "100 sm - 40 sm = 60 sm."
+    },
+    {
+      "text": "1 m dan 3 dm ni ayirsak necha dm qoladi?",
+      "options": [
+        "70 dm",
+        "7 dm",
+        "97 dm",
+        "3 dm"
+      ],
+      "correctIndex": 1,
+      "explanation": "10 dm - 3 dm = 7 dm."
+    },
+    {
+      "text": "Qalamning uzunligi taxminan qancha bo‘ladi?",
+      "options": [
+        "15 m",
+        "150 dm",
+        "15 sm",
+        "1 m"
+      ],
+      "correctIndex": 2,
+      "explanation": "Qalam santimetrda o‘lchanadi (~15 sm)."
+    },
+    {
+      "text": "Sinf xonasining bo‘yi qaysi birlikda o‘lchanadi?",
+      "options": [
+        "Millimetrda",
+        "Grammda",
+        "Sekundda",
+        "Metrda"
+      ],
+      "correctIndex": 3,
+      "explanation": "Xona uzunligi metr (m) da o‘lchanadi."
+    },
+    {
+      "text": "8 m necha sm ga teng?",
+      "options": [
+        "80 sm",
+        "8 dm",
+        "180 sm",
+        "800 sm"
+      ],
+      "correctIndex": 3,
+      "explanation": "8 m = 800 sm."
+    }
+  ]
+}

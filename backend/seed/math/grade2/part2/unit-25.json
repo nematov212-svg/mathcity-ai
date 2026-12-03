@@ -1,0 +1,291 @@
+{
+  "order": 25,
+  "bookNumber": 66,
+  "unitType": "LESSON",
+  "title": "Qo‘shish va ayirish operatsiyalari, ularning bog‘liqligi (2)",
+  "emoji": "🧩",
+  "shortDesc": "Darslik: 66-dars · Kamayuvchi, ayriluvchi va ayirma orasidagi bog‘lanish",
+  "intro": "Ayirishda uchta had bor: kamayuvchi, ayriluvchi va ayirma. Ularning birortasi yashirinsa, qo‘shish yoki ayirish yordamida osongina topamiz!",
+  "keyPoints": [
+    "Kamayuvchi - Ayriluvchi = Ayirma.",
+    "Kamayuvchi = Ayriluvchi + Ayirma.",
+    "Ayriluvchi = Kamayuvchi - Ayirma."
+  ],
+  "miniExample": {
+    "emojis": "🧩 ? - 40 = 60 -> 40 + 60 = 100",
+    "text": "Kamayuvchini topish uchun ayriluvchiga ayirmani qo‘shamiz: 40 + 60 = 100!"
+  },
+  "textExplanation": "### Kamayuvchi va ayriluvchi\n1) Agar boshidagi son yo‘q bo‘lsa (? - 120 = 280) -> qo‘shamiz: 120 + 280 = 400.\n2) Agar o‘rtadagi son yo‘q bo‘lsa (400 - ? = 280) -> ayiramiz: 400 - 280 = 120.",
+  "examples": [
+    {
+      "title": "Kamayuvchini topish",
+      "problem": "... - 150 = 250",
+      "solution": "250 + 150 = 400."
+    },
+    {
+      "title": "Ayriluvchini topish",
+      "problem": "500 - ... = 320",
+      "solution": "500 - 320 = 180."
+    }
+  ],
+  "xpReward": 90,
+  "coinReward": 10,
+  "estMinutes": 7,
+  "practice": [
+    {
+      "text": "... - 140 = 260 kamayuvchini toping:",
+      "options": [
+        "400",
+        "120",
+        "300",
+        "420"
+      ],
+      "correctIndex": 0,
+      "explanation": "260 + 140 = 400."
+    },
+    {
+      "text": "450 - ... = 200 ayriluvchini toping:",
+      "options": [
+        "650",
+        "250",
+        "150",
+        "350"
+      ],
+      "correctIndex": 1,
+      "explanation": "450 - 200 = 250."
+    },
+    {
+      "text": "Ayriluvchi 80, ayirma 120. Kamayuvchi necha?",
+      "options": [
+        "40",
+        "180",
+        "200",
+        "220"
+      ],
+      "correctIndex": 2,
+      "explanation": "80 + 120 = 200."
+    }
+  ],
+  "test": [
+    {
+      "text": "... - 120 = 280 tushib qolgan sonni toping:",
+      "options": [
+        "400",
+        "160",
+        "300",
+        "380"
+      ],
+      "correctIndex": 0,
+      "explanation": "280 + 120 = 400."
+    },
+    {
+      "text": "600 - ... = 250 tushib qolgan sonni toping:",
+      "options": [
+        "850",
+        "450",
+        "350",
+        "250"
+      ],
+      "correctIndex": 2,
+      "explanation": "600 - 250 = 350."
+    },
+    {
+      "text": "Kamayuvchi 500, ayirma 180. Ayriluvchini toping:",
+      "options": [
+        "320",
+        "680",
+        "420",
+        "220"
+      ],
+      "correctIndex": 0,
+      "explanation": "500 - 180 = 320."
+    },
+    {
+      "text": "Ayriluvchi 145, ayirma 255. Kamayuvchini toping:",
+      "options": [
+        "110",
+        "400",
+        "390",
+        "410"
+      ],
+      "correctIndex": 1,
+      "explanation": "145 + 255 = 400."
+    },
+    {
+      "text": "... - 75 = 125 tenglikni yeching:",
+      "options": [
+        "50",
+        "190",
+        "210",
+        "200"
+      ],
+      "correctIndex": 3,
+      "explanation": "125 + 75 = 200."
+    },
+    {
+      "text": "720 - ... = 400 tenglikni yeching:",
+      "options": [
+        "300",
+        "420",
+        "220",
+        "320"
+      ],
+      "correctIndex": 3,
+      "explanation": "720 - 400 = 320."
+    },
+    {
+      "text": "... - 340 = 160 tenglikdagi sonni toping:",
+      "options": [
+        "180",
+        "500",
+        "400",
+        "520"
+      ],
+      "correctIndex": 1,
+      "explanation": "340 + 160 = 500."
+    },
+    {
+      "text": "850 - ... = 550 tenglikdagi sonni toping:",
+      "options": [
+        "200",
+        "400",
+        "300",
+        "350"
+      ],
+      "correctIndex": 2,
+      "explanation": "850 - 550 = 300."
+    },
+    {
+      "text": "Agar 340 - 140 = 200 bo‘lsa, 200 + 140 = ?",
+      "options": [
+        "200",
+        "340",
+        "140",
+        "480"
+      ],
+      "correctIndex": 1,
+      "explanation": "Ayirma + Ayriluvchi = Kamayuvchi."
+    },
+    {
+      "text": "Savatdan 65 ta olma olindi va 135 ta qoldi. Boshida nechta olma bor edi?",
+      "options": [
+        "70",
+        "190",
+        "200",
+        "210"
+      ],
+      "correctIndex": 2,
+      "explanation": "65 + 135 = 200."
+    },
+    {
+      "text": "Do‘konda 480 ta daftar bor edi. Bir nechta sotilgach 180 ta qoldi. Nechta sotilgan?",
+      "options": [
+        "660",
+        "200",
+        "320",
+        "300"
+      ],
+      "correctIndex": 3,
+      "explanation": "480 - 180 = 300."
+    },
+    {
+      "text": "... - 99 = 101 tushib qolgan son:",
+      "options": [
+        "2",
+        "199",
+        "202",
+        "200"
+      ],
+      "correctIndex": 3,
+      "explanation": "101 + 99 = 200."
+    },
+    {
+      "text": "900 - ... = 425 tushib qolgan son:",
+      "options": [
+        "575",
+        "485",
+        "475",
+        "375"
+      ],
+      "correctIndex": 2,
+      "explanation": "900 - 425 = 475."
+    },
+    {
+      "text": "... - 250 = 250 tushib qolgan son:",
+      "options": [
+        "500",
+        "0",
+        "400",
+        "600"
+      ],
+      "correctIndex": 0,
+      "explanation": "250 + 250 = 500."
+    },
+    {
+      "text": "Kamayuvchi 630, ayriluvchi 270. Ayirma necha?",
+      "options": [
+        "360",
+        "900",
+        "460",
+        "340"
+      ],
+      "correctIndex": 0,
+      "explanation": "630 - 270 = 360."
+    },
+    {
+      "text": "Qaysi tenglikda kamayuvchi 400 ga teng?",
+      "options": [
+        "550 - 400 = 150",
+        "400 - 150 = 250",
+        "650 - 250 = 400",
+        "150 + 250 = 400"
+      ],
+      "correctIndex": 1,
+      "explanation": "400 - 150 = 250 da 400 birinchi o‘rinda — kamayuvchi."
+    },
+    {
+      "text": "Qaysi tenglikda ayriluvchi 120 ga teng?",
+      "options": [
+        "120 - 40 = 80",
+        "200 - 80 = 120",
+        "350 - 120 = 230",
+        "120 + 80 = 200"
+      ],
+      "correctIndex": 2,
+      "explanation": "350 - 120 = 230 da 120 ayirilayotgan son — ayriluvchi."
+    },
+    {
+      "text": "... - 180 = 320 bo‘lsa, bo‘sh joyda qaysi son?",
+      "options": [
+        "140",
+        "500",
+        "400",
+        "600"
+      ],
+      "correctIndex": 1,
+      "explanation": "320 + 180 = 500."
+    },
+    {
+      "text": "410 - ... = 205 bo‘lsa, noma’lum sonni toping:",
+      "options": [
+        "215",
+        "195",
+        "615",
+        "205"
+      ],
+      "correctIndex": 3,
+      "explanation": "410 - 205 = 205."
+    },
+    {
+      "text": "555 - ... = 500 bo‘lsa, noma’lum sonni toping:",
+      "options": [
+        "55",
+        "5",
+        "50",
+        "155"
+      ],
+      "correctIndex": 0,
+      "explanation": "555 - 500 = 55."
+    }
+  ]
+}

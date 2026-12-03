@@ -1,0 +1,291 @@
+{
+  "order": 24,
+  "bookNumber": 65,
+  "unitType": "LESSON",
+  "title": "Qo‘shish va ayirish operatsiyalari, ularning bog‘liqligi (1)",
+  "emoji": "🔗",
+  "shortDesc": "Darslik: 65-dars · Qo‘shiluvchilar va yig‘indi orasidagi bog‘lanish: noma’lum qo‘shiluvchini topish",
+  "intro": "Qo‘shish va ayirish aka-uka operatsiyalar! Agar ikkita son qo‘shilib yig‘indi hosil qilsa, yig‘indidan birini ayirish ikkinchisini beradi.",
+  "keyPoints": [
+    "a + b = c -> c - a = b va c - b = a.",
+    "Noma’lum qo‘shiluvchini topish uchun yig‘indidan ma’lum qo‘shiluvchini ayiramiz.",
+    "Masalan: 120 + ? = 300 -> 300 - 120 = 180."
+  ],
+  "miniExample": {
+    "emojis": "🔗 25 + 15 = 40 -> 40 - 15 = 25",
+    "text": "Yig‘indidan bir qo‘shiluvchini ayirsak, doim ikkinchi qo‘shiluvchi chiqadi!"
+  },
+  "textExplanation": "### Qo‘shishning tarkibi\n1-qo‘shiluvchi + 2-qo‘shiluvchi = Yig‘indi.\nBitta qo‘shish misolidan ikkita ayirish misoli tuzish mumkin:\n140 + 60 = 200 -> 200 - 140 = 60 va 200 - 60 = 140.",
+  "examples": [
+    {
+      "title": "Noma’lumni topish",
+      "problem": "150 + ... = 400",
+      "solution": "400 - 150 = 250."
+    },
+    {
+      "title": "Oila tuzish",
+      "problem": "30 + 50 = 80 dan ayirish misollari tuzing",
+      "solution": "80 - 30 = 50 va 80 - 50 = 30."
+    }
+  ],
+  "xpReward": 90,
+  "coinReward": 10,
+  "estMinutes": 7,
+  "practice": [
+    {
+      "text": "200 + ... = 550 tushib qolgan sonni toping:",
+      "options": [
+        "350",
+        "750",
+        "250",
+        "300"
+      ],
+      "correctIndex": 0,
+      "explanation": "550 - 200 = 350."
+    },
+    {
+      "text": "Agar 45 + 35 = 80 bo‘lsa, 80 - 35 nechaga teng?",
+      "options": [
+        "35",
+        "45",
+        "55",
+        "25"
+      ],
+      "correctIndex": 1,
+      "explanation": "Yig‘indidan 35 ni ayirsak 45 qoladi."
+    },
+    {
+      "text": "... + 130 = 300 bo‘sh joyga qaysi son mos?",
+      "options": [
+        "430",
+        "270",
+        "170",
+        "180"
+      ],
+      "correctIndex": 2,
+      "explanation": "300 - 130 = 170."
+    }
+  ],
+  "test": [
+    {
+      "text": "Agar 140 + 260 = 400 bo‘lsa, 400 - 140 = ?",
+      "options": [
+        "140",
+        "240",
+        "360",
+        "260"
+      ],
+      "correctIndex": 3,
+      "explanation": "Yig‘indidan 1-qo‘shiluvchini ayirsak 2-qo‘shiluvchi chiqadi."
+    },
+    {
+      "text": "120 + ... = 350 bo‘sh joyni toping:",
+      "options": [
+        "470",
+        "230",
+        "220",
+        "130"
+      ],
+      "correctIndex": 1,
+      "explanation": "350 - 120 = 230."
+    },
+    {
+      "text": "... + 240 = 500 bo‘sh joyni toping:",
+      "options": [
+        "740",
+        "260",
+        "360",
+        "240"
+      ],
+      "correctIndex": 1,
+      "explanation": "500 - 240 = 260."
+    },
+    {
+      "text": "315 + ... = 600 tenglikdagi sonni toping:",
+      "options": [
+        "295",
+        "385",
+        "285",
+        "275"
+      ],
+      "correctIndex": 2,
+      "explanation": "600 - 315 = 285."
+    },
+    {
+      "text": "... + 175 = 400 tenglikdagi sonni toping:",
+      "options": [
+        "235",
+        "575",
+        "325",
+        "225"
+      ],
+      "correctIndex": 3,
+      "explanation": "400 - 175 = 225."
+    },
+    {
+      "text": "Qo‘shiluvchilardan biri 180, yig‘indi 450. Ikkinchi qo‘shiluvchini toping:",
+      "options": [
+        "270",
+        "630",
+        "280",
+        "370"
+      ],
+      "correctIndex": 0,
+      "explanation": "450 - 180 = 270."
+    },
+    {
+      "text": "Yig‘indi 700, birinchi qo‘shiluvchi 340. Ikkinchisi qancha?",
+      "options": [
+        "460",
+        "360",
+        "340",
+        "260"
+      ],
+      "correctIndex": 1,
+      "explanation": "700 - 340 = 360."
+    },
+    {
+      "text": "520 + 180 = 700 bo‘lsa, 700 - 520 = ?",
+      "options": [
+        "180",
+        "520",
+        "280",
+        "80"
+      ],
+      "correctIndex": 0,
+      "explanation": "700 - 520 = 180."
+    },
+    {
+      "text": "Noma’lum sonni 90 ga qo‘shganda 250 hosil bo‘ldi. Bu qaysi son?",
+      "options": [
+        "340",
+        "150",
+        "170",
+        "160"
+      ],
+      "correctIndex": 3,
+      "explanation": "250 - 90 = 160."
+    },
+    {
+      "text": "68 + ... = 100 bo‘sh joydagi sonni toping:",
+      "options": [
+        "42",
+        "22",
+        "168",
+        "32"
+      ],
+      "correctIndex": 3,
+      "explanation": "100 - 68 = 32."
+    },
+    {
+      "text": "450 + ... = 800 bo‘sh joydagi sonni toping:",
+      "options": [
+        "350",
+        "450",
+        "250",
+        "340"
+      ],
+      "correctIndex": 0,
+      "explanation": "800 - 450 = 350."
+    },
+    {
+      "text": "Agar a + 45 = 120 bo‘lsa, a nechaga teng?",
+      "options": [
+        "85",
+        "65",
+        "75",
+        "165"
+      ],
+      "correctIndex": 2,
+      "explanation": "120 - 45 = 75."
+    },
+    {
+      "text": "Savatda 130 ta olma bor edi, yana qo‘shilgandan keyin 300 ta bo‘ldi. Nechta qo‘shilgan?",
+      "options": [
+        "430",
+        "180",
+        "170",
+        "270"
+      ],
+      "correctIndex": 2,
+      "explanation": "300 - 130 = 170."
+    },
+    {
+      "text": "234 + 166 = 400. Bundan qaysi ayirish tengligi kelib chiqadi?",
+      "options": [
+        "234 - 166 = 400",
+        "400 + 166 = 234",
+        "400 - 166 = 234",
+        "400 - 234 = 160"
+      ],
+      "correctIndex": 2,
+      "explanation": "400 - 166 = 234."
+    },
+    {
+      "text": "... + 320 = 750 bo‘lsa, noma’lum qo‘shiluvchi:",
+      "options": [
+        "420",
+        "330",
+        "430",
+        "530"
+      ],
+      "correctIndex": 2,
+      "explanation": "750 - 320 = 430."
+    },
+    {
+      "text": "Ikki sonning yig‘indisi 900, biri 460. Ikkinchisi qancha?",
+      "options": [
+        "540",
+        "460",
+        "340",
+        "440"
+      ],
+      "correctIndex": 3,
+      "explanation": "900 - 460 = 440."
+    },
+    {
+      "text": "54 + ... = 200 tenglikni yeching:",
+      "options": [
+        "146",
+        "156",
+        "136",
+        "254"
+      ],
+      "correctIndex": 0,
+      "explanation": "200 - 54 = 146."
+    },
+    {
+      "text": "Yig‘indi qo‘shiluvchilardan biri 0 ga teng bo‘lsa, ikkinchi qo‘shiluvchi nimaga teng?",
+      "options": [
+        "Nolga",
+        "Yig‘indiga",
+        "Birga",
+        "Yig‘indidan katta"
+      ],
+      "correctIndex": 1,
+      "explanation": "a + 0 = a."
+    },
+    {
+      "text": "375 + ... = 500 bo‘lsa, bo‘sh katakda qaysi son?",
+      "options": [
+        "135",
+        "125",
+        "225",
+        "115"
+      ],
+      "correctIndex": 1,
+      "explanation": "500 - 375 = 125."
+    },
+    {
+      "text": "85 + 115 = 200 bo‘lsa, 200 - 85 = ?",
+      "options": [
+        "115",
+        "85",
+        "125",
+        "105"
+      ],
+      "correctIndex": 0,
+      "explanation": "200 - 85 = 115."
+    }
+  ]
+}

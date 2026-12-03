@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/network/api_client.dart';
 import '../../core/responsive/screen_size.dart';
+import '../../core/storage/storage_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/announcement_popup.dart';
 import '../../core/widgets/popup_manager.dart';
@@ -57,8 +58,19 @@ class _KidsHomeScreenState extends ConsumerState<KidsHomeScreen>
       if (mounted) {
         PopupManager.onDashboardLoaded(context, ref);
         PopupManager.startLivePolling(context, ref);
+        _checkActiveMiniTestResume();
       }
     });
+  }
+
+  Future<void> _checkActiveMiniTestResume() async {
+    if (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST')) return;
+    final uid = ref.read(studentProvider).student?.id;
+    if (uid == null || uid.isEmpty) return;
+    final activeLessonId = await StorageService.getLatestActiveLessonId(uid);
+    if (activeLessonId != null && activeLessonId.isNotEmpty && mounted) {
+      context.push('/kids/lesson/$activeLessonId');
+    }
   }
 
   @override

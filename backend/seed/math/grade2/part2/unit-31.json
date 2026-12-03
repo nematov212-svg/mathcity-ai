@@ -1,0 +1,291 @@
+{
+  "order": 31,
+  "bookNumber": 72,
+  "unitType": "LESSON",
+  "title": "Soatlar va minutlar ishtirok etgan ifodalarni hisoblash (2)",
+  "emoji": "⏳",
+  "shortDesc": "Darslik: 72-dars · Soat va minutlarni ayirish: 1 soatni 60 minutga maydalab qarz olish",
+  "intro": "Vaqtni ayirganda minut yetmay qolsa, qo‘shni soatdan 1 soat qarz olamiz — u esa 60 minutga aylanadi!",
+  "keyPoints": [
+    "Masalan: 3 soat - 20 min -> 2 soat 60 min - 20 min = 2 soat 40 min.",
+    "Agar minut kam bo‘lsa (2 soat 15 min - 40 min): 2 soat 15 min = 1 soat 75 min; 75 - 40 = 35 min -> 1 soat 35 min.",
+    "Har doim: 1 soat = 60 minut (100 emas!)."
+  ],
+  "miniExample": {
+    "emojis": "⏳ 3 soat 10 min - 1 soat 30 min = 1 soat 40 min",
+    "text": "3 soat 10 min = 2 soat 70 min. 70 - 30 = 40 min, 2 - 1 = 1 soat 40 min!"
+  },
+  "textExplanation": "### Vaqtni ayirishda qarz olish\n2 soat 20 min - 50 min ni hisoblaymiz:\n20 dan 50 ni ayirib bo‘lmaydi. 1 soatni (60 min) olamiz: 60 + 20 = 80 min.\n80 - 50 = 30 min.\nJavob: 1 soat 30 min.",
+  "examples": [
+    {
+      "title": "Butun soatdan ayirish",
+      "problem": "4 soat - 35 min = ?",
+      "solution": "3 soat 60 min - 35 min = 3 soat 25 min."
+    },
+    {
+      "title": "Qarz olib ayirish",
+      "problem": "5 soat 15 min - 2 soat 40 min = ?",
+      "solution": "4 soat 75 min - 2 soat 40 min = 2 soat 35 min."
+    }
+  ],
+  "xpReward": 90,
+  "coinReward": 10,
+  "estMinutes": 7,
+  "practice": [
+    {
+      "text": "1 soat - 25 min = ?",
+      "options": [
+        "35 min",
+        "75 min",
+        "45 min",
+        "25 min"
+      ],
+      "correctIndex": 0,
+      "explanation": "60 - 25 = 35 min."
+    },
+    {
+      "text": "3 soat - 40 min = ?",
+      "options": [
+        "2 soat 60 min",
+        "2 soat 20 min",
+        "2 soat 40 min",
+        "3 soat 20 min"
+      ],
+      "correctIndex": 1,
+      "explanation": "2 soat 60 min - 40 min = 2 soat 20 min."
+    },
+    {
+      "text": "2 soat 10 min - 30 min = ?",
+      "options": [
+        "1 soat 20 min",
+        "2 soat 20 min",
+        "1 soat 40 min",
+        "1 soat 80 min"
+      ],
+      "correctIndex": 2,
+      "explanation": "1 soat 70 min - 30 min = 1 soat 40 min."
+    }
+  ],
+  "test": [
+    {
+      "text": "1 soat - 15 min = ?",
+      "options": [
+        "85 min",
+        "35 min",
+        "45 min",
+        "55 min"
+      ],
+      "correctIndex": 2,
+      "explanation": "60 - 15 = 45 min."
+    },
+    {
+      "text": "2 soat - 30 min = ?",
+      "options": [
+        "1 soat 30 min",
+        "1 soat 70 min",
+        "2 soat 30 min",
+        "1 soat 20 min"
+      ],
+      "correctIndex": 0,
+      "explanation": "1 soat 60 min - 30 min = 1 soat 30 min."
+    },
+    {
+      "text": "4 soat - 50 min = ?",
+      "options": [
+        "3 soat 50 min",
+        "3 soat 20 min",
+        "3 soat 10 min",
+        "4 soat 10 min"
+      ],
+      "correctIndex": 2,
+      "explanation": "3 soat 60 min - 50 min = 3 soat 10 min."
+    },
+    {
+      "text": "5 soat 45 min - 2 soat 20 min = ?",
+      "options": [
+        "3 soat 25 min",
+        "3 soat 15 min",
+        "3 soat 35 min",
+        "2 soat 25 min"
+      ],
+      "correctIndex": 0,
+      "explanation": "5-2=3 soat, 45-20=25 min."
+    },
+    {
+      "text": "3 soat 20 min - 40 min = ?",
+      "options": [
+        "2 soat 20 min",
+        "2 soat 80 min",
+        "2 soat 40 min",
+        "3 soat 20 min"
+      ],
+      "correctIndex": 2,
+      "explanation": "2 soat 80 min - 40 min = 2 soat 40 min."
+    },
+    {
+      "text": "4 soat 15 min - 1 soat 35 min = ?",
+      "options": [
+        "3 soat 20 min",
+        "2 soat 20 min",
+        "3 soat 40 min",
+        "2 soat 40 min"
+      ],
+      "correctIndex": 3,
+      "explanation": "3 soat 75 min - 1 soat 35 min = 2 soat 40 min."
+    },
+    {
+      "text": "2 soat 10 min - 50 min = ?",
+      "options": [
+        "1 soat 20 min",
+        "1 soat 40 min",
+        "1 soat 60 min",
+        "2 soat 40 min"
+      ],
+      "correctIndex": 0,
+      "explanation": "1 soat 70 min - 50 min = 1 soat 20 min."
+    },
+    {
+      "text": "6 soat 5 min - 2 soat 25 min = ?",
+      "options": [
+        "4 soat 20 min",
+        "3 soat 40 min",
+        "3 soat 20 min",
+        "3 soat 30 min"
+      ],
+      "correctIndex": 1,
+      "explanation": "5 soat 65 min - 2 soat 25 min = 3 soat 40 min."
+    },
+    {
+      "text": "1 soat 30 min - 45 min = ?",
+      "options": [
+        "45 min",
+        "55 min",
+        "1 soat 15 min",
+        "35 min"
+      ],
+      "correctIndex": 0,
+      "explanation": "90 min - 45 min = 45 min."
+    },
+    {
+      "text": "5 soat - 1 soat 20 min = ?",
+      "options": [
+        "4 soat 20 min",
+        "4 soat 40 min",
+        "3 soat 20 min",
+        "3 soat 40 min"
+      ],
+      "correctIndex": 3,
+      "explanation": "4 soat 60 min - 1 soat 20 min = 3 soat 40 min."
+    },
+    {
+      "text": "7 soat 25 min - 3 soat 50 min = ?",
+      "options": [
+        "4 soat 25 min",
+        "3 soat 35 min",
+        "3 soat 25 min",
+        "4 soat 35 min"
+      ],
+      "correctIndex": 1,
+      "explanation": "6 soat 85 min - 3 soat 50 min = 3 soat 35 min."
+    },
+    {
+      "text": "Soat 10:00 dan 25 minut oldin soat necha edi?",
+      "options": [
+        "9:75",
+        "9:45",
+        "9:25",
+        "9:35"
+      ],
+      "correctIndex": 3,
+      "explanation": "10:00 = 9 soat 60 min; 60-25=35 -> 9:35."
+    },
+    {
+      "text": "Soat 8:15 dan 30 minut oldin soat necha edi?",
+      "options": [
+        "7:85",
+        "8:45",
+        "7:35",
+        "7:45"
+      ],
+      "correctIndex": 3,
+      "explanation": "7 soat 75 min - 30 min = 7:45."
+    },
+    {
+      "text": "3 soat 40 min - 2 soat 55 min = ?",
+      "options": [
+        "1 soat 15 min",
+        "45 min",
+        "55 min",
+        "35 min"
+      ],
+      "correctIndex": 1,
+      "explanation": "2 soat 100 min - 2 soat 55 min = 45 min."
+    },
+    {
+      "text": "2 soat - 1 soat 10 min = ?",
+      "options": [
+        "1 soat 10 min",
+        "90 min",
+        "50 min",
+        "40 min"
+      ],
+      "correctIndex": 2,
+      "explanation": "120 - 70 = 50 min."
+    },
+    {
+      "text": "4 soat 30 min - 1 soat 45 min = ?",
+      "options": [
+        "3 soat 15 min",
+        "2 soat 45 min",
+        "2 soat 15 min",
+        "2 soat 35 min"
+      ],
+      "correctIndex": 1,
+      "explanation": "3 soat 90 min - 1 soat 45 min = 2 soat 45 min."
+    },
+    {
+      "text": "6 soat - 2 soat 5 min = ?",
+      "options": [
+        "4 soat 5 min",
+        "3 soat 45 min",
+        "4 soat 55 min",
+        "3 soat 55 min"
+      ],
+      "correctIndex": 3,
+      "explanation": "5 soat 60 min - 2 soat 5 min = 3 soat 55 min."
+    },
+    {
+      "text": "1 soat 12 min - 32 min = ?",
+      "options": [
+        "40 min",
+        "20 min",
+        "50 min",
+        "30 min"
+      ],
+      "correctIndex": 0,
+      "explanation": "72 - 32 = 40 min."
+    },
+    {
+      "text": "3 soat 5 min - 15 min = ?",
+      "options": [
+        "2 soat 90 min",
+        "2 soat 40 min",
+        "2 soat 50 min",
+        "3 soat 10 min"
+      ],
+      "correctIndex": 2,
+      "explanation": "2 soat 65 min - 15 min = 2 soat 50 min."
+    },
+    {
+      "text": "8 soat 40 min - 4 soat 40 min = ?",
+      "options": [
+        "3 soat 60 min",
+        "4 soat",
+        "4 soat 40 min",
+        "5 soat"
+      ],
+      "correctIndex": 1,
+      "explanation": "8-4=4 soat, 40-40=0."
+    }
+  ]
+}

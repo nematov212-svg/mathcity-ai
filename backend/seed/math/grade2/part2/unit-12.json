@@ -1,0 +1,291 @@
+{
+  "order": 12,
+  "bookNumber": 53,
+  "unitType": "LESSON",
+  "title": "Uch xonali sonlarni ayirish (2)",
+  "emoji": "✂️",
+  "shortDesc": "Darslik: 53-dars · Birliklar yoki o‘nliklardan 1 ta xona birligini qarz olib ayirish",
+  "intro": "Agar yuqoridagi raqam pastdagidan kichik bo‘lsa, chapdagi qo‘shni xonadan 1 ta qarz olamiz! 1 o‘nlik = 10 birlik, 1 yuzlik = 10 o‘nlik.",
+  "keyPoints": [
+    "Birlik yetmasa, o‘nlikdan 1 ta olamiz (10 birlik qo‘shiladi).",
+    "O‘nlik yetmasa, yuzlikdan 1 ta olamiz (10 o‘nlik qo‘shiladi).",
+    "Qarz bergan xona 1 taga kamayganini unutmang!"
+  ],
+  "miniExample": {
+    "emojis": "✂️ 462 - 127 = 335",
+    "text": "2 dan 7 ayirib bo‘lmaydi: 6 o‘nlikdan 1 o‘nlik olamiz -> 12 - 7 = 5, 5 - 2 = 3, 4 - 1 = 3 -> 335!"
+  },
+  "textExplanation": "### Qarz olish usuli\n435 - 172 ni hisoblaymiz:\n1) Birlik: 5 - 2 = 3.\n2) O‘nlik: 3 dan 7 chiqmaydi, 4 yuzlikdan 1 yuzlik (10 o‘nlik) olamiz: 13 - 7 = 6.\n3) Yuzlik: 3 - 1 = 2.\nJavob: 263.",
+  "examples": [
+    {
+      "title": "O‘nlikdan qarz olish",
+      "problem": "563 - 238 = ?",
+      "solution": "13 - 8 = 5; 5 - 3 = 2; 5 - 2 = 3 -> 325."
+    },
+    {
+      "title": "Yuzlikdan qarz olish",
+      "problem": "628 - 254 = ?",
+      "solution": "8 - 4 = 4; 12 - 5 = 7; 5 - 2 = 3 -> 374."
+    }
+  ],
+  "xpReward": 90,
+  "coinReward": 10,
+  "estMinutes": 8,
+  "practice": [
+    {
+      "text": "Hisoblang: 562 - 237",
+      "options": [
+        "325",
+        "335",
+        "315",
+        "225"
+      ],
+      "correctIndex": 0,
+      "explanation": "12 - 7 = 5, 5 - 3 = 2, 5 - 2 = 3 -> 325."
+    },
+    {
+      "text": "Hisoblang: 627 - 154",
+      "options": [
+        "573",
+        "473",
+        "463",
+        "483"
+      ],
+      "correctIndex": 1,
+      "explanation": "7 - 4 = 3, 12 - 5 = 7, 5 - 1 = 4 -> 473."
+    },
+    {
+      "text": "Hisoblang: 480 - 136",
+      "options": [
+        "354",
+        "346",
+        "344",
+        "334"
+      ],
+      "correctIndex": 2,
+      "explanation": "480 - 136 = 344."
+    }
+  ],
+  "test": [
+    {
+      "text": "Hisoblang: 462 - 127",
+      "options": [
+        "335",
+        "345",
+        "325",
+        "435"
+      ],
+      "correctIndex": 0,
+      "explanation": "462 - 127 = 335."
+    },
+    {
+      "text": "Hisoblang: 583 - 248",
+      "options": [
+        "345",
+        "335",
+        "325",
+        "435"
+      ],
+      "correctIndex": 1,
+      "explanation": "583 - 248 = 335."
+    },
+    {
+      "text": "Hisoblang: 671 - 326",
+      "options": [
+        "345",
+        "355",
+        "335",
+        "445"
+      ],
+      "correctIndex": 0,
+      "explanation": "671 - 326 = 345."
+    },
+    {
+      "text": "Hisoblang: 754 - 419",
+      "options": [
+        "335",
+        "345",
+        "325",
+        "435"
+      ],
+      "correctIndex": 0,
+      "explanation": "754 - 419 = 335."
+    },
+    {
+      "text": "Hisoblang: 892 - 347",
+      "options": [
+        "555",
+        "535",
+        "545",
+        "645"
+      ],
+      "correctIndex": 2,
+      "explanation": "892 - 347 = 545."
+    },
+    {
+      "text": "Hisoblang: 528 - 173",
+      "options": [
+        "365",
+        "345",
+        "355",
+        "455"
+      ],
+      "correctIndex": 2,
+      "explanation": "528 - 173 = 355."
+    },
+    {
+      "text": "Hisoblang: 637 - 284",
+      "options": [
+        "363",
+        "343",
+        "453",
+        "353"
+      ],
+      "correctIndex": 3,
+      "explanation": "637 - 284 = 353."
+    },
+    {
+      "text": "Hisoblang: 719 - 365",
+      "options": [
+        "354",
+        "364",
+        "344",
+        "454"
+      ],
+      "correctIndex": 0,
+      "explanation": "719 - 365 = 354."
+    },
+    {
+      "text": "Hisoblang: 846 - 272",
+      "options": [
+        "584",
+        "564",
+        "674",
+        "574"
+      ],
+      "correctIndex": 3,
+      "explanation": "846 - 272 = 574."
+    },
+    {
+      "text": "Hisoblang: 938 - 485",
+      "options": [
+        "463",
+        "453",
+        "443",
+        "553"
+      ],
+      "correctIndex": 1,
+      "explanation": "938 - 485 = 453."
+    },
+    {
+      "text": "Hisoblang: 451 - 217",
+      "options": [
+        "244",
+        "234",
+        "224",
+        "334"
+      ],
+      "correctIndex": 1,
+      "explanation": "451 - 217 = 234."
+    },
+    {
+      "text": "Hisoblang: 634 - 152",
+      "options": [
+        "492",
+        "472",
+        "482",
+        "582"
+      ],
+      "correctIndex": 2,
+      "explanation": "634 - 152 = 482."
+    },
+    {
+      "text": "Hisoblang: 743 - 281",
+      "options": [
+        "472",
+        "452",
+        "562",
+        "462"
+      ],
+      "correctIndex": 3,
+      "explanation": "743 - 281 = 462."
+    },
+    {
+      "text": "Hisoblang: 562 - 191",
+      "options": [
+        "381",
+        "361",
+        "471",
+        "371"
+      ],
+      "correctIndex": 3,
+      "explanation": "562 - 191 = 371."
+    },
+    {
+      "text": "Hisoblang: 829 - 356",
+      "options": [
+        "483",
+        "473",
+        "463",
+        "573"
+      ],
+      "correctIndex": 1,
+      "explanation": "829 - 356 = 473."
+    },
+    {
+      "text": "Hisoblang: 670 - 235",
+      "options": [
+        "445",
+        "435",
+        "425",
+        "535"
+      ],
+      "correctIndex": 1,
+      "explanation": "670 - 235 = 435."
+    },
+    {
+      "text": "Hisoblang: 780 - 346",
+      "options": [
+        "444",
+        "424",
+        "534",
+        "434"
+      ],
+      "correctIndex": 3,
+      "explanation": "780 - 346 = 434."
+    },
+    {
+      "text": "Hisoblang: 517 - 264",
+      "options": [
+        "253",
+        "263",
+        "243",
+        "353"
+      ],
+      "correctIndex": 0,
+      "explanation": "517 - 264 = 253."
+    },
+    {
+      "text": "Poyezdda 542 ta yo‘lovchi bor edi, bekatda 180 kishi tushdi. Necha kishi qoldi?",
+      "options": [
+        "372",
+        "462",
+        "362",
+        "352"
+      ],
+      "correctIndex": 2,
+      "explanation": "542 - 180 = 362."
+    },
+    {
+      "text": "Bog‘da 631 ta atirgul ochildi, 217 tasi uzildi. Nechta atirgul qoldi?",
+      "options": [
+        "424",
+        "404",
+        "414",
+        "314"
+      ],
+      "correctIndex": 2,
+      "explanation": "631 - 217 = 414."
+    }
+  ]
+}

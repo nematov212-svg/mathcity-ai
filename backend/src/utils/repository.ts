@@ -29,7 +29,7 @@ import {
   CurriculumLesson,
   CurriculumQuestion,
 } from './grade1Curriculum.js';
-import { grade2Part1Lessons } from './grade2Curriculum.js';
+import { grade2Part1Lessons, grade2Part2Lessons } from './grade2Curriculum.js';
 
 export interface LessonStepProgress {
   userId: string;
@@ -363,6 +363,7 @@ class DataRepository {
   private modules: CurriculumModule[] = [...allCurriculumModules];
   private lessonStepProgress: Map<string, LessonStepProgress> = new Map();
   private testAttempts: Map<string, any> = new Map();
+  private activeTestAttemptByKey: Map<string, string> = new Map();
   private lessons: LessonModel[] = (() => {
     // Map Grade 1 curriculum lessons (147 total: 41 in Part 1, 33 in Part 2, 40 in Part 3, 33 in Part 4)
     const grade1Mapped: LessonModel[] = allGrade1Lessons.map((cl) => ({
@@ -417,9 +418,9 @@ class DataRepository {
       questions: cl.questions,
     }));
 
-    const grade2Mapped: LessonModel[] = grade2Part1Lessons.map((cl) => ({
+    const grade2Mapped: LessonModel[] = [...grade2Part1Lessons, ...grade2Part2Lessons].map((cl) => ({
       id: cl.id,
-      courseId: 'course-g2-p1',
+      courseId: cl.moduleId === 'module-g2-p2' ? 'course-g2-p2' : 'course-g2-p1',
       chapterId: `chapter-${cl.moduleId}-${cl.order}`,
       chapterTitle: cl.chapterTitle,
       grade: 2,
@@ -428,6 +429,8 @@ class DataRepository {
       topicKey: `topic-${cl.id}`,
       description: cl.shortDesc,
       contentMd: cl.intro,
+      textExplanation: cl.textExplanation || cl.intro,
+      examples: cl.examples,
       icon: cl.emoji,
       rewardXP: cl.xpReward,
       rewardCoins: cl.coinReward,
@@ -2012,6 +2015,22 @@ class DataRepository {
         const completedLessons = (u.lessonProgress || [])
           .filter((lp) => lp.isCompleted)
           .map((lp) => lp.lessonId);
+        for (const lp of u.lessonProgress || []) {
+          const best = Math.max(lp.bestPercent || 0, lp.percent || 0, lp.isCompleted ? 100 : 0);
+          this.lessonStepProgress.set(`${u.id}:${lp.lessonId}`, {
+            userId: u.id,
+            lessonId: lp.lessonId,
+            completedSteps: lp.completedSteps || (lp.isCompleted ? 5 : 0),
+            percent: best,
+            bestPercent: best,
+            lastPercent: lp.lastPercent ?? lp.percent ?? 0,
+            attempts: lp.attempts ?? (lp.isCompleted ? 1 : 0),
+            xpGiven: lp.xpGiven ?? 0,
+            coinGiven: Boolean(lp.coinGiven),
+            isCompleted: lp.isCompleted,
+            completedAt: lp.completedAt ? lp.completedAt.toISOString() : undefined,
+          });
+        }
         const rewardedQuestionIds = (u.rewardedQuestions || []).map((rq) => rq.questionId);
         const placedBuildings = (u.ownedBuildings || []).map((b) => ({
           buildingKey: b.buildingKey,
@@ -2091,6 +2110,34 @@ class DataRepository {
       if (dbUsers.length > 0) {
         console.log(`✅ [Database Sync] PostgreSQL bazasidan ${dbUsers.length} ta foydalanuvchi xotiraga yuklandi.`);
       }
+
+      // Restore any in-progress (unsubmitted) test attempts from PostgreSQL
+      try {
+        const activeDbAttempts = await prisma.testAttempt.findMany({
+          where: { submittedAt: null },
+          orderBy: { createdAt: 'desc' },
+        });
+        for (const att of activeDbAttempts) {
+          let parsedAnswers: Record<string, number> = {};
+          try {
+            const raw = (att as any).savedAnswers;
+            if (typeof raw === 'string' && raw.trim()) {
+              parsedAnswers = JSON.parse(raw);
+            }
+          } catch (_) {}
+          this.testAttempts.set(att.id, {
+            id: att.id,
+            userId: att.userId,
+            lessonId: att.lessonId,
+            savedAnswers: parsedAnswers,
+            createdAt: att.createdAt.toISOString(),
+          });
+          const activeKey = `${att.userId}:${att.lessonId}`;
+          if (!this.activeTestAttemptByKey.has(activeKey)) {
+            this.activeTestAttemptByKey.set(activeKey, att.id);
+          }
+        }
+      } catch (_) {}
 
       // Also preload support threads and messages from PostgreSQL
       try {
@@ -2342,7 +2389,7 @@ class DataRepository {
       // Pro users have all lessons unlocked!
       let isLocked = false;
       if (!isPro) {
-        if ((moduleId === 'module-g1-p1' || moduleId === 'module-g2-p1') && index === 0) {
+        if ((moduleId === 'module-g1-p1' || moduleId === 'module-g2-p1' || moduleId === 'module-g2-p2') && index === 0) {
           isLocked = false;
         } else {
           isLocked = !prevLessonPassed;
@@ -2371,7 +2418,7 @@ class DataRepository {
         mode: l.mode || 'KIDS',
         order: l.orderIndex,
         orderIndex: l.orderIndex,
-        bookNumber: moduleId === 'module-g2-p1'
+        bookNumber: (moduleId === 'module-g2-p1' || moduleId === 'module-g2-p2')
           ? (l.bookNumber ?? null)
           : (l.bookNumber || (moduleId === 'module-g1-p4' ? (l.orderIndex + 111) : moduleId === 'module-g1-p2' ? (l.orderIndex + 41) : l.orderIndex)),
         isReview: l.isReview || false,
@@ -2398,6 +2445,7 @@ class DataRepository {
         earnedXp,
         isCompleted: isPassed,
         isLocked,
+        hasActiveTestAttempt: Boolean(this.getActiveTestAttemptSummary(userId, l.id)),
         status,
         practice: l.practice || [],
         test: l.test || [],
@@ -2406,25 +2454,86 @@ class DataRepository {
     });
   }
 
-  startTestAttempt(userId: string, lessonId: string) {
+  getNextLessonId(lessonId: string): string | null {
+    const current = this.getLessonById(lessonId);
+    if (!current || !current.moduleId) return null;
+    const modLessons = this.lessons
+      .filter((l) => l.moduleId === current.moduleId)
+      .sort((a, b) => (a.orderIndex || 0) - (b.orderIndex || 0));
+    const idx = modLessons.findIndex((l) => l.id === current.id);
+    if (idx >= 0 && idx + 1 < modLessons.length) {
+      return modLessons[idx + 1].id;
+    }
+    return null;
+  }
+
+  getActiveTestAttemptSummary(userId?: string, lessonId?: string) {
+    if (!userId || !lessonId) return null;
+    const lesson = this.getLessonById(lessonId);
+    const resolvedId = lesson?.id || lessonId;
+    const key = `${userId}:${resolvedId}`;
+    const attemptId = this.activeTestAttemptByKey.get(key);
+    if (!attemptId) return null;
+    const att = this.testAttempts.get(attemptId);
+    if (!att || att.submittedAt) {
+      this.activeTestAttemptByKey.delete(key);
+      return null;
+    }
+    return {
+      attemptId: att.id,
+      lessonId: resolvedId,
+      savedAnswers: (att.savedAnswers || {}) as Record<string, number>,
+      createdAt: att.createdAt,
+    };
+  }
+
+  startTestAttempt(userId: string, lessonId: string, forceNew: boolean = false) {
     const user = this.users.get(userId);
     if (!user) throw new Error('Foydalanuvchi topilmadi.');
 
     const lesson = this.getLessonById(lessonId);
     if (!lesson) throw new Error('Dars topilmadi.');
 
-    const attemptId = `att_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
     const questions = (lesson.test && lesson.test.length > 0)
       ? lesson.test
       : (lesson.questions || []);
+
+    const safeQuestions = questions.map((q, idx) => ({
+      id: q.id || `q-${lesson.id}-${idx + 1}`,
+      order: q.order || idx + 1,
+      text: q.text || (q as any).prompt,
+      prompt: q.text || (q as any).prompt,
+      options: q.options,
+    }));
+
+    const activeKey = `${userId}:${lesson.id}`;
+    if (!forceNew) {
+      const existingId = this.activeTestAttemptByKey.get(activeKey);
+      const existing = existingId ? this.testAttempts.get(existingId) : null;
+      if (existing && !existing.submittedAt) {
+        return {
+          attemptId: existing.id,
+          lessonId: lesson.id,
+          lessonTitle: lesson.title,
+          totalCount: safeQuestions.length,
+          questions: safeQuestions,
+          savedAnswers: existing.savedAnswers || {},
+          resumed: true,
+        };
+      }
+    }
+
+    const attemptId = `att_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
 
     const testAttempt = {
       id: attemptId,
       userId,
       lessonId: lesson.id,
+      savedAnswers: {} as Record<string, number>,
       createdAt: new Date().toISOString(),
     };
     this.testAttempts.set(attemptId, testAttempt);
+    this.activeTestAttemptByKey.set(activeKey, attemptId);
 
     if (isDatabaseHealthy()) {
       prisma.testAttempt.create({
@@ -2438,21 +2547,76 @@ class DataRepository {
       }).catch(() => { });
     }
 
-    // Strip out correct answers and explanations for anti-cheat
-    const safeQuestions = questions.map((q, idx) => ({
-      id: q.id || `q-${lesson.id}-${idx + 1}`,
-      order: q.order || idx + 1,
-      text: q.text || (q as any).prompt,
-      prompt: q.text || (q as any).prompt,
-      options: q.options,
-    }));
-
     return {
       attemptId,
       lessonId: lesson.id,
       lessonTitle: lesson.title,
       totalCount: safeQuestions.length,
       questions: safeQuestions,
+      savedAnswers: {},
+      resumed: false,
+    };
+  }
+
+  saveTestAttemptProgress(
+    userId: string,
+    lessonId: string,
+    attemptId: string | undefined,
+    answers: { [key: string]: number } | number[]
+  ) {
+    const user = this.users.get(userId);
+    if (!user) throw new Error('Foydalanuvchi topilmadi.');
+
+    const lesson = this.getLessonById(lessonId);
+    if (!lesson) throw new Error('Dars topilmadi.');
+
+    const activeKey = `${userId}:${lesson.id}`;
+    const resolvedAttemptId = attemptId || this.activeTestAttemptByKey.get(activeKey) || `att_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+    let attempt = this.testAttempts.get(resolvedAttemptId);
+    if (!attempt) {
+      attempt = {
+        id: resolvedAttemptId,
+        userId,
+        lessonId: lesson.id,
+        savedAnswers: {} as Record<string, number>,
+        createdAt: new Date().toISOString(),
+      };
+      this.testAttempts.set(resolvedAttemptId, attempt);
+    }
+    if (!attempt.submittedAt) {
+      this.activeTestAttemptByKey.set(activeKey, attempt.id);
+    }
+
+    const normalized: Record<string, number> = { ...(attempt.savedAnswers || {}) };
+    if (Array.isArray(answers)) {
+      const questions = (lesson.test && lesson.test.length > 0) ? lesson.test : (lesson.questions || []);
+      answers.forEach((optIdx, idx) => {
+        if (typeof optIdx === 'number' && optIdx >= 0 && questions[idx]) {
+          normalized[questions[idx].id] = optIdx;
+        }
+      });
+    } else if (answers && typeof answers === 'object') {
+      for (const [qId, optIdx] of Object.entries(answers)) {
+        if (typeof optIdx === 'number' && optIdx >= 0) {
+          normalized[qId] = optIdx;
+        }
+      }
+    }
+    attempt.savedAnswers = normalized;
+
+    if (isDatabaseHealthy()) {
+      prisma.$executeRawUnsafe(
+        `UPDATE "test_attempts" SET "saved_answers" = $1 WHERE "id" = $2`,
+        JSON.stringify(normalized),
+        attempt.id
+      ).catch(() => { });
+    }
+
+    return {
+      attemptId: attempt.id,
+      lessonId: lesson.id,
+      savedAnswers: normalized,
+      answeredCount: Object.keys(normalized).length,
     };
   }
 
@@ -2513,6 +2677,7 @@ class DataRepository {
         percent,
         xpGiven: 0,
         isCompleted: isPassed,
+        completedAt: isPassed ? new Date().toISOString() : undefined,
         bestPercent: percent,
         lastPercent: percent,
         attempts: 1,
@@ -2523,26 +2688,27 @@ class DataRepository {
       prog.lastPercent = percent;
       const oldBest = prog.bestPercent || 0;
       prog.bestPercent = Math.max(oldBest, percent);
+      prog.percent = prog.bestPercent;
       if (isPassed) {
         prog.isCompleted = true;
         prog.completedSteps = 5;
+        if (!prog.completedAt) {
+          prog.completedAt = new Date().toISOString();
+        }
+      } else {
+        prog.completedSteps = Math.max(prog.completedSteps || 0, 4);
       }
     }
 
-    // Proportional XP calculation:
-    // For review lessons (isReview = true), 100% of xpReward comes from the test scaled by bestPercent.
-    // For regular lessons, Steps 1-4 cover 40% and Step 5 (Test) covers 60%.
+    // Proportional XP tied to bestPercent (never exceeds rewardXP across retakes)
     const totalXp = lesson.rewardXP || lesson.xpReward || 100;
-    const isReviewLesson = !!(lesson as any).isReview;
-    const testMaxXp = isReviewLesson ? totalXp : Math.round(totalXp * 0.6);
-    const targetTestXp = Math.round(testMaxXp * (prog.bestPercent || 0) / 100);
-    const prevTestXp = (prog as any).testXpGiven || 0;
-    const incrementalXp = Math.max(0, targetTestXp - prevTestXp);
+    const targetTotalXp = Math.round((totalXp * (prog.bestPercent || 0)) / 100);
+    const prevXpGiven = prog.xpGiven || 0;
+    const incrementalXp = Math.max(0, targetTotalXp - prevXpGiven);
 
     if (incrementalXp > 0) {
       user.totalXP += incrementalXp;
-      prog.xpGiven = (prog.xpGiven || 0) + incrementalXp;
-      (prog as any).testXpGiven = targetTestXp;
+      prog.xpGiven = prevXpGiven + incrementalXp;
     }
 
     // Coins: awarded once on first pass (>= 60%)
@@ -2554,6 +2720,8 @@ class DataRepository {
     }
 
     if (isPassed) {
+      user.completedLessons = user.completedLessons || [];
+      user.unlockedAchievements = user.unlockedAchievements || [];
       if (!user.completedLessons.includes(lesson.id)) {
         user.completedLessons.push(lesson.id);
       }
@@ -2565,6 +2733,7 @@ class DataRepository {
     }
 
     this.lessonStepProgress.set(key, prog);
+    this.activeTestAttemptByKey.delete(`${userId}:${lesson.id}`);
 
     const attempt = this.testAttempts.get(attemptId);
     if (attempt) {
@@ -2591,10 +2760,12 @@ class DataRepository {
         update: {
           bestPercent: prog.bestPercent,
           lastPercent: prog.lastPercent,
+          percent: prog.percent,
           attempts: prog.attempts,
           coinGiven: coinGivenInt,
           completedSteps: prog.completedSteps,
           isCompleted: prog.isCompleted,
+          completedAt: prog.completedAt ? new Date(prog.completedAt) : undefined,
           xpGiven: prog.xpGiven,
         },
         create: {
@@ -2602,10 +2773,12 @@ class DataRepository {
           lessonId: lesson.id,
           bestPercent: prog.bestPercent,
           lastPercent: prog.lastPercent,
+          percent: prog.percent,
           attempts: prog.attempts,
           coinGiven: coinGivenInt,
           completedSteps: prog.completedSteps,
           isCompleted: prog.isCompleted,
+          completedAt: prog.completedAt ? new Date(prog.completedAt) : undefined,
           xpGiven: prog.xpGiven,
         },
       }).catch(() => { });
@@ -2613,15 +2786,21 @@ class DataRepository {
       this.persistUserToDatabase(user).catch(() => { });
     }
 
+    const nextLessonId = this.getNextLessonId(lesson.id);
+
     return {
       attemptId,
       lessonId: lesson.id,
       lessonTitle: lesson.title,
       correctCount,
+      incorrectCount: totalCount - correctCount,
       totalCount,
       percent,
       isPassed,
+      nextLessonId,
+      unlockedNextLesson: isPassed,
       xpAwarded: incrementalXp,
+      earnedXp: prog.xpGiven || 0,
       coinsAwarded,
       bestPercent: prog.bestPercent,
       lastPercent: prog.lastPercent,
@@ -2671,100 +2850,66 @@ class DataRepository {
     }
 
     const clampedStep = Math.max(1, Math.min(5, Math.floor(step)));
-    const key = `${userId}:${lessonId}`;
+    const key = `${userId}:${lesson.id}`;
     let prog = this.lessonStepProgress.get(key);
     if (!prog) {
-      const isCompleted = (user.completedLessons || []).includes(lessonId);
+      const isCompleted = (user.completedLessons || []).includes(lesson.id);
       prog = {
         userId,
-        lessonId,
+        lessonId: lesson.id,
         completedSteps: isCompleted ? 5 : 0,
         percent: isCompleted ? 100 : 0,
-        xpGiven: isCompleted ? (lesson.rewardXP || 100) : 0,
+        bestPercent: isCompleted ? 100 : 0,
+        lastPercent: isCompleted ? 100 : 0,
+        attempts: isCompleted ? 1 : 0,
+        xpGiven: isCompleted ? (lesson.rewardXP || 90) : 0,
+        coinGiven: isCompleted,
         isCompleted,
       };
     }
 
-    const oldSteps = prog.completedSteps;
-    const newSteps = Math.max(oldSteps, clampedStep);
-    prog.completedSteps = newSteps;
-
-    // Proportional XP
-    const totalXp = lesson.rewardXP || 100;
-    const stepXp = Math.round(totalXp / 5);
-    const stepsToReward = newSteps - oldSteps;
-    let xpAwarded = 0;
-    if (stepsToReward > 0) {
-      xpAwarded = stepsToReward * stepXp;
-      user.totalXP += xpAwarded;
-      prog.xpGiven += xpAwarded;
-    }
-
-    let coinsAwarded = 0;
-    let isFirstCompletion = false;
-
-    // Completion at step 5
-    if (newSteps >= 5 && !prog.isCompleted) {
-      prog.isCompleted = true;
-      prog.completedAt = new Date().toISOString();
-      if (!user.completedLessons.includes(lessonId)) {
-        user.completedLessons.push(lessonId);
-        isFirstCompletion = true;
-        coinsAwarded = lesson.rewardCoins || 12;
-        user.coinBalance += coinsAwarded;
-
-        // Daily activity and missions
-        this.advanceMissionProgress(user.id, 'COMPLETE_LESSON', 1);
-        if (!user.unlockedAchievements.includes('ach_first_step')) {
-          user.unlockedAchievements.push('ach_first_step');
-        }
-        this.recordDailyLessonCompleted(user.id, lessonId);
-      }
-    }
-
-    prog.percent = prog.isCompleted ? 100 : Math.round((newSteps / 5) * 100);
+    // Track visited step (reading steps 1-4, or entering mini-test step 5).
+    // Completion, percent (bestPercent), coins, and XP strictly come from submitting the mini-test!
+    prog.completedSteps = Math.max(prog.completedSteps, clampedStep);
+    prog.percent = prog.bestPercent ?? (prog.isCompleted ? 100 : 0);
     this.lessonStepProgress.set(key, prog);
 
-    // Sync to PostgreSQL if available
     if (isDatabaseHealthy()) {
       prisma.lessonProgress
         .upsert({
-          where: { userId_lessonId: { userId: user.id, lessonId } },
+          where: { userId_lessonId: { userId: user.id, lessonId: lesson.id } },
           update: {
             completedSteps: prog.completedSteps,
             percent: prog.percent,
-            xpGiven: prog.xpGiven,
-            isCompleted: prog.isCompleted,
-            completedAt: prog.completedAt ? new Date(prog.completedAt) : undefined,
           },
           create: {
             userId: user.id,
-            lessonId,
+            lessonId: lesson.id,
             completedSteps: prog.completedSteps,
             percent: prog.percent,
-            xpGiven: prog.xpGiven,
+            bestPercent: prog.bestPercent ?? 0,
+            lastPercent: prog.lastPercent ?? 0,
+            attempts: prog.attempts ?? 0,
+            xpGiven: prog.xpGiven ?? 0,
+            coinGiven: prog.coinGiven ? 1 : 0,
             isCompleted: prog.isCompleted,
-            completedAt: prog.completedAt ? new Date(prog.completedAt) : undefined,
           },
         })
         .catch(() => { });
-      this.persistUserToDatabase(user).catch(() => { });
     }
 
     return {
-      lessonId,
+      lessonId: lesson.id,
       step: clampedStep,
       completedSteps: prog.completedSteps,
       percent: prog.percent,
-      xpAwarded,
-      coinsAwarded,
+      xpAwarded: 0,
+      coinsAwarded: 0,
       totalXP: user.totalXP,
       coinBalance: user.coinBalance,
       isCompleted: prog.isCompleted,
-      isFirstCompletion,
-      message: prog.isCompleted
-        ? `Tabriklaymiz! "${lesson.title}" darsini to‘liq yakunladingiz! +${coinsAwarded} tanga va +${xpAwarded} XP berildi.`
-        : `${clampedStep}-qadam yakunlandi! +${xpAwarded} XP berildi.`,
+      isFirstCompletion: false,
+      message: `${clampedStep}-qadam ko‘rildi.`,
     };
   }
 

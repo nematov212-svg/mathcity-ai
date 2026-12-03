@@ -6,6 +6,7 @@ import {
   initialDailyTasks,
   initialAchievements,
 } from '../src/utils/dataStore.js';
+import { seedGrade2Part2 } from './seedGrade2Part2.js';
 
 const prisma = new PrismaClient();
 
@@ -183,6 +184,8 @@ async function main() {
       }
     }
   }
+
+  await seedGrade2Part2(prisma);
 
   console.log('🎉 MathCity AI PostgreSQL Database Seeding Finished Successfully!');
 }

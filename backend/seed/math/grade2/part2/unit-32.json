@@ -1,0 +1,291 @@
+{
+  "order": 32,
+  "bookNumber": 73,
+  "unitType": "LESSON",
+  "title": "Masalalar yechish (vaqt bilan)",
+  "emoji": "🚌",
+  "shortDesc": "Darslik: 73-dars · Voqeaning boshlanish vaqti, davomiyligi va tugash vaqtini topish masalalari",
+  "intro": "Kino qachon tugaydi? Poyezd yo‘lda qancha vaqt yuradi? Vaqtga oid masalalarda 3 ta narsa bor: boshlanish vaqti, davomiyligi va tugash vaqti!",
+  "keyPoints": [
+    "Tugash vaqti = Boshlanish vaqti + Davomiylik.",
+    "Davomiylik = Tugash vaqti - Boshlanish vaqti.",
+    "Boshlanish vaqti = Tugash vaqti - Davomiylik."
+  ],
+  "miniExample": {
+    "emojis": "🎬 14:20 + 1 soat 30 min = 15:50",
+    "text": "Multfilm 14:20 da boshlandi va 1 soat 30 min davom etdi -> 15:50 da tugaydi!"
+  },
+  "textExplanation": "### Vaqt formulalari\n1) Dars 8:30 da boshlanib 45 minut davom etsa: 8:30 + 45 min = 9:15 da tugaydi.\n2) Sayr 10:15 da boshlanib 11:00 da tugasa: 11:00 - 10:15 = 45 minut davom etgan.",
+  "examples": [
+    {
+      "title": "Tugash vaqtini topish",
+      "problem": "Mashg‘ulot 15:40 da boshlandi va 45 minut davom etdi. Qachon tugaydi?",
+      "solution": "15:40 + 45 min = 16:25."
+    },
+    {
+      "title": "Davomiylikni topish",
+      "problem": "Avtobus 09:20 da chiqib, 11:05 da yetib bordi. Qancha yo‘l yurdi?",
+      "solution": "11:05 - 09:20 = 10:65 - 09:20 = 1 soat 45 min."
+    }
+  ],
+  "xpReward": 90,
+  "coinReward": 10,
+  "estMinutes": 8,
+  "practice": [
+    {
+      "text": "Multfilm 10:15 da boshlandi va 45 minut davom etdi. Soat nechada tugaydi?",
+      "options": [
+        "11:00",
+        "10:60",
+        "10:55",
+        "11:15"
+      ],
+      "correctIndex": 0,
+      "explanation": "15 + 45 = 60 min = 1 soat -> 11:00."
+    },
+    {
+      "text": "O‘yin 14:00 da boshlanib 15:20 da tugadi. Qancha davom etdi?",
+      "options": [
+        "2 soat 20 min",
+        "1 soat 20 min",
+        "1 soat",
+        "40 min"
+      ],
+      "correctIndex": 1,
+      "explanation": "15:20 - 14:00 = 1 soat 20 min."
+    },
+    {
+      "text": "Poyezd 1 soat 30 min yurib, soat 12:00 da yetib keldi. Qachon jo‘nagan?",
+      "options": [
+        "11:30",
+        "10:00",
+        "10:30",
+        "13:30"
+      ],
+      "correctIndex": 2,
+      "explanation": "12:00 - 1:30 = 10:30."
+    }
+  ],
+  "test": [
+    {
+      "text": "Dars 8:30 da boshlanib, 45 minut davom etadi. Qachon tugaydi?",
+      "options": [
+        "9:05",
+        "9:15",
+        "8:75",
+        "9:25"
+      ],
+      "correctIndex": 1,
+      "explanation": "8:30 + 45 min = 9:15."
+    },
+    {
+      "text": "Futbol o‘yini 16:40 da boshlandi va 1 soat 30 min davom etdi. Qachon tugaydi?",
+      "options": [
+        "17:70",
+        "18:10",
+        "18:00",
+        "17:40"
+      ],
+      "correctIndex": 1,
+      "explanation": "16:40 + 1:30 = 18:10."
+    },
+    {
+      "text": "Poyezd 09:15 da jo‘nab, 11:45 da manzilga yetdi. Yo‘lda necha soat yurdi?",
+      "options": [
+        "2 soat",
+        "1 soat 30 min",
+        "3 soat 30 min",
+        "2 soat 30 min"
+      ],
+      "correctIndex": 3,
+      "explanation": "11:45 - 09:15 = 2 soat 30 min."
+    },
+    {
+      "text": "Ali 13:50 da kitob o‘qishni boshladi va 14:25 da tugatdi. Qancha vaqt o‘qidi?",
+      "options": [
+        "25 min",
+        "45 min",
+        "1 soat 35 min",
+        "35 min"
+      ],
+      "correctIndex": 3,
+      "explanation": "14:25 - 13:50 = 13:85 - 13:50 = 35 min."
+    },
+    {
+      "text": "Kino 19:00 da tugadi. U 1 soat 40 min davom etgan bo‘lsa, soat nechada boshlangan?",
+      "options": [
+        "17:40",
+        "18:20",
+        "17:20",
+        "18:40"
+      ],
+      "correctIndex": 2,
+      "explanation": "19:00 - 1:40 = 18:60 - 1:40 = 17:20."
+    },
+    {
+      "text": "Madina 20 minut rasm chizdi va 35 minut masala yechdi. Hammasi necha minut?",
+      "options": [
+        "1 soat 5 min",
+        "45 min",
+        "65 min",
+        "55 min"
+      ],
+      "correctIndex": 3,
+      "explanation": "20 + 35 = 55 min."
+    },
+    {
+      "text": "Samolyot 07:45 da uchdi va 2 soat 15 min uchdi. Qachon qo‘ndi?",
+      "options": [
+        "9:60",
+        "10:00",
+        "9:50",
+        "10:15"
+      ],
+      "correctIndex": 1,
+      "explanation": "07:45 + 2:15 = 10:00."
+    },
+    {
+      "text": "Kutubxona 9:00 da ochiladi va 18:00 da yopiladi. Necha soat ishlaydi?",
+      "options": [
+        "9 soat",
+        "8 soat",
+        "10 soat",
+        "7 soat"
+      ],
+      "correctIndex": 0,
+      "explanation": "18 - 9 = 9 soat."
+    },
+    {
+      "text": "Non 10:25 da pechga qo‘yildi va 40 minutda pishdi. Soat nechada tayyor bo‘ldi?",
+      "options": [
+        "10:65",
+        "11:15",
+        "11:05",
+        "10:55"
+      ],
+      "correctIndex": 2,
+      "explanation": "10:25 + 40 min = 11:05."
+    },
+    {
+      "text": "Piyoda 15:10 dan 16:00 gacha sayr qildi. Qancha vaqt sayr qilgan?",
+      "options": [
+        "40 min",
+        "1 soat 10 min",
+        "55 min",
+        "50 min"
+      ],
+      "correctIndex": 3,
+      "explanation": "60 - 10 = 50 min."
+    },
+    {
+      "text": "Mashina 1 soat 20 min yo‘l yurib, 14:10 da yetib keldi. Qachon chiqqan?",
+      "options": [
+        "13:10",
+        "12:30",
+        "12:50",
+        "13:50"
+      ],
+      "correctIndex": 2,
+      "explanation": "14:10 - 1:20 = 13:70 - 1:20 = 12:50."
+    },
+    {
+      "text": "Birinchi dars 45 min, tanaffus 10 min, ikkinchi dars 45 min. Jami vaqt:",
+      "options": [
+        "1 soat 30 min",
+        "1 soat 50 min",
+        "2 soat",
+        "1 soat 40 min"
+      ],
+      "correctIndex": 3,
+      "explanation": "45 + 10 + 45 = 100 min = 1 soat 40 min."
+    },
+    {
+      "text": "Sportchi 11:20 da yugurishni boshlab, 45 minut yugurdi. Qachon tugatdi?",
+      "options": [
+        "12:05",
+        "11:65",
+        "12:15",
+        "11:55"
+      ],
+      "correctIndex": 0,
+      "explanation": "11:20 + 45 min = 12:05."
+    },
+    {
+      "text": "Tushlik 12:30 da boshlandi va 13:15 da tugadi. Tushlik qancha davom etdi?",
+      "options": [
+        "35 min",
+        "55 min",
+        "45 min",
+        "1 soat 15 min"
+      ],
+      "correctIndex": 2,
+      "explanation": "12:30 dan 13:00 gacha 30 min + 15 min = 45 min."
+    },
+    {
+      "text": "Soat 17:45 da do‘kon yopilishiga 35 minut qolgan edi. Do‘kon nechada yopiladi?",
+      "options": [
+        "18:20",
+        "18:10",
+        "17:80",
+        "18:30"
+      ],
+      "correctIndex": 0,
+      "explanation": "17:45 + 35 min = 18:20."
+    },
+    {
+      "text": "Konsert 18:30 da boshlanishi kerak, lekin 20 minut kechikdi. Qachon boshlandi?",
+      "options": [
+        "18:10",
+        "19:00",
+        "18:50",
+        "18:40"
+      ],
+      "correctIndex": 2,
+      "explanation": "18:30 + 20 min = 18:50."
+    },
+    {
+      "text": "Avtobus bekatga 10:15 da kelishi kerak edi, lekin 15 minut oldin keldi. Nechada kelgan?",
+      "options": [
+        "10:00",
+        "10:30",
+        "9:45",
+        "10:05"
+      ],
+      "correctIndex": 0,
+      "explanation": "10:15 - 15 min = 10:00."
+    },
+    {
+      "text": "Vazifani Jasur 35 minutda, Temur esa undan 15 minut tezroq bajardi. Temur necha minutda bajargan?",
+      "options": [
+        "20 min",
+        "50 min",
+        "25 min",
+        "15 min"
+      ],
+      "correctIndex": 0,
+      "explanation": "35 - 15 = 20 min."
+    },
+    {
+      "text": "Soat 21:30 dan 22:15 gacha necha minut o‘tdi?",
+      "options": [
+        "35 min",
+        "45 min",
+        "55 min",
+        "1 soat 15 min"
+      ],
+      "correctIndex": 1,
+      "explanation": "30 min + 15 min = 45 min."
+    },
+    {
+      "text": "Yomg‘ir 14:40 da boshlanib, 1 soat 20 min yog‘di. Soat nechada tindi?",
+      "options": [
+        "15:60",
+        "16:00",
+        "15:20",
+        "16:20"
+      ],
+      "correctIndex": 1,
+      "explanation": "14:40 + 1:20 = 16:00."
+    }
+  ]
+}

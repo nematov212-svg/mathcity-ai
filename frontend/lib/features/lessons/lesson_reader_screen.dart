@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 import 'dart:math' as math;
 import 'package:dio/dio.dart';
@@ -7,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/responsive/screen_size.dart';
+import '../../core/storage/storage_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/coin_badge.dart';
 import '../../core/widgets/xp_coin.dart';
@@ -15,6 +17,7 @@ import '../../core/widgets/promo_dialog_controller.dart';
 import '../../shared/models/lesson_model.dart';
 import '../../shared/providers/student_provider.dart';
 import 'widgets/math_markdown_view.dart';
+import 'widgets/web_back_guard.dart';
 
 class LessonReaderScreen extends ConsumerStatefulWidget {
   final String lessonId;
@@ -37,6 +40,7 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
   List<Map<String, dynamic>> _quizQuestions = [];
   final Map<int, String> _selectedAnswers = {};
   final Map<int, int> _selectedAnswerIndices = {};
+  final Map<int, int> _practiceSelected = {};
   String? _testAttemptId;
   Map<String, dynamic>? _testResult;
   int? _unansweredHighlightIndex;
@@ -44,6 +48,85 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
   int _correctCount = 0;
   bool _quizSubmitted = false;
   bool _isSavingProgress = false;
+  bool _isLockDialogOpen = false;
+  Timer? _saveTestDebounce;
+  final WebBackGuard _webBackGuard = WebBackGuard();
+
+  bool get _isInActiveMiniTest =>
+      _lesson != null && _currentStep == 4 && !_quizSubmitted;
+
+  String get _currentUserId =>
+      ref.read(studentProvider).student?.id ?? 'guest';
+
+  String _sanitizeText(String raw) {
+    return raw
+        .replaceAll(r'\dots', '...')
+        .replaceAll(r'\ldots', '...')
+        .replaceAll(r'\cdots', '...')
+        .replaceAll(r'\cdot', '·')
+        .replaceAll(r'\times', '×')
+        .replaceAll(r'\div', '÷')
+        .trim();
+  }
+
+  void _syncBackGuard() {
+    _webBackGuard.setLocked(_isInActiveMiniTest, () {
+      if (mounted) {
+        _showTestLockDialog();
+      }
+    });
+  }
+
+  Future<void> _showTestLockDialog() async {
+    if (_isLockDialogOpen || !mounted) return;
+    _isLockDialogOpen = true;
+    try {
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogCtx) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Row(
+            children: [
+              Icon(Icons.lock_clock_rounded, color: Color(0xFF6C3CE0)),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Test davom etmoqda',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
+                ),
+              ),
+            ],
+          ),
+          content: const Text(
+            'Test tugamaguncha chiqib bo‘lmaydi. Davom eting!',
+            style: TextStyle(fontSize: 14, height: 1.4, fontWeight: FontWeight.w600),
+          ),
+          actions: [
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () => Navigator.of(dialogCtx).pop(),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF6C3CE0),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: const Text(
+                  'Davom etish',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    } finally {
+      _isLockDialogOpen = false;
+    }
+  }
 
   late AnimationController _animationController;
   late Animation<double> _floatAnimation;
@@ -80,6 +163,8 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
 
   @override
   void dispose() {
+    _saveTestDebounce?.cancel();
+    _webBackGuard.dispose();
     _animationController.dispose();
     PromoDialogController.instance.onLessonEnded();
     super.dispose();
@@ -106,31 +191,143 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
     } catch (_) {}
   }
 
-  Future<void> _startTestAttempt() async {
+  void _applySavedAnswersMap(Map<dynamic, dynamic> rawMap) {
+    if (rawMap.isEmpty) return;
+    for (int i = 0; i < _quizQuestions.length; i++) {
+      final q = _quizQuestions[i];
+      final qId = q['id']?.toString() ?? '$i';
+      final rawVal = rawMap[qId] ?? rawMap['$i'] ?? rawMap['${i + 1}'];
+      final optIdx = rawVal is int ? rawVal : int.tryParse(rawVal?.toString() ?? '');
+      if (optIdx != null && optIdx >= 0) {
+        final opts = List<String>.from(q['options'] ?? []);
+        if (optIdx < opts.length) {
+          _selectedAnswerIndices[i] = optIdx;
+          _selectedAnswers[i] = opts[optIdx];
+        }
+      }
+    }
+  }
+
+  Map<String, int> _buildAnswersByQId() {
+    final answersMap = <String, int>{};
+    for (int i = 0; i < _quizQuestions.length; i++) {
+      final selected = _selectedAnswerIndices[i];
+      if (selected != null && selected >= 0) {
+        final qId = _quizQuestions[i]['id']?.toString() ?? '$i';
+        answersMap[qId] = selected;
+      }
+    }
+    return answersMap;
+  }
+
+  void _persistActiveTestProgress() {
+    final lesson = _lesson;
+    if (lesson == null || _quizSubmitted) return;
+    final answersMap = _buildAnswersByQId();
+    final attemptId = _testAttemptId;
+    StorageService.saveActiveLessonTest(
+      userId: _currentUserId,
+      lessonId: lesson.id,
+      attemptId: attemptId,
+      answers: answersMap,
+      step: 4,
+    );
+
+    _saveTestDebounce?.cancel();
+    _saveTestDebounce = Timer(const Duration(milliseconds: 350), () async {
+      if (!mounted || _quizSubmitted || _lesson == null) return;
+      try {
+        final res = await ApiClient().dio.post(
+          '/lessons/${_lesson!.id}/test/save',
+          data: {
+            'attemptId': _testAttemptId,
+            'answers': answersMap,
+          },
+        );
+        final returnedAttemptId = res.data?['data']?['attemptId']?.toString();
+        if (returnedAttemptId != null && returnedAttemptId.isNotEmpty) {
+          _testAttemptId = returnedAttemptId;
+        }
+      } catch (_) {}
+    });
+  }
+
+  Future<void> _startTestAttempt({bool forceNew = false}) async {
     if (_lesson == null) return;
+    final lesson = _lesson!;
+    final localSaved = forceNew
+        ? null
+        : await StorageService.getActiveLessonTest(
+            userId: _currentUserId,
+            lessonId: lesson.id,
+          );
+
     try {
-      final res = await ApiClient().dio.post('/lessons/${_lesson!.id}/test/start');
+      final res = await ApiClient().dio.post(
+        '/lessons/${lesson.id}/test/start',
+        data: {'forceNew': forceNew},
+      );
       if (res.data != null && res.data['success'] == true) {
         final data = res.data['data'];
         final attemptId = data['attemptId'] as String?;
-        final qList = (data['questions'] as List<dynamic>? ?? []).map((q) => {
-          'id': q['id']?.toString() ?? '',
-          'prompt': (q['text'] ?? q['prompt'] ?? '').toString(),
-          'options': List<String>.from(q['options'] ?? []),
-        }).toList();
+        final qList = (data['questions'] as List<dynamic>? ?? [])
+            .map((q) => {
+                  'id': q['id']?.toString() ?? '',
+                  'prompt': _sanitizeText((q['text'] ?? q['prompt'] ?? '').toString()),
+                  'options': List<String>.from(q['options'] ?? [])
+                      .map(_sanitizeText)
+                      .toList(),
+                })
+            .toList();
 
         if (mounted && qList.isNotEmpty) {
           setState(() {
             _testAttemptId = attemptId;
             _quizQuestions = qList;
-            _selectedAnswerIndices.clear();
+            if (forceNew) {
+              _selectedAnswerIndices.clear();
+              _selectedAnswers.clear();
+            }
+            if (data['savedAnswers'] is Map) {
+              _applySavedAnswersMap(data['savedAnswers'] as Map);
+            }
+            if (localSaved != null && localSaved['answers'] is Map) {
+              _applySavedAnswersMap(localSaved['answers'] as Map);
+            }
             _quizSubmitted = false;
             _testResult = null;
             _unansweredHighlightIndex = null;
           });
+          _syncBackGuard();
+          await StorageService.saveActiveLessonTest(
+            userId: _currentUserId,
+            lessonId: lesson.id,
+            attemptId: attemptId,
+            answers: _buildAnswersByQId(),
+            step: 4,
+          );
+          return;
         }
       }
     } catch (_) {}
+
+    if (mounted) {
+      _testAttemptId ??= (localSaved?['attemptId']?.toString()) ??
+          'att_local_${DateTime.now().millisecondsSinceEpoch}';
+      if (!forceNew && localSaved != null && localSaved['answers'] is Map) {
+        setState(() {
+          _applySavedAnswersMap(localSaved['answers'] as Map);
+        });
+      }
+      _syncBackGuard();
+      await StorageService.saveActiveLessonTest(
+        userId: _currentUserId,
+        lessonId: lesson.id,
+        attemptId: _testAttemptId,
+        answers: _buildAnswersByQId(),
+        step: 4,
+      );
+    }
   }
 
   Future<void> _submitTestAttempt() async {
@@ -192,6 +389,12 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
           ref.read(studentProvider.notifier).updateCoins(coinsAwarded);
         }
 
+        _saveTestDebounce?.cancel();
+        await StorageService.clearActiveLessonTest(
+          userId: _currentUserId,
+          lessonId: _lesson!.id,
+        );
+
         if (mounted) {
           setState(() {
             _testResult = resultData;
@@ -199,12 +402,18 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
             _quizSubmitted = true;
             _isSavingProgress = false;
           });
+          _syncBackGuard();
         }
         return;
       }
     } catch (_) {}
 
     // Offline / Test fallback
+    _saveTestDebounce?.cancel();
+    await StorageService.clearActiveLessonTest(
+      userId: _currentUserId,
+      lessonId: _lesson!.id,
+    );
     if (mounted) {
       int correct = 0;
       final reviews = <Map<String, dynamic>>[];
@@ -233,12 +442,14 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
           'percent': pct,
           'isPassed': pct >= 60,
           'correctCount': correct,
+          'incorrectCount': totalQ - correct,
           'totalCount': totalQ,
-          'xpAwarded': pct >= 60 ? 40 : 0,
-          'coinsAwarded': pct >= 60 ? 10 : 0,
+          'xpAwarded': ((_lesson!.rewardXP * pct) / 100).round(),
+          'coinsAwarded': pct >= 60 ? _lesson!.rewardCoins : 0,
           'questions': reviews,
         };
       });
+      _syncBackGuard();
       _recordStep(5);
     }
   }
@@ -246,12 +457,14 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
   void _retryTest() {
     setState(() {
       _selectedAnswerIndices.clear();
+      _selectedAnswers.clear();
       _quizSubmitted = false;
       _testResult = null;
       _unansweredHighlightIndex = null;
       _showErrorsOnly = false;
     });
-    _startTestAttempt();
+    _syncBackGuard();
+    _startTestAttempt(forceNew: true);
   }
 
   void _fetchLesson() async {
@@ -317,19 +530,29 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
           questions.addAll(_generateFallbackQuiz(lesson));
         }
 
+        final localActive = await StorageService.getActiveLessonTest(
+          userId: _currentUserId,
+          lessonId: lesson.id,
+        );
+        final hasServerActive = lesson.activeTestAttempt != null;
+        final hasLocalActive = localActive != null;
+        final shouldResumeTest =
+            lesson.isReview || hasServerActive || hasLocalActive;
+
         if (mounted) {
           setState(() {
             _lesson = lesson;
             _quizQuestions = questions;
             _isLoading = false;
             _errorMessage = null;
-            if (lesson.isReview) {
+            if (shouldResumeTest) {
               _currentStep = 4;
             }
           });
-          if (lesson.isReview && _testAttemptId == null) {
-            _startTestAttempt();
+          if (shouldResumeTest) {
+            await _startTestAttempt();
           }
+          _syncBackGuard();
           return;
         }
       } else if (res.statusCode == 404) {
@@ -650,61 +873,80 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
 
     final lesson = _lesson!;
 
-    return Scaffold(
-      backgroundColor: colors.bg,
-      appBar: AppBar(
-        backgroundColor: colors.card,
-        elevation: 0,
-        title: Text(
-          lesson.title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontWeight: FontWeight.w900,
-            fontSize: 16,
-            color: colors.ink,
+    return PopScope(
+      canPop: !_isInActiveMiniTest,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _isInActiveMiniTest) {
+          _showTestLockDialog();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: colors.bg,
+        appBar: AppBar(
+          backgroundColor: colors.card,
+          elevation: 0,
+          leading: IconButton(
+            icon: Icon(Icons.arrow_back_ios_new_rounded, size: 20, color: colors.ink),
+            tooltip: 'Orqaga',
+            onPressed: () {
+              if (_isInActiveMiniTest) {
+                _showTestLockDialog();
+              } else {
+                context.pop();
+              }
+            },
           ),
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: Center(
-              child: CoinBadge(count: coins, size: 24),
+          title: Text(
+            lesson.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontWeight: FontWeight.w900,
+              fontSize: 16,
+              color: colors.ink,
             ),
           ),
-        ],
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Top Step Progress Indicator (1 of 5)
-            _buildStepIndicator(colors),
-
-            // Step Content Area
-            Expanded(
-              child: context.isCompact
-                  ? SingleChildScrollView(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 20, vertical: 16),
-                      child: _buildCurrentStepContent(colors, lesson),
-                    )
-                  : (context.isExpanded
-                      ? _buildExpandedTwoPanel(colors, lesson)
-                      : Center(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 760),
-                            child: SingleChildScrollView(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 24, vertical: 16),
-                              child: _buildCurrentStepContent(colors, lesson),
-                            ),
-                          ),
-                        )),
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: 16),
+              child: Center(
+                child: CoinBadge(count: coins, size: 24),
+              ),
             ),
-
-            // Bottom Navigation Bar (Orqaga / Keyingi)
-            _buildBottomNav(colors),
           ],
+        ),
+        body: SafeArea(
+          child: Column(
+            children: [
+              // Top Step Progress Indicator (1 of 5)
+              _buildStepIndicator(colors),
+
+              // Step Content Area
+              Expanded(
+                child: context.isCompact
+                    ? SingleChildScrollView(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 20, vertical: 16),
+                        child: _buildCurrentStepContent(colors, lesson),
+                      )
+                    : (context.isExpanded
+                        ? _buildExpandedTwoPanel(colors, lesson)
+                        : Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 760),
+                              child: SingleChildScrollView(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 24, vertical: 16),
+                                child: _buildCurrentStepContent(colors, lesson),
+                              ),
+                            ),
+                          )),
+              ),
+
+              // Bottom Navigation Bar (Orqaga / Keyingi)
+              _buildBottomNav(colors),
+            ],
+          ),
         ),
       ),
     );
@@ -1370,14 +1612,49 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
               ),
               const SizedBox(height: 14),
               MathMarkdownView(
-                content: '''### Qoidaning mohiyati
+                content: _sanitizeText(
+                  (lesson.textExplanation != null &&
+                          lesson.textExplanation!.trim().isNotEmpty)
+                      ? lesson.textExplanation!
+                      : ((lesson.contentMd != null &&
+                              lesson.contentMd!.trim().isNotEmpty)
+                          ? lesson.contentMd!
+                          : '''### Qoidaning mohiyati
 Har qanday matematik amal va formula aniq mantiqqa tayanadi.
 Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimroq.
 
 - Diqqat bilan shartni o‘qing.
 - Amallar tartibiga e’tibor bering.
-- Natijani tekshirishni unutmang.''',
+- Natijani tekshirishni unutmang.'''),
+                ),
               ),
+              if (lesson.keyPoints.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                ...lesson.keyPoints.map(
+                  (kp) => Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.check_circle_rounded,
+                            size: 16, color: colors.primary),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _sanitizeText(kp),
+                            style: TextStyle(
+                              fontSize: 13,
+                              height: 1.4,
+                              color: colors.ink,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -1393,36 +1670,55 @@ Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimro
           children: [
             Icon(Icons.calculate_rounded, color: colors.primary, size: 24),
             const SizedBox(width: 8),
-            Text(
-              'Ishlangan misollar',
-              style: TextStyle(
-                  fontSize: 18, fontWeight: FontWeight.w900, color: colors.ink),
+            Expanded(
+              child: Text(
+                'Ishlangan misollar',
+                style: TextStyle(
+                    fontSize: 18, fontWeight: FontWeight.w900, color: colors.ink),
+              ),
             ),
           ],
         ),
         const SizedBox(height: 14),
 
-        // Example 1
-        _buildExampleCard(
-          number: '1',
-          title: 'Asosiy misol',
-          problem:
-              'Berilgan qoida asosida hisoblash amalini qadam-baqadam bajaring.',
-          solution:
-              '1-qadam: Formulani yozamiz.\n2-qadam: Qiymatlarni o‘rniga qo‘yamiz.\n3-qadam: Yakuniy to‘g‘ri natijani olamiz.',
-          colors: colors,
-        ),
-        const SizedBox(height: 14),
+        if (lesson.examples.isNotEmpty) ...[
+          ...lesson.examples.asMap().entries.map((entry) {
+            final idx = entry.key;
+            final ex = entry.value;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: _buildExampleCard(
+                number: '${idx + 1}',
+                title: _sanitizeText(ex.title),
+                problem: _sanitizeText(ex.problem),
+                solution: _sanitizeText(ex.solution),
+                colors: colors,
+              ),
+            );
+          }),
+        ] else ...[
+          // Example 1
+          _buildExampleCard(
+            number: '1',
+            title: 'Asosiy misol',
+            problem: _sanitizeText(lesson.miniExample ??
+                'Berilgan qoida asosida hisoblash amalini qadam-baqadam bajaring.'),
+            solution:
+                '1-qadam: Shartni diqqat bilan o‘qiymiz.\n2-qadam: Xona birliklari yoki amal tartibini qo‘llaymiz.\n3-qadam: Yakuniy natijani tekshiramiz.',
+            colors: colors,
+          ),
+          const SizedBox(height: 14),
 
-        // Example 2
-        _buildExampleCard(
-          number: '2',
-          title: 'Amaliy masala',
-          problem: 'Kundalik hayotda ushbu mavzu qanday qo‘llaniladi?',
-          solution:
-              'Tushunchani real narsalar (taqsimot, o‘lchash, hisob) bilan solishtirib yechim topamiz.',
-          colors: colors,
-        ),
+          // Example 2
+          _buildExampleCard(
+            number: '2',
+            title: 'Amaliy masala',
+            problem: 'Kundalik hayotda "${lesson.title}" mavzusi qanday qo‘llaniladi?',
+            solution:
+                'Tushunchani real narsalar (taqsimot, o‘lchash, hisob) bilan solishtirib yechim topamiz.',
+            colors: colors,
+          ),
+        ],
       ],
     );
   }
@@ -1495,9 +1791,132 @@ Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimro
   }
 
   Widget _buildStepMashq(AppThemeColors colors, LessonModel lesson) {
+    final practiceQs = lesson.practice;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (practiceQs.isNotEmpty) ...[
+          Row(
+            children: [
+              Icon(Icons.edit_note_rounded, color: colors.primary, size: 24),
+              const SizedBox(width: 8),
+              Text(
+                'Tayyorlov mashqlari (${practiceQs.length} ta)',
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w900,
+                  color: colors.ink,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ...practiceQs.asMap().entries.map((entry) {
+            final idx = entry.key;
+            final q = entry.value;
+            final selectedIdx = _practiceSelected[idx];
+            final hasAnswered = selectedIdx != null;
+            final selectedText =
+                hasAnswered && selectedIdx < q.options.length
+                    ? q.options[selectedIdx]
+                    : null;
+            final isCorrect =
+                hasAnswered && selectedText == q.correctAnswer;
+
+            return Container(
+              margin: const EdgeInsets.only(bottom: 14),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: colors.card,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: !hasAnswered
+                      ? colors.border
+                      : (isCorrect
+                          ? const Color(0xFF2EB67D)
+                          : const Color(0xFFE5484D)),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Mashq ${idx + 1}: ${_sanitizeText(q.prompt)}',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: colors.ink,
+                      height: 1.35,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  ...q.options.asMap().entries.map((optEntry) {
+                    final oIdx = optEntry.key;
+                    final optText = _sanitizeText(optEntry.value);
+                    final isPicked = selectedIdx == oIdx;
+                    final isRightOpt = optEntry.value == q.correctAnswer;
+                    Color bg = colors.bg;
+                    Color border = colors.border;
+                    if (hasAnswered) {
+                      if (isRightOpt) {
+                        bg = const Color(0xFFECFDF5);
+                        border = const Color(0xFF2EB67D);
+                      } else if (isPicked) {
+                        bg = const Color(0xFFFEF2F2);
+                        border = const Color(0xFFE5484D);
+                      }
+                    }
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () {
+                          setState(() {
+                            _practiceSelected[idx] = oIdx;
+                          });
+                        },
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: bg,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: border),
+                          ),
+                          child: Text(
+                            '${String.fromCharCode(65 + oIdx)}) $optText',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight:
+                                  isPicked ? FontWeight.w800 : FontWeight.w600,
+                              color: colors.ink,
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                  if (hasAnswered && q.explanation.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      '💡 ${_sanitizeText(q.explanation)}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: isCorrect
+                            ? const Color(0xFF15803D)
+                            : const Color(0xFFB91C1C),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            );
+          }),
+          const SizedBox(height: 6),
+        ],
+
         // Common Mistakes Card
         Container(
           padding: const EdgeInsets.all(18),
@@ -1514,12 +1933,14 @@ Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimro
                   Icon(Icons.warning_amber_rounded,
                       color: Color(0xFFEF4444), size: 22),
                   SizedBox(width: 8),
-                  Text(
-                    'Keng tarqalgan xatolar',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFFB91C1C),
+                  Expanded(
+                    child: Text(
+                      'Keng tarqalgan xatolar',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFFB91C1C),
+                      ),
                     ),
                   ),
                 ],
@@ -1597,20 +2018,26 @@ Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimro
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(
-              children: [
-                Icon(Icons.quiz_rounded, color: colors.primary, size: 24),
-                const SizedBox(width: 8),
-                Text(
-                  'Nazorat mini-testi',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w900,
-                    color: colors.ink,
+            Expanded(
+              child: Row(
+                children: [
+                  Icon(Icons.quiz_rounded, color: colors.primary, size: 24),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Nazorat mini-testi',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                        color: colors.ink,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
+            const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
@@ -1790,6 +2217,7 @@ Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimro
                             _unansweredHighlightIndex = null;
                           }
                         });
+                        _persistActiveTestProgress();
                       },
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -1949,51 +2377,102 @@ Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimro
         ),
         const SizedBox(height: 16),
 
-        // 3. Rewards Banner
-        if (xpAwarded > 0 || coinsAwarded > 0)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            margin: const EdgeInsets.only(bottom: 16),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  const Color(0xFF6C3CE0).withOpacity(0.12),
-                  const Color(0xFFFFC83D).withOpacity(0.15),
-                ],
+        // 2.5 Correct / Incorrect Count Chips
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 10,
+          runSpacing: 8,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: const Color(0xFFECFDF5),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFF2EB67D).withOpacity(0.35)),
               ),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: colors.primary.withOpacity(0.2)),
+              child: Text(
+                '✓ To‘g‘ri: $correctCount',
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF15803D),
+                ),
+              ),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (xpAwarded > 0) ...[
-                  const Icon(Icons.bolt_rounded, color: Color(0xFF6C3CE0), size: 20),
-                  const SizedBox(width: 4),
-                  Text(
-                    '+$xpAwarded XP',
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFF6C3CE0),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                ],
-                if (coinsAwarded > 0) ...[
-                  const Text('🪙', style: TextStyle(fontSize: 16)),
-                  const SizedBox(width: 5),
-                  Text(
-                    '+$coinsAwarded tanga',
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFFB45309),
-                    ),
-                  ),
-                ],
-              ],
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFEF2F2),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFE5484D).withOpacity(0.35)),
+              ),
+              child: Text(
+                '✕ Noto‘g‘ri: ${totalCount - correctCount}',
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFFB91C1C),
+                ),
+              ),
             ),
+          ],
+        ),
+        const SizedBox(height: 16),
+
+        // 3. Animated Rewards Banner
+        if (xpAwarded > 0 || coinsAwarded > 0)
+          TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: 0.0, end: 1.0),
+            duration: const Duration(milliseconds: 650),
+            curve: Curves.easeOut,
+            builder: (context, animVal, _) {
+              final animXp = (xpAwarded * animVal).round();
+              final animCoins = (coinsAwarded * animVal).round();
+              return Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                margin: const EdgeInsets.only(bottom: 16),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      const Color(0xFF6C3CE0).withOpacity(0.12),
+                      const Color(0xFFFFC83D).withOpacity(0.15),
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: colors.primary.withOpacity(0.2)),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (xpAwarded > 0) ...[
+                      const Icon(Icons.bolt_rounded, color: Color(0xFF6C3CE0), size: 20),
+                      const SizedBox(width: 4),
+                      Text(
+                        '+$animXp XP',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFF6C3CE0),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                    ],
+                    if (coinsAwarded > 0) ...[
+                      const Text('🪙', style: TextStyle(fontSize: 16)),
+                      const SizedBox(width: 5),
+                      Text(
+                        '+$animCoins tanga',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFFB45309),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            },
           ),
 
         // 4. Confetti notice for high performers
@@ -2012,12 +2491,15 @@ Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimro
               children: [
                 Text('🎉', style: TextStyle(fontSize: 18)),
                 SizedBox(width: 8),
-                Text(
-                  'Ajoyib yutuq! Maxsus mahorat ko‘rsatildi!',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF047857),
+                Flexible(
+                  child: Text(
+                    'Ajoyib yutuq! Maxsus mahorat ko‘rsatildi!',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF047857),
+                    ),
                   ),
                 ),
               ],
@@ -2047,13 +2529,27 @@ Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimro
               Expanded(
                 child: ElevatedButton.icon(
                   onPressed: () {
-                    // Navigate to next lesson if available, else back to list
-                    final nextBookNum = lesson.bookNumber + 1;
-                    if (nextBookNum <= 74) {
-                      final pad = nextBookNum < 10 ? '0$nextBookNum' : '$nextBookNum';
-                      context.pushReplacement('/kids/lesson/lesson-g1-$pad');
+                    final apiNextId =
+                        result['nextLessonId']?.toString() ?? lesson.nextLessonId;
+                    if (apiNextId != null && apiNextId.isNotEmpty) {
+                      context.pushReplacement('/kids/lesson/$apiNextId');
+                      return;
+                    }
+                    final nextOrder = lesson.orderIndex + 1;
+                    if (lesson.id.startsWith('lesson-g2-p2-') && nextOrder <= 35) {
+                      final pad = nextOrder.toString().padLeft(2, '0');
+                      context.pushReplacement('/kids/lesson/lesson-g2-p2-$pad');
+                    } else if (lesson.id.startsWith('lesson-g2-') && nextOrder <= 44) {
+                      final pad = nextOrder.toString().padLeft(2, '0');
+                      context.pushReplacement('/kids/lesson/lesson-g2-$pad');
                     } else {
-                      context.pop();
+                      final nextBookNum = lesson.bookNumber + 1;
+                      if (lesson.grade == 1 && nextBookNum <= 74) {
+                        final pad = nextBookNum < 10 ? '0$nextBookNum' : '$nextBookNum';
+                        context.pushReplacement('/kids/lesson/lesson-g1-$pad');
+                      } else {
+                        context.pop();
+                      }
                     }
                   },
                   icon: const Icon(Icons.arrow_forward_rounded, size: 18),
@@ -2075,7 +2571,7 @@ Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimro
         OutlinedButton.icon(
           onPressed: () => context.pop(),
           icon: const Icon(Icons.list_alt_rounded, size: 18),
-          label: const Text('Mavzular ro‘yxatiga qaytish'),
+          label: const Text('Mavzularga qaytish'),
           style: OutlinedButton.styleFrom(
             foregroundColor: colors.muted,
             side: BorderSide(color: colors.border),
@@ -2089,12 +2585,15 @@ Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimro
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Savollar tahlili (${filteredReviews.length})',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w900,
-                color: colors.ink,
+            Expanded(
+              child: Text(
+                'Savollar tahlili (${filteredReviews.length})',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w900,
+                  color: colors.ink,
+                ),
+                overflow: TextOverflow.ellipsis,
               ),
             ),
             TextButton.icon(
@@ -2394,6 +2893,10 @@ Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimro
     }
 
     final isLastStep = _currentStep == _stepTitles.length - 1;
+    final inActiveTest = isLastStep && !_quizSubmitted;
+    final allQuestionsAnswered =
+        _quizQuestions.isNotEmpty &&
+        _selectedAnswerIndices.length >= _quizQuestions.length;
 
     if (isLastStep && _quizSubmitted && _testResult != null) {
       return const SizedBox.shrink();
@@ -2407,56 +2910,64 @@ Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimro
       ),
       child: Row(
         children: [
-          // "Orqaga" / "Chiqish" Button
-          OutlinedButton(
-            onPressed: () {
-              if (_lesson?.isReview == true) {
-                context.pop();
-              } else {
-                setState(() {
-                  _currentStep--;
-                });
-              }
-            },
-            style: OutlinedButton.styleFrom(
-              foregroundColor: colors.ink,
-              side: BorderSide(color: colors.border),
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          // "Orqaga" button is strictly hidden during Nazorat mini-testi (Step 5)
+          if (!inActiveTest) ...[
+            OutlinedButton(
+              onPressed: () {
+                if (_lesson?.isReview == true) {
+                  context.pop();
+                } else {
+                  setState(() {
+                    _currentStep--;
+                  });
+                  _syncBackGuard();
+                }
+              },
+              style: OutlinedButton.styleFrom(
+                foregroundColor: colors.ink,
+                side: BorderSide(color: colors.border),
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              child: Text(
+                _lesson?.isReview == true ? 'Chiqish' : 'Orqaga',
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
             ),
-            child: Text(
-              _lesson?.isReview == true ? 'Chiqish' : 'Orqaga',
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-          ),
-          const SizedBox(width: 12),
+            const SizedBox(width: 12),
+          ],
 
           // "Keyingi" or "Testni tekshirish" Button
           Expanded(
             child: SizedBox(
               height: 48,
               child: ElevatedButton(
-                onPressed: () {
-                  if (!isLastStep) {
-                    final nextStep = _currentStep + 1;
-                    _recordStep(nextStep + 1);
-                    if (nextStep == 4 && _testAttemptId == null) {
-                      _startTestAttempt();
-                    }
-                    setState(() {
-                      _currentStep = nextStep;
-                    });
-                  } else {
-                    if (!_quizSubmitted) {
-                      _submitTestAttempt();
-                    } else {
-                      _completeLesson();
-                    }
-                  }
-                },
+                onPressed: (_isSavingProgress || (inActiveTest && !allQuestionsAnswered))
+                    ? null
+                    : () {
+                        if (!isLastStep) {
+                          final nextStep = _currentStep + 1;
+                          _recordStep(nextStep + 1);
+                          if (nextStep == 4 && _testAttemptId == null) {
+                            _startTestAttempt();
+                          }
+                          setState(() {
+                            _currentStep = nextStep;
+                          });
+                          _syncBackGuard();
+                        } else {
+                          if (!_quizSubmitted) {
+                            _submitTestAttempt();
+                          } else {
+                            _completeLesson();
+                          }
+                        }
+                      },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF6C3CE0),
+                  disabledBackgroundColor: colors.border,
                   foregroundColor: Colors.white,
+                  disabledForegroundColor: colors.muted,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   elevation: 0,
                 ),

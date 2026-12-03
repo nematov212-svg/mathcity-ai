@@ -1,0 +1,291 @@
+{
+  "order": 15,
+  "bookNumber": 56,
+  "unitType": "LESSON",
+  "title": "Bir nechta sonni ustun ko‘rinishida qo‘shish",
+  "emoji": "🏛️",
+  "shortDesc": "Darslik: 56-dars · Uchta yoki undan ortiq sonni bitta ustunga yozib qo‘shish usuli",
+  "intro": "Uchta yoki to‘rtta sonni alohida-alohida qo‘shmasdan, hammasini bir ustunga tagma-tag yozib bir yo‘la qo‘shishimiz mumkin!",
+  "keyPoints": [
+    "Barcha sonlarning birliklari bir ustunda, o‘nliklari bir ustunda, yuzliklari bir ustunda turishi shart.",
+    "Avval barcha birliklarni qo‘shamiz, o‘nlik qismini keyingi xonaga o‘tkazamiz (1 yoki 2 dilda bo‘lishi mumkin!).",
+    "Qulay juftliklarni (10 hosil qiluvchi) avval qo‘shsangiz juda tezlashasiz."
+  ],
+  "miniExample": {
+    "emojis": "🏛️ 124 + 235 + 141 = 500",
+    "text": "Birlik: 4+5+1=10 (0, 1 dilda). O‘nlik: 2+3+4+1=10 (0, 1 dilda). Yuzlik: 1+2+1+1=5 -> 500!"
+  },
+  "textExplanation": "### Bir nechta qo‘shiluvchi\n3 ta sonni qo‘shganda yig‘indi 20 dan ham oshishi mumkin — shunda keyingi xonaga 2 dilda o‘tadi.\nMasalan: 18 + 27 + 39 da birliklar 8+7+9=24 -> 4 yoziladi, 2 dilda!",
+  "examples": [
+    {
+      "title": "3 ta uch xonali son",
+      "problem": "132 + 245 + 113 = ?",
+      "solution": "Birlik: 2+5+3=10 (0, 1 dilda). O‘nlik: 3+4+1+1=9. Yuzlik: 1+2+1=4 -> 490."
+    },
+    {
+      "title": "Har xil xonali sonlar",
+      "problem": "246 + 135 + 48 = ?",
+      "solution": "Birliklar tagma-tag: 6+5+8=19 (9, 1 dilda); 4+3+4+1=12 (2, 1 dilda); 2+1+1=4 -> 429."
+    }
+  ],
+  "xpReward": 90,
+  "coinReward": 10,
+  "estMinutes": 7,
+  "practice": [
+    {
+      "text": "Hisoblang: 120 + 240 + 140",
+      "options": [
+        "500",
+        "400",
+        "480",
+        "520"
+      ],
+      "correctIndex": 0,
+      "explanation": "120 + 240 + 140 = 500."
+    },
+    {
+      "text": "Hisoblang: 215 + 134 + 51",
+      "options": [
+        "390",
+        "400",
+        "410",
+        "350"
+      ],
+      "correctIndex": 1,
+      "explanation": "215 + 134 + 51 = 400."
+    },
+    {
+      "text": "Hisoblang: 145 + 228 + 117",
+      "options": [
+        "480",
+        "500",
+        "490",
+        "470"
+      ],
+      "correctIndex": 2,
+      "explanation": "145 + 228 + 117 = 490."
+    }
+  ],
+  "test": [
+    {
+      "text": "Ustun usulida hisoblang: 124 + 235 + 141",
+      "options": [
+        "510",
+        "490",
+        "500",
+        "600"
+      ],
+      "correctIndex": 2,
+      "explanation": "124 + 235 + 141 = 500."
+    },
+    {
+      "text": "Ustun usulida hisoblang: 132 + 245 + 113",
+      "options": [
+        "490",
+        "500",
+        "480",
+        "590"
+      ],
+      "correctIndex": 0,
+      "explanation": "132 + 245 + 113 = 490."
+    },
+    {
+      "text": "Ustun usulida hisoblang: 215 + 142 + 323",
+      "options": [
+        "690",
+        "670",
+        "680",
+        "780"
+      ],
+      "correctIndex": 2,
+      "explanation": "215 + 142 + 323 = 680."
+    },
+    {
+      "text": "Ustun usulida hisoblang: 146 + 218 + 124",
+      "options": [
+        "498",
+        "478",
+        "588",
+        "488"
+      ],
+      "correctIndex": 3,
+      "explanation": "146 + 218 + 124 = 488."
+    },
+    {
+      "text": "Ustun usulida hisoblang: 234 + 152 + 114",
+      "options": [
+        "510",
+        "500",
+        "490",
+        "600"
+      ],
+      "correctIndex": 1,
+      "explanation": "234 + 152 + 114 = 500."
+    },
+    {
+      "text": "Ustun usulida hisoblang: 312 + 145 + 223",
+      "options": [
+        "690",
+        "670",
+        "680",
+        "780"
+      ],
+      "correctIndex": 2,
+      "explanation": "312 + 145 + 223 = 680."
+    },
+    {
+      "text": "Ustun usulida hisoblang: 127 + 236 + 115",
+      "options": [
+        "478",
+        "488",
+        "468",
+        "578"
+      ],
+      "correctIndex": 0,
+      "explanation": "127 + 236 + 115 = 478."
+    },
+    {
+      "text": "Ustun usulida hisoblang: 248 + 134 + 212",
+      "options": [
+        "604",
+        "594",
+        "584",
+        "694"
+      ],
+      "correctIndex": 1,
+      "explanation": "248 + 134 + 212 = 594."
+    },
+    {
+      "text": "Ustun usulida hisoblang: 165 + 217 + 118",
+      "options": [
+        "510",
+        "490",
+        "600",
+        "500"
+      ],
+      "correctIndex": 3,
+      "explanation": "165 + 217 + 118 = 500."
+    },
+    {
+      "text": "Ustun usulida hisoblang: 325 + 147 + 228",
+      "options": [
+        "700",
+        "710",
+        "690",
+        "800"
+      ],
+      "correctIndex": 0,
+      "explanation": "325 + 147 + 228 = 700."
+    },
+    {
+      "text": "Ustun usulida hisoblang: 246 + 135 + 48",
+      "options": [
+        "429",
+        "439",
+        "419",
+        "529"
+      ],
+      "correctIndex": 0,
+      "explanation": "246 + 135 + 48 = 429."
+    },
+    {
+      "text": "Ustun usulida hisoblang: 318 + 224 + 53",
+      "options": [
+        "595",
+        "605",
+        "585",
+        "695"
+      ],
+      "correctIndex": 0,
+      "explanation": "318 + 224 + 53 = 595."
+    },
+    {
+      "text": "Ustun usulida hisoblang: 425 + 162 + 37",
+      "options": [
+        "634",
+        "614",
+        "624",
+        "724"
+      ],
+      "correctIndex": 2,
+      "explanation": "425 + 162 + 37 = 624."
+    },
+    {
+      "text": "Ustun usulida hisoblang: 154 + 238 + 65",
+      "options": [
+        "467",
+        "457",
+        "447",
+        "557"
+      ],
+      "correctIndex": 1,
+      "explanation": "154 + 238 + 65 = 457."
+    },
+    {
+      "text": "Ustun usulida hisoblang: 276 + 149 + 75",
+      "options": [
+        "510",
+        "490",
+        "600",
+        "500"
+      ],
+      "correctIndex": 3,
+      "explanation": "276 + 149 + 75 = 500."
+    },
+    {
+      "text": "Ustun usulida hisoblang: 120 + 230 + 150",
+      "options": [
+        "510",
+        "490",
+        "600",
+        "500"
+      ],
+      "correctIndex": 3,
+      "explanation": "120 + 230 + 150 = 500."
+    },
+    {
+      "text": "Ustun usulida hisoblang: 210 + 340 + 150",
+      "options": [
+        "710",
+        "690",
+        "700",
+        "800"
+      ],
+      "correctIndex": 2,
+      "explanation": "210 + 340 + 150 = 700."
+    },
+    {
+      "text": "Ustun usulida hisoblang: 180 + 220 + 300",
+      "options": [
+        "710",
+        "700",
+        "690",
+        "800"
+      ],
+      "correctIndex": 1,
+      "explanation": "180 + 220 + 300 = 700."
+    },
+    {
+      "text": "Sinfdagi uch qatorga 125 ta, 145 ta va 130 ta daftar berildi. Jami nechta daftar?",
+      "options": [
+        "390",
+        "400",
+        "410",
+        "380"
+      ],
+      "correctIndex": 1,
+      "explanation": "125 + 145 + 130 = 400."
+    },
+    {
+      "text": "Uchta savatda 214 g, 186 g va 250 g olcha bor. Jami necha gramm olcha?",
+      "options": [
+        "640",
+        "550",
+        "660",
+        "650"
+      ],
+      "correctIndex": 3,
+      "explanation": "214 + 186 + 250 = 650 g."
+    }
+  ]
+}

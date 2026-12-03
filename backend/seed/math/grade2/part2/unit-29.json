@@ -1,0 +1,291 @@
+{
+  "order": 29,
+  "bookNumber": 70,
+  "unitType": "LESSON",
+  "title": "Soat va minut",
+  "emoji": "🕒",
+  "shortDesc": "Darslik: 70-dars · Vaqt birliklari: 1 soat = 60 minut, soat strelkalari va vaqtni o‘qish",
+  "intro": "Vaqt soat va minutlarda o‘lchanadi. Soatdagi qisqa strelka soatni, uzun strelka esa minutni ko‘rsatadi!",
+  "keyPoints": [
+    "1 soat = 60 minut.",
+    "1 sutkada 24 soat bor.",
+    "Minut strelkasi bir raqamdan keyingi raqamga o‘tganda 5 minut o‘tadi."
+  ],
+  "miniExample": {
+    "emojis": "🕒 1 soat = 60 min | 3:20 -> 20 minut",
+    "text": "Soat 3:20 da soat 3 dan 20 minut o‘tgan bo‘ladi!"
+  },
+  "textExplanation": "### Soatga qarab vaqt o‘qish\n1 soat = 60 minut.\n- Yarim soat = 30 minut.\n- Chorak soat = 15 minut.\n- 1 soat 20 minut = 60 + 20 = 80 minut.",
+  "examples": [
+    {
+      "title": "Minutga o‘tkazish",
+      "problem": "1 soat 15 minut necha minut?",
+      "solution": "60 + 15 = 75 minut."
+    },
+    {
+      "title": "Soatni o‘qish",
+      "problem": "Soat 3:20 da soat 3 dan necha minut o‘tdi?",
+      "solution": "20 minut."
+    }
+  ],
+  "xpReward": 90,
+  "coinReward": 10,
+  "estMinutes": 8,
+  "practice": [
+    {
+      "text": "1 soat necha minut?",
+      "options": [
+        "60 minut",
+        "100 minut",
+        "30 minut",
+        "24 minut"
+      ],
+      "correctIndex": 0,
+      "explanation": "1 soat = 60 minut."
+    },
+    {
+      "text": "Soat 3:20 da soat 3 dan necha minut o‘tdi?",
+      "options": [
+        "3 minut",
+        "20 minut",
+        "40 minut",
+        "15 minut"
+      ],
+      "correctIndex": 1,
+      "explanation": "3:20 — 3 soat va 20 minut."
+    },
+    {
+      "text": "Yarim soat necha minutga teng?",
+      "options": [
+        "15 minut",
+        "45 minut",
+        "30 minut",
+        "50 minut"
+      ],
+      "correctIndex": 2,
+      "explanation": "60 minutning yarmi 30 minut."
+    }
+  ],
+  "test": [
+    {
+      "text": "1 soat necha minutga teng?",
+      "options": [
+        "60 minut",
+        "100 minut",
+        "30 minut",
+        "24 minut"
+      ],
+      "correctIndex": 0,
+      "explanation": "1 soat = 60 minut."
+    },
+    {
+      "text": "Soat 3:20 da soat 3 dan necha minut o‘tdi?",
+      "options": [
+        "3 minut",
+        "40 minut",
+        "20 minut",
+        "23 minut"
+      ],
+      "correctIndex": 2,
+      "explanation": "Ikki nuqtadan keyingi son minutni bildiradi: 20 minut."
+    },
+    {
+      "text": "2 soat necha minut?",
+      "options": [
+        "100 minut",
+        "120 minut",
+        "200 minut",
+        "90 minut"
+      ],
+      "correctIndex": 1,
+      "explanation": "60 + 60 = 120 minut."
+    },
+    {
+      "text": "1 soat 15 minut necha minut?",
+      "options": [
+        "115 minut",
+        "65 minut",
+        "85 minut",
+        "75 minut"
+      ],
+      "correctIndex": 3,
+      "explanation": "60 + 15 = 75 minut."
+    },
+    {
+      "text": "1 soat 40 minut necha minut?",
+      "options": [
+        "140 minut",
+        "100 minut",
+        "90 minut",
+        "80 minut"
+      ],
+      "correctIndex": 1,
+      "explanation": "60 + 40 = 100 minut."
+    },
+    {
+      "text": "90 minut necha soat va necha minut?",
+      "options": [
+        "1 soat 20 minut",
+        "1 soat 40 minut",
+        "2 soat",
+        "1 soat 30 minut"
+      ],
+      "correctIndex": 3,
+      "explanation": "60 + 30 = 90 minut."
+    },
+    {
+      "text": "80 minut necha soat va necha minut?",
+      "options": [
+        "1 soat 10 minut",
+        "1 soat 40 minut",
+        "2 soat 20 minut",
+        "1 soat 20 minut"
+      ],
+      "correctIndex": 3,
+      "explanation": "60 + 20 = 80 minut."
+    },
+    {
+      "text": "150 minut necha soat va minut?",
+      "options": [
+        "2 soat 50 minut",
+        "1 soat 50 minut",
+        "2 soat 20 minut",
+        "2 soat 30 minut"
+      ],
+      "correctIndex": 3,
+      "explanation": "120 + 30 = 150 minut."
+    },
+    {
+      "text": "Yarim soat necha minut?",
+      "options": [
+        "15 minut",
+        "45 minut",
+        "30 minut",
+        "60 minut"
+      ],
+      "correctIndex": 2,
+      "explanation": "60 / 2 = 30 minut."
+    },
+    {
+      "text": "Chorak soat necha minut?",
+      "options": [
+        "25 minut",
+        "15 minut",
+        "30 minut",
+        "20 minut"
+      ],
+      "correctIndex": 1,
+      "explanation": "60 / 4 = 15 minut."
+    },
+    {
+      "text": "1 sutkada necha soat bor?",
+      "options": [
+        "24 soat",
+        "12 soat",
+        "60 soat",
+        "48 soat"
+      ],
+      "correctIndex": 0,
+      "explanation": "1 kun-u tun (sutka) = 24 soat."
+    },
+    {
+      "text": "Soat strelkasi 6 da, minut strelkasi 12 da bo‘lsa soat necha?",
+      "options": [
+        "6:00",
+        "12:30",
+        "6:12",
+        "12:06"
+      ],
+      "correctIndex": 0,
+      "explanation": "Qisqa 6 da, uzun 12 da — roppa-rosa 6:00."
+    },
+    {
+      "text": "Minut strelkasi 12 dan 3 gacha yursa necha minut o‘tadi?",
+      "options": [
+        "3 minut",
+        "12 minut",
+        "15 minut",
+        "30 minut"
+      ],
+      "correctIndex": 2,
+      "explanation": "3 × 5 = 15 minut."
+    },
+    {
+      "text": "Minut strelkasi 12 dan 6 gacha yursa necha minut o‘tadi?",
+      "options": [
+        "30 minut",
+        "6 minut",
+        "15 minut",
+        "45 minut"
+      ],
+      "correctIndex": 0,
+      "explanation": "6 × 5 = 30 minut."
+    },
+    {
+      "text": "Minut strelkasi 12 dan 9 gacha yursa necha minut o‘tadi?",
+      "options": [
+        "45 minut",
+        "9 minut",
+        "35 minut",
+        "50 minut"
+      ],
+      "correctIndex": 0,
+      "explanation": "9 × 5 = 45 minut."
+    },
+    {
+      "text": "Soat 4:45 da soat 5 bo‘lishiga necha minut qoldi?",
+      "options": [
+        "45 minut",
+        "25 minut",
+        "15 minut",
+        "5 minut"
+      ],
+      "correctIndex": 2,
+      "explanation": "60 - 45 = 15 minut."
+    },
+    {
+      "text": "1 soat ... 55 minut taqqoslang:",
+      "options": [
+        "<",
+        ">",
+        "=",
+        "+"
+      ],
+      "correctIndex": 1,
+      "explanation": "60 minut > 55 minut."
+    },
+    {
+      "text": "1 soat 10 minut ... 70 minut taqqoslang:",
+      "options": [
+        ">",
+        "<",
+        "-",
+        "="
+      ],
+      "correctIndex": 3,
+      "explanation": "60 + 10 = 70 minut."
+    },
+    {
+      "text": "Dars 45 minut davom etadi. U 1 soatdan necha minut qisqa?",
+      "options": [
+        "25 minut",
+        "10 minut",
+        "15 minut",
+        "55 minut"
+      ],
+      "correctIndex": 2,
+      "explanation": "60 - 45 = 15 minut."
+    },
+    {
+      "text": "Soat 8:50 dan 10 minut keyin soat necha bo‘ladi?",
+      "options": [
+        "8:60",
+        "9:00",
+        "9:10",
+        "8:40"
+      ],
+      "correctIndex": 1,
+      "explanation": "50 + 10 = 60 minut = 1 soat -> 9:00."
+    }
+  ]
+}

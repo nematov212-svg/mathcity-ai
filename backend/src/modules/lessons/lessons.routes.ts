@@ -199,12 +199,30 @@ lessonsRouter.post('/:id/step', authMiddleware, (req: AuthenticatedRequest, res:
 lessonsRouter.post('/:id/test/start', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
   const user = req.user!;
   const lessonId = String(req.params.id);
+  const forceNew = Boolean(req.body?.forceNew || req.query?.forceNew === 'true');
 
   try {
-    const data = repository.startTestAttempt(user.id, lessonId);
+    const data = repository.startTestAttempt(user.id, lessonId, forceNew);
     return res.json({ success: true, data });
   } catch (err: any) {
     return res.status(400).json({ success: false, error: err.message || 'Testni boshlashda xatolik.' });
+  }
+});
+
+/**
+ * POST /api/lessons/:id/test/save
+ * Persists partial mini-test answers server-side so students can resume seamlessly.
+ */
+lessonsRouter.post('/:id/test/save', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
+  const user = req.user!;
+  const lessonId = String(req.params.id);
+  const { attemptId, answers } = req.body || {};
+
+  try {
+    const data = repository.saveTestAttemptProgress(user.id, lessonId, attemptId, answers || {});
+    return res.json({ success: true, data });
+  } catch (err: any) {
+    return res.status(400).json({ success: false, error: err.message || 'Test javoblarini saqlashda xatolik.' });
   }
 });
 
@@ -263,12 +281,15 @@ lessonsRouter.get('/:id', optionalAuthMiddleware, (req: AuthenticatedRequest, re
   }
 
   const stepProg = user ? repository.getLessonStepProgress(user.id, lesson.id) : null;
-  const isCompleted = (user?.completedLessons || []).includes(lesson.id) || (user?.completedLessons || []).includes(lessonId) || (stepProg?.isCompleted ?? false);
+  const bestPercent = stepProg?.bestPercent ?? ((user?.completedLessons || []).includes(lesson.id) || (user?.completedLessons || []).includes(lessonId) ? 100 : 0);
+  const isCompleted = (user?.completedLessons || []).includes(lesson.id) || (user?.completedLessons || []).includes(lessonId) || (stepProg?.isCompleted ?? false) || bestPercent >= 60;
   const completedSteps = stepProg ? stepProg.completedSteps : (isCompleted ? 5 : 0);
-  const bestPercent = stepProg?.bestPercent ?? (isCompleted ? 100 : 0);
   const lastPercent = stepProg?.lastPercent ?? 0;
   const attempts = stepProg?.attempts ?? (isCompleted ? 1 : 0);
-  const percent = isCompleted ? 100 : (stepProg ? stepProg.percent : Math.round((completedSteps / 5) * 100));
+  const percent = bestPercent;
+  const earnedXp = stepProg ? stepProg.xpGiven : (isCompleted ? (lesson.xpReward || lesson.rewardXP || 90) : 0);
+  const activeTestAttempt = user ? repository.getActiveTestAttemptSummary(user.id, lesson.id) : null;
+  const nextLessonId = repository.getNextLessonId(lesson.id);
 
   return res.json({
     success: true,
@@ -280,6 +301,7 @@ lessonsRouter.get('/:id', optionalAuthMiddleware, (req: AuthenticatedRequest, re
       videoUrl: lesson.videoUrl || null,
       audioUrl: lesson.audioUrl || null,
       textExplanation: lesson.textExplanation || lesson.contentMd || '',
+      examples: lesson.examples || [],
       emoji: lesson.emoji || lesson.icon || '📘',
       intro: lesson.intro || lesson.description,
       keyPoints: lesson.keyPoints || [],
@@ -296,7 +318,10 @@ lessonsRouter.get('/:id', optionalAuthMiddleware, (req: AuthenticatedRequest, re
       bestPercent,
       lastPercent,
       attempts,
+      earnedXp,
       isCompleted,
+      nextLessonId,
+      activeTestAttempt,
       sections: (lesson.sections || []).map((s) => ({
         id: s.id,
         title: s.title,

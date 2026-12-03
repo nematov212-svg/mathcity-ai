@@ -1,0 +1,291 @@
+{
+  "order": 14,
+  "bookNumber": 55,
+  "unitType": "LESSON",
+  "title": "Uch xonali sonlarni qo‘shish va ayirish",
+  "emoji": "🔄",
+  "shortDesc": "Darslik: 55-dars · Aralash qo‘shish va ayirish ifodalari, amallar tartibi va tekshirish",
+  "intro": "Endi qo‘shish va ayirishni birgalikda bajaramiz. Qo‘shishni ayirish bilan, ayirishni esa qo‘shish bilan tekshirish xato qilmaslikning eng yaxshi yo‘lidir!",
+  "keyPoints": [
+    "Qavssiz ifodalarda qo‘shish va ayirish chapdan o‘ngga tartibda bajariladi.",
+    "Qavs ichidagi amal har doim birinchi bajariladi.",
+    "a - b = c ni tekshirish: c + b = a."
+  ],
+  "miniExample": {
+    "emojis": "🔄 (450 - 120) + 270 = 600",
+    "text": "Avval 450 - 120 = 330, keyin 330 + 270 = 600!"
+  },
+  "textExplanation": "### Aralash amallar\nIfodalarni bosqichma-bosqich hisoblaymiz:\n- 300 + 250 - 180 = 550 - 180 = 370.\n- 600 - (140 + 160) = 600 - 300 = 300.",
+  "examples": [
+    {
+      "title": "Chapdan o‘ngga",
+      "problem": "420 + 180 - 250 = ?",
+      "solution": "420 + 180 = 600; 600 - 250 = 350."
+    },
+    {
+      "title": "Qavsli ifoda",
+      "problem": "750 - (230 + 120) = ?",
+      "solution": "230 + 120 = 350; 750 - 350 = 400."
+    }
+  ],
+  "xpReward": 90,
+  "coinReward": 10,
+  "estMinutes": 7,
+  "practice": [
+    {
+      "text": "Hisoblang: 340 + 160 - 200",
+      "options": [
+        "300",
+        "200",
+        "400",
+        "320"
+      ],
+      "correctIndex": 0,
+      "explanation": "340 + 160 = 500; 500 - 200 = 300."
+    },
+    {
+      "text": "Hisoblang: 600 - (150 + 250)",
+      "options": [
+        "300",
+        "200",
+        "400",
+        "100"
+      ],
+      "correctIndex": 1,
+      "explanation": "150 + 250 = 400; 600 - 400 = 200."
+    },
+    {
+      "text": "358 + 142 = 500 tenglikni ayirish bilan qanday tekshiramiz?",
+      "options": [
+        "358 - 142",
+        "500 + 142",
+        "500 - 142 = 358",
+        "358 + 500"
+      ],
+      "correctIndex": 2,
+      "explanation": "Yig‘indidan bir qo‘shiluvchi ayirilsa, ikkinchisi chiqadi."
+    }
+  ],
+  "test": [
+    {
+      "text": "Hisoblang: 245 + 155 - 120",
+      "options": [
+        "380",
+        "180",
+        "290",
+        "280"
+      ],
+      "correctIndex": 3,
+      "explanation": "245+155=400; 400-120=280."
+    },
+    {
+      "text": "Hisoblang: 530 - 180 + 250",
+      "options": [
+        "500",
+        "600",
+        "550",
+        "650"
+      ],
+      "correctIndex": 1,
+      "explanation": "530-180=350; 350+250=600."
+    },
+    {
+      "text": "Hisoblang: 800 - (260 + 140)",
+      "options": [
+        "500",
+        "300",
+        "400",
+        "680"
+      ],
+      "correctIndex": 2,
+      "explanation": "260+140=400; 800-400=400."
+    },
+    {
+      "text": "Hisoblang: (620 - 220) + 175",
+      "options": [
+        "575",
+        "475",
+        "565",
+        "675"
+      ],
+      "correctIndex": 0,
+      "explanation": "620-220=400; 400+175=575."
+    },
+    {
+      "text": "Hisoblang: 415 + 285 - 300",
+      "options": [
+        "400",
+        "300",
+        "500",
+        "390"
+      ],
+      "correctIndex": 0,
+      "explanation": "415+285=700; 700-300=400."
+    },
+    {
+      "text": "Hisoblang: 900 - 450 - 150",
+      "options": [
+        "400",
+        "200",
+        "300",
+        "350"
+      ],
+      "correctIndex": 2,
+      "explanation": "900-450=450; 450-150=300."
+    },
+    {
+      "text": "Hisoblang: 720 - (400 - 180)",
+      "options": [
+        "140",
+        "400",
+        "500",
+        "540"
+      ],
+      "correctIndex": 2,
+      "explanation": "400-180=220; 720-220=500."
+    },
+    {
+      "text": "Hisoblang: 365 + (235 - 100)",
+      "options": [
+        "400",
+        "500",
+        "600",
+        "535"
+      ],
+      "correctIndex": 1,
+      "explanation": "235-100=135; 365+135=500."
+    },
+    {
+      "text": "475 + ... = 700 bo‘lsa, bo‘sh joydagi sonni toping:",
+      "options": [
+        "235",
+        "325",
+        "225",
+        "215"
+      ],
+      "correctIndex": 2,
+      "explanation": "700 - 475 = 225."
+    },
+    {
+      "text": "... - 240 = 360 bo‘lsa, bo‘sh joydagi sonni toping:",
+      "options": [
+        "120",
+        "600",
+        "500",
+        "620"
+      ],
+      "correctIndex": 1,
+      "explanation": "360 + 240 = 600."
+    },
+    {
+      "text": "820 - ... = 470 bo‘lsa, noma’lum sonni toping:",
+      "options": [
+        "450",
+        "340",
+        "250",
+        "350"
+      ],
+      "correctIndex": 3,
+      "explanation": "820 - 470 = 350."
+    },
+    {
+      "text": "238 + 362 ning natijasidan 199 ni ayirsak necha bo‘ladi?",
+      "options": [
+        "401",
+        "400",
+        "399",
+        "411"
+      ],
+      "correctIndex": 0,
+      "explanation": "600 - 199 = 401."
+    },
+    {
+      "text": "524 va 276 sonlari yig‘indisi 900 dan nechaga kam?",
+      "options": [
+        "200",
+        "80",
+        "100",
+        "110"
+      ],
+      "correctIndex": 2,
+      "explanation": "524+276=800; 900-800=100."
+    },
+    {
+      "text": "740 va 380 sonlari ayirmasiga 140 qo‘shing:",
+      "options": [
+        "400",
+        "480",
+        "520",
+        "500"
+      ],
+      "correctIndex": 3,
+      "explanation": "740-380=360; 360+140=500."
+    },
+    {
+      "text": "Hisoblang: 125 + 275 + 150",
+      "options": [
+        "550",
+        "500",
+        "450",
+        "650"
+      ],
+      "correctIndex": 0,
+      "explanation": "125+275=400; 400+150=550."
+    },
+    {
+      "text": "Hisoblang: 645 - 245 + 190",
+      "options": [
+        "590",
+        "490",
+        "600",
+        "580"
+      ],
+      "correctIndex": 0,
+      "explanation": "645-245=400; 400+190=590."
+    },
+    {
+      "text": "Do‘konda 450 ta olma bor edi. 180 tasi sotildi, yana 230 ta keltirildi. Nechta olma bo‘ldi?",
+      "options": [
+        "400",
+        "490",
+        "510",
+        "500"
+      ],
+      "correctIndex": 3,
+      "explanation": "450-180=270; 270+230=500."
+    },
+    {
+      "text": "289 + 111 - 150 = ?",
+      "options": [
+        "350",
+        "250",
+        "240",
+        "260"
+      ],
+      "correctIndex": 1,
+      "explanation": "400 - 150 = 250."
+    },
+    {
+      "text": "650 - 325 + 75 = ?",
+      "options": [
+        "350",
+        "400",
+        "325",
+        "450"
+      ],
+      "correctIndex": 1,
+      "explanation": "650-325=325; 325+75=400."
+    },
+    {
+      "text": "910 - (310 + 250) = ?",
+      "options": [
+        "850",
+        "450",
+        "250",
+        "350"
+      ],
+      "correctIndex": 3,
+      "explanation": "310+250=560; 910-560=350."
+    }
+  ]
+}

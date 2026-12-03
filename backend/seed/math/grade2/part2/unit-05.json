@@ -1,0 +1,291 @@
+{
+  "order": 5,
+  "bookNumber": 46,
+  "unitType": "LESSON",
+  "title": "Uch xonali sonlarning nomlanishi va yozilishi (4)",
+  "emoji": "🧱",
+  "shortDesc": "Darslik: 46-dars · Uch xonali sonlarni xona qo‘shiluvchilari yig‘indisi shaklida yozish va umumiy o‘nliklar soni",
+  "intro": "Har bir uch xonali sonni yuzlik, o‘nlik va birlik qiymatlari yig‘indisiga ajratish mumkin. Bu keyinchalik katta sonlarni tez qo‘shishga yordam beradi.",
+  "keyPoints": [
+    "345 = 300 + 40 + 5 (xona qo‘shiluvchilari yig‘indisi).",
+    "345 sonida jami 34 ta o‘nlik (chunki 340 = 34 × 10) va 5 ta birlik bor.",
+    "Sonning raqami bilan qiymatini adashtirmang: 742 da 7 raqami 700 ni bildiradi."
+  ],
+  "miniExample": {
+    "emojis": "🧩 468 = 400 + 60 + 8",
+    "text": "468 soni 400, 60 va 8 sonlaridan yig‘ilgan!"
+  },
+  "textExplanation": "### Xona qiymatlari\nSon ichidagi har bir raqam turgan o‘rniga qarab har xil qiymatga ega:\n- 825 dagi 8 ning qiymati 800.\n- 825 dagi 2 ning qiymati 20.\n- 825 dagi 5 ning qiymati 5.",
+  "examples": [
+    {
+      "title": "Qiymat aniqlash",
+      "problem": "694 sonida 9 raqami nimani bildiradi?",
+      "solution": "9 raqami o‘nliklar xonasida, ya’ni 90 ni bildiradi."
+    },
+    {
+      "title": "Jami o‘nliklar",
+      "problem": "250 sonida nechta o‘nlik bor?",
+      "solution": "250 = 25 × 10, demak jami 25 ta o‘nlik bor."
+    }
+  ],
+  "xpReward": 90,
+  "coinReward": 10,
+  "estMinutes": 7,
+  "practice": [
+    {
+      "text": "734 = 700 + ... + 4 bo‘sh joyga mos sonni toping:",
+      "options": [
+        "30",
+        "3",
+        "300",
+        "34"
+      ],
+      "correctIndex": 0,
+      "explanation": "734 = 700 + 30 + 4."
+    },
+    {
+      "text": "582 sonida 5 raqamining qiymati nechaga teng?",
+      "options": [
+        "5",
+        "500",
+        "50",
+        "58"
+      ],
+      "correctIndex": 1,
+      "explanation": "5 yuzliklar xonasida turibdi, qiymati 500."
+    },
+    {
+      "text": "320 sonida jami nechta o‘nlik bor?",
+      "options": [
+        "2",
+        "3",
+        "32",
+        "320"
+      ],
+      "correctIndex": 2,
+      "explanation": "320 = 32 ta o‘nlik."
+    }
+  ],
+  "test": [
+    {
+      "text": "846 = 800 + 40 + ... tushib qolgan sonni toping:",
+      "options": [
+        "60",
+        "46",
+        "86",
+        "6"
+      ],
+      "correctIndex": 3,
+      "explanation": "846 = 800 + 40 + 6."
+    },
+    {
+      "text": "917 = ... + 10 + 7 tushib qolgan sonni toping:",
+      "options": [
+        "9",
+        "900",
+        "90",
+        "910"
+      ],
+      "correctIndex": 1,
+      "explanation": "917 = 900 + 10 + 7."
+    },
+    {
+      "text": "375 sonida 7 raqami qaysi sonni bildiradi?",
+      "options": [
+        "7",
+        "700",
+        "75",
+        "70"
+      ],
+      "correctIndex": 3,
+      "explanation": "7 o‘nlik xonasida — 70 ni bildiradi."
+    },
+    {
+      "text": "629 sonida 6 raqamining qiymati qancha?",
+      "options": [
+        "6",
+        "60",
+        "62",
+        "600"
+      ],
+      "correctIndex": 3,
+      "explanation": "6 yuzlik xonasida — 600."
+    },
+    {
+      "text": "480 sonida jami nechta o‘nlik bor?",
+      "options": [
+        "8",
+        "4",
+        "48",
+        "480"
+      ],
+      "correctIndex": 2,
+      "explanation": "4 yuzlik (40 o‘nlik) + 8 o‘nlik = 48 o‘nlik."
+    },
+    {
+      "text": "175 sonida jami nechta o‘nlik bor?",
+      "options": [
+        "7",
+        "1",
+        "17",
+        "75"
+      ],
+      "correctIndex": 2,
+      "explanation": "175 = 170 + 5 = 17 o‘nlik va 5 birlik."
+    },
+    {
+      "text": "240 sm nechta detsimetrga (10 sm) teng?",
+      "options": [
+        "4",
+        "2",
+        "24",
+        "240"
+      ],
+      "correctIndex": 2,
+      "explanation": "240 da 24 ta o‘nlik bor."
+    },
+    {
+      "text": "500 + 30 + 8 qaysi sonning yoyilmasi?",
+      "options": [
+        "538",
+        "583",
+        "358",
+        "530"
+      ],
+      "correctIndex": 0,
+      "explanation": "500 + 30 + 8 = 538."
+    },
+    {
+      "text": "700 + 2 qaysi sonning yoyilmasi?",
+      "options": [
+        "720",
+        "72",
+        "702",
+        "207"
+      ],
+      "correctIndex": 2,
+      "explanation": "700 + 2 = 702."
+    },
+    {
+      "text": "864 - 60 nechaga teng?",
+      "options": [
+        "860",
+        "800",
+        "804",
+        "264"
+      ],
+      "correctIndex": 2,
+      "explanation": "O‘nlik 60 ni ayirsak, 804 qoladi."
+    },
+    {
+      "text": "739 - 700 nechaga teng?",
+      "options": [
+        "39",
+        "730",
+        "9",
+        "700"
+      ],
+      "correctIndex": 0,
+      "explanation": "Yuzlik 700 ni ayirsak, 39 qoladi."
+    },
+    {
+      "text": "945 - 5 nechaga teng?",
+      "options": [
+        "905",
+        "445",
+        "950",
+        "940"
+      ],
+      "correctIndex": 3,
+      "explanation": "Birlik 5 ni ayirsak, 940 qoladi."
+    },
+    {
+      "text": "Qaysi sonning yuzliklari 6, birliklari 4, o‘nliklari esa 2?",
+      "options": [
+        "624",
+        "642",
+        "264",
+        "426"
+      ],
+      "correctIndex": 0,
+      "explanation": "6 yuzlik, 2 o‘nlik, 4 birlik = 624."
+    },
+    {
+      "text": "Yuzliklar raqami 4, o‘nliklar raqami undan 2 ta katta, birliklar raqami 1 bo‘lgan son:",
+      "options": [
+        "461",
+        "421",
+        "641",
+        "451"
+      ],
+      "correctIndex": 0,
+      "explanation": "4 + 2 = 6 o‘nlik, shuning uchun 461."
+    },
+    {
+      "text": "Birliklar raqami 3, o‘nliklar raqami 5, yuzliklar raqami birlikdan 4 ta katta bo‘lgan son:",
+      "options": [
+        "357",
+        "753",
+        "453",
+        "573"
+      ],
+      "correctIndex": 1,
+      "explanation": "Yuzlik: 3 + 4 = 7, son — 753."
+    },
+    {
+      "text": "310 + 90 nechaga teng?",
+      "options": [
+        "400",
+        "390",
+        "410",
+        "300"
+      ],
+      "correctIndex": 0,
+      "explanation": "10 + 90 = 100, 300 + 100 = 400."
+    },
+    {
+      "text": "200 + 50 + 5 = ?",
+      "options": [
+        "205",
+        "255",
+        "250",
+        "525"
+      ],
+      "correctIndex": 1,
+      "explanation": "200 + 50 + 5 = 255."
+    },
+    {
+      "text": "405 soni xona qo‘shiluvchilariga to‘g‘ri ajratilgan tenglikni toping:",
+      "options": [
+        "405 = 40 + 5",
+        "405 = 400 + 5",
+        "450 = 400 + 5",
+        "405 = 400 + 50"
+      ],
+      "correctIndex": 1,
+      "explanation": "405 da 4 ta yuzlik va 5 ta birlik bor."
+    },
+    {
+      "text": "36 ta o‘nlik va 4 ta birlikdan iborat sonni toping:",
+      "options": [
+        "346",
+        "634",
+        "40",
+        "364"
+      ],
+      "correctIndex": 3,
+      "explanation": "36 × 10 + 4 = 364."
+    },
+    {
+      "text": "800 + 90 + 1 dan 90 ni ayirsak necha qoladi?",
+      "options": [
+        "810",
+        "801",
+        "890",
+        "701"
+      ],
+      "correctIndex": 1,
+      "explanation": "891 - 90 = 801."
+    }
+  ]
+}

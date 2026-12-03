@@ -1,0 +1,291 @@
+{
+  "order": 26,
+  "bookNumber": 67,
+  "unitType": "LESSON",
+  "title": "Qo‘shish va ayirish operatsiyalari, ularning bog‘liqligi (3)",
+  "emoji": "🧠",
+  "shortDesc": "Darslik: 67-dars · Sonli ifodalar va tengliklarni tez tekshirish, noma’lumni aniqlash mashqlari",
+  "intro": "Endi qo‘shish va ayirish qoidalarini birgalikda qo‘llab, murakkabroq ifodalarda tushib qolgan sonlarni topamiz va javobimizni tekshiramiz!",
+  "keyPoints": [
+    "Bir xil sonni ham qo‘shib, ham ayirsak, dastlabki son o‘zgarmaydi: a + b - b = a.",
+    "Tenglikning chap va o‘ng tomoni har doim bir xil qiymatga ega bo‘lishi kerak.",
+    "Noma’lumni topgandan so‘ng o‘rniga qo‘yib tekshiring."
+  ],
+  "miniExample": {
+    "emojis": "🧠 250 + 75 - 75 = 250",
+    "text": "75 ni qo‘shib, yana 75 ni ayirsak, son o‘zgarmaydi — 250 qoladi!"
+  },
+  "textExplanation": "### Tengliklarni muvozanatlash\nAgar 120 + 80 = 250 - ? bo‘lsa:\nAvval chap tomonni topamiz: 120 + 80 = 200.\nEndi 250 - ? = 200 -> ? = 50.",
+  "examples": [
+    {
+      "title": "O‘zaro bekor qilish",
+      "problem": "348 + 129 - 129 = ?",
+      "solution": "+129 va -129 bir-birini yo‘qotadi, javob 348!"
+    },
+    {
+      "title": "Ikki tomonlama tenglik",
+      "problem": "150 + 50 = 120 + ?",
+      "solution": "200 = 120 + ? -> ? = 80."
+    }
+  ],
+  "xpReward": 90,
+  "coinReward": 10,
+  "estMinutes": 7,
+  "practice": [
+    {
+      "text": "427 + 85 - 85 = ?",
+      "options": [
+        "427",
+        "512",
+        "342",
+        "400"
+      ],
+      "correctIndex": 0,
+      "explanation": "+85 va -85 qisqaradi, 427 qoladi."
+    },
+    {
+      "text": "100 + 200 = 150 + ...",
+      "options": [
+        "300",
+        "150",
+        "50",
+        "200"
+      ],
+      "correctIndex": 1,
+      "explanation": "300 = 150 + 150."
+    },
+    {
+      "text": "500 - 100 = ... + 200",
+      "options": [
+        "400",
+        "300",
+        "200",
+        "100"
+      ],
+      "correctIndex": 2,
+      "explanation": "400 = 200 + 200."
+    }
+  ],
+  "test": [
+    {
+      "text": "568 + 147 - 147 = ?",
+      "options": [
+        "715",
+        "421",
+        "500",
+        "568"
+      ],
+      "correctIndex": 3,
+      "explanation": "Bir sonni qo‘shib yana ayirsak, o‘zi qoladi."
+    },
+    {
+      "text": "734 - 219 + 219 = ?",
+      "options": [
+        "515",
+        "953",
+        "734",
+        "700"
+      ],
+      "correctIndex": 2,
+      "explanation": "-219 va +219 o‘zaro yo‘qoladi."
+    },
+    {
+      "text": "200 + 150 = 250 + ...",
+      "options": [
+        "150",
+        "200",
+        "350",
+        "100"
+      ],
+      "correctIndex": 3,
+      "explanation": "350 = 250 + 100."
+    },
+    {
+      "text": "400 - 120 = 180 + ...",
+      "options": [
+        "280",
+        "120",
+        "100",
+        "200"
+      ],
+      "correctIndex": 2,
+      "explanation": "280 = 180 + 100."
+    },
+    {
+      "text": "300 + 200 = 600 - ...",
+      "options": [
+        "100",
+        "200",
+        "500",
+        "400"
+      ],
+      "correctIndex": 0,
+      "explanation": "500 = 600 - 100."
+    },
+    {
+      "text": "800 - 300 = 400 + ...",
+      "options": [
+        "500",
+        "200",
+        "300",
+        "100"
+      ],
+      "correctIndex": 3,
+      "explanation": "500 = 400 + 100."
+    },
+    {
+      "text": "140 + 60 = ... - 50",
+      "options": [
+        "250",
+        "200",
+        "150",
+        "300"
+      ],
+      "correctIndex": 0,
+      "explanation": "200 = 250 - 50."
+    },
+    {
+      "text": "450 - 150 = ... - 100",
+      "options": [
+        "300",
+        "400",
+        "200",
+        "500"
+      ],
+      "correctIndex": 1,
+      "explanation": "300 = 400 - 100."
+    },
+    {
+      "text": "Agar a + b = 500 bo‘lsa, (a + 20) + b nechaga teng?",
+      "options": [
+        "480",
+        "500",
+        "520",
+        "540"
+      ],
+      "correctIndex": 2,
+      "explanation": "Qo‘shiluvchi 20 taga oshsa, yig‘indi ham 20 taga oshadi."
+    },
+    {
+      "text": "Agar a - b = 300 bo‘lsa, (a + 50) - b nechaga teng?",
+      "options": [
+        "250",
+        "300",
+        "400",
+        "350"
+      ],
+      "correctIndex": 3,
+      "explanation": "Kamayuvchi 50 taga oshsa, ayirma ham 50 taga oshadi."
+    },
+    {
+      "text": "Ikki son yig‘indisi 250. Birinchi son 30 taga kamaysa, yig‘indi necha bo‘ladi?",
+      "options": [
+        "220",
+        "280",
+        "250",
+        "200"
+      ],
+      "correctIndex": 0,
+      "explanation": "250 - 30 = 220."
+    },
+    {
+      "text": "125 + 75 = 140 + ?",
+      "options": [
+        "75",
+        "50",
+        "60",
+        "80"
+      ],
+      "correctIndex": 2,
+      "explanation": "200 = 140 + 60."
+    },
+    {
+      "text": "380 - 180 = 125 + ?",
+      "options": [
+        "85",
+        "75",
+        "65",
+        "200"
+      ],
+      "correctIndex": 1,
+      "explanation": "200 = 125 + 75."
+    },
+    {
+      "text": "240 + 160 - 160 + 60 = ?",
+      "options": [
+        "240",
+        "400",
+        "360",
+        "300"
+      ],
+      "correctIndex": 3,
+      "explanation": "+160-160=0; 240+60=300."
+    },
+    {
+      "text": "510 - 200 + 200 - 10 = ?",
+      "options": [
+        "510",
+        "500",
+        "490",
+        "300"
+      ],
+      "correctIndex": 1,
+      "explanation": "510 - 10 = 500."
+    },
+    {
+      "text": "Qaysi ikki ifodaning tengligi to‘g‘ri?",
+      "options": [
+        "240 + 160 = 500 - 200",
+        "300 + 150 = 400 + 100",
+        "240 + 160 = 500 - 100",
+        "600 - 200 = 300 + 200"
+      ],
+      "correctIndex": 2,
+      "explanation": "400 = 400."
+    },
+    {
+      "text": "900 - 400 = 250 + ?",
+      "options": [
+        "500",
+        "250",
+        "150",
+        "300"
+      ],
+      "correctIndex": 1,
+      "explanation": "500 = 250 + 250."
+    },
+    {
+      "text": "... + 110 = 330 - 30 tenglikni yeching:",
+      "options": [
+        "220",
+        "190",
+        "200",
+        "290"
+      ],
+      "correctIndex": 1,
+      "explanation": "300 - 110 = 190."
+    },
+    {
+      "text": "400 - ... = 180 + 20 tenglikni yeching:",
+      "options": [
+        "200",
+        "180",
+        "220",
+        "160"
+      ],
+      "correctIndex": 0,
+      "explanation": "400 - 200 = 200."
+    },
+    {
+      "text": "750 - 250 = 1000 - ?",
+      "options": [
+        "500",
+        "250",
+        "750",
+        "400"
+      ],
+      "correctIndex": 0,
+      "explanation": "500 = 1000 - 500."
+    }
+  ]
+}

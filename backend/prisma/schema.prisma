@@ -321,6 +321,7 @@ model TestAttempt {
   lesson        Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
   questionOrder String    // JSON array of question IDs
   optionOrder   String    // JSON map of questionId -> permutation array
+  savedAnswers  String?   @default("{}") @map("saved_answers")
   correct       Int       @default(0)
   total         Int       @default(20)
   percent       Int       @default(0)

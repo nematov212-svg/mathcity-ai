@@ -36,10 +36,14 @@ class LessonModel {
   final int bestPercent;
   final int lastPercent;
   final int attempts;
+  final int earnedXp;
   final int bookNumber;
   final int xpReward;
   final int coinReward;
   final int estMinutes;
+  final String? nextLessonId;
+  final Map<String, dynamic>? activeTestAttempt;
+  final List<LessonExampleModel> examples;
   final List<QuestionModel> questions;
   final List<QuestionModel> practice;
   final List<QuestionModel> test;
@@ -80,10 +84,14 @@ class LessonModel {
     int? bestPercent,
     this.lastPercent = 0,
     this.attempts = 0,
+    this.earnedXp = 0,
     int? bookNumber,
     int? xpReward,
     int? coinReward,
     this.estMinutes = 7,
+    this.nextLessonId,
+    this.activeTestAttempt,
+    this.examples = const [],
     this.questions = const [],
     this.practice = const [],
     this.test = const [],
@@ -128,6 +136,15 @@ class LessonModel {
     final bestPct = json['bestPercent'] ?? json['percent'] ?? (isComp ? 100 : 0);
     final lastPct = json['lastPercent'] ?? 0;
     final atts = json['attempts'] ?? (isComp ? 1 : 0);
+    final earnedXpVal = json['earnedXp'] ?? (isComp ? rewardXP : 0);
+
+    List<LessonExampleModel> exampleList = [];
+    if (json['examples'] != null && json['examples'] is List) {
+      exampleList = (json['examples'] as List)
+          .whereType<Map<String, dynamic>>()
+          .map((e) => LessonExampleModel.fromJson(e))
+          .toList();
+    }
 
     return LessonModel(
       id: json['id'] ?? '',
@@ -172,12 +189,44 @@ class LessonModel {
       bestPercent: bestPct,
       lastPercent: lastPct,
       attempts: atts,
+      earnedXp: earnedXpVal is int ? earnedXpVal : int.tryParse(earnedXpVal.toString()) ?? 0,
       xpReward: rewardXP,
       coinReward: rewardCoins,
       estMinutes: json['estMinutes'] ?? 7,
+      nextLessonId: json['nextLessonId']?.toString(),
+      activeTestAttempt: json['activeTestAttempt'] is Map<String, dynamic>
+          ? Map<String, dynamic>.from(json['activeTestAttempt'])
+          : null,
+      examples: exampleList,
       questions: qList,
       practice: practiceList,
       test: testList,
+    );
+  }
+}
+
+class LessonExampleModel {
+  final String id;
+  final String title;
+  final String problem;
+  final String solution;
+  final String? formulaLatex;
+
+  const LessonExampleModel({
+    required this.id,
+    required this.title,
+    required this.problem,
+    required this.solution,
+    this.formulaLatex,
+  });
+
+  factory LessonExampleModel.fromJson(Map<String, dynamic> json) {
+    return LessonExampleModel(
+      id: json['id']?.toString() ?? '',
+      title: json['title']?.toString() ?? 'Misol',
+      problem: json['problem']?.toString() ?? '',
+      solution: json['solution']?.toString() ?? '',
+      formulaLatex: json['formulaLatex']?.toString(),
     );
   }
 }

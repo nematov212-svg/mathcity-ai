@@ -176,6 +176,36 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
             part: 2,
             title: 'Matematika · 2-qism',
             orderIndex: 2,
+            comingSoon: false,
+            lessonCount: 35,
+            questionCount: 700,
+            totalMinutes: 260,
+            percent: 0,
+            earnedXp: 0,
+            totalXp: 3150,
+          ),
+          ModuleModel(
+            id: 'module-g2-p3',
+            grade: 2,
+            subject: 'Matematika',
+            part: 3,
+            title: 'Matematika · 3-qism',
+            orderIndex: 3,
+            comingSoon: true,
+            lessonCount: 0,
+            questionCount: 0,
+            totalMinutes: 0,
+            percent: 0,
+            earnedXp: 0,
+            totalXp: 0,
+          ),
+          ModuleModel(
+            id: 'module-g2-p4',
+            grade: 2,
+            subject: 'Matematika',
+            part: 4,
+            title: 'Matematika · 4-qism',
+            orderIndex: 4,
             comingSoon: true,
             lessonCount: 0,
             questionCount: 0,
@@ -681,17 +711,20 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
     return Padding(
       padding: EdgeInsets.only(bottom: isGrid ? 0 : 14),
       child: GestureDetector(
-        onTap: () {
+        onTap: () async {
           if (isComingSoon) {
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('"${module.title}" tez kunda qo‘shiladi! 🚀'),
-                duration: const Duration(seconds: 2),
+              const SnackBar(
+                content: Text('Tez kunda yangi mavzular taqdim etiladi'),
+                duration: Duration(seconds: 2),
               ),
             );
             return;
           }
-          context.push('/kids/lessons/module/${module.id}');
+          await context.push('/kids/lessons/module/${module.id}');
+          if (mounted) {
+            _fetchModules(silent: true);
+          }
         },
         child: Container(
           padding: const EdgeInsets.all(18),

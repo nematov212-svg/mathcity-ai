@@ -233,6 +233,9 @@ server.listen(port, host, async () => {
           CONSTRAINT "platform_configs_pkey" PRIMARY KEY ("key")
         );
       `);
+      await prisma.$executeRawUnsafe(
+        `ALTER TABLE "test_attempts" ADD COLUMN IF NOT EXISTS "saved_answers" TEXT DEFAULT '{}';`
+      ).catch(() => {});
     } catch (ddlErr: any) {
       console.warn('⚠️ ensureSupportTables notice:', ddlErr?.message);
     }

@@ -1,0 +1,291 @@
+{
+  "order": 23,
+  "bookNumber": 64,
+  "unitType": "LESSON",
+  "title": "Siniq chiziq uzunligi, ko‘pburchak perimetri",
+  "emoji": "⬡",
+  "shortDesc": "Darslik: 64-dars · Siniq chiziq bo‘g‘inlari yig‘indisi va uchburchak, to‘rtburchak perimetrini topish",
+  "intro": "Siniq chiziq bir nechta kesmadan (bo‘g‘indan) iborat. Ko‘pburchak esa yopiq siniq chiziqdir, uning hamma tomonlari yig‘indisi perimetr (P) deyiladi!",
+  "keyPoints": [
+    "Siniq chiziq uzunligi = uning barcha bo‘g‘inlari uzunliklari yig‘indisi.",
+    "Perimetr (P) — shaklning hamma tomonlari uzunliklari yig‘indisi.",
+    "Kvadratning 4 ta tomoni teng: P = a + a + a + a = 4 × a."
+  ],
+  "miniExample": {
+    "emojis": "🔺 5 sm + 6 sm + 7 sm = 18 sm",
+    "text": "Tomonlari 5 sm, 6 sm va 7 sm bo‘lgan uchburchak perimetri 18 sm!"
+  },
+  "textExplanation": "### Perimetr qanday topiladi?\nShaklning atrofini aylanib chiqsangiz, qancha masofa bosib o‘tishingiz — uning perimetri!\n- Uchburchak: P = a + b + c.\n- To‘g‘ri to‘rtburchak: P = a + b + a + b.",
+  "examples": [
+    {
+      "title": "Siniq chiziq",
+      "problem": "3 ta bo‘g‘ini 4 sm, 5 sm, 6 sm bo‘lgan siniq chiziq uzunligi?",
+      "solution": "4 + 5 + 6 = 15 sm."
+    },
+    {
+      "title": "To‘rtburchak perimetri",
+      "problem": "Bo‘yi 8 sm, eni 3 sm to‘g‘ri to‘rtburchak perimetri?",
+      "solution": "P = 8 + 3 + 8 + 3 = 22 sm."
+    }
+  ],
+  "xpReward": 90,
+  "coinReward": 10,
+  "estMinutes": 8,
+  "practice": [
+    {
+      "text": "Bo‘g‘inlari 3 sm, 5 sm va 4 sm bo‘lgan siniq chiziq uzunligi necha sm?",
+      "options": [
+        "12 sm",
+        "11 sm",
+        "13 sm",
+        "15 sm"
+      ],
+      "correctIndex": 0,
+      "explanation": "3 + 5 + 4 = 12 sm."
+    },
+    {
+      "text": "Tomonlari 6 sm, 6 sm, 6 sm bo‘lgan uchburchak perimetri:",
+      "options": [
+        "12 sm",
+        "18 sm",
+        "24 sm",
+        "36 sm"
+      ],
+      "correctIndex": 1,
+      "explanation": "6 + 6 + 6 = 18 sm."
+    },
+    {
+      "text": "Tomoni 5 sm bo‘lgan kvadrat perimetri necha sm?",
+      "options": [
+        "10 sm",
+        "25 sm",
+        "20 sm",
+        "15 sm"
+      ],
+      "correctIndex": 2,
+      "explanation": "5 + 5 + 5 + 5 = 20 sm."
+    }
+  ],
+  "test": [
+    {
+      "text": "Bo‘g‘inlari 4 sm, 7 sm, 5 sm bo‘lgan siniq chiziq uzunligini toping:",
+      "options": [
+        "15 sm",
+        "16 sm",
+        "17 sm",
+        "14 sm"
+      ],
+      "correctIndex": 1,
+      "explanation": "4 + 7 + 5 = 16 sm."
+    },
+    {
+      "text": "To‘rtta bo‘g‘ini 2 dm, 3 dm, 4 dm, 1 dm bo‘lgan siniq chiziq uzunligi:",
+      "options": [
+        "9 dm",
+        "10 dm",
+        "11 dm",
+        "8 dm"
+      ],
+      "correctIndex": 1,
+      "explanation": "2 + 3 + 4 + 1 = 10 dm."
+    },
+    {
+      "text": "Tomonlari 5 sm, 8 sm, 7 sm bo‘lgan uchburchak perimetri:",
+      "options": [
+        "18 sm",
+        "21 sm",
+        "20 sm",
+        "15 sm"
+      ],
+      "correctIndex": 2,
+      "explanation": "5 + 8 + 7 = 20 sm."
+    },
+    {
+      "text": "Tomoni 6 sm bo‘lgan kvadrat perimetri necha sm?",
+      "options": [
+        "12 sm",
+        "24 sm",
+        "36 sm",
+        "18 sm"
+      ],
+      "correctIndex": 1,
+      "explanation": "6 + 6 + 6 + 6 = 24 sm."
+    },
+    {
+      "text": "Tomoni 9 dm bo‘lgan kvadrat perimetri necha dm?",
+      "options": [
+        "36 dm",
+        "18 dm",
+        "27 dm",
+        "81 dm"
+      ],
+      "correctIndex": 0,
+      "explanation": "9 × 4 = 36 dm."
+    },
+    {
+      "text": "Bo‘yi 7 sm, eni 4 sm bo‘lgan to‘g‘ri to‘rtburchak perimetri:",
+      "options": [
+        "11 sm",
+        "28 sm",
+        "18 sm",
+        "22 sm"
+      ],
+      "correctIndex": 3,
+      "explanation": "7 + 4 + 7 + 4 = 22 sm."
+    },
+    {
+      "text": "Bo‘yi 10 sm, eni 5 sm bo‘lgan to‘g‘ri to‘rtburchak perimetri:",
+      "options": [
+        "15 sm",
+        "50 sm",
+        "30 sm",
+        "25 sm"
+      ],
+      "correctIndex": 2,
+      "explanation": "10 + 5 + 10 + 5 = 30 sm."
+    },
+    {
+      "text": "Tomonlari 4 sm, 4 sm, 4 sm, 4 sm, 4 sm bo‘lgan beshburchak perimetri:",
+      "options": [
+        "16 sm",
+        "24 sm",
+        "25 sm",
+        "20 sm"
+      ],
+      "correctIndex": 3,
+      "explanation": "5 × 4 = 20 sm."
+    },
+    {
+      "text": "Kvadratning perimetri 16 sm. Uning bitta tomoni necha sm?",
+      "options": [
+        "4 sm",
+        "8 sm",
+        "2 sm",
+        "12 sm"
+      ],
+      "correctIndex": 0,
+      "explanation": "16 / 4 = 4 sm (4+4+4+4=16)."
+    },
+    {
+      "text": "Kvadratning perimetri 28 dm. Bitta tomoni necha dm?",
+      "options": [
+        "14 dm",
+        "6 dm",
+        "7 dm",
+        "8 dm"
+      ],
+      "correctIndex": 2,
+      "explanation": "28 / 4 = 7 dm."
+    },
+    {
+      "text": "Hamma tomonlari teng uchburchak perimetri 15 sm. Bitta tomoni necha sm?",
+      "options": [
+        "3 sm",
+        "10 sm",
+        "6 sm",
+        "5 sm"
+      ],
+      "correctIndex": 3,
+      "explanation": "15 / 3 = 5 sm."
+    },
+    {
+      "text": "Uchburchak perimetri 24 sm. Ikki tomoni 8 sm va 9 sm. Uchinchi tomoni necha sm?",
+      "options": [
+        "7 sm",
+        "6 sm",
+        "8 sm",
+        "17 sm"
+      ],
+      "correctIndex": 0,
+      "explanation": "24 - (8 + 9) = 7 sm."
+    },
+    {
+      "text": "Bog‘cha hovlisi to‘rtburchak shaklida: bo‘yi 30 m, eni 20 m. Atrofini o‘rash uchun necha m panjara kerak?",
+      "options": [
+        "50 m",
+        "60 m",
+        "80 m",
+        "100 m"
+      ],
+      "correctIndex": 3,
+      "explanation": "30 + 20 + 30 + 20 = 100 m."
+    },
+    {
+      "text": "Siniq chiziq 3 ta teng bo‘g‘indan iborat, jami uzunligi 18 sm. Bitta bo‘g‘in uzunligi:",
+      "options": [
+        "3 sm",
+        "9 sm",
+        "15 sm",
+        "6 sm"
+      ],
+      "correctIndex": 3,
+      "explanation": "18 / 3 = 6 sm."
+    },
+    {
+      "text": "Siniq chiziq uzunligi 1 m, ikki bo‘g‘ini 35 sm va 25 sm. Uchinchi bo‘g‘ini necha sm?",
+      "options": [
+        "60 sm",
+        "40 sm",
+        "30 sm",
+        "50 sm"
+      ],
+      "correctIndex": 1,
+      "explanation": "100 - (35 + 25) = 40 sm."
+    },
+    {
+      "text": "Tomonlari 12 sm, 8 sm, 10 sm, 10 sm bo‘lgan to‘rtburchak perimetri:",
+      "options": [
+        "30 sm",
+        "38 sm",
+        "40 sm",
+        "42 sm"
+      ],
+      "correctIndex": 2,
+      "explanation": "12 + 8 + 10 + 10 = 40 sm."
+    },
+    {
+      "text": "Perimetr qaysi harf bilan belgilanadi?",
+      "options": [
+        "S",
+        "V",
+        "P",
+        "L"
+      ],
+      "correctIndex": 2,
+      "explanation": "Perimetr odatda P harfi bilan belgilanadi."
+    },
+    {
+      "text": "Oltiburchakning har bir tomoni 3 sm. Uning perimetri necha sm?",
+      "options": [
+        "18 sm",
+        "15 sm",
+        "21 sm",
+        "9 sm"
+      ],
+      "correctIndex": 0,
+      "explanation": "6 × 3 = 18 sm."
+    },
+    {
+      "text": "Bo‘yi 12 sm, eni undan 4 sm qisqa to‘g‘ri to‘rtburchak perimetri:",
+      "options": [
+        "32 sm",
+        "40 sm",
+        "20 sm",
+        "36 sm"
+      ],
+      "correctIndex": 1,
+      "explanation": "Eni = 8 sm; P = 12+8+12+8 = 40 sm."
+    },
+    {
+      "text": "Siniq chiziq bo‘g‘inlari: 1 dm, 5 sm, 5 sm. Jami uzunligi necha sm?",
+      "options": [
+        "20 sm",
+        "11 sm",
+        "15 sm",
+        "25 sm"
+      ],
+      "correctIndex": 0,
+      "explanation": "10 sm + 5 sm + 5 sm = 20 sm."
+    }
+  ]
+}

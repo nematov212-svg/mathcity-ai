@@ -1,0 +1,291 @@
+{
+  "order": 34,
+  "bookNumber": 75,
+  "unitType": "LESSON",
+  "title": "Mavzu bo‘yicha yakuniy dars (2-bo‘lim: uzunlik, amallar, vaqt)",
+  "emoji": "🎓",
+  "shortDesc": "Darslik: 75-dars · 2-bo‘lim yakuni: uzunlik birliklari, perimetr, tenglamalar va vaqt hisoblash",
+  "intro": "Ikkinchi bo‘limni ham yakunlayapsiz! Bu darsda metr-millimetr, perimetr, tenglama, teskari operatsiyalar va soat-minutlar bo‘yicha barcha ko‘nikmalarni tekshiramiz.",
+  "keyPoints": [
+    "Uzunlik: 1 m = 10 dm = 100 sm = 1000 mm.",
+    "Perimetr: ko‘pburchakning barcha tomonlari yig‘indisi.",
+    "Vaqt: 1 soat = 60 minut; tenglama va teskari amallarni tekshirish."
+  ],
+  "miniExample": {
+    "emojis": "🎓 1 m = 100 sm | 1 soat = 60 min | x + 50 = 200",
+    "text": "Uzunlik, perimetr, tenglama va vaqt — barchasini bitta testda mustahkamlaymiz!"
+  },
+  "textExplanation": "### 2-bo‘lim umumlashtirish\nSiz uzunlikni o‘lchash, perimetr hisoblash, tenglama yechish va soat-minutlar ustida amallarni bajara olasiz. Testda diqqatli bo‘ling!",
+  "examples": [
+    {
+      "title": "Uzunlik va perimetr",
+      "problem": "Tomoni 2 dm kvadrat perimetri necha sm?",
+      "solution": "2 dm = 20 sm; P = 20 × 4 = 80 sm."
+    },
+    {
+      "title": "Tenglama va vaqt",
+      "problem": "x - 45 min = 1 soat 15 min bo‘lsa x = ?",
+      "solution": "x = 1:15 + 0:45 = 2 soat."
+    }
+  ],
+  "xpReward": 90,
+  "coinReward": 10,
+  "estMinutes": 8,
+  "practice": [
+    {
+      "text": "2 m 40 sm necha sm?",
+      "options": [
+        "240 sm",
+        "204 sm",
+        "24 sm",
+        "420 sm"
+      ],
+      "correctIndex": 0,
+      "explanation": "200 + 40 = 240 sm."
+    },
+    {
+      "text": "Tomoni 7 sm kvadrat perimetri necha sm?",
+      "options": [
+        "14 sm",
+        "28 sm",
+        "49 sm",
+        "21 sm"
+      ],
+      "correctIndex": 1,
+      "explanation": "7 × 4 = 28 sm."
+    },
+    {
+      "text": "1 soat 30 min + 45 min = ?",
+      "options": [
+        "1 soat 75 min",
+        "2 soat 25 min",
+        "2 soat 15 min",
+        "2 soat"
+      ],
+      "correctIndex": 2,
+      "explanation": "90 + 45 = 135 min = 2 soat 15 min."
+    }
+  ],
+  "test": [
+    {
+      "text": "3 m 5 sm necha sm?",
+      "options": [
+        "350 sm",
+        "35 sm",
+        "503 sm",
+        "305 sm"
+      ],
+      "correctIndex": 3,
+      "explanation": "300 + 5 = 305 sm."
+    },
+    {
+      "text": "5 dm 6 sm necha mm?",
+      "options": [
+        "56 mm",
+        "506 mm",
+        "650 mm",
+        "560 mm"
+      ],
+      "correctIndex": 3,
+      "explanation": "56 sm = 560 mm."
+    },
+    {
+      "text": "4 m - 1 m 60 sm = ?",
+      "options": [
+        "3 m 40 sm",
+        "2 m 40 sm",
+        "2 m 60 sm",
+        "3 m 60 sm"
+      ],
+      "correctIndex": 1,
+      "explanation": "400 - 160 = 240 sm = 2 m 40 sm."
+    },
+    {
+      "text": "Tomonlari 6 sm, 8 sm, 10 sm bo‘lgan uchburchak perimetri:",
+      "options": [
+        "24 sm",
+        "14 sm",
+        "22 sm",
+        "26 sm"
+      ],
+      "correctIndex": 0,
+      "explanation": "6 + 8 + 10 = 24 sm."
+    },
+    {
+      "text": "Bo‘yi 9 sm, eni 4 sm to‘g‘ri to‘rtburchak perimetri:",
+      "options": [
+        "13 sm",
+        "36 sm",
+        "26 sm",
+        "22 sm"
+      ],
+      "correctIndex": 2,
+      "explanation": "9 + 4 + 9 + 4 = 26 sm."
+    },
+    {
+      "text": "Kvadratning perimetri 32 sm. Uning bitta tomoni necha sm?",
+      "options": [
+        "8 sm",
+        "4 sm",
+        "16 sm",
+        "6 sm"
+      ],
+      "correctIndex": 0,
+      "explanation": "32 / 4 = 8 sm."
+    },
+    {
+      "text": "x + 170 = 400 tenglamani yeching:",
+      "options": [
+        "570",
+        "330",
+        "230",
+        "270"
+      ],
+      "correctIndex": 2,
+      "explanation": "x = 400 - 170 = 230."
+    },
+    {
+      "text": "x - 140 = 260 tenglamani yeching:",
+      "options": [
+        "120",
+        "300",
+        "400",
+        "500"
+      ],
+      "correctIndex": 2,
+      "explanation": "x = 260 + 140 = 400."
+    },
+    {
+      "text": "600 - x = 225 tenglamani yeching:",
+      "options": [
+        "475",
+        "385",
+        "825",
+        "375"
+      ],
+      "correctIndex": 3,
+      "explanation": "x = 600 - 225 = 375."
+    },
+    {
+      "text": "Son o‘yladim, 80 qo‘shib 30 ayirdim — 150 chiqdi. Qaysi son?",
+      "options": [
+        "100",
+        "200",
+        "40",
+        "120"
+      ],
+      "correctIndex": 0,
+      "explanation": "150 + 30 - 80 = 100."
+    },
+    {
+      "text": "«- 250» operatsiyasiga teskari operatsiya qaysi?",
+      "options": [
+        "- 250",
+        "+ 50",
+        "+ 250",
+        "× 250"
+      ],
+      "correctIndex": 2,
+      "explanation": "Ayirishga teskari qo‘shish."
+    },
+    {
+      "text": "1 soat 50 min necha minut?",
+      "options": [
+        "150 minut",
+        "100 minut",
+        "90 minut",
+        "110 minut"
+      ],
+      "correctIndex": 3,
+      "explanation": "60 + 50 = 110 minut."
+    },
+    {
+      "text": "140 minut necha soat va necha minut?",
+      "options": [
+        "2 soat 40 min",
+        "1 soat 40 min",
+        "2 soat 10 min",
+        "2 soat 20 min"
+      ],
+      "correctIndex": 3,
+      "explanation": "120 + 20 = 140 min."
+    },
+    {
+      "text": "2 soat 35 min + 1 soat 45 min = ?",
+      "options": [
+        "4 soat 20 min",
+        "3 soat 80 min",
+        "4 soat 10 min",
+        "3 soat 20 min"
+      ],
+      "correctIndex": 0,
+      "explanation": "35+45=80 min = 1 soat 20 min -> 4 soat 20 min."
+    },
+    {
+      "text": "5 soat 10 min - 2 soat 30 min = ?",
+      "options": [
+        "3 soat 20 min",
+        "2 soat 40 min",
+        "2 soat 20 min",
+        "3 soat 40 min"
+      ],
+      "correctIndex": 1,
+      "explanation": "4 soat 70 min - 2 soat 30 min = 2 soat 40 min."
+    },
+    {
+      "text": "Poyezd 08:40 da chiqib, 2 soat 35 min yurdi. Qachon yetib bordi?",
+      "options": [
+        "10:75",
+        "11:15",
+        "11:05",
+        "10:15"
+      ],
+      "correctIndex": 1,
+      "explanation": "08:40 + 2:35 = 11:15."
+    },
+    {
+      "text": "3 dm 4 sm + 26 sm necha detsimetr?",
+      "options": [
+        "60 dm",
+        "6 dm",
+        "5 dm",
+        "7 dm"
+      ],
+      "correctIndex": 1,
+      "explanation": "34 + 26 = 60 sm = 6 dm."
+    },
+    {
+      "text": "450 + ... = 700 - 50 tenglikni yeching:",
+      "options": [
+        "250",
+        "200",
+        "300",
+        "150"
+      ],
+      "correctIndex": 1,
+      "explanation": "650 - 450 = 200."
+    },
+    {
+      "text": "Siniq chiziq 4 ta 5 sm li bo‘g‘indan iborat. Uzunligi necha dm?",
+      "options": [
+        "2 dm",
+        "20 dm",
+        "1 dm",
+        "4 dm"
+      ],
+      "correctIndex": 0,
+      "explanation": "4 × 5 = 20 sm = 2 dm."
+    },
+    {
+      "text": "4 soat - (1 soat 15 min + 45 min) = ?",
+      "options": [
+        "2 soat 30 min",
+        "3 soat",
+        "2 soat",
+        "1 soat"
+      ],
+      "correctIndex": 2,
+      "explanation": "1:15 + 0:45 = 2 soat; 4 - 2 = 2 soat."
+    }
+  ]
+}
