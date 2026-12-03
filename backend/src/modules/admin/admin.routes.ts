@@ -30,6 +30,7 @@ import { loadAllExercises } from '../exercises/exercises.routes.js';
 import multer from 'multer';
 import {
   inspectImageMagicBytes,
+  inspectAudioBuffer,
   inspect3DModelBuffer,
   uploadToStorage,
   resolvePublicBaseUrl,
@@ -1276,8 +1277,37 @@ const adminSupportBodySchema = z.object({
   message: z.string().max(2000, 'Xabar uzunligi 2000 belgidan oshmasligi kerak.').optional(),
   body: z.string().max(2000, 'Xabar uzunligi 2000 belgidan oshmasligi kerak.').optional(),
   content: z.string().max(2000, 'Xabar uzunligi 2000 belgidan oshmasligi kerak.').optional(),
-  imageUrl: z.string().url().optional(),
+  imageUrl: z.string().optional(),
+  audioUrl: z.string().optional(),
+  voiceUrl: z.string().optional(),
+  url: z.string().optional(),
+  attachmentUrl: z.string().optional(),
+  type: z.string().optional(),
+  duration: z.union([z.number(), z.string()]).optional(),
+  durationSec: z.union([z.number(), z.string()]).optional(),
+  waveform: z.union([z.array(z.number()), z.string()]).optional(),
+  replyToId: z.string().optional(),
+  replyToText: z.string().optional(),
+  replyToSender: z.string().optional(),
 });
+
+function parseAdminWaveform(raw: any): number[] | undefined {
+  if (!raw) return undefined;
+  let arr: any[] | null = null;
+  if (Array.isArray(raw)) arr = raw;
+  else if (typeof raw === 'string') {
+    try {
+      const p = JSON.parse(raw);
+      if (Array.isArray(p)) arr = p;
+    } catch (_) {}
+  }
+  if (!arr || arr.length === 0) return undefined;
+  return arr.slice(0, 64).map((v) => {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return 0.2;
+    return n > 1 ? Math.max(0.05, Math.min(1, n / 100)) : Math.max(0.05, Math.min(1, n));
+  });
+}
 
 adminRouter.get(['/support/conversations', '/support/threads'], adminAuth, async (req: Request, res: Response) => {
   try {
@@ -1336,9 +1366,9 @@ adminRouter.get(
           }
         }
         if (hadUnreadUserMsgs || markedCount > 0) {
-          supportSocketManager.sendToUser(userId, { type: 'support:messages_read', userId, readAt: readAtIso });
-          supportSocketManager.sendToUser(userId, { type: 'read', userId, readAt: readAtIso });
-          supportSocketManager.sendToAdmins({ type: 'thread_read', userId, unreadCount: 0, readAt: readAtIso });
+          supportSocketManager.sendToUser(userId, { type: 'support:messages_read', userId, readAt: readAtIso, readMessageIds: markRes.readMessageIds });
+          supportSocketManager.sendToUser(userId, { type: 'read', userId, readAt: readAtIso, readMessageIds: markRes.readMessageIds });
+          supportSocketManager.sendToAdmins({ type: 'thread_read', userId, unreadCount: 0, readAt: readAtIso, readMessageIds: markRes.readMessageIds });
         }
       }
 
@@ -1392,16 +1422,76 @@ adminRouter.get(
 );
 
 adminRouter.post(
+  '/support/upload-audio',
+  adminAuth,
+  (req, res, next) => {
+    upload.fields([
+      { name: 'audio', maxCount: 1 },
+      { name: 'voice', maxCount: 1 },
+      { name: 'file', maxCount: 1 },
+    ])(req, res, (err) => {
+      if (err) {
+        if (err.code === 'LIMIT_FILE_SIZE') {
+          return res.status(413).json({ success: false, error: 'Ovozli xabar hajmi 5 MB dan oshmasligi kerak.' });
+        }
+        return res.status(400).json({ success: false, error: `Audio yuklashda xatolik: ${err.message}` });
+      }
+      next();
+    });
+  },
+  async (req: Request, res: Response) => {
+    const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
+    const file = files?.audio?.[0] || files?.voice?.[0] || files?.file?.[0] || (req as any).file;
+    if (!file || !file.buffer) {
+      return res.status(400).json({ success: false, error: 'Audio fayl biriktirilmadi.' });
+    }
+    const audioCheck = inspectAudioBuffer(file.buffer, file.mimetype, file.originalname, FILE_LIMITS.AUDIO_VOICE);
+    if (!audioCheck.valid) {
+      return res.status(415).json({ success: false, error: audioCheck.error });
+    }
+    const baseUrl = resolvePublicBaseUrl(
+      req,
+      config.isProduction ? 'mathcity-ai-api.onrender.com' : 'localhost:4000'
+    );
+    try {
+      const uploaded = await uploadToStorage(
+        file.buffer,
+        file.originalname || `admin_voice_${Date.now()}.${audioCheck.ext}`,
+        audioCheck.mime || file.mimetype,
+        baseUrl
+      );
+      const duration = req.body?.duration !== undefined ? Number(req.body.duration) : undefined;
+      const waveform = parseAdminWaveform(req.body?.waveform);
+      return res.status(201).json({
+        success: true,
+        data: {
+          url: uploaded.url,
+          mimeType: audioCheck.mime || uploaded.mimeType,
+          sizeBytes: file.size,
+          storageProvider: uploaded.storageProvider,
+          duration: Number.isFinite(duration) ? duration : undefined,
+          waveform,
+        },
+      });
+    } catch (_) {
+      return res.status(502).json({ success: false, error: 'Ovozli faylni saqlashda xatolik yuz berdi.' });
+    }
+  }
+);
+
+adminRouter.post(
   ['/support/:threadId/messages', '/support/threads/:threadId/reply', '/support/threads/:threadId/messages'],
   adminAuth,
   (req, res, next) => {
     upload.fields([
       { name: 'image', maxCount: 1 },
+      { name: 'audio', maxCount: 1 },
+      { name: 'voice', maxCount: 1 },
       { name: 'file', maxCount: 1 },
     ])(req, res, (err) => {
       if (err) {
         if (err.code === 'LIMIT_FILE_SIZE') {
-          return res.status(413).json({ success: false, error: 'Rasm hajmi 5 MB dan oshmasligi kerak.' });
+          return res.status(413).json({ success: false, error: 'Fayl hajmi 5 MB dan oshmasligi kerak.' });
         }
         return res.status(400).json({ success: false, error: `Fayl yuklashda xatolik: ${err.message}` });
       }
@@ -1433,8 +1523,20 @@ adminRouter.post(
     }
 
     const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
-    const file = files?.image?.[0] || files?.file?.[0] || (req as any).file;
-    const hasImage = Boolean(file && file.buffer && file.buffer.length > 0);
+    const audioFile = files?.audio?.[0] || files?.voice?.[0];
+    const genericFile = files?.file?.[0];
+    const imageFile = files?.image?.[0];
+    const file = audioFile || imageFile || genericFile || (req as any).file;
+    const isUploadedAudio = Boolean(
+      audioFile ||
+      (genericFile && ((genericFile.mimetype || '').startsWith('audio/') || /\.(webm|ogg|opus|m4a|mp4|mp3|wav|aac)$/i.test(genericFile.originalname || '')))
+    );
+    const hasFile = Boolean(file && file.buffer && file.buffer.length > 0);
+    const reqMsgType = String(parsedBody.data.type || '').toLowerCase();
+    const jsonAudioUrl = (reqMsgType === 'voice' || parsedBody.data.audioUrl || parsedBody.data.voiceUrl)
+      ? String(parsedBody.data.audioUrl || parsedBody.data.voiceUrl || parsedBody.data.url || parsedBody.data.attachmentUrl || '').trim()
+      : '';
+    const hasVoiceUrl = Boolean(jsonAudioUrl);
 
     const rawMessage = String(
       parsedBody.data.text ??
@@ -1444,8 +1546,8 @@ adminRouter.post(
       ''
     ).trim();
 
-    if (!hasImage && !rawMessage && !parsedBody.data.imageUrl) {
-      return res.status(400).json({ success: false, error: 'Xabar matni yoki rasm biriktirilishi shart.' });
+    if (!hasFile && !hasVoiceUrl && !rawMessage && !parsedBody.data.imageUrl) {
+      return res.status(400).json({ success: false, error: 'Xabar matni, rasm yoki ovoz biriktirilishi shart.' });
     }
 
     let attachmentUrl: string | undefined = parsedBody.data.imageUrl;
@@ -1453,9 +1555,39 @@ adminRouter.post(
     let attachmentSize: number | undefined;
     let attachmentWidth: number | undefined;
     let attachmentHeight: number | undefined;
-    let msgType: 'text' | 'image' = attachmentUrl ? 'image' : 'text';
+    let msgType: 'text' | 'image' | 'voice' = attachmentUrl ? 'image' : 'text';
+    const rawDur = parsedBody.data.duration ?? parsedBody.data.durationSec;
+    const durationSec = rawDur !== undefined && !isNaN(Number(rawDur)) ? Number(rawDur) : undefined;
+    const waveform = parseAdminWaveform(parsedBody.data.waveform);
 
-    if (hasImage) {
+    if (hasFile && isUploadedAudio) {
+      const audioCheck = inspectAudioBuffer(file.buffer, file.mimetype, file.originalname, FILE_LIMITS.AUDIO_VOICE);
+      if (!audioCheck.valid) {
+        return res.status(415).json({ success: false, error: audioCheck.error });
+      }
+      const baseUrl = resolvePublicBaseUrl(
+        req,
+        config.isProduction ? 'mathcity-ai-api.onrender.com' : 'localhost:4000'
+      );
+      try {
+        const uploaded = await uploadToStorage(
+          file.buffer,
+          file.originalname || `admin_voice_${Date.now()}.${audioCheck.ext}`,
+          audioCheck.mime || file.mimetype,
+          baseUrl
+        );
+        attachmentUrl = uploaded.url;
+        attachmentMime = audioCheck.mime;
+        attachmentSize = file.size;
+        msgType = 'voice';
+      } catch (err: any) {
+        return res.status(502).json({ success: false, error: 'Ovozli xabarni saqlashda xatolik yuz berdi.' });
+      }
+    } else if (hasVoiceUrl) {
+      attachmentUrl = jsonAudioUrl;
+      attachmentMime = 'audio/webm';
+      msgType = 'voice';
+    } else if (hasFile) {
       const magic = inspectImageMagicBytes(file.buffer);
       if (!magic.valid) {
         return res.status(415).json({
@@ -1497,6 +1629,12 @@ adminRouter.post(
         attachmentSize,
         attachmentWidth,
         attachmentHeight,
+        durationSec,
+        waveform,
+        replyToId: parsedBody.data.replyToId,
+        replyToText: parsedBody.data.replyToText,
+        replyToSender: parsedBody.data.replyToSender,
+        initialStatus: supportSocketManager.isUserOnline(user.id) ? 'DELIVERED' : 'SENT',
       });
 
       // Real-time dispatch ONLY to target user's WebSocket room (user:{userId})
@@ -1528,6 +1666,33 @@ adminRouter.post(
   }
 );
 
+adminRouter.delete(
+  ['/support/:threadId/messages/:messageId', '/support/threads/:threadId/messages/:messageId', '/support/messages/:messageId'],
+  adminAuth,
+  async (req: Request, res: Response) => {
+    const messageId = String(req.params.messageId);
+    try {
+      const result = await repository.deleteSupportMessage(messageId, 'ADMIN');
+      supportSocketManager.sendToUser(result.userId, {
+        type: 'support:message_deleted',
+        userId: result.userId,
+        threadId: result.threadId,
+        messageId,
+      });
+      supportSocketManager.sendToAdmins({
+        type: 'support:message_deleted',
+        userId: result.userId,
+        threadId: result.threadId,
+        messageId,
+      });
+      return res.json({ success: true, data: result });
+    } catch (err: any) {
+      const status = err.message?.includes('topilmadi') ? 404 : 400;
+      return res.status(status).json({ success: false, error: err.message });
+    }
+  }
+);
+
 adminRouter.post(['/support/:threadId/read', '/support/threads/:threadId/read'], adminAuth, async (req: Request, res: Response) => {
   const threadOrUserId = String(req.params.threadId);
   try {
@@ -1536,15 +1701,16 @@ adminRouter.post(['/support/:threadId/read', '/support/threads/:threadId/read'],
     const allThreads = await repository.getAllSupportThreads();
     const totalUnread = allThreads.reduce((acc, t) => acc + (t.unreadCount || 0), 0);
 
-    supportSocketManager.sendToUser(userId, { type: 'support:messages_read', userId, readAt: markRes.readAt });
-    supportSocketManager.sendToUser(userId, { type: 'read', userId, readAt: markRes.readAt });
-    supportSocketManager.sendToAdmins({ type: 'thread_read', userId, unreadCount: 0, readAt: markRes.readAt, totalUnread });
+    supportSocketManager.sendToUser(userId, { type: 'support:messages_read', userId, readAt: markRes.readAt, readMessageIds: markRes.readMessageIds });
+    supportSocketManager.sendToUser(userId, { type: 'read', userId, readAt: markRes.readAt, readMessageIds: markRes.readMessageIds });
+    supportSocketManager.sendToAdmins({ type: 'thread_read', userId, unreadCount: 0, readAt: markRes.readAt, readMessageIds: markRes.readMessageIds, totalUnread });
     return res.json({
       success: true,
       data: {
         userId,
         markedCount: markRes.markedCount,
         readAt: markRes.readAt,
+        readMessageIds: markRes.readMessageIds,
         unreadCount: 0,
         totalUnread,
       },

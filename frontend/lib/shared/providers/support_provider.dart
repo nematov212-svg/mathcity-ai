@@ -237,7 +237,9 @@ class SupportUnreadNotifier extends StateNotifier<SupportUnreadState> {
         final preview = _decodeHtmlEntities(
           rawMsg['text']?.toString() ??
               rawMsg['message']?.toString() ??
-              (rawMsg['imageUrl'] != null ? '📷 Rasm yuborildi' : 'Yangi xabar'),
+              (rawMsg['type']?.toString() == 'voice'
+                  ? '🎤 Ovozli xabar'
+                  : (rawMsg['imageUrl'] != null ? '📷 Rasm yuborildi' : 'Yangi xabar')),
         );
 
         if (!state.isScreenActive && mounted) {

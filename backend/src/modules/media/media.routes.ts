@@ -7,6 +7,7 @@ import { randomUUID } from 'crypto';
 import { authMiddleware, AuthenticatedRequest } from '../../middleware/auth.js';
 import { adminAuth, AuthenticatedAdminRequest } from '../admin/admin.routes.js';
 import { config } from '../../config/env.js';
+import { prisma, isDatabaseHealthy } from '../../db/client.js';
 import {
   validateFileTypeAndSize,
   uploadToStorage,
@@ -87,35 +88,55 @@ mediaRouter.post(
  * GET /api/media/files/:filename
  * Streams uploaded media file with HTTP Range support for audio and video scrubbing.
  */
-mediaRouter.get('/files/:filename', (req: Request, res: Response) => {
+mediaRouter.get('/files/:filename', async (req: Request, res: Response) => {
   const filename = path.basename(String(req.params.filename));
   const filePath = path.resolve(process.cwd(), 'uploads', filename);
 
+  let bufferData: Buffer | null = null;
+  let dbMime: string | undefined;
+
   if (!fs.existsSync(filePath)) {
-    return res.status(404).json({ success: false, error: 'Fayl topilmadi.' });
+    if (isDatabaseHealthy()) {
+      try {
+        const blob = await prisma.mediaBlob.findUnique({ where: { fileKey: filename } });
+        if (blob && blob.data) {
+          bufferData = Buffer.from(blob.data);
+          dbMime = blob.mimeType;
+          try {
+            fs.mkdirSync(path.dirname(filePath), { recursive: true });
+            await fs.promises.writeFile(filePath, bufferData);
+          } catch (_) {}
+        }
+      } catch (_) {}
+    }
+    if (!bufferData) {
+      return res.status(404).json({ success: false, error: 'Fayl topilmadi.' });
+    }
   }
 
-  const stat = fs.statSync(filePath);
-  const fileSize = stat.size;
+  const fileSize = bufferData ? bufferData.length : fs.statSync(filePath).size;
   const range = req.headers.range;
 
   // Determine content type
   const ext = path.extname(filename).toLowerCase();
-  let contentType = 'application/octet-stream';
-  if (['.jpg', '.jpeg'].includes(ext)) contentType = 'image/jpeg';
-  else if (ext === '.png') contentType = 'image/png';
-  else if (ext === '.webp') contentType = 'image/webp';
-  else if (['.mp3'].includes(ext)) contentType = 'audio/mpeg';
-  else if (['.wav'].includes(ext)) contentType = 'audio/wav';
-  else if (['.m4a'].includes(ext)) contentType = 'audio/mp4';
-  else if (['.mp4'].includes(ext)) contentType = 'video/mp4';
-  else if (['.webm'].includes(ext)) contentType = 'video/webm';
-  else if (ext === '.glb') contentType = 'model/gltf-binary';
-  else if (ext === '.gltf') contentType = 'model/gltf+json';
+  let contentType = dbMime || 'application/octet-stream';
+  if (!dbMime) {
+    if (['.jpg', '.jpeg'].includes(ext)) contentType = 'image/jpeg';
+    else if (ext === '.png') contentType = 'image/png';
+    else if (ext === '.webp') contentType = 'image/webp';
+    else if (ext === '.mp3') contentType = 'audio/mpeg';
+    else if (ext === '.wav') contentType = 'audio/wav';
+    else if (['.m4a', '.aac'].includes(ext)) contentType = ext === '.aac' ? 'audio/aac' : 'audio/mp4';
+    else if (['.ogg', '.opus'].includes(ext)) contentType = 'audio/ogg';
+    else if (ext === '.mp4') contentType = 'video/mp4';
+    else if (ext === '.webm') contentType = 'audio/webm';
+    else if (ext === '.glb') contentType = 'model/gltf-binary';
+    else if (ext === '.gltf') contentType = 'model/gltf+json';
+  }
 
   res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
 
   if (range) {
     // HTTP 206 Partial Content for video/audio seeking
@@ -129,24 +150,32 @@ mediaRouter.get('/files/:filename', (req: Request, res: Response) => {
     }
 
     const chunksize = end - start + 1;
-    const file = fs.createReadStream(filePath, { start, end });
     res.status(206).set({
       'Content-Range': `bytes ${start}-${end}/${fileSize}`,
       'Accept-Ranges': 'bytes',
       'Content-Length': String(chunksize),
       'Content-Type': contentType,
     });
+    if (bufferData) {
+      res.end(bufferData.subarray(start, end + 1));
+      return;
+    }
+    const file = fs.createReadStream(filePath, { start, end });
     file.on('error', () => {
       if (!res.headersSent) res.status(500).json({ success: false, error: 'Fayl o‘qishda xatolik.' });
     });
     file.pipe(res);
   } else {
-    const stream = fs.createReadStream(filePath);
     res.status(200).set({
       'Content-Length': String(fileSize),
       'Content-Type': contentType,
       'Accept-Ranges': 'bytes',
     });
+    if (bufferData) {
+      res.end(bufferData);
+      return;
+    }
+    const stream = fs.createReadStream(filePath);
     stream.on('error', () => {
       if (!res.headersSent) res.status(500).json({ success: false, error: 'Fayl o‘qishda xatolik.' });
     });

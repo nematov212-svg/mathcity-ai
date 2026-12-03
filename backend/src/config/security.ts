@@ -10,7 +10,8 @@ export const securityHeaders = helmet({
         defaultSrc: ["'self'"],
         scriptSrc: ["'self'", "'unsafe-inline'", 'https://accounts.google.com', 'https://apis.google.com'],
         styleSrc: ["'self'", "'unsafe-inline'"],
-        imgSrc: ["'self'", 'data:', 'https:'],
+        imgSrc: ["'self'", 'data:', 'https:', 'blob:'],
+        mediaSrc: ["'self'", 'data:', 'blob:', 'https:'],
         connectSrc: [
           "'self'",
           ...config.allowedOrigins,
@@ -76,6 +77,8 @@ export const corsOptions: cors.CorsOptions = {
     'Accept',
     'Origin',
     'x-warmup',
+    'Range',
+    'If-Range',
   ],
   exposedHeaders: ['Content-Range', 'X-Content-Range'],
   maxAge: 86400, // 24 hours preflight cache

@@ -436,12 +436,18 @@
     }
 
     .mc-support-col-chat {
-      background: var(--mc-panel-soft);
+      background-color: var(--mc-panel-soft);
+      background-image: radial-gradient(rgba(91, 76, 240, 0.08) 1px, transparent 1px);
+      background-size: 20px 20px;
       display: flex;
       flex-direction: column;
       min-width: 0;
       min-height: 0;
       position: relative;
+    }
+
+    :root[data-theme="dark"] .mc-support-col-chat {
+      background-image: radial-gradient(rgba(124, 107, 255, 0.12) 1px, transparent 1px);
     }
 
     .mc-support-col-profile {
@@ -532,14 +538,88 @@
       color: var(--mc-text);
       border: 1px solid var(--mc-border);
       border-radius: 18px 18px 18px 6px;
-      box-shadow: 0 4px 14px rgba(16, 21, 53, 0.04);
+      box-shadow: 0 3px 12px rgba(16, 21, 53, 0.05);
+      position: relative;
+    }
+
+    .mc-bubble-user.mc-tail {
+      border-bottom-left-radius: 4px;
+    }
+
+    .mc-bubble-user.mc-tail::after {
+      content: '';
+      position: absolute;
+      left: -6px;
+      bottom: -1px;
+      width: 10px;
+      height: 12px;
+      background: var(--mc-panel);
+      border-bottom-right-radius: 10px;
+      clip-path: polygon(100% 0, 100% 100%, 0 100%);
     }
 
     .mc-bubble-admin {
       background: var(--mc-grad);
       color: #ffffff;
       border-radius: 18px 18px 6px 18px;
-      box-shadow: 0 8px 20px rgba(91, 76, 240, 0.26);
+      box-shadow: 0 6px 18px rgba(91, 76, 240, 0.25);
+      position: relative;
+    }
+
+    .mc-bubble-admin.mc-tail {
+      border-bottom-right-radius: 4px;
+    }
+
+    .mc-bubble-admin.mc-tail::after {
+      content: '';
+      position: absolute;
+      right: -6px;
+      bottom: 0;
+      width: 10px;
+      height: 12px;
+      background: #5b4cf0;
+      clip-path: polygon(0 0, 0 100%, 100% 100%);
+    }
+
+    @keyframes mcMsgEnter {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .mc-msg-enter {
+      animation: mcMsgEnter 0.22s ease-out;
+    }
+
+    .mc-msg-row .mc-msg-actions {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.14s ease;
+    }
+
+    .mc-msg-row:hover .mc-msg-actions {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .mc-voice-bar {
+      width: 3px;
+      border-radius: 999px;
+      transition: height 0.12s ease, background-color 0.12s ease;
+    }
+
+    @keyframes mcFlashReply {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(91, 76, 240, 0); }
+      35% { box-shadow: 0 0 0 4px rgba(91, 76, 240, 0.35); border-radius: 18px; }
+    }
+
+    .mc-reply-highlight {
+      animation: mcFlashReply 1.4s ease;
     }
 
     .mc-sys-card-gift {
@@ -4154,45 +4234,146 @@
 
               <!-- Message Stream -->
               <div id="supportMessagesContainer"
-                class="flex-1 px-4 sm:px-6 py-4 overflow-y-auto space-y-3 min-h-0 relative">
+                onscroll="handleSupportMessagesScroll(this)"
+                class="flex-1 px-4 sm:px-6 py-4 overflow-y-auto space-y-1 min-h-0 relative">
                 <div class="h-full flex items-center justify-center mc-text-muted text-xs font-medium">
                   Suhbatni ko‘rish uchun chapdagi ro‘yxatdan foydalanuvchini tanlang.
                 </div>
               </div>
 
-              <!-- Attachment Preview Banner (Hidden until image selected or pasted) -->
-              <div id="supportAttachmentBar" class="hidden px-4 py-2.5 border-t flex items-center justify-between gap-3"
+              <!-- Floating Scroll-to-Bottom Button -->
+              <button type="button" id="supportScrollBottomBtn" onclick="scrollSupportToBottom(true)"
+                class="hidden absolute right-5 bottom-24 z-20 w-10 h-10 rounded-full mc-surface shadow-lg flex items-center justify-center hover:scale-105 transition"
+                title="Pastga tushish">
+                <svg class="w-4 h-4 mc-text-main" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+                <span id="supportScrollNewBadge"
+                  class="hidden -top-1.5 -right-1.5 absolute min-w-[18px] h-[18px] px-1 rounded-full brand-purple text-white text-[10px] font-extrabold flex items-center justify-center">0</span>
+              </button>
+
+              <!-- Reply Quote Preview Banner -->
+              <div id="supportReplyBar" class="hidden px-4 py-2 border-t flex items-center justify-between gap-3"
                 style="background: var(--mc-panel); border-color: var(--mc-border);">
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <img id="supportAttachmentThumb" class="w-10 h-10 rounded-[12px] object-cover border"
-                    style="border-color: var(--mc-border);" src="" alt="Biriktirilgan rasm" />
+                <div class="flex items-center gap-2.5 min-w-0 border-l-2 border-indigo-500 pl-2.5">
                   <div class="min-w-0">
-                    <div class="text-xs font-bold mc-text-main truncate" id="supportAttachmentName">rasm.jpg</div>
-                    <div class="text-[11px] mc-text-muted" id="supportAttachmentSize">0 KB</div>
+                    <div class="text-[11px] font-extrabold text-indigo-500 truncate" id="supportReplySender">Javob</div>
+                    <div class="text-xs mc-text-muted truncate" id="supportReplySnippet">Xabar matni...</div>
                   </div>
                 </div>
-                <button type="button" onclick="clearAdminSupportAttachment()"
-                  class="p-1.5 rounded-[10px] mc-surface-soft mc-text-muted hover:text-rose-500 transition"
-                  title="O‘chirish">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                    stroke-linejoin="round" viewBox="0 0 24 24">
-                    <line x1="18" y1="6" x2="6" y2="18" />
-                    <line x1="6" y1="6" x2="18" y2="18" />
+                <button type="button" onclick="clearSupportReply()"
+                  class="p-1.5 rounded-[10px] mc-surface-soft mc-text-muted hover:text-rose-500 transition" title="Bekor qilish">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
                   </svg>
                 </button>
               </div>
 
-              <!-- Sticky Message Input Bar -->
-              <div id="supportInputBar" class="p-3.5 border-t sticky bottom-0 z-10"
+              <!-- Attachment Preview Banner (Hidden until image selected or pasted) -->
+              <div id="supportAttachmentBar" class="hidden px-4 py-2.5 border-t flex flex-col gap-1.5"
                 style="background: var(--mc-panel); border-color: var(--mc-border);">
-                <form onsubmit="handleAdminSupportSend(event)" class="flex items-end gap-2.5">
+                <div class="flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <img id="supportAttachmentThumb" class="w-10 h-10 rounded-[12px] object-cover border"
+                      style="border-color: var(--mc-border);" src="" alt="Biriktirilgan rasm" />
+                    <div class="min-w-0">
+                      <div class="text-xs font-bold mc-text-main truncate" id="supportAttachmentName">rasm.jpg</div>
+                      <div class="text-[11px] mc-text-muted" id="supportAttachmentSize">0 KB</div>
+                    </div>
+                  </div>
+                  <button type="button" onclick="clearAdminSupportAttachment()"
+                    class="p-1.5 rounded-[10px] mc-surface-soft mc-text-muted hover:text-rose-500 transition"
+                    title="O‘chirish">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                      stroke-linejoin="round" viewBox="0 0 24 24">
+                      <line x1="18" y1="6" x2="6" y2="18" />
+                      <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                  </button>
+                </div>
+                <div id="supportUploadProgressWrap" class="hidden w-full h-1.5 rounded-full overflow-hidden" style="background: var(--mc-panel-muted);">
+                  <div id="supportUploadProgressBar" class="h-full brand-purple transition-all" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <!-- Voice Recording Preview Banner (After stop, before send) -->
+              <div id="supportVoicePreviewBar" class="hidden px-4 py-2.5 border-t flex items-center justify-between gap-3"
+                style="background: var(--mc-panel); border-color: var(--mc-border);">
+                <button type="button" onclick="discardVoiceDraft()"
+                  class="w-9 h-9 rounded-[12px] bg-rose-500/10 text-rose-500 hover:bg-rose-500/20 flex items-center justify-center shrink-0 transition"
+                  title="O‘chirish">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/>
+                  </svg>
+                </button>
+                <div class="flex-1 flex items-center gap-2.5 min-w-0 px-3 py-1.5 rounded-[14px] mc-surface-soft">
+                  <button type="button" id="voiceDraftPlayBtn" onclick="toggleVoiceDraftPreview()"
+                    class="w-8 h-8 rounded-full brand-purple text-white flex items-center justify-center shrink-0">
+                    <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                  </button>
+                  <div id="voiceDraftWaveBars" class="flex-1 flex items-center gap-[2px] h-6 overflow-hidden"></div>
+                  <span id="voiceDraftDurationLabel" class="text-[11px] font-bold mc-text-main shrink-0">0:00</span>
+                </div>
+                <button type="button" onclick="sendRecordedVoiceDraft()"
+                  class="brand-purple text-white px-4 h-9 rounded-[14px] text-xs font-bold flex items-center gap-1.5 shrink-0">
+                  <span>Yuborish</span>
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                  </svg>
+                </button>
+              </div>
+
+              <!-- Emoji Picker Popover -->
+              <div id="supportEmojiPicker"
+                class="hidden absolute left-4 bottom-20 z-30 p-2.5 rounded-[18px] mc-surface shadow-xl grid grid-cols-8 gap-1 w-64">
+              </div>
+
+              <!-- Sticky Message Input Bar -->
+              <div id="supportInputBar" class="p-3 sm:p-3.5 border-t sticky bottom-0 z-10"
+                style="background: var(--mc-panel); border-color: var(--mc-border);">
+                <!-- Live Recording Strip (Shown while recording) -->
+                <div id="supportRecordingStrip" class="hidden flex items-center gap-2.5">
+                  <button type="button" onclick="cancelAdminVoiceRecording()"
+                    class="w-10 h-10 rounded-[14px] bg-rose-500/10 text-rose-500 hover:bg-rose-500/20 flex items-center justify-center shrink-0 transition"
+                    title="Bekor qilish">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                    </svg>
+                  </button>
+                  <div class="flex-1 flex items-center gap-2.5 px-3.5 h-10 rounded-[16px] mc-surface-soft min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse shrink-0"></span>
+                    <span id="supportRecTimer" class="text-xs font-extrabold text-rose-500 tabular-nums shrink-0">0:00</span>
+                    <div id="supportLiveWaveBars" class="flex-1 flex items-center gap-[2px] h-5 overflow-hidden"></div>
+                    <span class="hidden sm:inline text-[11px] mc-text-muted truncate">Bekor qilish uchun chapga suring</span>
+                  </div>
+                  <button type="button" onclick="stopAdminVoiceRecording(false)"
+                    class="w-10 h-10 rounded-[14px] mc-surface-soft mc-text-main hover:opacity-80 flex items-center justify-center shrink-0 transition"
+                    title="To‘xtatish va eshitish">
+                    <svg class="w-4 h-4 text-rose-500" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+                  </button>
+                  <button type="button" onclick="stopAdminVoiceRecording(true)"
+                    class="brand-purple text-white w-10 h-10 rounded-[14px] flex items-center justify-center shrink-0 shadow-md"
+                    title="Ovozli xabarni yuborish">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                    </svg>
+                  </button>
+                </div>
+
+                <!-- Standard Composer Form -->
+                <form id="supportComposerForm" onsubmit="handleAdminSupportSend(event)" class="flex items-end gap-2">
                   <input type="file" id="supportFileInput" accept="image/jpeg,image/png,image/webp" class="hidden"
                     onchange="handleAdminFileSelected(this.files)" />
+                  <button type="button" id="supportEmojiBtn" disabled
+                    onclick="toggleSupportEmojiPicker()" title="Emoji tanlash"
+                    class="w-10 h-10 rounded-[14px] mc-surface-soft flex items-center justify-center mc-text-muted hover:text-indigo-500 transition shrink-0 disabled:opacity-40 disabled:cursor-not-allowed">
+                    <span class="text-base leading-none">😊</span>
+                  </button>
                   <button type="button" id="supportAttachBtn" disabled
                     onclick="document.getElementById('supportFileInput').click()" title="Rasm biriktirish (max 5MB)"
                     class="w-10 h-10 rounded-[14px] mc-surface-soft flex items-center justify-center mc-text-muted hover:text-indigo-500 transition shrink-0 disabled:opacity-40 disabled:cursor-not-allowed">
-                    <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2"
-                      stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                    <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                      stroke-linejoin="round" viewBox="0 0 24 24">
                       <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
                       <circle cx="9" cy="9" r="2" />
                       <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
@@ -4203,10 +4384,20 @@
                     onkeydown="handleAdminReplyKeydown(event)"
                     class="flex-1 rounded-[16px] px-4 py-2.5 text-xs sm:text-[13px] font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none max-h-28 leading-relaxed disabled:opacity-60 disabled:cursor-not-allowed"
                     style="background: var(--mc-panel-soft); border: 1px solid var(--mc-border); color: var(--mc-text);"></textarea>
+                  <button type="button" id="supportMicBtn" disabled
+                    title="Ovozli xabar yozish (bosing yoki bosib turing)"
+                    class="w-10 h-10 rounded-[16px] mc-surface-soft text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/15 transition flex items-center justify-center shrink-0 disabled:opacity-40 disabled:cursor-not-allowed">
+                    <svg class="w-[19px] h-[19px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                      stroke-linejoin="round" viewBox="0 0 24 24">
+                      <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                      <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                      <line x1="12" y1="19" x2="12" y2="22" />
+                    </svg>
+                  </button>
                   <button type="submit" id="supportSendBtn" disabled
-                    class="brand-purple text-white px-5 h-10 rounded-[16px] text-xs font-bold hover:opacity-95 transition flex items-center gap-2 shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+                    class="hidden brand-purple text-white px-4 h-10 rounded-[16px] text-xs font-bold hover:opacity-95 transition flex items-center gap-1.5 shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
                     style="box-shadow: 0 8px 18px rgba(91, 76, 240, 0.28);">
-                    <span>Yuborish</span>
+                    <span class="hidden sm:inline">Yuborish</span>
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                       stroke-linejoin="round" viewBox="0 0 24 24">
                       <line x1="22" y1="2" x2="11" y2="13" />
@@ -11144,6 +11335,35 @@
     let selectedCardGiftDays = 30;
     let supportLoadedOnce = false;
     let adminSupportWs = null;
+    let supportWsRetryMs = 1500;
+    let supportMessagesCache = [];
+    let supportNextCursor = null;
+    let supportHasMore = false;
+    let supportLoadingOlder = false;
+    let supportNewBelowCount = 0;
+    let supportReplyTarget = null;
+    let supportTypingUsers = {};
+    let supportAdminTypingTimer = null;
+    let supportAdminLastTypingSent = 0;
+
+    // Voice recording & single-player state
+    let supportMediaRecorder = null;
+    let supportRecStream = null;
+    let supportRecChunks = [];
+    let supportRecAudioCtx = null;
+    let supportRecAnalyser = null;
+    let supportRecAnimId = null;
+    let supportRecTimerId = null;
+    let supportRecStartMs = 0;
+    let supportRecWaveformSamples = [];
+    let supportRecCancelled = false;
+    let supportRecAutoSend = false;
+    let supportVoiceDraft = null; // { blob, url, duration, waveform, mimeType }
+    let supportVoiceDraftAudio = null;
+    let supportActiveAudio = null;
+    let supportActiveAudioMsgId = null;
+    let supportAudioSpeed = 1;
+    let supportListenedVoiceIds = new Set(JSON.parse(localStorage.getItem('mc_listened_voices') || '[]'));
 
     function playSupportNotificationSound() {
       try {
@@ -11230,10 +11450,15 @@
 
         adminSupportWs.onopen = () => {
           console.log('✅ Admin Support WebSocket ulangan');
+          supportWsRetryMs = 1500;
           const sysBadge = document.getElementById('sysStatusBadge');
           if (sysBadge) {
             sysBadge.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-[14px] text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-xs';
             sysBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span>Tizim faol</span>';
+          }
+          loadSupportThreads(true);
+          if (supportActiveUserId) {
+            refreshActiveSupportMessagesSilently();
           }
         };
 
@@ -11246,16 +11471,20 @@
             if (msgType === 'support:new_message' || msgType === 'new_support_message' || msgType === 'support_message') {
               const uId = data.userId || data.user?.id || data.data?.userId || data.message?.userId;
               const msgObj = data.message || data.data;
+              if (uId) delete supportTypingUsers[uId];
               if (supportActiveUserId && supportActiveUserId === uId && msgObj) {
                 msgObj.status = 'READ';
                 msgObj.readAt = msgObj.readAt || new Date().toISOString();
-                appendSupportMessage(msgObj);
+                upsertSupportMessageAndRender(msgObj, { animate: true });
+                updateSupportHeaderStatus({ ...supportActiveUserMeta, isTyping: false });
                 const tr = supportThreadsList.find(x => x.userId === uId);
                 if (tr) {
                   tr.unreadCount = 0;
                   tr.unreadForAdmin = 0;
                   tr.unreadByAdmin = 0;
-                  tr.lastMessage = msgObj.text || msgObj.message || '📷 Rasm';
+                  tr.lastMessage = msgObj.type === 'voice'
+                    ? `🎤 Ovozli xabar`
+                    : (msgObj.type === 'image' ? '📷 Rasm' : (msgObj.text || msgObj.message || ''));
                   tr.lastMessageAt = msgObj.createdAt || new Date().toISOString();
                   renderSupportThreads(getFilteredSupportThreads());
                   updateSupportUnreadCounters();
@@ -11272,16 +11501,78 @@
               playSupportNotificationSound();
               loadSupportThreads(true);
             }
+            // 1b. Real-time Typing Indicator
+            else if (msgType === 'support:typing' || msgType === 'typing') {
+              const uId = data.userId;
+              const isTyping = Boolean(data.isTyping ?? data.typing);
+              if (uId && data.senderRole !== 'ADMIN') {
+                if (isTyping) {
+                  supportTypingUsers[uId] = Date.now();
+                  setTimeout(() => {
+                    if (Date.now() - (supportTypingUsers[uId] || 0) >= 3800) {
+                      delete supportTypingUsers[uId];
+                      renderSupportThreads(getFilteredSupportThreads());
+                      if (supportActiveUserId === uId) {
+                        updateSupportHeaderStatus({ ...supportActiveUserMeta, isTyping: false });
+                      }
+                    }
+                  }, 4000);
+                } else {
+                  delete supportTypingUsers[uId];
+                }
+                renderSupportThreads(getFilteredSupportThreads());
+                if (supportActiveUserId === uId) {
+                  updateSupportHeaderStatus({ ...supportActiveUserMeta, isTyping });
+                }
+              }
+            }
+            // 1c. Real-time Online / Offline Presence
+            else if (msgType === 'support:presence') {
+              const uId = data.userId;
+              const isOnline = Boolean(data.isOnline);
+              const lastActiveAt = data.lastActiveAt;
+              const tr = supportThreadsList.find(x => x.userId === uId);
+              if (tr) {
+                tr.isOnline = isOnline;
+                if (lastActiveAt) tr.lastActiveAt = lastActiveAt;
+                renderSupportThreads(getFilteredSupportThreads());
+              }
+              if (supportActiveUserId === uId && supportActiveUserMeta) {
+                supportActiveUserMeta.isOnline = isOnline;
+                if (lastActiveAt) supportActiveUserMeta.lastActiveAt = lastActiveAt;
+                updateSupportHeaderStatus(supportActiveUserMeta);
+              }
+            }
+            // 1d. Message Deleted
+            else if (msgType === 'support:message_deleted') {
+              const mId = data.messageId;
+              if (mId && supportActiveUserId === data.userId) {
+                supportMessagesCache = supportMessagesCache.filter(x => String(x.id) !== String(mId));
+                renderAllSupportMessages(false);
+              }
+              loadSupportThreads(true);
+            }
             // 2. Support thread update / reply sent
             else if (msgType === 'support_reply' || msgType === 'support:reply' || msgType === 'support_thread_updated' || msgType === 'admin_reply_sent') {
               const uId = data.userId || data.targetUserId || data.data?.userId || data.message?.userId;
               const msgObj = data.message || data.data;
               if (supportActiveUserId && supportActiveUserId === uId && msgObj) {
-                appendSupportMessage(msgObj);
+                upsertSupportMessageAndRender(msgObj, { animate: true });
               }
               loadSupportThreads(true);
             }
-            // 3. Read receipt updates
+            // 3. Delivered & Read receipt updates
+            else if (msgType === 'support:messages_delivered') {
+              const uId = data.userId;
+              if (supportActiveUserId && (!uId || supportActiveUserId === uId)) {
+                supportMessagesCache.forEach(m => {
+                  if ((m.senderRole === 'ADMIN' || m.senderType === 'ADMIN') && m.status === 'SENT') {
+                    m.status = 'DELIVERED';
+                  }
+                });
+                updateRenderedSupportStatuses('DELIVERED');
+              }
+            }
             else if (msgType === 'support:messages_read' || msgType === 'support:user_read' || msgType === 'thread_read' || msgType === 'messages_read' || msgType === 'read') {
               const uId = data.userId;
               if (uId && Array.isArray(supportThreadsList) && (msgType === 'thread_read' || msgType === 'read')) {
@@ -11295,13 +11586,14 @@
                 }
               }
               if (supportActiveUserId && (!uId || supportActiveUserId === uId)) {
-                document.querySelectorAll('#supportMessagesContainer [data-support-status]').forEach(el => {
-                  if (el.dataset.supportStatus !== 'READ') {
-                    el.dataset.supportStatus = 'READ';
-                    el.textContent = 'O‘qildi ✓✓';
-                    el.className = 'text-amber-300 font-bold ml-1';
+                const isUserRead = msgType === 'support:user_read' || msgType === 'messages_read';
+                supportMessagesCache.forEach(m => {
+                  if (isUserRead && (m.senderRole === 'ADMIN' || m.senderType === 'ADMIN')) {
+                    m.status = 'READ';
+                    m.readAt = data.readAt || m.readAt || new Date().toISOString();
                   }
                 });
+                updateRenderedSupportStatuses('READ');
               }
               loadSupportThreads(true);
             }
@@ -11364,7 +11656,9 @@
             sysBadge.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-[14px] text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 shadow-xs';
             sysBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Qayta ulanmoqda...</span>';
           }
-          setTimeout(initAdminSupportWebSocket, 5000);
+          const delay = supportWsRetryMs;
+          supportWsRetryMs = Math.min(15000, Math.round(supportWsRetryMs * 1.6));
+          setTimeout(initAdminSupportWebSocket, delay);
         };
 
         adminSupportWs.onerror = () => {
@@ -11529,10 +11823,13 @@
         const avatarHtml = (t.avatarUrl && (t.avatarUrl.startsWith('http') || t.avatarUrl.startsWith('/uploads/')))
           ? `<img src="${escapeHtml(normalizeImageUrl(t.avatarUrl))}" alt="${initial}" class="w-11 h-11 rounded-full mc-avatar-ring object-cover" />`
           : `<div class="w-11 h-11 rounded-full mc-avatar-ring brand-purple text-white font-extrabold flex items-center justify-center text-sm">${initial}</div>`;
+        const isTypingHere = Boolean(supportTypingUsers[t.userId]);
         const rawLastMsg = String(t.lastMessage || 'Xabar yo‘q');
-        const previewHtml = (rawLastMsg.includes('sovg') || rawLastMsg.includes('🎁'))
-          ? `<span class="text-amber-600 dark:text-amber-400 font-semibold">🎁 ${escapeHtml(rawLastMsg.replace(/^🎁\s*/, ''))}</span>`
-          : escapeHtml(rawLastMsg);
+        const previewHtml = isTypingHere
+          ? `<span class="text-indigo-500 font-bold animate-pulse">yozmoqda...</span>`
+          : ((rawLastMsg.includes('sovg') || rawLastMsg.includes('🎁'))
+            ? `<span class="text-amber-600 dark:text-amber-400 font-semibold">🎁 ${escapeHtml(rawLastMsg.replace(/^🎁\s*/, ''))}</span>`
+            : escapeHtml(rawLastMsg));
 
         return `
           <div onclick="openSupportChatById('${escapeHtml(t.userId)}')"
@@ -11575,11 +11872,60 @@
       el.style.height = Math.min(el.scrollHeight, 120) + 'px';
     }
 
+    function formatSupportLastSeen(iso) {
+      if (!iso) return 'Oflayn';
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return 'Oflayn';
+      const now = new Date();
+      const t = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const sameDay = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+      if (sameDay) return `oxirgi faollik ${t}`;
+      return `oxirgi faollik ${d.toLocaleDateString('uz-UZ')} ${t}`;
+    }
+
+    function sendAdminTypingSignal(isTyping) {
+      if (!supportActiveUserId || !adminSupportWs || adminSupportWs.readyState !== WebSocket.OPEN) return;
+      try {
+        adminSupportWs.send(JSON.stringify({
+          type: 'typing',
+          targetUserId: supportActiveUserId,
+          isTyping: Boolean(isTyping),
+        }));
+      } catch (_) {}
+    }
+
+    function syncSupportSendOrMicButton() {
+      const input = document.getElementById('supportReplyInput');
+      const sendBtn = document.getElementById('supportSendBtn');
+      const micBtn = document.getElementById('supportMicBtn');
+      const hasContent = Boolean((input?.value || '').trim().length > 0 || supportSelectedFile);
+      const enabled = Boolean(supportActiveUserId);
+      if (sendBtn && micBtn) {
+        if (hasContent) {
+          sendBtn.classList.remove('hidden');
+          sendBtn.disabled = !enabled;
+          micBtn.classList.add('hidden');
+        } else {
+          sendBtn.classList.add('hidden');
+          micBtn.classList.remove('hidden');
+          micBtn.disabled = !enabled;
+        }
+      }
+    }
+
     function handleSupportDraftInput(el) {
       if (supportActiveUserId && el) {
         supportDrafts[supportActiveUserId] = el.value;
+        const now = Date.now();
+        if (el.value.trim().length > 0 && now - supportAdminLastTypingSent > 1800) {
+          supportAdminLastTypingSent = now;
+          sendAdminTypingSignal(true);
+        }
+        if (supportAdminTypingTimer) clearTimeout(supportAdminTypingTimer);
+        supportAdminTypingTimer = setTimeout(() => sendAdminTypingSignal(false), 2600);
       }
       autoResizeSupportTextarea(el);
+      syncSupportSendOrMicButton();
     }
 
     function handleAdminReplyKeydown(event) {
@@ -11593,10 +11939,12 @@
       const input = document.getElementById('supportReplyInput');
       const sendBtn = document.getElementById('supportSendBtn');
       const attachBtn = document.getElementById('supportAttachBtn');
+      const emojiBtn = document.getElementById('supportEmojiBtn');
+      const micBtn = document.getElementById('supportMicBtn');
       if (input) {
         input.disabled = !enabled;
         input.placeholder = enabled
-          ? 'Xabar yozish'
+          ? 'Xabar yozing...'
           : 'Avval chapdagi ro‘yxatdan suhbatni tanlang...';
         if (enabled && userId) {
           input.value = supportDrafts[userId] || '';
@@ -11608,13 +11956,16 @@
       }
       if (sendBtn) sendBtn.disabled = !enabled;
       if (attachBtn) attachBtn.disabled = !enabled;
+      if (emojiBtn) emojiBtn.disabled = !enabled;
+      if (micBtn) micBtn.disabled = !enabled;
+      syncSupportSendOrMicButton();
     }
 
     async function refreshActiveSupportMessagesSilently() {
       if (!supportActiveUserId) return;
       const targetUserId = supportActiveUserId;
       try {
-        const res = await apiFetch(`/api/admin/support/${encodeURIComponent(targetUserId)}/messages`, {
+        const res = await apiFetch(`/api/admin/support/${encodeURIComponent(targetUserId)}/messages?limit=60`, {
           headers: { 'Authorization': `Bearer ${currentToken}` }
         });
         if (!res.ok) return;
@@ -11624,29 +11975,49 @@
           ? json.data.messages
           : (Array.isArray(json.data) ? json.data : []);
         if (msgs.length > 0) {
-          const container = document.getElementById('supportMessagesContainer');
-          const hadAnyNew = msgs.some(m => !container?.querySelector(`[data-support-msg-id="${CSS.escape(String(m.id))}"]`));
-          msgs.forEach(m => appendSupportMessage(m, false));
-          if (hadAnyNew && container) {
-            container.scrollTop = container.scrollHeight;
+          let addedNew = false;
+          msgs.forEach(m => {
+            const idx = supportMessagesCache.findIndex(x => String(x.id) === String(m.id));
+            if (idx >= 0) supportMessagesCache[idx] = m;
+            else {
+              supportMessagesCache.push(m);
+              addedNew = true;
+            }
+          });
+          supportMessagesCache.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+          renderAllSupportMessages(false);
+          if (addedNew && isSupportNearBottom()) {
+            scrollSupportToBottom(true);
           }
         }
         if (json.data?.user) {
-          updateSupportHeaderStatus(json.data.user);
+          supportActiveUserMeta = { ...supportActiveUserMeta, ...json.data.user };
+          updateSupportHeaderStatus(supportActiveUserMeta);
         }
       } catch (_) { }
     }
 
     function updateSupportHeaderStatus(userObj) {
       const isOnline = Boolean(userObj?.isOnline);
+      const isTyping = Boolean(userObj?.isTyping || supportTypingUsers[userObj?.userId || supportActiveUserId]);
       const statusText = document.getElementById('supportActiveStatusText');
       if (statusText) {
-        statusText.textContent = isOnline ? 'Onlayn' : 'Oflayn';
-        statusText.className = isOnline ? 'text-emerald-500 font-semibold' : 'mc-text-muted font-medium';
+        if (isTyping) {
+          statusText.textContent = 'yozmoqda...';
+          statusText.className = 'text-indigo-500 font-bold animate-pulse';
+        } else if (isOnline) {
+          statusText.textContent = 'onlayn';
+          statusText.className = 'text-emerald-500 font-semibold';
+        } else {
+          statusText.textContent = formatSupportLastSeen(userObj?.lastActiveAt);
+          statusText.className = 'mc-text-muted font-medium';
+        }
       }
       const statusDot = document.getElementById('supportActiveStatusDot');
       if (statusDot) {
-        statusDot.className = isOnline ? 'w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0' : 'w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0';
+        statusDot.className = isTyping
+          ? 'w-1.5 h-1.5 rounded-full bg-indigo-500 animate-ping shrink-0'
+          : (isOnline ? 'w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0' : 'w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0');
       }
       const avatarDot = document.getElementById('supportHeaderOnlineDot');
       if (avatarDot) {
@@ -11680,13 +12051,22 @@
       const prevInput = document.getElementById('supportReplyInput');
       if (supportActiveUserId && prevInput) {
         supportDrafts[supportActiveUserId] = prevInput.value;
+        sendAdminTypingSignal(false);
       }
 
+      clearSupportReply();
+      discardVoiceDraft();
+      stopAllSupportAudio();
       supportActiveUserId = userId;
       supportActiveThreadId = threadId || userId;
       supportActiveUserMeta = { userId, threadId: supportActiveThreadId, username, displayName, plan, isOnline };
       supportCurrentThreadImages = [];
       supportLastRenderedDateKey = '';
+      supportMessagesCache = [];
+      supportNextCursor = null;
+      supportHasMore = false;
+      supportNewBelowCount = 0;
+      updateScrollBottomBtnVisibility(false);
       renderSupportThreads(getFilteredSupportThreads());
 
       // Responsive <=720px: show chat view & hide thread list
@@ -11697,7 +12077,7 @@
       document.getElementById('supportActiveAvatar').textContent = (displayName || username || 'U').charAt(0).toUpperCase();
       document.getElementById('supportActiveUsername').textContent = `@${username || 'user'}`;
       document.getElementById('supportActiveDisplayName').textContent = displayName || username || 'Foydalanuvchi';
-      updateSupportHeaderStatus({ plan, isOnline });
+      updateSupportHeaderStatus({ userId, plan, isOnline });
 
       document.getElementById('supportChatActions').classList.remove('hidden');
       setSupportComposerEnabled(true, userId);
@@ -11705,12 +12085,11 @@
       const messagesContainer = document.getElementById('supportMessagesContainer');
       messagesContainer.innerHTML = '<div class="h-full flex items-center justify-center text-slate-400 text-xs">Xabarlar yuklanmoqda...</div>';
 
-      // Load user profile details for action center
       loadUserProfileForCard(userId);
 
       try {
         const uKey = encodeURIComponent(userId);
-        const res = await apiFetch(`/api/admin/support/${uKey}/messages`, {
+        const res = await apiFetch(`/api/admin/support/${uKey}/messages?limit=50`, {
           headers: { 'Authorization': `Bearer ${currentToken}` }
         });
         if (!res.ok) {
@@ -11723,23 +12102,21 @@
         if (json.data?.threadId || json.data?.conversationId) {
           supportActiveThreadId = json.data.threadId || json.data.conversationId;
         }
+        supportNextCursor = json.data?.nextCursor || null;
+        supportHasMore = Boolean(json.data?.hasMore);
+
         if (json.data?.user) {
           supportActiveUserMeta = { ...supportActiveUserMeta, ...json.data.user };
           document.getElementById('supportActiveUsername').textContent = `@${json.data.user.username || username || 'user'}`;
           document.getElementById('supportActiveDisplayName').textContent = json.data.user.displayName || displayName || 'Foydalanuvchi';
-          updateSupportHeaderStatus(json.data.user);
+          updateSupportHeaderStatus(supportActiveUserMeta);
         }
 
         if (supportActiveUserId !== userId) return;
-        messagesContainer.innerHTML = '';
-        if (msgs.length === 0) {
-          messagesContainer.innerHTML = '<div class="h-full flex items-center justify-center text-slate-400 text-xs">Bu foydalanuvchi bilan xabarlar yo‘q. Birinchi bo‘lib yozing!</div>';
-        } else {
-          msgs.forEach(m => appendSupportMessage(m, false));
-          messagesContainer.scrollTop = messagesContainer.scrollHeight;
-        }
+        supportMessagesCache = msgs;
+        renderAllSupportMessages(false);
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
 
-        // Refresh user card & threads unread counts immediately (single GET /messages marked readAt on server)
         if (json.data?.user) {
           renderUserProfileCard(json.data.user);
         }
@@ -12067,138 +12444,520 @@
       if (drawerContainer) drawerContainer.innerHTML = html;
     }
 
-    function formatSupportDateSeparator(isoOrDate) {
-      const d = isoOrDate ? new Date(isoOrDate) : new Date();
-      if (isNaN(d.getTime())) return { key: 'today', label: 'Bugun' };
-      const now = new Date();
-      const dKey = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-      const todayKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
-      const yest = new Date(now);
-      yest.setDate(now.getDate() - 1);
-      const yestKey = `${yest.getFullYear()}-${yest.getMonth()}-${yest.getDate()}`;
-      if (dKey === todayKey) return { key: dKey, label: 'Bugun' };
-      if (dKey === yestKey) return { key: dKey, label: 'Kecha' };
-      return { key: dKey, label: d.toLocaleDateString('uz-UZ') };
+    function formatAudioClock(sec) {
+      const s = Math.max(0, Math.floor(Number(sec) || 0));
+      const m = Math.floor(s / 60);
+      const r = String(s % 60).padStart(2, '0');
+      return `${m}:${r}`;
+    }
+
+    function isSupportNearBottom() {
+      const c = document.getElementById('supportMessagesContainer');
+      if (!c) return true;
+      return (c.scrollHeight - c.scrollTop - c.clientHeight) < 120;
+    }
+
+    function scrollSupportToBottom(smooth = true) {
+      const c = document.getElementById('supportMessagesContainer');
+      if (!c) return;
+      c.scrollTo({ top: c.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+      supportNewBelowCount = 0;
+      updateScrollBottomBtnVisibility(false);
+    }
+
+    function updateScrollBottomBtnVisibility(show) {
+      const btn = document.getElementById('supportScrollBottomBtn');
+      const badge = document.getElementById('supportScrollNewBadge');
+      if (!btn) return;
+      if (show) {
+        btn.classList.remove('hidden');
+      } else {
+        btn.classList.add('hidden');
+      }
+      if (badge) {
+        if (supportNewBelowCount > 0 && show) {
+          badge.textContent = supportNewBelowCount > 99 ? '99+' : String(supportNewBelowCount);
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      }
+    }
+
+    async function handleSupportMessagesScroll(c) {
+      if (!c) return;
+      const nearBottom = (c.scrollHeight - c.scrollTop - c.clientHeight) < 120;
+      if (nearBottom) {
+        supportNewBelowCount = 0;
+        updateScrollBottomBtnVisibility(false);
+      } else {
+        updateScrollBottomBtnVisibility(true);
+      }
+
+      if (c.scrollTop < 60 && supportHasMore && !supportLoadingOlder && supportNextCursor && supportActiveUserId) {
+        supportLoadingOlder = true;
+        const prevHeight = c.scrollHeight;
+        try {
+          const uKey = encodeURIComponent(supportActiveUserId);
+          const res = await apiFetch(`/api/admin/support/${uKey}/messages?cursor=${encodeURIComponent(supportNextCursor)}&limit=40`, {
+            headers: { 'Authorization': `Bearer ${currentToken}` }
+          });
+          if (res.ok) {
+            const json = await res.json();
+            const older = Array.isArray(json.data?.messages) ? json.data.messages : [];
+            supportNextCursor = json.data?.nextCursor || null;
+            supportHasMore = Boolean(json.data?.hasMore);
+            if (older.length > 0) {
+              const existingIds = new Set(supportMessagesCache.map(x => String(x.id)));
+              const uniqueOlder = older.filter(x => !existingIds.has(String(x.id)));
+              supportMessagesCache = [...uniqueOlder, ...supportMessagesCache];
+              renderAllSupportMessages(false);
+              c.scrollTop = c.scrollHeight - prevHeight;
+            }
+          }
+        } catch (_) {} finally {
+          supportLoadingOlder = false;
+        }
+      }
+    }
+
+    function updateRenderedSupportStatuses(newStatus) {
+      document.querySelectorAll('#supportMessagesContainer [data-support-status]').forEach(el => {
+        const cur = el.dataset.supportStatus;
+        if (cur === 'READ') return;
+        if (newStatus === 'DELIVERED' && cur === 'SENT') {
+          el.dataset.supportStatus = 'DELIVERED';
+          el.textContent = '✓✓';
+          el.title = 'Yetkazildi';
+          el.className = 'text-indigo-100/90 font-bold ml-1';
+        } else if (newStatus === 'READ') {
+          el.dataset.supportStatus = 'READ';
+          el.textContent = '✓✓';
+          el.title = 'O‘qildi';
+          el.className = 'text-sky-300 font-extrabold ml-1';
+        }
+      });
+    }
+
+    function setSupportReplyTarget(msgId) {
+      const m = supportMessagesCache.find(x => String(x.id) === String(msgId));
+      if (!m) return;
+      const sender = (m.senderType === 'ADMIN' || m.senderRole === 'ADMIN')
+        ? 'MathCity Support'
+        : (supportActiveUserMeta?.displayName || supportActiveUserMeta?.username || 'Foydalanuvchi');
+      let snippet = m.text || m.message || '';
+      if (m.type === 'voice') snippet = '🎤 Ovozli xabar';
+      else if (m.type === 'image') snippet = snippet ? `📷 ${snippet}` : '📷 Rasm';
+      supportReplyTarget = { id: m.id, sender, text: snippet };
+      const bar = document.getElementById('supportReplyBar');
+      const sEl = document.getElementById('supportReplySender');
+      const tEl = document.getElementById('supportReplySnippet');
+      if (bar && sEl && tEl) {
+        sEl.textContent = sender;
+        tEl.textContent = snippet;
+        bar.classList.remove('hidden');
+      }
+      document.getElementById('supportReplyInput')?.focus();
+    }
+
+    function clearSupportReply() {
+      supportReplyTarget = null;
+      document.getElementById('supportReplyBar')?.classList.add('hidden');
+    }
+
+    function jumpToSupportMessage(msgId) {
+      const container = document.getElementById('supportMessagesContainer');
+      const el = container?.querySelector(`[data-support-msg-id="${CSS.escape(String(msgId))}"]`);
+      if (!el) return;
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.classList.remove('mc-reply-highlight');
+      void el.offsetWidth;
+      el.classList.add('mc-reply-highlight');
+    }
+
+    async function copySupportMessageText(msgId) {
+      const m = supportMessagesCache.find(x => String(x.id) === String(msgId));
+      const txt = m?.text || m?.message || '';
+      if (!txt) {
+        showToast('Nusxa olish uchun matn yo‘q');
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(txt);
+        showToast('Matn nusxalandi ✓');
+      } catch (_) {
+        showToast('Nusxa olib bo‘lmadi', 'error');
+      }
+    }
+
+    async function deleteSupportMessageAdmin(msgId) {
+      if (!supportActiveUserId || !msgId) return;
+      if (!confirm('Ushbu xabarni o‘chirmoqchimisiz?')) return;
+      try {
+        const uKey = encodeURIComponent(supportActiveUserId);
+        const res = await apiFetch(`/api/admin/support/${uKey}/messages/${encodeURIComponent(msgId)}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${currentToken}` }
+        });
+        const json = await res.json();
+        if (json.success) {
+          supportMessagesCache = supportMessagesCache.filter(x => String(x.id) !== String(msgId));
+          renderAllSupportMessages(false);
+          loadSupportThreads(true);
+          showToast('Xabar o‘chirildi');
+        } else {
+          showToast(json.error || 'O‘chirib bo‘lmadi', 'error');
+        }
+      } catch (e) {
+        showToast('Xatolik: ' + e.message, 'error');
+      }
+    }
+
+    function toggleSupportEmojiPicker() {
+      const el = document.getElementById('supportEmojiPicker');
+      if (!el) return;
+      if (!el.innerHTML.trim()) {
+        const emojis = ['😊','👍','👏','🎉','❤️','🙏','✅','🔥','🚀','💡','📚','🧮','✏️','💯','⭐','🏆','🤝','👋','🤔','😅','👌','🎯','🎁','👑'];
+        el.innerHTML = emojis.map(em => `<button type="button" onclick="insertSupportEmoji('${em}')" class="w-7 h-7 rounded-lg hover:bg-indigo-500/15 text-base flex items-center justify-center transition">${em}</button>`).join('');
+      }
+      el.classList.toggle('hidden');
+    }
+
+    function insertSupportEmoji(emoji) {
+      const input = document.getElementById('supportReplyInput');
+      if (!input) return;
+      const start = input.selectionStart || input.value.length;
+      const end = input.selectionEnd || input.value.length;
+      input.value = input.value.slice(0, start) + emoji + input.value.slice(end);
+      input.focus();
+      input.setSelectionRange(start + emoji.length, start + emoji.length);
+      handleSupportDraftInput(input);
+      document.getElementById('supportEmojiPicker')?.classList.add('hidden');
+    }
+
+    function stopAllSupportAudio(exceptMsgId = null) {
+      if (supportActiveAudio && supportActiveAudioMsgId !== exceptMsgId) {
+        try { supportActiveAudio.pause(); } catch (_) {}
+        const oldBtn = document.querySelector(`[data-voice-play-btn="${CSS.escape(String(supportActiveAudioMsgId || ''))}"]`);
+        if (oldBtn) oldBtn.innerHTML = '<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+        supportActiveAudio = null;
+        supportActiveAudioMsgId = null;
+      }
+    }
+
+    function renderVoiceBubbleContent(m, isAdmin) {
+      const msgId = String(m.id || '');
+      const audioUrl = normalizeImageUrl(m.url || m.attachmentUrl || m.imageUrl || '');
+      const duration = Number(m.durationSec ?? m.duration ?? 0);
+      const wave = Array.isArray(m.waveform) && m.waveform.length > 0
+        ? m.waveform
+        : [0.3,0.55,0.8,0.45,0.9,0.7,0.35,0.65,0.85,0.5,0.75,0.95,0.6,0.4,0.8,0.55,0.7,0.5,0.85,0.6,0.4,0.65,0.45,0.3];
+      const isListened = isAdmin || supportListenedVoiceIds.has(msgId);
+      const barBase = isAdmin ? 'rgba(255,255,255,0.35)' : 'rgba(91,76,240,0.22)';
+      const barsHtml = wave.slice(0, 28).map((amp, i) => {
+        const h = Math.max(4, Math.min(24, Math.round((amp > 1 ? amp / 100 : amp) * 24)));
+        return `<span data-wave-bar="${i}" onclick="seekVoiceBubble(event, '${escapeHtml(msgId)}', ${i}, ${Math.min(28, wave.length)})" class="mc-voice-bar cursor-pointer" style="height:${h}px; background:${barBase};"></span>`;
+      }).join('');
+
+      return `
+        <div class="flex items-center gap-2.5 min-w-[210px] sm:min-w-[240px]" data-voice-player="${escapeHtml(msgId)}" data-voice-url="${escapeHtml(audioUrl)}" data-voice-dur="${duration}">
+          <button type="button" data-voice-play-btn="${escapeHtml(msgId)}" onclick="togglePlayVoiceBubble('${escapeHtml(msgId)}')"
+            class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition ${isAdmin ? 'bg-white text-indigo-600' : 'brand-purple text-white'} shadow-xs">
+            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          </button>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-[2.5px] h-6">${barsHtml}</div>
+            <div class="flex items-center justify-between text-[10px] mt-1 font-bold ${isAdmin ? 'text-indigo-100/90' : 'mc-text-muted'}">
+              <span data-voice-time="${escapeHtml(msgId)}">${formatAudioClock(duration)}</span>
+              <span class="flex items-center gap-1.5">
+                ${!isListened ? `<span data-voice-unread-dot="${escapeHtml(msgId)}" class="w-2 h-2 rounded-full bg-sky-500 inline-block" title="Eshitilmagan"></span>` : ''}
+                <button type="button" data-voice-speed="${escapeHtml(msgId)}" onclick="cycleSupportAudioSpeed()"
+                  class="px-1.5 py-0.5 rounded-md ${isAdmin ? 'bg-white/20 text-white' : 'mc-surface-soft mc-text-main'} text-[9.5px] font-extrabold">${supportAudioSpeed}x</button>
+              </span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function updateVoiceBarsProgress(msgId, ratio, isAdmin) {
+      const wrap = document.querySelector(`[data-voice-player="${CSS.escape(String(msgId))}"]`);
+      if (!wrap) return;
+      const bars = wrap.querySelectorAll('[data-wave-bar]');
+      const activeCount = Math.round(bars.length * ratio);
+      const activeColor = isAdmin ? '#ffffff' : 'var(--mc-primary)';
+      const inactiveColor = isAdmin ? 'rgba(255,255,255,0.35)' : 'rgba(91,76,240,0.22)';
+      bars.forEach((b, idx) => {
+        b.style.background = idx < activeCount ? activeColor : inactiveColor;
+      });
+    }
+
+    function togglePlayVoiceBubble(msgId) {
+      const wrap = document.querySelector(`[data-voice-player="${CSS.escape(String(msgId))}"]`);
+      if (!wrap) return;
+      const audioUrl = wrap.dataset.voiceUrl;
+      if (!audioUrl) return;
+      const isAdmin = Boolean(wrap.closest('.mc-bubble-admin'));
+      const totalDur = Number(wrap.dataset.voiceDur || 0);
+
+      // Mark listened & remove blue dot
+      if (!supportListenedVoiceIds.has(msgId)) {
+        supportListenedVoiceIds.add(msgId);
+        try { localStorage.setItem('mc_listened_voices', JSON.stringify(Array.from(supportListenedVoiceIds).slice(-500))); } catch (_) {}
+        wrap.querySelector(`[data-voice-unread-dot="${CSS.escape(String(msgId))}"]`)?.remove();
+      }
+
+      if (supportActiveAudio && supportActiveAudioMsgId === msgId) {
+        const btn = document.querySelector(`[data-voice-play-btn="${CSS.escape(String(msgId))}"]`);
+        if (supportActiveAudio.paused) {
+          supportActiveAudio.playbackRate = supportAudioSpeed;
+          supportActiveAudio.play().catch(() => {});
+          if (btn) btn.innerHTML = '<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
+        } else {
+          supportActiveAudio.pause();
+          if (btn) btn.innerHTML = '<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+        }
+        return;
+      }
+
+      stopAllSupportAudio(msgId);
+      const audio = new Audio(audioUrl);
+      audio.crossOrigin = 'anonymous';
+      audio.playbackRate = supportAudioSpeed;
+      supportActiveAudio = audio;
+      supportActiveAudioMsgId = msgId;
+
+      const btn = document.querySelector(`[data-voice-play-btn="${CSS.escape(String(msgId))}"]`);
+      const timeEl = document.querySelector(`[data-voice-time="${CSS.escape(String(msgId))}"]`);
+      if (btn) btn.innerHTML = '<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
+
+      audio.ontimeupdate = () => {
+        const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : (totalDur || 1);
+        const ratio = Math.min(1, Math.max(0, audio.currentTime / dur));
+        updateVoiceBarsProgress(msgId, ratio, isAdmin);
+        if (timeEl) timeEl.textContent = `${formatAudioClock(audio.currentTime)} / ${formatAudioClock(dur)}`;
+      };
+      audio.onended = () => {
+        if (btn) btn.innerHTML = '<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+        updateVoiceBarsProgress(msgId, 0, isAdmin);
+        if (timeEl) timeEl.textContent = formatAudioClock(totalDur || audio.duration || 0);
+        supportActiveAudio = null;
+        supportActiveAudioMsgId = null;
+      };
+      audio.onerror = () => {
+        showToast('Ovozli faylni ijro etib bo‘lmadi', 'error');
+        if (btn) btn.innerHTML = '<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+      };
+      audio.play().catch(() => {});
+    }
+
+    function seekVoiceBubble(event, msgId, barIndex, totalBars) {
+      event.stopPropagation();
+      if (supportActiveAudio && supportActiveAudioMsgId === msgId && Number.isFinite(supportActiveAudio.duration)) {
+        supportActiveAudio.currentTime = ((barIndex + 0.5) / totalBars) * supportActiveAudio.duration;
+      } else {
+        togglePlayVoiceBubble(msgId);
+      }
+    }
+
+    function cycleSupportAudioSpeed() {
+      supportAudioSpeed = supportAudioSpeed === 1 ? 1.5 : (supportAudioSpeed === 1.5 ? 2 : 1);
+      if (supportActiveAudio) supportActiveAudio.playbackRate = supportAudioSpeed;
+      document.querySelectorAll('[data-voice-speed]').forEach(el => {
+        el.textContent = `${supportAudioSpeed}x`;
+      });
+    }
+
+    function upsertSupportMessageAndRender(m, { animate = false } = {}) {
+      if (!m || !m.id) return;
+      const idx = supportMessagesCache.findIndex(x => String(x.id) === String(m.id));
+      const nearBottom = isSupportNearBottom();
+      if (idx >= 0) {
+        supportMessagesCache[idx] = { ...supportMessagesCache[idx], ...m };
+        renderAllSupportMessages(false);
+        return;
+      }
+      supportMessagesCache.push(m);
+      supportMessagesCache.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+      renderAllSupportMessages(animate ? String(m.id) : false);
+      if (nearBottom || m.senderType === 'ADMIN' || m.senderRole === 'ADMIN') {
+        scrollSupportToBottom(animate);
+      } else {
+        supportNewBelowCount++;
+        updateScrollBottomBtnVisibility(true);
+      }
     }
 
     function appendSupportMessage(m, scroll = true) {
+      upsertSupportMessageAndRender(m, { animate: scroll });
+    }
+
+    function renderAllSupportMessages(animateMsgId = false) {
       const container = document.getElementById('supportMessagesContainer');
-      if (!container || !m) return;
+      if (!container) return;
+      supportCurrentThreadImages = [];
+      supportLastRenderedDateKey = '';
 
-      const msgId = String(m.id || '');
-      if (msgId) {
-        const existing = container.querySelector(`[data-support-msg-id="${CSS.escape(msgId)}"]`);
-        if (existing) {
-          const statusEl = existing.querySelector('[data-support-status]');
-          if (statusEl && m.status === 'READ') {
-            statusEl.dataset.supportStatus = 'READ';
-            statusEl.textContent = 'O‘qildi ✓✓';
-            statusEl.className = 'text-amber-200 font-bold ml-1';
-          }
-          return;
+      if (!supportMessagesCache || supportMessagesCache.length === 0) {
+        container.innerHTML = '<div class="h-full flex items-center justify-center mc-text-muted text-xs font-medium">Bu foydalanuvchi bilan xabarlar yo‘q. Birinchi bo‘lib yozing!</div>';
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      if (supportHasMore) {
+        const topHint = document.createElement('div');
+        topHint.className = 'flex justify-center py-1';
+        topHint.innerHTML = '<span class="text-[10.5px] mc-text-muted font-semibold">Oldingi xabarlarni yuklash uchun yuqoriga aylantiring</span>';
+        frag.appendChild(topHint);
+      }
+
+      for (let i = 0; i < supportMessagesCache.length; i++) {
+        const m = supportMessagesCache[i];
+        const prev = i > 0 ? supportMessagesCache[i - 1] : null;
+        const next = i + 1 < supportMessagesCache.length ? supportMessagesCache[i + 1] : null;
+
+        const sep = formatSupportDateSeparator(m.createdAt);
+        if (sep.key && sep.key !== supportLastRenderedDateKey) {
+          supportLastRenderedDateKey = sep.key;
+          const sepEl = document.createElement('div');
+          sepEl.className = 'flex justify-center my-2.5';
+          sepEl.innerHTML = `<span class="mc-surface px-3.5 py-1 rounded-full text-[11px] font-bold mc-text-muted shadow-xs">${escapeHtml(sep.label)}</span>`;
+          frag.appendChild(sepEl);
         }
-      }
 
-      const emptyPlaceholder = container.querySelector('.h-full');
-      if (emptyPlaceholder && !emptyPlaceholder.dataset.supportMsgId) emptyPlaceholder.remove();
+        const msgId = String(m.id || '');
+        const msgText = (m.text ?? m.message ?? '').toString();
+        const isSystem = m.type === 'system' || m.senderType === 'SYSTEM' || m.senderRole === 'SYSTEM';
+        const isAdmin = m.senderType === 'ADMIN' || m.senderRole === 'ADMIN';
+        const timeStr = m.createdAt ? new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
 
-      const sep = formatSupportDateSeparator(m.createdAt);
-      if (sep.key && sep.key !== supportLastRenderedDateKey) {
-        supportLastRenderedDateKey = sep.key;
-        const sepEl = document.createElement('div');
-        sepEl.className = 'flex justify-center my-2';
-        sepEl.innerHTML = `<span class="mc-surface px-3.5 py-1 rounded-full text-[11px] font-bold mc-text-muted">${escapeHtml(sep.label)}</span>`;
-        container.appendChild(sepEl);
-      }
+        const isVoice = m.type === 'voice';
+        const rawMedia = m.url || m.attachmentUrl || m.imageUrl || (m.type === 'image' ? msgText : null);
+        const hasImage = !isVoice && Boolean(rawMedia && (rawMedia.includes('/uploads/') || rawMedia.includes('/media/files/') || rawMedia.startsWith('http') || /\.(jpg|jpeg|png|webp)/i.test(rawMedia)));
+        if (hasImage && !supportCurrentThreadImages.includes(rawMedia)) {
+          supportCurrentThreadImages.push(rawMedia);
+        }
 
-      const msgText = (m.text ?? m.message ?? '').toString();
-      const isSystem = m.type === 'system' || m.senderType === 'SYSTEM' || m.senderRole === 'SYSTEM';
-      const isAdmin = m.senderType === 'ADMIN' || m.senderRole === 'ADMIN';
-      const timeStr = m.createdAt ? new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
-      const rawImg = m.attachmentUrl || m.imageUrl || (m.type === 'image' ? msgText : null);
-      const hasImage = Boolean(rawImg && (rawImg.includes('/uploads/') || rawImg.startsWith('http') || /\.(jpg|jpeg|png|webp)/i.test(rawImg)));
+        const samePrev = prev && !(prev.type === 'system' || prev.senderRole === 'SYSTEM') && !isSystem
+          && ((prev.senderRole || prev.senderType) === (m.senderRole || m.senderType))
+          && formatSupportDateSeparator(prev.createdAt).key === sep.key;
+        const sameNext = next && !(next.type === 'system' || next.senderRole === 'SYSTEM') && !isSystem
+          && ((next.senderRole || next.senderType) === (m.senderRole || m.senderType))
+          && formatSupportDateSeparator(next.createdAt).key === sep.key;
 
-      if (hasImage && !supportCurrentThreadImages.includes(rawImg)) {
-        supportCurrentThreadImages.push(rawImg);
-      }
+        const bubbleWrap = document.createElement('div');
+        if (msgId) bubbleWrap.dataset.supportMsgId = msgId;
+        const animCls = animateMsgId && String(animateMsgId) === msgId ? ' mc-msg-enter' : '';
+        const spaceCls = samePrev ? 'mt-[3px]' : 'mt-2.5';
 
-      const bubble = document.createElement('div');
-      if (msgId) bubble.dataset.supportMsgId = msgId;
+        const replyQuoteHtml = m.replyToId ? `
+          <div onclick="jumpToSupportMessage('${escapeHtml(m.replyToId)}')"
+            class="mb-1.5 px-2.5 py-1.5 rounded-[10px] cursor-pointer border-l-2 ${isAdmin ? 'bg-white/15 border-white text-white/95' : 'bg-indigo-500/10 border-indigo-500 mc-text-main'}">
+            <div class="text-[10px] font-extrabold ${isAdmin ? 'text-indigo-100' : 'text-indigo-500'} truncate">${escapeHtml(m.replyToSender || 'Javob')}</div>
+            <div class="text-[11px] opacity-90 truncate">${escapeHtml(m.replyToText || 'Xabar')}</div>
+          </div>
+        ` : '';
 
-      if (isSystem) {
-        const isRevoke = /bekor|revoke/i.test(msgText);
-        const cardCls = isRevoke ? 'mc-sys-card-revoke' : 'mc-sys-card-gift';
-        const iconWrapStyle = isRevoke
-          ? 'background: rgba(225, 29, 72, 0.16); color: #e11d48;'
-          : 'background: rgba(245, 158, 11, 0.25); color: #b45309;';
-        const iconSvg = isRevoke
-          ? '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>'
-          : '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="20 12 20 22 4 22 4 12"/><rect width="20" height="5" x="2" y="7"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>';
+        const actionsBarHtml = `
+          <div class="mc-msg-actions flex items-center gap-1 shrink-0 self-center">
+            <button type="button" onclick="setSupportReplyTarget('${escapeHtml(msgId)}')" title="Javob berish"
+              class="w-7 h-7 rounded-full mc-surface flex items-center justify-center text-xs hover:text-indigo-500 shadow-xs">↩</button>
+            ${msgText && !isVoice ? `<button type="button" onclick="copySupportMessageText('${escapeHtml(msgId)}')" title="Nusxa olish"
+              class="w-7 h-7 rounded-full mc-surface flex items-center justify-center text-[11px] hover:text-indigo-500 shadow-xs">📋</button>` : ''}
+            <button type="button" onclick="deleteSupportMessageAdmin('${escapeHtml(msgId)}')" title="O‘chirish"
+              class="w-7 h-7 rounded-full mc-surface flex items-center justify-center text-xs hover:text-rose-500 shadow-xs">🗑</button>
+          </div>
+        `;
 
-        bubble.className = 'flex justify-center my-2';
-        bubble.innerHTML = `
-          <div class="w-full max-w-[88%] ${cardCls} px-4 py-3 flex items-center gap-3">
-            <span class="w-9 h-9 rounded-[12px] flex items-center justify-center shrink-0" style="${iconWrapStyle}">
-              ${iconSvg}
-            </span>
-            <div class="min-w-0 flex-1">
-              <div class="text-xs font-extrabold leading-snug">${escapeHtml(msgText)}</div>
-              <div class="text-[10.5px] opacity-75 font-semibold mt-0.5">Tizim xabari · ${timeStr}</div>
+        if (isSystem) {
+          const isRevoke = /bekor|revoke/i.test(msgText);
+          const cardCls = isRevoke ? 'mc-sys-card-revoke' : 'mc-sys-card-gift';
+          const iconWrapStyle = isRevoke
+            ? 'background: rgba(225, 29, 72, 0.16); color: #e11d48;'
+            : 'background: rgba(245, 158, 11, 0.25); color: #b45309;';
+          const iconSvg = isRevoke
+            ? '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>'
+            : '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 12 20 22 4 22 4 12"/><rect width="20" height="5" x="2" y="7"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>';
+
+          bubbleWrap.className = `flex justify-center my-2.5${animCls}`;
+          bubbleWrap.innerHTML = `
+            <div class="w-full max-w-[84%] sm:max-w-[70%] ${cardCls} px-4 py-2.5 flex items-center gap-3">
+              <span class="w-8 h-8 rounded-[12px] flex items-center justify-center shrink-0" style="${iconWrapStyle}">${iconSvg}</span>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-extrabold leading-snug">${escapeHtml(msgText)}</div>
+                <div class="text-[10px] opacity-75 font-semibold mt-0.5">Tizim xabari · ${timeStr}</div>
+              </div>
             </div>
-          </div>
-        `;
-      } else if (isAdmin) {
-        bubble.className = 'flex justify-end my-2';
-        const stCode = (m.status || 'SENT').toUpperCase();
-        const stText = stCode === 'READ' ? 'O‘qildi ✓✓' : (stCode === 'DELIVERED' ? 'Yetkazildi ✓✓' : 'Yuborildi ✓');
-        const stClass = stCode === 'READ' ? 'text-amber-200 font-bold' : 'text-indigo-100/90';
-        const readMark = `<span data-support-status="${escapeHtml(stCode)}" class="${stClass} ml-1">${stText}</span>`;
-        bubble.innerHTML = `
-          <div class="mc-bubble-admin max-w-[78%] sm:max-w-[68%] px-4 py-2.5 text-xs">
-            ${hasImage ? `
-              <div class="mb-1.5">
-                <img src="${escapeHtml(normalizeImageUrl(rawImg))}" onclick="openSupportLightbox('${escapeHtml(normalizeImageUrl(rawImg))}')"
-                  class="max-h-60 max-w-full rounded-[12px] cursor-pointer hover:opacity-90 transition object-cover border border-white/20"
-                  alt="Rasm" loading="lazy" />
-              </div>
-            ` : ''}
-            ${msgText && msgText !== rawImg ? `<div class="leading-relaxed whitespace-pre-wrap select-text font-medium">${escapeHtml(msgText)}</div>` : ''}
-            <div class="text-[10px] text-indigo-100/85 text-right mt-1 flex items-center justify-end gap-1"><span>${timeStr}</span>${readMark}</div>
-          </div>
-        `;
-      } else {
-        bubble.className = 'flex items-end gap-2 justify-start my-2';
-        const userInitial = escapeHtml((m.senderName || supportActiveUserMeta?.displayName || 'F').charAt(0).toUpperCase());
-        bubble.innerHTML = `
-          <div class="w-7 h-7 rounded-full brand-purple text-white font-bold flex items-center justify-center text-[11px] shrink-0 shadow-xs">${userInitial}</div>
-          <div class="mc-bubble-user max-w-[76%] sm:max-w-[65%] px-4 py-2.5 text-xs">
-            ${hasImage ? `
-              <div class="mb-1.5">
-                <img src="${escapeHtml(normalizeImageUrl(rawImg))}" onclick="openSupportLightbox('${escapeHtml(normalizeImageUrl(rawImg))}')"
-                  class="max-h-60 max-w-full rounded-[12px] cursor-pointer hover:opacity-90 transition object-cover border" style="border-color: var(--mc-border);"
-                  alt="Rasm" loading="lazy" />
-              </div>
-            ` : ''}
-            ${msgText && msgText !== rawImg ? `<div class="leading-relaxed whitespace-pre-wrap select-text font-medium">${escapeHtml(msgText)}</div>` : ''}
-            <div class="text-[10px] mc-text-muted mt-1 font-medium">${timeStr}</div>
-          </div>
-        `;
+          `;
+        } else if (isAdmin) {
+          bubbleWrap.className = `mc-msg-row flex items-end justify-end gap-2 ${spaceCls}${animCls}`;
+          const stCode = (m.status || 'SENT').toUpperCase();
+          const stIcon = stCode === 'SENT' ? '✓' : '✓✓';
+          const stTitle = stCode === 'READ' ? 'O‘qildi' : (stCode === 'DELIVERED' ? 'Yetkazildi' : 'Yuborildi');
+          const stClass = stCode === 'READ' ? 'text-sky-300 font-extrabold' : 'text-indigo-100/85 font-bold';
+          const readMark = `<span data-support-status="${escapeHtml(stCode)}" title="${stTitle}" class="${stClass} ml-1 text-[11px] leading-none">${stIcon}</span>`;
+          const tailCls = !sameNext ? 'mc-tail' : '';
+
+          bubbleWrap.innerHTML = `
+            ${actionsBarHtml}
+            <div class="mc-bubble-admin ${tailCls} max-w-[78%] sm:max-w-[66%] px-3.5 py-2 text-xs">
+              ${replyQuoteHtml}
+              ${hasImage ? `
+                <div class="mb-1.5">
+                  <img src="${escapeHtml(normalizeImageUrl(rawMedia))}" onclick="openSupportLightbox('${escapeHtml(normalizeImageUrl(rawMedia))}')"
+                    onerror="this.outerHTML='<div class=\\'px-3 py-2 rounded-xl bg-white/15 text-[11px]\\'>⚠️ Rasm yuklanmadi</div>'"
+                    class="max-h-60 max-w-full rounded-[12px] cursor-pointer hover:opacity-90 transition object-cover border border-white/20"
+                    alt="Biriktirilgan rasm" loading="lazy" />
+                </div>
+              ` : ''}
+              ${isVoice ? renderVoiceBubbleContent(m, true) : ''}
+              ${!isVoice && msgText && msgText !== rawMedia ? `<div class="leading-relaxed whitespace-pre-wrap select-text font-medium">${escapeHtml(msgText)}</div>` : ''}
+              <div class="text-[10px] text-indigo-100/85 text-right mt-1 flex items-center justify-end gap-0.5"><span>${timeStr}</span>${readMark}</div>
+            </div>
+          `;
+        } else {
+          bubbleWrap.className = `mc-msg-row flex items-end gap-2 justify-start ${spaceCls}${animCls}`;
+          const userInitial = escapeHtml((m.senderName || supportActiveUserMeta?.displayName || 'F').charAt(0).toUpperCase());
+          const avatarSlot = !sameNext
+            ? `<div class="w-7 h-7 rounded-full brand-purple text-white font-bold flex items-center justify-center text-[11px] shrink-0 shadow-xs">${userInitial}</div>`
+            : `<div class="w-7 shrink-0"></div>`;
+          const tailCls = !sameNext ? 'mc-tail' : '';
+
+          bubbleWrap.innerHTML = `
+            ${avatarSlot}
+            <div class="mc-bubble-user ${tailCls} max-w-[76%] sm:max-w-[65%] px-3.5 py-2 text-xs">
+              ${replyQuoteHtml}
+              ${hasImage ? `
+                <div class="mb-1.5">
+                  <img src="${escapeHtml(normalizeImageUrl(rawMedia))}" onclick="openSupportLightbox('${escapeHtml(normalizeImageUrl(rawMedia))}')"
+                    onerror="this.outerHTML='<div class=\\'px-3 py-2 rounded-xl mc-surface-soft text-[11px] mc-text-muted\\'>⚠️ Rasm yuklanmadi</div>'"
+                    class="max-h-60 max-w-full rounded-[12px] cursor-pointer hover:opacity-90 transition object-cover border" style="border-color: var(--mc-border);"
+                    alt="Biriktirilgan rasm" loading="lazy" />
+                </div>
+              ` : ''}
+              ${isVoice ? renderVoiceBubbleContent(m, false) : ''}
+              ${!isVoice && msgText && msgText !== rawMedia ? `<div class="leading-relaxed whitespace-pre-wrap select-text font-medium">${escapeHtml(msgText)}</div>` : ''}
+              <div class="text-[10px] mc-text-muted mt-1 font-medium text-right">${timeStr}</div>
+            </div>
+            ${actionsBarHtml}
+          `;
+        }
+        frag.appendChild(bubbleWrap);
       }
-      container.appendChild(bubble);
-      if (scroll) {
-        container.scrollTop = container.scrollHeight;
-      }
+
+      container.innerHTML = '';
+      container.appendChild(frag);
     }
 
     function handleAdminFileSelected(files) {
       if (!files || files.length === 0) return;
       const file = files[0];
       if (file.size > 5 * 1024 * 1024) {
-        alert('Rasm hajmi 5 MB dan oshmasligi kerak.');
+        showToast('Rasm hajmi 5 MB dan oshmasligi kerak.', 'error');
         return;
       }
       if (!file.type.match(/^image\/(jpeg|png|webp)$/)) {
-        alert('Faqat JPEG, PNG yoki WebP rasm formatlarini yuklash mumkin.');
+        showToast('Faqat JPEG, PNG yoki WebP rasm formatlarini yuklash mumkin.', 'error');
         return;
       }
 
@@ -12214,14 +12973,41 @@
         size.textContent = `${(file.size / 1024).toFixed(1)} KB`;
         bar.classList.remove('hidden');
       }
+      syncSupportSendOrMicButton();
     }
 
     function clearAdminSupportAttachment() {
       supportSelectedFile = null;
       const bar = document.getElementById('supportAttachmentBar');
       if (bar) bar.classList.add('hidden');
+      const progWrap = document.getElementById('supportUploadProgressWrap');
+      if (progWrap) progWrap.classList.add('hidden');
       const fileInput = document.getElementById('supportFileInput');
       if (fileInput) fileInput.value = '';
+      syncSupportSendOrMicButton();
+    }
+
+    function uploadFormDataWithProgress(url, formData, onProgress) {
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        const fullUrl = url.startsWith('http') ? url : `${isLocalhost ? 'http://localhost:4000' : PROD_API_BASE}${url}`;
+        xhr.open('POST', fullUrl, true);
+        xhr.setRequestHeader('Authorization', `Bearer ${currentToken}`);
+        xhr.upload.onprogress = (ev) => {
+          if (ev.lengthComputable && typeof onProgress === 'function') {
+            onProgress(Math.round((ev.loaded / ev.total) * 100));
+          }
+        };
+        xhr.onload = () => {
+          try {
+            resolve({ status: xhr.status, data: JSON.parse(xhr.responseText || '{}') });
+          } catch (_) {
+            reject(new Error(`HTTP ${xhr.status}`));
+          }
+        };
+        xhr.onerror = () => reject(new Error('Tarmoq xatosi'));
+        xhr.send(formData);
+      });
     }
 
     async function handleAdminSupportSend(event) {
@@ -12231,11 +13017,12 @@
       if (!text && !supportSelectedFile) return;
       if (!supportActiveUserId) return;
 
+      sendAdminTypingSignal(false);
       const btn = document.getElementById('supportSendBtn');
       if (btn) btn.disabled = true;
 
       try {
-        let res;
+        let json;
         const targetUserId = supportActiveUserId;
         const uKey = encodeURIComponent(targetUserId);
         if (supportSelectedFile) {
@@ -12246,42 +13033,346 @@
             fd.append('message', text);
             fd.append('body', text);
           }
+          if (supportReplyTarget?.id) fd.append('replyToId', supportReplyTarget.id);
 
-          res = await apiFetch(`/api/admin/support/${uKey}/messages`, {
-            method: 'POST',
-            headers: { 'Authorization': `Bearer ${currentToken}` },
-            body: fd
+          const progWrap = document.getElementById('supportUploadProgressWrap');
+          const progBar = document.getElementById('supportUploadProgressBar');
+          if (progWrap && progBar) {
+            progWrap.classList.remove('hidden');
+            progBar.style.width = '5%';
+          }
+          const resp = await uploadFormDataWithProgress(`/api/admin/support/${uKey}/messages`, fd, (pct) => {
+            if (progBar) progBar.style.width = `${pct}%`;
           });
+          json = resp.data;
         } else {
-          res = await apiFetch(`/api/admin/support/${uKey}/messages`, {
+          const res = await apiFetch(`/api/admin/support/${uKey}/messages`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
               'Authorization': `Bearer ${currentToken}`
             },
-            body: JSON.stringify({ text, message: text, body: text })
+            body: JSON.stringify({
+              text,
+              message: text,
+              body: text,
+              replyToId: supportReplyTarget?.id,
+            })
           });
+          json = await res.json();
         }
 
-        const json = await res.json();
         if (json.success && json.data) {
-          appendSupportMessage(json.data);
+          upsertSupportMessageAndRender(json.data, { animate: true });
           clearAdminSupportAttachment();
+          clearSupportReply();
           delete supportDrafts[targetUserId];
           if (input) {
             input.value = '';
             input.style.height = 'auto';
           }
+          syncSupportSendOrMicButton();
           loadSupportThreads(true);
         } else {
-          alert('Xatolik: ' + (json.error || 'Xabar yuborilmadi'));
+          showToast('Xatolik: ' + (json.error || 'Xabar yuborilmadi'), 'error');
         }
       } catch (err) {
-        alert('Server bilan bog‘lanishda xatolik: ' + err.message);
+        showToast('Server bilan bog‘lanishda xatolik: ' + err.message, 'error');
       } finally {
         if (btn) btn.disabled = false;
+        syncSupportSendOrMicButton();
       }
     }
+
+    // ---- Admin Voice Recorder (Click or Hold-to-Record, max 2 min, MediaRecorder + Preview) ----
+    function pickSupportedAudioMime() {
+      const candidates = [
+        'audio/webm;codecs=opus',
+        'audio/webm',
+        'audio/ogg;codecs=opus',
+        'audio/mp4',
+        'audio/aac',
+      ];
+      if (typeof MediaRecorder === 'undefined') return '';
+      for (const mime of candidates) {
+        try {
+          if (MediaRecorder.isTypeSupported(mime)) return mime;
+        } catch (_) {}
+      }
+      return '';
+    }
+
+    async function startAdminVoiceRecording(autoSendOnStop = false) {
+      if (!supportActiveUserId) return;
+      if (supportMediaRecorder && supportMediaRecorder.state === 'recording') return;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Brauzer mikrofon yozishni qo‘llab-quvvatlamaydi.', 'error');
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        supportRecStream = stream;
+        supportRecChunks = [];
+        supportRecWaveformSamples = [];
+        supportRecCancelled = false;
+        supportRecAutoSend = autoSendOnStop;
+
+        const mime = pickSupportedAudioMime();
+        const opts = mime ? { mimeType: mime } : {};
+        supportMediaRecorder = new MediaRecorder(stream, opts);
+        const actualMime = supportMediaRecorder.mimeType || mime || 'audio/webm';
+
+        // Live waveform visualizer
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          supportRecAudioCtx = new AudioCtx();
+          const src = supportRecAudioCtx.createMediaStreamSource(stream);
+          supportRecAnalyser = supportRecAudioCtx.createAnalyser();
+          supportRecAnalyser.fftSize = 64;
+          src.connect(supportRecAnalyser);
+        } catch (_) {}
+
+        supportMediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) supportRecChunks.push(e.data);
+        };
+
+        supportMediaRecorder.onstop = async () => {
+          cleanupRecordingMedia();
+          const durSec = Math.max(1, (Date.now() - supportRecStartMs) / 1000);
+          document.getElementById('supportRecordingStrip')?.classList.add('hidden');
+          document.getElementById('supportComposerForm')?.classList.remove('hidden');
+
+          if (supportRecCancelled || supportRecChunks.length === 0) return;
+
+          const blob = new Blob(supportRecChunks, { type: actualMime });
+          if (blob.size > 5 * 1024 * 1024) {
+            showToast('Ovozli xabar hajmi 5 MB dan oshib ketdi.', 'error');
+            return;
+          }
+          const finalWave = normalizeWaveformSamples(supportRecWaveformSamples, 28);
+          supportVoiceDraft = {
+            blob,
+            url: URL.createObjectURL(blob),
+            duration: Number(durSec.toFixed(1)),
+            waveform: finalWave,
+            mimeType: actualMime,
+          };
+
+          if (supportRecAutoSend) {
+            await sendRecordedVoiceDraft();
+          } else {
+            showVoiceDraftPreview();
+          }
+        };
+
+        supportRecStartMs = Date.now();
+        supportMediaRecorder.start(200);
+
+        document.getElementById('supportComposerForm')?.classList.add('hidden');
+        document.getElementById('supportRecordingStrip')?.classList.remove('hidden');
+        document.getElementById('supportRecTimer').textContent = '0:00';
+
+        supportRecTimerId = setInterval(() => {
+          const elapsed = Math.floor((Date.now() - supportRecStartMs) / 1000);
+          const timerEl = document.getElementById('supportRecTimer');
+          if (timerEl) timerEl.textContent = formatAudioClock(elapsed);
+          if (elapsed >= 120) {
+            stopAdminVoiceRecording(false);
+            showToast('Maksimal 2 daqiqa ovoz yozildi.');
+          }
+        }, 250);
+
+        drawLiveRecordingBars();
+      } catch (err) {
+        const msg = err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError'
+          ? 'Mikrofon ruxsati rad etildi. Brauzer sozlamalaridan mikrofonga ruxsat bering.'
+          : 'Mikrofonni ishga tushirib bo‘lmadi.';
+        showToast(msg, 'error');
+      }
+    }
+
+    function drawLiveRecordingBars() {
+      const barsEl = document.getElementById('supportLiveWaveBars');
+      if (!supportMediaRecorder || supportMediaRecorder.state !== 'recording') return;
+      let level = 0.25;
+      if (supportRecAnalyser) {
+        const buf = new Uint8Array(supportRecAnalyser.frequencyBinCount);
+        supportRecAnalyser.getByteTimeDomainData(buf);
+        let sum = 0;
+        for (let i = 0; i < buf.length; i++) {
+          const d = (buf[i] - 128) / 128;
+          sum += d * d;
+        }
+        level = Math.min(1, Math.max(0.1, Math.sqrt(sum / buf.length) * 3.2));
+      }
+      supportRecWaveformSamples.push(Number(level.toFixed(2)));
+      if (barsEl) {
+        const slice = supportRecWaveformSamples.slice(-30);
+        barsEl.innerHTML = slice.map(v => `<span class="mc-voice-bar" style="height:${Math.max(4, Math.round(v * 20))}px; background: var(--mc-primary);"></span>`).join('');
+      }
+      supportRecAnimId = requestAnimationFrame(drawLiveRecordingBars);
+    }
+
+    function normalizeWaveformSamples(samples, targetLen = 28) {
+      if (!samples || samples.length === 0) return Array(targetLen).fill(0.35);
+      const out = [];
+      for (let i = 0; i < targetLen; i++) {
+        const idx = Math.floor((i / targetLen) * samples.length);
+        out.push(Math.max(0.12, Math.min(1, Number(samples[idx]) || 0.25)));
+      }
+      return out;
+    }
+
+    function cleanupRecordingMedia() {
+      if (supportRecTimerId) { clearInterval(supportRecTimerId); supportRecTimerId = null; }
+      if (supportRecAnimId) { cancelAnimationFrame(supportRecAnimId); supportRecAnimId = null; }
+      try { supportRecStream?.getTracks()?.forEach(t => t.stop()); } catch (_) {}
+      supportRecStream = null;
+      try { supportRecAudioCtx?.close(); } catch (_) {}
+      supportRecAudioCtx = null;
+      supportRecAnalyser = null;
+    }
+
+    function stopAdminVoiceRecording(autoSend = false) {
+      supportRecCancelled = false;
+      supportRecAutoSend = autoSend;
+      if (supportMediaRecorder && supportMediaRecorder.state === 'recording') {
+        try { supportMediaRecorder.stop(); } catch (_) {}
+      }
+    }
+
+    function cancelAdminVoiceRecording() {
+      supportRecCancelled = true;
+      supportRecAutoSend = false;
+      if (supportMediaRecorder && supportMediaRecorder.state === 'recording') {
+        try { supportMediaRecorder.stop(); } catch (_) {}
+      } else {
+        cleanupRecordingMedia();
+        document.getElementById('supportRecordingStrip')?.classList.add('hidden');
+        document.getElementById('supportComposerForm')?.classList.remove('hidden');
+      }
+      showToast('Ovoz yozish bekor qilindi');
+    }
+
+    function showVoiceDraftPreview() {
+      if (!supportVoiceDraft) return;
+      const bar = document.getElementById('supportVoicePreviewBar');
+      const bars = document.getElementById('voiceDraftWaveBars');
+      const dur = document.getElementById('voiceDraftDurationLabel');
+      if (bars) {
+        bars.innerHTML = supportVoiceDraft.waveform.map(v => `<span class="mc-voice-bar" style="height:${Math.max(4, Math.round(v * 20))}px; background: var(--mc-primary);"></span>`).join('');
+      }
+      if (dur) dur.textContent = formatAudioClock(supportVoiceDraft.duration);
+      bar?.classList.remove('hidden');
+    }
+
+    function toggleVoiceDraftPreview() {
+      if (!supportVoiceDraft) return;
+      const btn = document.getElementById('voiceDraftPlayBtn');
+      if (supportVoiceDraftAudio && !supportVoiceDraftAudio.paused) {
+        supportVoiceDraftAudio.pause();
+        if (btn) btn.innerHTML = '<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+        return;
+      }
+      if (!supportVoiceDraftAudio) {
+        supportVoiceDraftAudio = new Audio(supportVoiceDraft.url);
+        supportVoiceDraftAudio.onended = () => {
+          if (btn) btn.innerHTML = '<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+        };
+      }
+      supportVoiceDraftAudio.play().catch(() => {});
+      if (btn) btn.innerHTML = '<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
+    }
+
+    function discardVoiceDraft() {
+      if (supportVoiceDraftAudio) {
+        try { supportVoiceDraftAudio.pause(); } catch (_) {}
+        supportVoiceDraftAudio = null;
+      }
+      if (supportVoiceDraft?.url) {
+        try { URL.revokeObjectURL(supportVoiceDraft.url); } catch (_) {}
+      }
+      supportVoiceDraft = null;
+      document.getElementById('supportVoicePreviewBar')?.classList.add('hidden');
+    }
+
+    async function sendRecordedVoiceDraft() {
+      if (!supportVoiceDraft || !supportActiveUserId) return;
+      const draft = supportVoiceDraft;
+      const targetUserId = supportActiveUserId;
+      const ext = draft.mimeType.includes('mp4') ? 'm4a' : (draft.mimeType.includes('ogg') ? 'ogg' : 'webm');
+
+      const fd = new FormData();
+      fd.append('audio', draft.blob, `voice_${Date.now()}.${ext}`);
+      fd.append('duration', String(draft.duration));
+      fd.append('waveform', JSON.stringify(draft.waveform));
+      if (supportReplyTarget?.id) fd.append('replyToId', supportReplyTarget.id);
+
+      discardVoiceDraft();
+
+      try {
+        const uKey = encodeURIComponent(targetUserId);
+        const resp = await uploadFormDataWithProgress(`/api/admin/support/${uKey}/messages`, fd);
+        if (resp.data?.success && resp.data?.data) {
+          upsertSupportMessageAndRender(resp.data.data, { animate: true });
+          clearSupportReply();
+          loadSupportThreads(true);
+        } else {
+          showToast(resp.data?.error || 'Ovozli xabarni yuborib bo‘lmadi', 'error');
+        }
+      } catch (err) {
+        showToast('Ovoz yuklash xatosi: ' + err.message, 'error');
+      }
+    }
+
+    // Bind Hold-to-Record & Click-to-Record on #supportMicBtn
+    (function setupAdminMicButtonGestures() {
+      const micBtn = document.getElementById('supportMicBtn');
+      if (!micBtn) return;
+      let pressTimer = null;
+      let holdStarted = false;
+      let startX = 0;
+
+      micBtn.addEventListener('pointerdown', (e) => {
+        if (micBtn.disabled) return;
+        holdStarted = false;
+        startX = e.clientX;
+        pressTimer = setTimeout(() => {
+          holdStarted = true;
+          startAdminVoiceRecording(true);
+        }, 280);
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (holdStarted && supportMediaRecorder && supportMediaRecorder.state === 'recording') {
+          if (startX - e.clientX > 75) {
+            holdStarted = false;
+            cancelAdminVoiceRecording();
+          }
+        }
+      });
+
+      window.addEventListener('pointerup', () => {
+        if (pressTimer) {
+          clearTimeout(pressTimer);
+          pressTimer = null;
+        }
+        if (holdStarted) {
+          holdStarted = false;
+          if (supportMediaRecorder && supportMediaRecorder.state === 'recording' && !supportRecCancelled) {
+            stopAdminVoiceRecording(true);
+          }
+        }
+      });
+
+      micBtn.addEventListener('click', () => {
+        if (micBtn.disabled || holdStarted) return;
+        if (!supportMediaRecorder || supportMediaRecorder.state !== 'recording') {
+          startAdminVoiceRecording(false);
+        }
+      });
+    })();
 
     // Lightbox Modal Controls
     function openSupportLightbox(url) {
@@ -12321,9 +13412,15 @@
       }
     });
 
-    // Window keyboard Esc to close Lightbox
+    // Window keyboard Esc to close Lightbox / Emoji Picker / Cancel recording
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeSupportLightbox();
+      if (e.key === 'Escape') {
+        closeSupportLightbox();
+        document.getElementById('supportEmojiPicker')?.classList.add('hidden');
+        if (supportMediaRecorder && supportMediaRecorder.state === 'recording') {
+          cancelAdminVoiceRecording();
+        }
+      }
     });
 
     // Gift Plan Confirmation Modal & API Call

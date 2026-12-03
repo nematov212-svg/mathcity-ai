@@ -111,6 +111,27 @@ server.listen(port, host, async () => {
       await prisma.$executeRawUnsafe(`ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "text" TEXT;`);
       await prisma.$executeRawUnsafe(`ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "type" TEXT NOT NULL DEFAULT 'text';`);
       await prisma.$executeRawUnsafe(`ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "image_url" TEXT;`);
+      await prisma.$executeRawUnsafe(`ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "reply_to_id" TEXT;`);
+      await prisma.$executeRawUnsafe(`ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "reply_to_text" TEXT;`);
+      await prisma.$executeRawUnsafe(`ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "reply_to_sender" TEXT;`);
+      await prisma.$executeRawUnsafe(`ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "duration_sec" DOUBLE PRECISION;`);
+      await prisma.$executeRawUnsafe(`ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "waveform_json" TEXT;`);
+      await prisma.$executeRawUnsafe(`ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "is_deleted" BOOLEAN NOT NULL DEFAULT false;`);
+      await prisma.$executeRawUnsafe(`ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "deleted_at" TIMESTAMP(3);`);
+      await prisma.$executeRawUnsafe(`ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "delivered_at" TIMESTAMP(3);`);
+      await prisma.$executeRawUnsafe(`ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "read_at" TIMESTAMP(3);`);
+      await prisma.$executeRawUnsafe(`
+        CREATE TABLE IF NOT EXISTS "media_blobs" (
+          "id" TEXT NOT NULL,
+          "file_key" TEXT NOT NULL,
+          "mime_type" TEXT NOT NULL,
+          "size_bytes" INTEGER NOT NULL,
+          "data" BYTEA NOT NULL,
+          "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          CONSTRAINT "media_blobs_pkey" PRIMARY KEY ("id")
+        );
+      `);
+      await prisma.$executeRawUnsafe(`CREATE UNIQUE INDEX IF NOT EXISTS "media_blobs_file_key_key" ON "media_blobs"("file_key");`);
       await prisma.$executeRawUnsafe(`
         CREATE TABLE IF NOT EXISTS "announcements" (
           "id" TEXT NOT NULL,

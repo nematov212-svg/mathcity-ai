@@ -712,12 +712,20 @@ model SupportMessage {
   senderId         String?        @map("sender_id")
   message          String
   text             String?
-  type             String         @default("text") // "text" | "image" | "system"
+  type             String         @default("text") // "text" | "image" | "voice" | "system"
   imageUrl         String?        @map("image_url")
   attachmentMime   String?        @map("attachment_mime")
   attachmentSize   Int?           @map("attachment_size")
   attachmentWidth  Int?           @map("attachment_width")
   attachmentHeight Int?           @map("attachment_height")
+  replyToId        String?        @map("reply_to_id")
+  replyToText      String?        @map("reply_to_text")
+  replyToSender    String?        @map("reply_to_sender")
+  durationSec      Float?         @map("duration_sec")
+  waveformJson     String?        @map("waveform_json")
+  isDeleted        Boolean        @default(false) @map("is_deleted")
+  deletedAt        DateTime?      @map("deleted_at")
+  deliveredAt      DateTime?      @map("delivered_at")
   status           String         @default("SENT") // "SENT" | "DELIVERED" | "READ"
   createdAt        DateTime       @default(now()) @map("created_at")
   readAt           DateTime?      @map("read_at")
@@ -725,6 +733,17 @@ model SupportMessage {
   @@index([userId])
   @@index([threadId])
   @@map("support_messages")
+}
+
+model MediaBlob {
+  id        String   @id @default(uuid())
+  fileKey   String   @unique @map("file_key")
+  mimeType  String   @map("mime_type")
+  sizeBytes Int      @map("size_bytes")
+  data      Bytes
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("media_blobs")
 }
 
 model SmsLog {

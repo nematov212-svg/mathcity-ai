@@ -120,14 +120,20 @@ export class SupportSocketManager {
       if (decoded.role === 'ADMIN' || decoded.role === 'SUPER_ADMIN' || decoded.isAdmin === true || decoded.id === 'admin-01' || decoded.sub === 'admin') {
         meta.isAdmin = true;
         meta.userId = decoded.id || decoded.sub || 'admin';
+        const wasOffline = this.adminSockets.size === 0;
         this.adminSockets.add(ws);
         ws.send(JSON.stringify({ type: 'auth_ok', authenticated: true, role: 'ADMIN' }));
         ws.send(JSON.stringify({ type: 'authenticated', role: 'ADMIN' }));
+        if (wasOffline) {
+          this.broadcastAllUsers({ type: 'support:admin_presence', isOnline: true });
+        }
         return true;
       } else if (decoded.sub || decoded.userId) {
         const uid = String(decoded.sub || decoded.userId);
         const user = repository.getUserById(uid);
-        if (!user) {
+        if (user) {
+          user.lastActiveAt = new Date().toISOString();
+        } else {
           repository.ensureUserLoaded(uid).catch(() => { });
         }
         meta.userId = uid;
@@ -136,6 +142,7 @@ export class SupportSocketManager {
         meta.isAdmin = false;
 
         let set = this.userSockets.get(uid);
+        const wasOffline = !set || set.size === 0;
         if (!set) {
           set = new Set();
           this.userSockets.set(uid, set);
@@ -143,19 +150,43 @@ export class SupportSocketManager {
         set.add(ws);
 
         const activePlan = repository.getUserPlan(user);
+        const adminOnline = this.isAdminOnline();
         ws.send(JSON.stringify({
           type: 'auth_ok',
           authenticated: true,
           role: 'USER',
           userId: uid,
           plan: activePlan,
+          adminOnline,
         }));
         ws.send(JSON.stringify({
           type: 'authenticated',
           role: 'USER',
           userId: uid,
           plan: activePlan,
+          adminOnline,
         }));
+
+        if (wasOffline) {
+          this.sendToAdmins({
+            type: 'support:presence',
+            userId: uid,
+            isOnline: true,
+            lastActiveAt: user?.lastActiveAt || new Date().toISOString(),
+          });
+        }
+
+        // Upgrade pending SENT admin messages to DELIVERED when user connects
+        repository.markSupportMessagesDelivered(uid, 'ADMIN').then((delivRes) => {
+          if (delivRes.markedCount > 0) {
+            this.sendToAdmins({
+              type: 'support:messages_delivered',
+              userId: uid,
+              deliveredAt: delivRes.deliveredAt,
+              deliveredIds: delivRes.deliveredIds,
+            });
+          }
+        }).catch(() => {});
         return true;
       }
     } catch (_) {
@@ -219,7 +250,10 @@ export class SupportSocketManager {
 
       // Persist in DB
       const user = await repository.ensureUserLoaded(meta.userId);
-      const msg = await repository.createSupportMessage(meta.userId, 'USER', sanitized);
+      const msg = await repository.createSupportMessage(meta.userId, 'USER', sanitized, {
+        replyToId: payload.replyToId ? String(payload.replyToId) : undefined,
+        initialStatus: this.isAdminOnline() ? 'DELIVERED' : 'SENT',
+      });
 
       // Confirm back to user
       ws.send(JSON.stringify({ type: 'message_sent', data: msg, message: msg }));
@@ -243,6 +277,32 @@ export class SupportSocketManager {
       return;
     }
 
+    // 2b. Typing indicator (User <-> Admin)
+    if (payload.type === 'typing' || payload.type === 'support:typing') {
+      const isTyping = payload.isTyping !== false && payload.typing !== false;
+      if (meta.isAdmin) {
+        const rawTarget = String(payload.targetUserId || payload.userId || payload.threadId || '').trim();
+        if (!rawTarget) return;
+        const targetUserId = await repository.resolveSupportUserIdAsync(rawTarget);
+        if (targetUserId) {
+          this.sendToUser(targetUserId, {
+            type: 'support:typing',
+            targetUserId,
+            senderRole: 'ADMIN',
+            isTyping,
+          });
+        }
+      } else if (meta.userId) {
+        this.sendToAdmins({
+          type: 'support:typing',
+          userId: meta.userId,
+          senderRole: 'USER',
+          isTyping,
+        });
+      }
+      return;
+    }
+
     // 3. Admin replying to a User
     if (payload.type === 'admin_reply') {
       if (!meta.isAdmin) {
@@ -262,6 +322,8 @@ export class SupportSocketManager {
       const sanitized = this.sanitizeText(rawText);
       const msg = await repository.createSupportMessage(targetUserId, 'ADMIN', sanitized, {
         senderId: meta.userId || 'admin',
+        replyToId: payload.replyToId ? String(payload.replyToId) : undefined,
+        initialStatus: this.isUserOnline(targetUserId) ? 'DELIVERED' : 'SENT',
       });
 
       // Send to Admin confirmation
@@ -290,10 +352,6 @@ export class SupportSocketManager {
         if (u) notifyUserOnAdminSupportMessage(u, msg).catch(() => { });
       }).catch(() => { });
 
-      repository.ensureUserLoaded(targetUserId).then((u) => {
-        if (u) notifyUserOnAdminSupportMessage(u, msg).catch(() => {});
-      }).catch(() => {});
-
       return;
     }
 
@@ -301,17 +359,35 @@ export class SupportSocketManager {
     if (payload.type === 'mark_read') {
       if (meta.isAdmin && payload.targetUserId) {
         const markRes = await repository.markSupportMessagesRead(payload.targetUserId, 'USER');
-        this.sendToUser(payload.targetUserId, { type: 'support:messages_read', userId: payload.targetUserId, readAt: markRes.readAt });
-        this.sendToUser(payload.targetUserId, { type: 'read', userId: payload.targetUserId, readAt: markRes.readAt });
-        this.sendToAdmins({ type: 'thread_read', userId: payload.targetUserId, unreadCount: 0, readAt: markRes.readAt });
+        this.sendToUser(payload.targetUserId, { type: 'support:messages_read', userId: payload.targetUserId, readAt: markRes.readAt, readMessageIds: markRes.readMessageIds });
+        this.sendToUser(payload.targetUserId, { type: 'read', userId: payload.targetUserId, readAt: markRes.readAt, readMessageIds: markRes.readMessageIds });
+        this.sendToAdmins({ type: 'thread_read', userId: payload.targetUserId, unreadCount: 0, readAt: markRes.readAt, readMessageIds: markRes.readMessageIds });
       } else if (meta.userId) {
-        await repository.markSupportMessagesRead(meta.userId, 'ADMIN');
+        const markRes = await repository.markSupportMessagesRead(meta.userId, 'ADMIN');
         cancelSupportSmsTimersForUser(meta.userId);
-        this.sendToUser(meta.userId, { type: 'messages_read' });
-        this.sendToUser(meta.userId, { type: 'read' });
-        this.sendToAdmins({ type: 'support:user_read', userId: meta.userId });
+        this.sendToUser(meta.userId, { type: 'messages_read', readAt: markRes.readAt, readMessageIds: markRes.readMessageIds });
+        this.sendToUser(meta.userId, { type: 'read', readAt: markRes.readAt, readMessageIds: markRes.readMessageIds });
+        this.sendToAdmins({ type: 'support:user_read', userId: meta.userId, readAt: markRes.readAt, readMessageIds: markRes.readMessageIds });
       }
       return;
+    }
+  }
+
+  public isAdminOnline(): boolean {
+    for (const ws of this.adminSockets) {
+      if (ws.readyState === WebSocket.OPEN) return true;
+    }
+    return false;
+  }
+
+  public broadcastAllUsers(data: any): void {
+    const msgStr = JSON.stringify(data);
+    for (const sockets of this.userSockets.values()) {
+      for (const ws of sockets) {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(msgStr);
+        }
+      }
     }
   }
 
@@ -359,13 +435,27 @@ export class SupportSocketManager {
     if (meta) {
       if (meta.isAdmin) {
         this.adminSockets.delete(ws);
+        if (!this.isAdminOnline()) {
+          this.broadcastAllUsers({ type: 'support:admin_presence', isOnline: false });
+        }
       }
-      if (meta.userId) {
+      if (meta.userId && !meta.isAdmin) {
         const set = this.userSockets.get(meta.userId);
         if (set) {
           set.delete(ws);
           if (set.size === 0) {
             this.userSockets.delete(meta.userId);
+            const nowIso = new Date().toISOString();
+            const user = repository.getUserById(meta.userId);
+            if (user) {
+              user.lastActiveAt = nowIso;
+            }
+            this.sendToAdmins({
+              type: 'support:presence',
+              userId: meta.userId,
+              isOnline: false,
+              lastActiveAt: nowIso,
+            });
           }
         }
       }

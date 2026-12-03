@@ -6,6 +6,7 @@ import { supportSocketManager } from './support.socket.js';
 import { cancelSupportSmsTimersForUser } from './supportSmsNotifier.js';
 import {
   inspectImageMagicBytes,
+  inspectAudioBuffer,
   uploadToStorage,
   resolvePublicBaseUrl,
   FILE_LIMITS,
@@ -83,6 +84,24 @@ supportRouter.get('/unread-count', authMiddleware, async (req: AuthenticatedRequ
  * GET /api/support/messages and /api/support/thread
  * Retrieves support chat history ONLY for the authenticated user (IDOR-safe)
  */
+function parseWaveformInput(raw: any): number[] | undefined {
+  if (!raw) return undefined;
+  let arr: any[] | null = null;
+  if (Array.isArray(raw)) arr = raw;
+  else if (typeof raw === 'string') {
+    try {
+      const p = JSON.parse(raw);
+      if (Array.isArray(p)) arr = p;
+    } catch (_) {}
+  }
+  if (!arr || arr.length === 0) return undefined;
+  return arr.slice(0, 64).map((v) => {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return 0.2;
+    return n > 1 ? Math.max(0.05, Math.min(1, n / 100)) : Math.max(0.05, Math.min(1, n));
+  });
+}
+
 supportRouter.get(['/messages', '/thread'], authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
   const user = req.user!;
   const requestedUserId = req.query.userId ? String(req.query.userId) : undefined;
@@ -93,17 +112,36 @@ supportRouter.get(['/messages', '/thread'], authMiddleware, async (req: Authenti
     });
   }
 
-  try {
-    const messages = await repository.getSupportMessages(user.id);
+  const cursor = typeof req.query.cursor === 'string' ? req.query.cursor : undefined;
+  const limit = req.query.limit ? Number(req.query.limit) : undefined;
 
-    // Mark admin/system messages as read when user opens the chat
-    await repository.markSupportMessagesRead(user.id, 'ADMIN');
-    cancelSupportSmsTimersForUser(user.id);
-    supportSocketManager.sendToAdmins({ type: 'support:user_read', userId: user.id });
+  try {
+    const isPaginatedRequest = Boolean(cursor || (limit && limit > 0));
+    const pageData = isPaginatedRequest
+      ? await repository.getSupportMessagesPaginated(user.id, { cursor, limit })
+      : null;
+    const messages = pageData ? pageData.messages : await repository.getSupportMessages(user.id);
+
+    // Mark admin/system messages as read when user opens or pulls latest messages
+    if (!cursor) {
+      const markRes = await repository.markSupportMessagesRead(user.id, 'ADMIN');
+      cancelSupportSmsTimersForUser(user.id);
+      if (markRes.markedCount > 0) {
+        supportSocketManager.sendToAdmins({
+          type: 'support:user_read',
+          userId: user.id,
+          readAt: markRes.readAt,
+          readMessageIds: markRes.readMessageIds,
+        });
+      }
+    }
 
     return res.json({
       success: true,
       data: messages,
+      nextCursor: pageData?.nextCursor ?? null,
+      hasMore: pageData?.hasMore ?? false,
+      adminOnline: supportSocketManager.isAdminOnline(),
       thread: {
         userId: user.id,
         unreadCount: 0,
@@ -116,6 +154,79 @@ supportRouter.get(['/messages', '/thread'], authMiddleware, async (req: Authenti
 });
 
 /**
+ * POST /api/support/upload-audio
+ * Dedicated multipart audio upload endpoint (max 5 MB, audio MIME only)
+ */
+supportRouter.post(
+  '/upload-audio',
+  authMiddleware,
+  (req, res, next) => {
+    upload.fields([
+      { name: 'audio', maxCount: 1 },
+      { name: 'voice', maxCount: 1 },
+      { name: 'file', maxCount: 1 },
+    ])(req, res, (err) => {
+      if (err) {
+        if (err.code === 'LIMIT_FILE_SIZE') {
+          return res.status(413).json({
+            success: false,
+            error: 'Ovozli xabar hajmi 5 MB dan oshmasligi kerak.',
+          });
+        }
+        return res.status(400).json({ success: false, error: `Audio yuklashda xatolik: ${err.message}` });
+      }
+      next();
+    });
+  },
+  async (req: AuthenticatedRequest, res: Response) => {
+    const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
+    const file = files?.audio?.[0] || files?.voice?.[0] || files?.file?.[0] || (req as any).file;
+    if (!file || !file.buffer) {
+      return res.status(400).json({ success: false, error: 'Audio fayl biriktirilmadi.' });
+    }
+
+    const audioCheck = inspectAudioBuffer(file.buffer, file.mimetype, file.originalname, FILE_LIMITS.AUDIO_VOICE);
+    if (!audioCheck.valid) {
+      return res.status(415).json({ success: false, error: audioCheck.error });
+    }
+
+    const baseUrl = resolvePublicBaseUrl(
+      req,
+      config.isProduction ? 'mathcity-ai-api.onrender.com' : 'localhost:4000'
+    );
+
+    try {
+      const uploaded = await uploadToStorage(
+        file.buffer,
+        file.originalname || `voice_${Date.now()}.${audioCheck.ext}`,
+        audioCheck.mime || file.mimetype,
+        baseUrl
+      );
+      const durationRaw = req.body?.duration ?? req.body?.durationSec;
+      const duration = durationRaw !== undefined ? Number(durationRaw) : undefined;
+      const waveform = parseWaveformInput(req.body?.waveform);
+
+      return res.status(201).json({
+        success: true,
+        data: {
+          url: uploaded.url,
+          mimeType: audioCheck.mime || uploaded.mimeType,
+          sizeBytes: file.size,
+          storageProvider: uploaded.storageProvider,
+          duration: Number.isFinite(duration) ? duration : undefined,
+          waveform,
+        },
+      });
+    } catch (err: any) {
+      return res.status(502).json({
+        success: false,
+        error: 'Ovozli faylni saqlashda xatolik yuz berdi.',
+      });
+    }
+  }
+);
+
+/**
  * POST /api/support/messages and /api/support/send
  * Sends a support message (text OR image via multipart/form-data)
  */
@@ -126,13 +237,15 @@ supportRouter.post(
     // Wrap multer to catch file size limit gracefully (HTTP 413)
     upload.fields([
       { name: 'image', maxCount: 1 },
+      { name: 'audio', maxCount: 1 },
+      { name: 'voice', maxCount: 1 },
       { name: 'file', maxCount: 1 },
     ])(req, res, (err) => {
       if (err) {
         if (err.code === 'LIMIT_FILE_SIZE') {
           return res.status(413).json({
             success: false,
-            error: 'Rasm hajmi 5 MB dan oshmasligi kerak.',
+            error: 'Fayl hajmi 5 MB dan oshmasligi kerak.',
           });
         }
         return res.status(400).json({
@@ -153,19 +266,31 @@ supportRouter.post(
       });
     }
 
-    // Extract attached file if any
+    // Extract attached files if any
     const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
-    const file = files?.image?.[0] || files?.file?.[0] || (req as any).file;
-    const hasImage = Boolean(file && file.buffer && file.buffer.length > 0);
+    const audioFile = files?.audio?.[0] || files?.voice?.[0];
+    const genericFile = files?.file?.[0];
+    const imageFile = files?.image?.[0];
+    const file = audioFile || imageFile || genericFile || (req as any).file;
+    const isUploadedAudio = Boolean(
+      audioFile ||
+      (genericFile && ((genericFile.mimetype || '').startsWith('audio/') || /\.(webm|ogg|opus|m4a|mp4|mp3|wav|aac)$/i.test(genericFile.originalname || '')))
+    );
+    const hasFile = Boolean(file && file.buffer && file.buffer.length > 0);
+    const reqMsgType = String(req.body?.type || '').toLowerCase();
+    const jsonAudioUrl = (reqMsgType === 'voice' || req.body?.audioUrl || req.body?.voiceUrl)
+      ? String(req.body.audioUrl || req.body.voiceUrl || req.body.url || req.body.attachmentUrl || '').trim()
+      : '';
+    const hasVoiceUrl = Boolean(jsonAudioUrl);
 
     // Rate limiting check
-    const rateCheck = checkRateLimit(user.id, hasImage);
+    const rateCheck = checkRateLimit(user.id, hasFile || hasVoiceUrl);
     if (!rateCheck.allowed) {
       return res.status(429).json({ success: false, error: rateCheck.error });
     }
 
-    // If no image is attached, require 'message' or 'body' field (reject other keys like only 'text')
-    if (!hasImage && req.body.message === undefined && req.body.body === undefined) {
+    // If no attachment/audio, require 'message' or 'body' field (reject unexpected empty keys)
+    if (!hasFile && !hasVoiceUrl && req.body.message === undefined && req.body.body === undefined) {
       return res.status(400).json({
         success: false,
         error: 'Xabar matni ("message" maydoni) majburiy.',
@@ -187,10 +312,43 @@ supportRouter.post(
     let attachmentSize: number | undefined;
     let attachmentWidth: number | undefined;
     let attachmentHeight: number | undefined;
-    let msgType: 'text' | 'image' = 'text';
+    let msgType: 'text' | 'image' | 'voice' = 'text';
+    const rawDur = req.body?.duration ?? req.body?.durationSec;
+    const durationSec = rawDur !== undefined && !isNaN(Number(rawDur)) ? Number(rawDur) : undefined;
+    const waveform = parseWaveformInput(req.body?.waveform);
 
-    // 1. Process Image if present
-    if (hasImage) {
+    // 1. Process Audio or Image
+    if (hasFile && isUploadedAudio) {
+      const audioCheck = inspectAudioBuffer(file.buffer, file.mimetype, file.originalname, FILE_LIMITS.AUDIO_VOICE);
+      if (!audioCheck.valid) {
+        return res.status(415).json({ success: false, error: audioCheck.error });
+      }
+      const baseUrl = resolvePublicBaseUrl(
+        req,
+        config.isProduction ? 'mathcity-ai-api.onrender.com' : 'localhost:4000'
+      );
+      try {
+        const uploaded = await uploadToStorage(
+          file.buffer,
+          file.originalname || `voice.${audioCheck.ext}`,
+          audioCheck.mime || file.mimetype,
+          baseUrl
+        );
+        attachmentUrl = uploaded.url;
+        attachmentMime = audioCheck.mime;
+        attachmentSize = file.size;
+        msgType = 'voice';
+      } catch (err: any) {
+        return res.status(502).json({
+          success: false,
+          error: 'Ovozli xabarni saqlashda xatolik yuz berdi.',
+        });
+      }
+    } else if (hasVoiceUrl) {
+      attachmentUrl = jsonAudioUrl;
+      attachmentMime = req.body?.mimeType ? String(req.body.mimeType) : 'audio/webm';
+      msgType = 'voice';
+    } else if (hasFile) {
       // Validate magic bytes (JPEG, PNG, WebP)
       const magic = inspectImageMagicBytes(file.buffer);
       if (!magic.valid) {
@@ -225,7 +383,7 @@ supportRouter.post(
         });
       }
     } else {
-      // 2. Validate Text (no image attached)
+      // 2. Validate Text (no attachment)
       if (!text || text.length === 0) {
         return res.status(400).json({
           success: false,
@@ -254,6 +412,10 @@ supportRouter.post(
         attachmentSize,
         attachmentWidth,
         attachmentHeight,
+        durationSec,
+        waveform,
+        replyToId: req.body?.replyToId ? String(req.body.replyToId) : undefined,
+        initialStatus: supportSocketManager.isAdminOnline() ? 'DELIVERED' : 'SENT',
       });
 
       // Broadcast in real-time to Admins via WebSocket
@@ -283,6 +445,34 @@ supportRouter.post(
 );
 
 /**
+ * DELETE /api/support/messages/:messageId
+ * Deletes the authenticated user's own message and syncs via WebSocket
+ */
+supportRouter.delete('/messages/:messageId', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
+  const user = req.user!;
+  const messageId = String(req.params.messageId);
+  try {
+    const result = await repository.deleteSupportMessage(messageId, 'USER', user.id);
+    supportSocketManager.sendToUser(user.id, {
+      type: 'support:message_deleted',
+      userId: user.id,
+      threadId: result.threadId,
+      messageId,
+    });
+    supportSocketManager.sendToAdmins({
+      type: 'support:message_deleted',
+      userId: user.id,
+      threadId: result.threadId,
+      messageId,
+    });
+    return res.json({ success: true, data: result });
+  } catch (err: any) {
+    const status = err.message?.includes('Ruxsat') ? 403 : (err.message?.includes('topilmadi') ? 404 : 400);
+    return res.status(status).json({ success: false, error: err.message });
+  }
+});
+
+/**
  * POST /api/support/read
  * Marks incoming admin messages as read
  */
@@ -296,10 +486,15 @@ supportRouter.post('/read', authMiddleware, async (req: AuthenticatedRequest, re
     });
   }
   try {
-    await repository.markSupportMessagesRead(user.id, 'ADMIN');
+    const markRes = await repository.markSupportMessagesRead(user.id, 'ADMIN');
     cancelSupportSmsTimersForUser(user.id);
-    supportSocketManager.sendToAdmins({ type: 'support:user_read', userId: user.id });
-    return res.json({ success: true });
+    supportSocketManager.sendToAdmins({
+      type: 'support:user_read',
+      userId: user.id,
+      readAt: markRes.readAt,
+      readMessageIds: markRes.readMessageIds,
+    });
+    return res.json({ success: true, data: markRes });
   } catch (err: any) {
     return res.status(500).json({ success: false, error: err.message });
   }

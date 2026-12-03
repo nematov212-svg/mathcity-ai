@@ -133,8 +133,10 @@ export interface SupportMessageModel {
   text?: string;
   status: 'SENT' | 'DELIVERED' | 'READ';
   createdAt: string;
+  deliveredAt?: string;
   readAt?: string;
-  type?: 'text' | 'image' | 'system';
+  type?: 'text' | 'image' | 'voice' | 'system';
+  url?: string;
   imageUrl?: string;
   attachmentUrl?: string;
   attachmentKey?: string;
@@ -142,6 +144,14 @@ export interface SupportMessageModel {
   attachmentSize?: number;
   attachmentWidth?: number;
   attachmentHeight?: number;
+  duration?: number;
+  durationSec?: number;
+  waveform?: number[];
+  replyToId?: string;
+  replyToText?: string;
+  replyToSender?: string;
+  isDeleted?: boolean;
+  deletedAt?: string;
 }
 
 export interface SupportThreadSummary {
@@ -163,6 +173,7 @@ export interface SupportThreadSummary {
   status: 'OPEN' | 'CLOSED';
   lastMessage: string;
   lastMessageAt: string;
+  lastActiveAt?: string;
 }
 
 export interface UserAccount {
@@ -1096,19 +1107,76 @@ class DataRepository {
     return thread;
   }
 
+  private mapDbSupportMessage(m: any, fallbackThreadId?: string): SupportMessageModel {
+    const rawRole = (m.senderType || m.senderRole || 'USER').toUpperCase();
+    const role = (rawRole === 'ADMIN' ? 'ADMIN' : (rawRole === 'SYSTEM' ? 'SYSTEM' : 'USER')) as 'USER' | 'ADMIN' | 'SYSTEM';
+    const textVal = m.text ?? m.message ?? '';
+    const mediaUrl = m.imageUrl
+      ? String(m.imageUrl).replace(/^http:\/\/(?!(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/|$))/i, 'https://')
+      : undefined;
+    const msgType = (m.type || (mediaUrl ? 'image' : 'text')) as 'text' | 'image' | 'voice' | 'system';
+    let waveform: number[] | undefined;
+    if (m.waveformJson) {
+      try {
+        const parsed = JSON.parse(m.waveformJson);
+        if (Array.isArray(parsed)) {
+          waveform = parsed.map((v) => Number(v) || 0.2);
+        }
+      } catch (_) {}
+    }
+    const durSec = typeof m.durationSec === 'number' ? m.durationSec : undefined;
+    return {
+      id: m.id,
+      threadId: m.threadId || fallbackThreadId || undefined,
+      conversationId: m.threadId || fallbackThreadId || undefined,
+      userId: m.userId,
+      senderRole: role,
+      senderType: role,
+      senderId: m.senderId || undefined,
+      message: textVal,
+      text: textVal,
+      type: msgType,
+      url: mediaUrl,
+      imageUrl: mediaUrl,
+      attachmentUrl: mediaUrl,
+      attachmentMime: m.attachmentMime || undefined,
+      attachmentSize: m.attachmentSize ?? undefined,
+      attachmentWidth: m.attachmentWidth ?? undefined,
+      attachmentHeight: m.attachmentHeight ?? undefined,
+      duration: durSec,
+      durationSec: durSec,
+      waveform,
+      replyToId: m.replyToId || undefined,
+      replyToText: m.replyToText || undefined,
+      replyToSender: m.replyToSender || undefined,
+      isDeleted: Boolean(m.isDeleted),
+      deletedAt: m.deletedAt ? m.deletedAt.toISOString() : undefined,
+      deliveredAt: m.deliveredAt ? m.deliveredAt.toISOString() : undefined,
+      status: (m.readAt || m.status === 'READ') ? 'READ' : ((m.status as any) || 'SENT'),
+      createdAt: m.createdAt.toISOString(),
+      readAt: m.readAt ? m.readAt.toISOString() : undefined,
+    };
+  }
+
   async createSupportMessage(
     userId: string,
     senderRole: 'USER' | 'ADMIN' | 'SYSTEM',
     message: string,
     options?: {
       senderId?: string;
-      type?: 'text' | 'image' | 'system';
+      type?: 'text' | 'image' | 'voice' | 'system';
       attachmentUrl?: string;
       attachmentKey?: string;
       attachmentMime?: string;
       attachmentSize?: number;
       attachmentWidth?: number;
       attachmentHeight?: number;
+      durationSec?: number;
+      waveform?: number[];
+      replyToId?: string;
+      replyToText?: string;
+      replyToSender?: string;
+      initialStatus?: 'SENT' | 'DELIVERED' | 'READ';
     }
   ): Promise<SupportMessageModel> {
     const user = await this.ensureUserLoaded(userId);
@@ -1128,6 +1196,34 @@ class DataRepository {
 
     const msgType = options?.type || (senderRole === 'SYSTEM' ? 'system' : (options?.attachmentUrl ? 'image' : 'text'));
     const resolvedSenderId = options?.senderId || (senderRole === 'USER' ? user.id : 'admin');
+    const cleanWaveform = Array.isArray(options?.waveform)
+      ? options!.waveform.slice(0, 64).map((n) => Math.max(0.05, Math.min(1, Number(n) || 0.15)))
+      : undefined;
+    const cleanDuration = typeof options?.durationSec === 'number' && !isNaN(options.durationSec)
+      ? Math.max(0, Math.min(180, Number(options.durationSec.toFixed(2))))
+      : undefined;
+
+    let replyToId = options?.replyToId?.trim() || undefined;
+    let replyToText = options?.replyToText?.trim() || undefined;
+    let replyToSender = options?.replyToSender?.trim() || undefined;
+    if (replyToId && (!replyToText || !replyToSender)) {
+      const targetMsg = await this.getSupportMessageById(replyToId);
+      if (targetMsg && !targetMsg.isDeleted) {
+        if (!replyToSender) {
+          replyToSender = targetMsg.senderRole === 'ADMIN'
+            ? 'MathCity Support'
+            : (targetMsg.senderRole === 'SYSTEM' ? 'Tizim' : (user.displayName || user.username || 'Foydalanuvchi'));
+        }
+        if (!replyToText) {
+          if (targetMsg.type === 'voice') replyToText = '🎤 Ovozli xabar';
+          else if (targetMsg.type === 'image') replyToText = targetMsg.message ? `📷 ${targetMsg.message}` : '📷 Rasm';
+          else replyToText = targetMsg.message || targetMsg.text || '';
+          if (replyToText.length > 140) replyToText = `${replyToText.slice(0, 137)}...`;
+        }
+      }
+    }
+
+    const status = options?.initialStatus || 'SENT';
     const msg: SupportMessageModel = {
       id: `sm_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
       threadId: memThread.id,
@@ -1138,9 +1234,11 @@ class DataRepository {
       senderId: resolvedSenderId,
       message: cleanText,
       text: cleanText,
-      status: 'SENT',
+      status,
+      deliveredAt: status === 'DELIVERED' || status === 'READ' ? nowIso : undefined,
       createdAt: nowIso,
       type: msgType,
+      url: options?.attachmentUrl,
       imageUrl: options?.attachmentUrl,
       attachmentUrl: options?.attachmentUrl,
       attachmentKey: options?.attachmentKey,
@@ -1148,6 +1246,12 @@ class DataRepository {
       attachmentSize: options?.attachmentSize,
       attachmentWidth: options?.attachmentWidth,
       attachmentHeight: options?.attachmentHeight,
+      duration: cleanDuration,
+      durationSec: cleanDuration,
+      waveform: cleanWaveform,
+      replyToId,
+      replyToText,
+      replyToSender,
     };
 
     this.supportMessages.push(msg);
@@ -1200,7 +1304,13 @@ class DataRepository {
             attachmentSize: options?.attachmentSize ?? null,
             attachmentWidth: options?.attachmentWidth ?? null,
             attachmentHeight: options?.attachmentHeight ?? null,
-            status: 'SENT',
+            replyToId: replyToId || null,
+            replyToText: replyToText || null,
+            replyToSender: replyToSender || null,
+            durationSec: cleanDuration ?? null,
+            waveformJson: cleanWaveform ? JSON.stringify(cleanWaveform) : null,
+            deliveredAt: status === 'DELIVERED' || status === 'READ' ? nowDate : null,
+            status,
             createdAt: nowDate,
           },
         });
@@ -1220,34 +1330,49 @@ class DataRepository {
     if (isDatabaseHealthy()) {
       try {
         const m = await prisma.supportMessage.findUnique({ where: { id: messageId } });
-        if (m) {
-          const rawRole = (m.senderType || m.senderRole || 'USER').toUpperCase();
-          const role = (rawRole === 'ADMIN' ? 'ADMIN' : (rawRole === 'SYSTEM' ? 'SYSTEM' : 'USER')) as 'USER' | 'ADMIN' | 'SYSTEM';
-          const textVal = m.text ?? m.message ?? '';
-          const imgUrl = m.imageUrl
-            ? m.imageUrl.replace(/^http:\/\/(?!(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/|$))/i, 'https://')
-            : undefined;
-          return {
-            id: m.id,
-            threadId: m.threadId || undefined,
-            conversationId: m.threadId || undefined,
-            userId: m.userId,
-            senderRole: role,
-            senderType: role,
-            senderId: (m as any).senderId || undefined,
-            message: textVal,
-            text: textVal,
-            type: (m.type as any) || (imgUrl ? 'image' : 'text'),
-            imageUrl: imgUrl,
-            attachmentUrl: imgUrl,
-            status: (m.status as any) || 'SENT',
-            createdAt: m.createdAt.toISOString(),
-            readAt: m.readAt ? m.readAt.toISOString() : undefined,
-          };
+        if (m && !(m as any).isDeleted) {
+          return this.mapDbSupportMessage(m);
         }
       } catch (_) {}
     }
-    return this.supportMessages.find((m) => m.id === messageId);
+    return this.supportMessages.find((m) => m.id === messageId && !m.isDeleted);
+  }
+
+  async deleteSupportMessage(
+    messageId: string,
+    requesterRole: 'USER' | 'ADMIN',
+    requesterUserId?: string
+  ): Promise<{ deleted: boolean; messageId: string; userId: string; threadId?: string }> {
+    const existing = await this.getSupportMessageById(messageId);
+    if (!existing) {
+      throw new Error('Xabar topilmadi.');
+    }
+    if (requesterRole === 'USER') {
+      if (existing.userId !== requesterUserId || existing.senderRole !== 'USER') {
+        throw new Error('Ruxsat etilmadi: Faqat o‘zingiz yuborgan xabarni o‘chirishingiz mumkin.');
+      }
+    }
+
+    const now = new Date();
+    this.supportMessages = this.supportMessages.filter((m) => m.id !== existing.id);
+
+    if (isDatabaseHealthy()) {
+      try {
+        await prisma.supportMessage.update({
+          where: { id: existing.id },
+          data: { isDeleted: true, deletedAt: now },
+        });
+      } catch (_) {
+        await prisma.supportMessage.delete({ where: { id: existing.id } }).catch(() => {});
+      }
+    }
+
+    return {
+      deleted: true,
+      messageId: existing.id,
+      userId: existing.userId,
+      threadId: existing.threadId,
+    };
   }
 
   async getSupportMessages(userIdOrThreadId: string): Promise<SupportMessageModel[]> {
@@ -1263,39 +1388,15 @@ class DataRepository {
           orderBy: { createdAt: 'asc' },
         });
         for (const m of dbMsgs) {
-          const rawRole = (m.senderType || m.senderRole || 'USER').toUpperCase();
-          const role = (rawRole === 'ADMIN' ? 'ADMIN' : (rawRole === 'SYSTEM' ? 'SYSTEM' : 'USER')) as 'USER' | 'ADMIN' | 'SYSTEM';
-          const textVal = m.text ?? m.message ?? '';
-          const imgUrl = m.imageUrl
-            ? m.imageUrl.replace(/^http:\/\/(?!(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/|$))/i, 'https://')
-            : undefined;
-          const mapped: SupportMessageModel = {
-            id: m.id,
-            threadId: m.threadId || undefined,
-            conversationId: m.threadId || undefined,
-            userId: m.userId,
-            senderRole: role,
-            senderType: role,
-            senderId: (m as any).senderId || undefined,
-            message: textVal,
-            text: textVal,
-            type: (m.type as any) || (imgUrl ? 'image' : 'text'),
-            imageUrl: imgUrl,
-            attachmentUrl: imgUrl,
-            attachmentMime: m.attachmentMime || undefined,
-            attachmentSize: m.attachmentSize ?? undefined,
-            attachmentWidth: m.attachmentWidth ?? undefined,
-            attachmentHeight: m.attachmentHeight ?? undefined,
-            status: (m.status as any) || 'SENT',
-            createdAt: m.createdAt.toISOString(),
-            readAt: m.readAt ? m.readAt.toISOString() : undefined,
-          };
+          if ((m as any).isDeleted) continue;
+          const mapped = this.mapDbSupportMessage(m);
           map.set(mapped.id, mapped);
         }
       } catch (_) { }
     }
 
     for (const m of this.supportMessages) {
+      if (m.isDeleted) continue;
       if (m.userId === resolvedUserId || m.threadId === userIdOrThreadId) {
         if (!map.has(m.id)) {
           map.set(m.id, m);
@@ -1342,18 +1443,67 @@ class DataRepository {
     return msgs.filter((m) => m.senderRole !== 'USER' && !m.readAt && m.status !== 'READ').length;
   }
 
-  async markSupportMessagesRead(
+  async markSupportMessagesDelivered(
     userIdOrThreadId: string,
     senderRoleToMark: 'USER' | 'ADMIN'
-  ): Promise<{ markedCount: number; readAt: string }> {
+  ): Promise<{ markedCount: number; deliveredAt: string; deliveredIds: string[] }> {
     const resolvedUserId = await this.resolveSupportUserIdAsync(userIdOrThreadId);
     const now = new Date();
     const nowIso = now.toISOString();
     const rolesToMark = senderRoleToMark === 'USER' ? ['USER'] : ['ADMIN', 'SYSTEM'];
     let markedCount = 0;
+    const deliveredIds: string[] = [];
 
     for (const m of this.supportMessages) {
       if (
+        !m.isDeleted &&
+        (m.userId === resolvedUserId || m.threadId === userIdOrThreadId) &&
+        rolesToMark.includes(m.senderRole) &&
+        m.status === 'SENT'
+      ) {
+        m.status = 'DELIVERED';
+        m.deliveredAt = nowIso;
+        markedCount++;
+        deliveredIds.push(m.id);
+      }
+    }
+
+    if (isDatabaseHealthy()) {
+      const dbRoles =
+        senderRoleToMark === 'USER'
+          ? ['USER', 'user']
+          : ['ADMIN', 'SYSTEM', 'admin', 'system'];
+      try {
+        await prisma.supportMessage.updateMany({
+          where: {
+            AND: [
+              { OR: [{ userId: resolvedUserId }, { threadId: userIdOrThreadId }] },
+              { senderRole: { in: dbRoles } },
+              { status: 'SENT' },
+            ],
+          },
+          data: { status: 'DELIVERED', deliveredAt: now },
+        });
+      } catch (_) {}
+    }
+
+    return { markedCount, deliveredAt: nowIso, deliveredIds };
+  }
+
+  async markSupportMessagesRead(
+    userIdOrThreadId: string,
+    senderRoleToMark: 'USER' | 'ADMIN'
+  ): Promise<{ markedCount: number; readAt: string; readMessageIds: string[] }> {
+    const resolvedUserId = await this.resolveSupportUserIdAsync(userIdOrThreadId);
+    const now = new Date();
+    const nowIso = now.toISOString();
+    const rolesToMark = senderRoleToMark === 'USER' ? ['USER'] : ['ADMIN', 'SYSTEM'];
+    let markedCount = 0;
+    const readMessageIds: string[] = [];
+
+    for (const m of this.supportMessages) {
+      if (
+        !m.isDeleted &&
         (m.userId === resolvedUserId || m.threadId === userIdOrThreadId) &&
         rolesToMark.includes(m.senderRole) &&
         (!m.readAt || m.status !== 'READ')
@@ -1361,6 +1511,7 @@ class DataRepository {
         m.status = 'READ';
         m.readAt = nowIso;
         markedCount++;
+        readMessageIds.push(m.id);
       }
     }
 
@@ -1428,7 +1579,7 @@ class DataRepository {
       } catch (_) {}
     }
 
-    return { markedCount, readAt: nowIso };
+    return { markedCount, readAt: nowIso, readMessageIds };
   }
 
   async getAllSupportThreads(options?: { search?: string; filter?: string }): Promise<SupportThreadSummary[]> {
@@ -1457,28 +1608,9 @@ class DataRepository {
           orderBy: { createdAt: 'asc' },
         });
         for (const m of allDb) {
+          if ((m as any).isDeleted) continue;
           const list = threadMap.get(m.userId) || [];
-          const rawRole = (m.senderType || m.senderRole || 'USER').toUpperCase();
-          const role = (rawRole === 'ADMIN' ? 'ADMIN' : (rawRole === 'SYSTEM' ? 'SYSTEM' : 'USER')) as 'USER' | 'ADMIN' | 'SYSTEM';
-          const textVal = m.text ?? m.message ?? '';
-          const imgUrl = m.imageUrl
-            ? m.imageUrl.replace(/^http:\/\/(?!(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/|$))/i, 'https://')
-            : undefined;
-          list.push({
-            id: m.id,
-            threadId: m.threadId || threadMetaMap.get(m.userId)?.id,
-            userId: m.userId,
-            senderRole: role,
-            senderType: role,
-            message: textVal,
-            text: textVal,
-            type: (m.type as any) || (imgUrl ? 'image' : 'text'),
-            imageUrl: imgUrl,
-            attachmentUrl: imgUrl,
-            status: (m.status as any) || 'SENT',
-            createdAt: m.createdAt.toISOString(),
-            readAt: m.readAt ? m.readAt.toISOString() : undefined,
-          });
+          list.push(this.mapDbSupportMessage(m, threadMetaMap.get(m.userId)?.id));
           threadMap.set(m.userId, list);
         }
       } catch (_) { }
@@ -1498,6 +1630,7 @@ class DataRepository {
     }
 
     for (const m of this.supportMessages) {
+      if (m.isDeleted) continue;
       const list = threadMap.get(m.userId) || [];
       const existing = list.find((item) => item.id === m.id);
       if (!existing) {
@@ -1527,7 +1660,12 @@ class DataRepository {
 
       let lastPreview = '';
       if (lastMsg) {
-        if (lastMsg.type === 'image' || lastMsg.attachmentUrl || lastMsg.imageUrl) {
+        if (lastMsg.type === 'voice') {
+          const secs = Math.round(lastMsg.durationSec || lastMsg.duration || 0);
+          const mins = Math.floor(secs / 60);
+          const rem = String(secs % 60).padStart(2, '0');
+          lastPreview = secs > 0 ? `🎤 Ovozli xabar (${mins}:${rem})` : '🎤 Ovozli xabar';
+        } else if (lastMsg.type === 'image' || lastMsg.attachmentUrl || lastMsg.imageUrl) {
           lastPreview = lastMsg.message ? `📷 ${lastMsg.message}` : '📷 Rasm';
         } else {
           lastPreview = lastMsg.message || lastMsg.text || '';
@@ -1556,6 +1694,7 @@ class DataRepository {
         status: meta?.status || 'OPEN',
         lastMessage: lastPreview,
         lastMessageAt: lastMsg ? lastMsg.createdAt : (meta?.lastMessageAt || new Date().toISOString()),
+        lastActiveAt: user?.lastActiveAt || (lastMsg ? lastMsg.createdAt : undefined),
       });
     }
 
@@ -2157,32 +2296,9 @@ class DataRepository {
         }
         const dbMsgs = await prisma.supportMessage.findMany({ orderBy: { createdAt: 'asc' } });
         for (const m of dbMsgs) {
+          if ((m as any).isDeleted) continue;
           if (!this.supportMessages.some((existing) => existing.id === m.id)) {
-            const rawRole = (m.senderType || m.senderRole || 'USER').toUpperCase();
-            const role = (rawRole === 'ADMIN' ? 'ADMIN' : (rawRole === 'SYSTEM' ? 'SYSTEM' : 'USER')) as 'USER' | 'ADMIN' | 'SYSTEM';
-            const textVal = m.text ?? m.message ?? '';
-            const imgUrl = m.imageUrl
-            ? m.imageUrl.replace(/^http:\/\/(?!(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/|$))/i, 'https://')
-            : undefined;
-            this.supportMessages.push({
-              id: m.id,
-              threadId: m.threadId || undefined,
-              userId: m.userId,
-              senderRole: role,
-              senderType: role,
-              message: textVal,
-              text: textVal,
-              type: (m.type as any) || (imgUrl ? 'image' : 'text'),
-              imageUrl: imgUrl,
-              attachmentUrl: imgUrl,
-              attachmentMime: m.attachmentMime || undefined,
-              attachmentSize: m.attachmentSize ?? undefined,
-              attachmentWidth: m.attachmentWidth ?? undefined,
-              attachmentHeight: m.attachmentHeight ?? undefined,
-              status: (m.status as any) || 'SENT',
-              createdAt: m.createdAt.toISOString(),
-              readAt: m.readAt ? m.readAt.toISOString() : undefined,
-            });
+            this.supportMessages.push(this.mapDbSupportMessage(m));
           }
         }
       } catch (e: any) {

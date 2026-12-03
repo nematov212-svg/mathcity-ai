@@ -49,8 +49,42 @@ void main() {
     expect(find.text('Rahmat!'), findsOneWidget);
     expect(find.text('Xabaringizni yozing...'), findsOneWidget);
     expect(find.byIcon(Icons.add_photo_alternate_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.emoji_emotions_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.mic_rounded), findsOneWidget);
     expect(find.byIcon(Icons.send_rounded), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  test('SupportMessageItem.fromJson parses voice, waveform, reply quote and DELIVERED status', () {
+    final voiceItem = SupportMessageItem.fromJson({
+      'id': 'msg_voice_1',
+      'senderRole': 'ADMIN',
+      'senderName': 'MathCity Support',
+      'text': 'Ovozli javob',
+      'type': 'voice',
+      'url': '/api/media/files/sample.webm',
+      'duration': 14,
+      'waveform': [20, 80, 50, 100],
+      'replyToId': 'msg_user_1',
+      'replyToText': '5 ga 6 ni qosh',
+      'replyToSender': 'Ali',
+      'deliveredAt': '2026-12-03T12:00:00.000Z',
+      'createdAt': '2026-12-03T12:00:00.000Z',
+    });
+
+    expect(voiceItem.id, 'msg_voice_1');
+    expect(voiceItem.isAdmin, isTrue);
+    expect(voiceItem.isVoice, isTrue);
+    expect(voiceItem.type, 'voice');
+    expect(voiceItem.attachmentUrl, '/api/media/files/sample.webm');
+    expect(voiceItem.hasAttachment, isTrue);
+    expect(voiceItem.durationSec, 14);
+    expect(voiceItem.waveform, hasLength(4));
+    expect(voiceItem.waveform.every((v) => v >= 0.0 && v <= 1.0), isTrue);
+    expect(voiceItem.replyToId, 'msg_user_1');
+    expect(voiceItem.replyToText, '5 ga 6 ni qosh');
+    expect(voiceItem.replyToSender, 'Ali');
+    expect(voiceItem.status, 'DELIVERED');
   });
 }
 
