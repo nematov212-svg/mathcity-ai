@@ -69,15 +69,19 @@ class HouseGameScene {
     this.camera = new THREE.PerspectiveCamera(42, this.width / this.height, 0.5, 160);
     this.setCameraInitialPosition();
 
-    // 4. Renderer with soft shadows (capped at 2x pixel ratio for smooth 60fps)
+    // 4. Renderer with soft shadows & automatic low-end device pixelRatio scaling
+    const isLowPowerDevice = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) ||
+      /Android.*(SM-A1|SM-J|Redmi 9|Redmi A|Go)/i.test(navigator.userAgent || '');
+    this.isLowEndMode = Boolean(isLowPowerDevice);
+    this.gltfCache = new Map();
     this.renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: !this.isLowEndMode,
       alpha: false,
-      powerPreference: 'high-performance',
+      powerPreference: this.isLowEndMode ? 'low-power' : 'high-performance',
     });
     this.renderer.setSize(this.width, this.height);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    this.renderer.shadowMap.enabled = true;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isLowEndMode ? 1.25 : 2));
+    this.renderer.shadowMap.enabled = !this.isLowEndMode;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     if (this.container) {
       this.container.innerHTML = '';
@@ -841,15 +845,58 @@ class HouseGameScene {
 
   addPlacedItemToScene(item, animate = true) {
     if (!window.itemBuilder) return;
-    const meshGroup = window.itemBuilder.buildItemMesh(item.itemId, { color: item.color });
-    meshGroup.userData = { ...item };
+    const holder = new THREE.Group();
+    const fallbackGroup = window.itemBuilder.buildItemMesh(item.itemId, { color: item.color });
+    holder.add(fallbackGroup);
+    holder.userData = { ...item };
 
     const worldPos = this.cellToWorld(item.cellX || 6, item.cellY || 6);
-    meshGroup.position.set(worldPos.x, 0, worldPos.z);
-    meshGroup.rotation.y = ((item.rotation || 0) * Math.PI) / 180;
+    const adminPosX = Number(item.posX || 0);
+    const adminPosY = Number(item.posY || 0);
+    const adminPosZ = Number(item.posZ || 0);
+    const adminScale = Number(item.scale || 1.0) || 1.0;
+    const adminRotX = ((Number(item.rotX || 0)) * Math.PI) / 180;
+    const adminRotY = (((Number(item.rotation || 0) + Number(item.rotY || 0))) * Math.PI) / 180;
+    const adminRotZ = ((Number(item.rotZ || 0)) * Math.PI) / 180;
+
+    holder.position.set(worldPos.x + adminPosX, adminPosY, worldPos.z + adminPosZ);
+    holder.rotation.set(adminRotX, adminRotY, adminRotZ);
+
+    // Try loading custom admin-uploaded .glb/.gltf (LOD variant first on low-end devices)
+    const targetModelUrl = (this.isLowEndMode && item.modelLodUrl) ? item.modelLodUrl : item.modelUrl;
+    if (targetModelUrl && THREE.GLTFLoader) {
+      const attachGltf = (sceneObj) => {
+        const cloned = sceneObj.clone(true);
+        const box = new THREE.Box3().setFromObject(cloned);
+        const size = new THREE.Vector3();
+        box.getSize(size);
+        const maxDim = Math.max(size.x, size.y, size.z) || 1;
+        const norm = 1.6 / maxDim;
+        cloned.scale.setScalar(norm);
+        while (holder.children.length > 0) holder.remove(holder.children[0]);
+        holder.add(cloned);
+      };
+
+      if (this.gltfCache && this.gltfCache.has(targetModelUrl)) {
+        attachGltf(this.gltfCache.get(targetModelUrl));
+      } else {
+        const loader = new THREE.GLTFLoader();
+        loader.load(
+          targetModelUrl,
+          (gltf) => {
+            if (gltf && gltf.scene) {
+              if (this.gltfCache) this.gltfCache.set(targetModelUrl, gltf.scene);
+              attachGltf(gltf.scene);
+            }
+          },
+          undefined,
+          () => {} // keep procedural fallback mesh safely on network failure
+        );
+      }
+    }
 
     if (animate) {
-      meshGroup.scale.set(0.01, 0.01, 0.01);
+      holder.scale.set(0.01, 0.01, 0.01);
       const startTime = performance.now();
       const duration = 450;
       const animatePop = (now) => {
@@ -857,19 +904,21 @@ class HouseGameScene {
         const progress = Math.min(1.0, elapsed / duration);
         const c1 = 1.70158;
         const c3 = c1 + 1;
-        const scale = 1 + c3 * Math.pow(progress - 1, 3) + c1 * Math.pow(progress - 1, 2);
-        meshGroup.scale.set(scale, scale, scale);
+        const popScale = adminScale * (1 + c3 * Math.pow(progress - 1, 3) + c1 * Math.pow(progress - 1, 2));
+        holder.scale.setScalar(popScale);
         if (progress < 1.0) {
           requestAnimationFrame(animatePop);
         } else {
-          meshGroup.scale.set(1, 1, 1);
+          holder.scale.setScalar(adminScale);
         }
       };
       requestAnimationFrame(animatePop);
+    } else {
+      holder.scale.setScalar(adminScale);
     }
 
-    this.scene.add(meshGroup);
-    this.placedMeshMap.set(item.instanceId, meshGroup);
+    this.scene.add(holder);
+    this.placedMeshMap.set(item.instanceId || `placed_${item.itemId}`, holder);
   }
 
   removeItemFromScene(instanceId) {
