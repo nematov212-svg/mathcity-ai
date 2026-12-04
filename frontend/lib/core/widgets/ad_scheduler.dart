@@ -2,13 +2,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'ad_platform_bridge.dart';
 import 'announcement_popup.dart';
 
-/// Tracks in-session, daily, active-time, priority, and route-aware ad eligibility.
+/// Tracks in-session, daily, total, active-time, gap, priority, dismiss, and route-aware ad eligibility.
 class AdSessionScheduler {
   int activeElapsedSeconds = 0;
   bool isPaused = false;
   bool isPopupShowing = false;
 
   final Map<String, int> _lastShownElapsed = <String, int>{};
+  final Set<String> _dismissedAdIds = <String>{};
+  int? _lastAnyAdShownElapsed;
 
   static const List<String> _learningRouteSegments = <String>[
     '/exercise',
@@ -43,6 +45,24 @@ class AdSessionScheduler {
     activeElapsedSeconds += seconds;
   }
 
+  /// Resets current app-open session counters (e.g. cold start or resume after background timeout).
+  void resetSession() {
+    activeElapsedSeconds = 0;
+    _lastShownElapsed.clear();
+    _dismissedAdIds.clear();
+    _lastAnyAdShownElapsed = null;
+    clearInMemorySessionStorage();
+  }
+
+  /// Marks an ad manually closed/dismissed during the current open session.
+  void markDismissed(String adId) {
+    if (adId.isNotEmpty) {
+      _dismissedAdIds.add(adId);
+    }
+  }
+
+  bool isDismissedInSession(String adId) => _dismissedAdIds.contains(adId);
+
   String _sessionCountKey(String userId, String adId) =>
       'mc_ad_sess_${userId}_$adId';
 
@@ -51,6 +71,9 @@ class AdSessionScheduler {
 
   String _dailyKey(String dateStr, String userId, String adId) =>
       'mc_ad_day_${dateStr}_${userId}_$adId';
+
+  String _totalKey(String userId, String adId) =>
+      'mc_ad_tot_${userId}_$adId';
 
   int getSessionShowCount(String userId, String adId) {
     final raw = readSessionStorage(_sessionCountKey(userId, adId));
@@ -69,8 +92,13 @@ class AdSessionScheduler {
     return parsed;
   }
 
-  int getDailyShowCount(SharedPreferences prefs, String dateStr, String userId, String adId) {
+  int getDailyShowCount(
+      SharedPreferences prefs, String dateStr, String userId, String adId) {
     return prefs.getInt(_dailyKey(dateStr, userId, adId)) ?? 0;
+  }
+
+  int getTotalShowCount(SharedPreferences prefs, String userId, String adId) {
+    return prefs.getInt(_totalKey(userId, adId)) ?? 0;
   }
 
   Future<void> markAdShown({
@@ -83,6 +111,7 @@ class AdSessionScheduler {
     writeSessionStorage(_sessionCountKey(userId, ad.id), '$nextSess');
 
     _lastShownElapsed[ad.id] = activeElapsedSeconds;
+    _lastAnyAdShownElapsed = activeElapsedSeconds;
     writeSessionStorage(
       _sessionLastElapsedKey(userId, ad.id),
       '$activeElapsedSeconds',
@@ -91,9 +120,30 @@ class AdSessionScheduler {
     final nextDaily = getDailyShowCount(prefs, dateStr, userId, ad.id) + 1;
     await prefs.setInt(_dailyKey(dateStr, userId, ad.id), nextDaily);
 
+    final nextTotal = getTotalShowCount(prefs, userId, ad.id) + 1;
+    await prefs.setInt(_totalKey(userId, ad.id), nextTotal);
+
     if (ad.frequency == 'once' && ad.maxShowsPerSession <= 1) {
       await prefs.setBool('announcement_viewed_${ad.id}', true);
     }
+  }
+
+  bool _matchesAudience(
+    String audience, {
+    required bool isUserPro,
+    required bool isUserMax,
+    required bool isUserKid,
+    bool? isUserNew,
+  }) {
+    final aud = audience.trim().toLowerCase();
+    if (aud.isEmpty || aud == 'all') return true;
+    if (aud == 'free_users') return !isUserPro && !isUserMax;
+    if (aud == 'pro_users') return isUserPro && !isUserMax;
+    if (aud == 'max_users') return isUserMax;
+    if (aud == 'kids') return isUserKid;
+    if (aud == 'other') return !isUserKid;
+    if (aud.startsWith('new_users') && isUserNew != null) return isUserNew;
+    return true;
   }
 
   /// Selects the single highest-priority ad eligible to display right now,
@@ -105,6 +155,9 @@ class AdSessionScheduler {
     required SharedPreferences prefs,
     required String dateStr,
     String? currentRoute,
+    bool isUserMax = false,
+    bool isUserKid = true,
+    bool? isUserNew,
   }) {
     if (isPopupShowing || isPaused) return null;
     if (isProtectedLearningRoute(currentRoute)) return null;
@@ -118,8 +171,20 @@ class AdSessionScheduler {
       });
 
     for (final ad in sorted) {
-      if (ad.audience == 'pro_users' && !isUserPro) continue;
-      if (ad.audience == 'free_users' && isUserPro) continue;
+      if (ad.isDraft) continue;
+      if (!_matchesAudience(
+        ad.audience,
+        isUserPro: isUserPro,
+        isUserMax: isUserMax,
+        isUserKid: isUserKid,
+        isUserNew: isUserNew,
+      )) {
+        continue;
+      }
+
+      if (_dismissedAdIds.contains(ad.id)) {
+        continue;
+      }
 
       if (ad.frequency == 'once' &&
           ad.maxShowsPerSession <= 1 &&
@@ -139,6 +204,27 @@ class AdSessionScheduler {
         }
       }
 
+      if (ad.totalLimit != null && ad.totalLimit! > 0) {
+        final totShows = getTotalShowCount(prefs, userId, ad.id);
+        if (totShows >= ad.totalLimit!) {
+          continue;
+        }
+      }
+
+      // Enforce gap between any two ad displays inside the same session.
+      if (_lastAnyAdShownElapsed != null && ad.sessionGapSec > 0 && sessShows > 0) {
+        if ((activeElapsedSeconds - _lastAnyAdShownElapsed!) < ad.sessionGapSec) {
+          continue;
+        }
+      } else if (_lastAnyAdShownElapsed != null &&
+          ad.sessionGapSec > 0 &&
+          sessShows == 0) {
+        if ((activeElapsedSeconds - _lastAnyAdShownElapsed!) <
+            ad.sessionGapSec) {
+          continue;
+        }
+      }
+
       if (sessShows == 0) {
         if (activeElapsedSeconds >= ad.delaySeconds) {
           return ad;
@@ -146,8 +232,10 @@ class AdSessionScheduler {
       } else {
         final lastElapsed = getLastShownActiveSeconds(userId, ad.id);
         final repeatSec = ad.repeatIntervalMinutes * 60;
+        final gapSec = ad.sessionGapSec;
+        final requiredWait = gapSec > 0 && gapSec < repeatSec ? gapSec : repeatSec;
         if (lastElapsed != null &&
-            (activeElapsedSeconds - lastElapsed) >= repeatSec) {
+            (activeElapsedSeconds - lastElapsed) >= requiredWait) {
           return ad;
         }
       }

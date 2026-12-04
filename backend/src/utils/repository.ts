@@ -299,6 +299,9 @@ export type AnnouncementType =
   | 'info'
   | 'URGENT_ANNOUNCEMENT'
   | 'SPECIAL_OFFER'
+  | 'COMPETITION'
+  | 'NEWS'
+  | 'WARNING'
   | 'ANNOUNCEMENT'
   | 'AD';
 
@@ -318,6 +321,7 @@ export interface AnnouncementModel {
   id: string;
   title: string;
   text: string;
+  body?: string;
   imageUrl?: string;
   buttonText: string;
   buttonAction: string; // e.g. '/kids/leaderboard', '/kids/pro', 'url:https://...'
@@ -331,13 +335,25 @@ export interface AnnouncementModel {
   autoCloseSeconds: number; // default 5, 0 = no auto close
   showDelaySeconds: number; // 0 = immediate, 300 = 5 min
   delaySeconds: number; // alias
-  audience: 'all' | 'new_users_within_days:3' | 'new_users_within_days:7' | 'new_users' | 'free_users' | 'pro_users';
+  audience:
+    | 'all'
+    | 'new_users_within_days:3'
+    | 'new_users_within_days:7'
+    | 'new_users'
+    | 'free_users'
+    | 'pro_users'
+    | 'max_users'
+    | 'kids'
+    | 'other';
   frequency: 'once' | 'every_open' | 'once_per_day' | 'once_per_session' | 'always';
   showCloseButton?: boolean;
   maxShowsPerSession?: number;
+  sessionGapSec?: number;
   repeatIntervalMinutes?: number;
   maxDailyShows?: number | null;
-  animationType?: 'bottom_sheet' | 'zoom' | 'top_slide';
+  totalLimit?: number | null;
+  isDraft?: boolean;
+  animationType?: string;
   views: number;
   clicks: number;
   discountPercent?: number; // e.g. 30
@@ -2332,9 +2348,12 @@ class DataRepository {
             frequency: (row.frequency as any) || 'every_open',
             showCloseButton: row.showCloseButton !== false,
             maxShowsPerSession: row.maxShowsPerSession ?? 2,
+            sessionGapSec: row.sessionGapSec ?? row.design?.sessionGapSec ?? 30,
             repeatIntervalMinutes: row.repeatIntervalMinutes ?? 15,
             maxDailyShows: row.maxDailyShows ?? null,
-            animationType: (row.animationType as any) || 'zoom',
+            totalLimit: row.totalLimit ?? row.design?.totalLimit ?? null,
+            isDraft: row.isDraft === true,
+            animationType: row.animationType || 'zoom',
             views: row.views ?? 0,
             clicks: row.clicks ?? 0,
             discountPercent: row.discountPercent ?? undefined,
@@ -3771,11 +3790,59 @@ class DataRepository {
   }
 
   // --- Announcements & Advertisements Management ---
-  getAllAnnouncements(): AnnouncementModel[] {
-    return [...this.announcements];
+  serializeAnnouncement(a: AnnouncementModel): AnnouncementModel & Record<string, any> {
+    const d = a.design || {};
+    const bgImg = d.backgroundImage || (d.background?.imageUrl ? { url: d.background.imageUrl } : undefined);
+    const delaySec = a.showDelaySeconds ?? a.delaySeconds ?? 0;
+    const autoCloseSec = a.autoCloseSeconds ?? 0;
+    const views = a.views ?? 0;
+    const clicks = a.clicks ?? 0;
+    const ctrPercent = views > 0 ? Number(((clicks / views) * 100).toFixed(1)) : 0;
+    return {
+      ...a,
+      body: a.body || a.text,
+      layout: d.layout || 'popup',
+      theme: d.theme || d.background?.value || 'theme-neon',
+      backgroundImageUrl: bgImg?.url || a.imageUrl || null,
+      backgroundImage: bgImg || null,
+      textColors: d.textColors || null,
+      effects: Array.isArray(d.effects) ? d.effects : [],
+      animations: d.animations || { enter: a.animationType || 'zoom', button: 'none', background: 'none', speedMs: 420, delayMs: 0 },
+      timer: d.timer || { enabled: Boolean(d.showTimer), mode: 'user_duration', durationDays: 7, label: 'Taklif tugashiga qoldi:' },
+      price: d.price || {
+        show: Boolean(d.livePricing || a.type === 'SPECIAL_OFFER' || a.type === 'special_offer'),
+        discountPercent: a.discountPercent ?? 30,
+        newPrice: a.discountPrice ?? 20300,
+        oldPrice: a.originalPrice ?? 29000,
+        livePricing: Boolean(d.livePricing),
+      },
+      buttons: Array.isArray(d.buttons) && d.buttons.length > 0
+        ? d.buttons
+        : [{ text: a.buttonText || 'Batafsil', route: a.buttonRoute || a.buttonAction || '/kids/home', style: 'gradient', action: 'navigate' }],
+      targeting: a.audience || d.audience || 'all',
+      delaySec,
+      autoCloseSec,
+      sessionGapSec: a.sessionGapSec ?? d.sessionGapSec ?? 30,
+      dailyLimit: a.maxDailyShows ?? null,
+      totalLimit: a.totalLimit ?? d.totalLimit ?? null,
+      startsAt: a.startAt || a.startDate,
+      endsAt: a.endAt || a.endDate || null,
+      isDraft: Boolean(a.isDraft),
+      ctrPercent,
+    };
   }
 
-  getActiveAnnouncements(userOrCreatedAt?: UserAccount | string, userCreatedAt?: string): AnnouncementModel[] {
+  getAllAnnouncements(): AnnouncementModel[] {
+    return this.announcements
+      .map((a) => this.serializeAnnouncement(a))
+      .sort((a, b) => (b.priority || 0) - (a.priority || 0));
+  }
+
+  getActiveAnnouncements(
+    userOrCreatedAt?: UserAccount | string,
+    userCreatedAt?: string,
+    userPlanOverride?: string
+  ): AnnouncementModel[] {
     const now = Date.now();
     const user = typeof userOrCreatedAt === 'object' && userOrCreatedAt !== null ? userOrCreatedAt : undefined;
     const effectiveCreatedAt = user?.createdAt || (typeof userOrCreatedAt === 'string' ? userOrCreatedAt : userCreatedAt);
@@ -3788,7 +3855,13 @@ class DataRepository {
 
     return this.announcements
       .filter((a) => {
-        if (!a.isActive) return false;
+        if (!a.isActive || a.isDraft) return false;
+
+        // Enforce total impression cap
+        const totalCap = a.totalLimit ?? a.design?.totalLimit;
+        if (typeof totalCap === 'number' && totalCap > 0 && (a.views || 0) >= totalCap) {
+          return false;
+        }
 
         // Hide if dismissed by user within the last 24 hours
         if (user && this.isAnnouncementDismissedByUser(user.id, a.id, now)) {
@@ -3806,18 +3879,33 @@ class DataRepository {
           if (!isNaN(end) && now > end) return false;
         }
 
-        // Audience targeting (all | free_users | pro_users | new_users*)
+        // Exact countdown timer auto-hide on expiration
+        const timerCfg = a.design?.timer;
+        if ((timerCfg?.enabled || timerCfg?.show) && timerCfg?.mode === 'exact' && timerCfg?.endAt) {
+          const timerEnd = new Date(timerCfg.endAt).getTime();
+          if (!isNaN(timerEnd) && now > timerEnd) return false;
+        }
+
+        // Audience targeting (all | free_users | pro_users | max_users | kids | other | new_users*)
         const audience = (a.audience || a.design?.audience || 'all') as string;
-        const userIsPro = !!user && (
-          user.subscription?.status === 'PRO_ACTIVE' ||
-          user.plan === 'PRO' ||
-          user.plan === 'MAX'
-        );
+        const resolvedPlan = (user ? this.getUserPlan(user) : (userPlanOverride || 'FREE')).toUpperCase();
+        const userIsPro = resolvedPlan === 'PRO' || resolvedPlan === 'MAX';
+        const userIsMax = resolvedPlan === 'MAX';
+        const userIsKid = !user || user.mode === 'KIDS' || (typeof user.age === 'number' && user.age <= 12);
 
         if (audience === 'free_users' && userIsPro) {
           return false;
         }
         if (audience === 'pro_users' && !userIsPro) {
+          return false;
+        }
+        if (audience === 'max_users' && !userIsMax) {
+          return false;
+        }
+        if (audience === 'kids' && !userIsKid) {
+          return false;
+        }
+        if (audience === 'other' && userIsKid) {
           return false;
         }
         if (audience === 'new_users' || audience.startsWith('new_users_within_days:')) {
@@ -3846,9 +3934,10 @@ class DataRepository {
         return true;
       })
       .map((a) => {
-        if (a.type === 'urgent' || a.type === 'URGENT_ANNOUNCEMENT') {
+        const serialized = this.serializeAnnouncement(a);
+        if (a.type === 'urgent' || a.type === 'URGENT_ANNOUNCEMENT' || a.type === 'COMPETITION') {
           return {
-            ...a,
+            ...serialized,
             rewards: contest.prizes,
             competitionStartDate: contest.startDate,
             competitionTotalDays: contest.durationDays,
@@ -3857,13 +3946,13 @@ class DataRepository {
         }
         if (a.type === 'special_offer' || a.type === 'SPECIAL_OFFER') {
           return {
-            ...a,
+            ...serialized,
             discountPercent: a.discountPercent ?? 30,
             discountPrice: a.discountPrice ?? 20300,
             originalPrice: a.originalPrice ?? 29000,
           };
         }
-        return a;
+        return serialized;
       })
       .sort((a, b) => (b.priority || 0) - (a.priority || 0));
   }
@@ -3955,6 +4044,7 @@ class DataRepository {
   }
 
   private async persistAnnouncementToDb(item: AnnouncementModel): Promise<void> {
+    if (!isDatabaseHealthy()) return;
     try {
       const startAtDate = item.startAt || item.startDate ? new Date(item.startAt || item.startDate) : new Date();
       const endAtDate = item.endAt || item.endDate ? new Date((item.endAt || item.endDate) as string) : null;
@@ -3978,6 +4068,9 @@ class DataRepository {
           maxShowsPerSession: item.maxShowsPerSession ?? 2,
           repeatIntervalMinutes: item.repeatIntervalMinutes ?? 15,
           maxDailyShows: item.maxDailyShows ?? null,
+          totalLimit: item.totalLimit ?? null,
+          sessionGapSec: item.sessionGapSec ?? 30,
+          isDraft: item.isDraft === true,
           animationType: item.animationType || 'zoom',
           views: item.views ?? 0,
           clicks: item.clicks ?? 0,
@@ -4006,6 +4099,9 @@ class DataRepository {
           maxShowsPerSession: item.maxShowsPerSession ?? 2,
           repeatIntervalMinutes: item.repeatIntervalMinutes ?? 15,
           maxDailyShows: item.maxDailyShows ?? null,
+          totalLimit: item.totalLimit ?? null,
+          sessionGapSec: item.sessionGapSec ?? 30,
+          isDraft: item.isDraft === true,
           animationType: item.animationType || 'zoom',
           views: item.views ?? 0,
           clicks: item.clicks ?? 0,
@@ -4035,7 +4131,8 @@ class DataRepository {
     const item: AnnouncementModel = {
       id,
       title: data.title || 'E‘lon',
-      text: data.text || '',
+      text: data.text || data.body || '',
+      body: data.body || data.text || '',
       imageUrl: data.imageUrl,
       buttonText: data.buttonText || 'Batafsil',
       buttonAction: btnAct,
@@ -4053,22 +4150,25 @@ class DataRepository {
       frequency: data.frequency || 'every_open',
       showCloseButton: data.showCloseButton !== false,
       maxShowsPerSession: typeof data.maxShowsPerSession === 'number' ? Math.max(1, data.maxShowsPerSession) : 2,
+      sessionGapSec: typeof data.sessionGapSec === 'number' ? Math.max(0, data.sessionGapSec) : 30,
       repeatIntervalMinutes: typeof data.repeatIntervalMinutes === 'number' ? Math.max(1, data.repeatIntervalMinutes) : 15,
       maxDailyShows: data.maxDailyShows ?? null,
+      totalLimit: data.totalLimit ?? null,
+      isDraft: Boolean(data.isDraft),
       animationType: data.animationType || 'zoom',
       views: typeof data.views === 'number' ? data.views : 0,
       clicks: typeof data.clicks === 'number' ? data.clicks : 0,
       discountPercent: data.discountPercent,
       discountPrice: data.discountPrice,
       originalPrice: data.originalPrice,
-      isActive: data.isActive !== false,
+      isActive: data.isDraft ? false : data.isActive !== false,
       createdAt: now,
       updatedAt: now,
       design: data.design,
     };
     this.announcements.unshift(item);
     void this.persistAnnouncementToDb(item);
-    return item;
+    return this.serializeAnnouncement(item);
   }
 
   updateAnnouncement(id: string, data: Partial<AnnouncementModel>): AnnouncementModel {
@@ -4084,6 +4184,8 @@ class DataRepository {
     const updated: AnnouncementModel = {
       ...current,
       ...data,
+      text: data.text !== undefined ? data.text : (data.body !== undefined ? data.body : current.text),
+      body: data.body !== undefined ? data.body : (data.text !== undefined ? data.text : current.body || current.text),
       buttonAction: btnAct,
       buttonRoute: btnAct,
       startAt: data.startAt || data.startDate || current.startAt || current.startDate,
@@ -4094,24 +4196,46 @@ class DataRepository {
       delaySeconds: delay,
       showCloseButton: data.showCloseButton !== undefined ? data.showCloseButton !== false : (current.showCloseButton !== false),
       maxShowsPerSession: data.maxShowsPerSession !== undefined ? Math.max(1, data.maxShowsPerSession) : (current.maxShowsPerSession ?? 2),
+      sessionGapSec: data.sessionGapSec !== undefined ? Math.max(0, data.sessionGapSec) : (current.sessionGapSec ?? 30),
       repeatIntervalMinutes: data.repeatIntervalMinutes !== undefined ? Math.max(1, data.repeatIntervalMinutes) : (current.repeatIntervalMinutes ?? 15),
       maxDailyShows: data.maxDailyShows !== undefined ? data.maxDailyShows : (current.maxDailyShows ?? null),
+      totalLimit: data.totalLimit !== undefined ? data.totalLimit : (current.totalLimit ?? null),
+      isDraft: data.isDraft !== undefined ? Boolean(data.isDraft) : Boolean(current.isDraft),
+      isActive: data.isDraft ? false : (data.isActive !== undefined ? data.isActive !== false : current.isActive),
       animationType: data.animationType || current.animationType || 'zoom',
       id: current.id,
       updatedAt: new Date().toISOString(),
     };
     this.announcements[index] = updated;
     void this.persistAnnouncementToDb(updated);
-    return updated;
+    return this.serializeAnnouncement(updated);
+  }
+
+  reorderAnnouncements(orderedIds: string[]): AnnouncementModel[] {
+    if (!Array.isArray(orderedIds) || orderedIds.length === 0) {
+      return this.getAllAnnouncements();
+    }
+    const base = orderedIds.length * 10 + 10;
+    orderedIds.forEach((id, idx) => {
+      const target = this.announcements.find((a) => a.id === id);
+      if (target) {
+        target.priority = Math.max(1, base - idx * 10);
+        target.updatedAt = new Date().toISOString();
+        void this.persistAnnouncementToDb(target);
+      }
+    });
+    return this.getAllAnnouncements();
   }
 
   deleteAnnouncement(id: string): boolean {
     const index = this.announcements.findIndex((a) => a.id === id);
     if (index === -1) return false;
     this.announcements.splice(index, 1);
-    const model = (prisma as any).announcement;
-    if (model && typeof model.delete === 'function') {
-      void model.delete({ where: { id } }).catch(() => {});
+    if (isDatabaseHealthy()) {
+      const model = (prisma as any).announcement;
+      if (model && typeof model.delete === 'function') {
+        void model.delete({ where: { id } }).catch(() => {});
+      }
     }
     return true;
   }
@@ -4121,11 +4245,13 @@ class DataRepository {
     if (!item) return false;
     item.views = (item.views || 0) + 1;
     item.updatedAt = new Date().toISOString();
-    const model = (prisma as any).announcement;
-    if (model && typeof model.update === 'function') {
-      void model
-        .update({ where: { id }, data: { views: { increment: 1 } } })
-        .catch(() => this.persistAnnouncementToDb(item));
+    if (isDatabaseHealthy()) {
+      const model = (prisma as any).announcement;
+      if (model && typeof model.update === 'function') {
+        void model
+          .update({ where: { id }, data: { views: { increment: 1 } } })
+          .catch(() => this.persistAnnouncementToDb(item));
+      }
     }
     return true;
   }
@@ -4135,11 +4261,13 @@ class DataRepository {
     if (!item) return false;
     item.clicks = (item.clicks || 0) + 1;
     item.updatedAt = new Date().toISOString();
-    const model = (prisma as any).announcement;
-    if (model && typeof model.update === 'function') {
-      void model
-        .update({ where: { id }, data: { clicks: { increment: 1 } } })
-        .catch(() => this.persistAnnouncementToDb(item));
+    if (isDatabaseHealthy()) {
+      const model = (prisma as any).announcement;
+      if (model && typeof model.update === 'function') {
+        void model
+          .update({ where: { id }, data: { clicks: { increment: 1 } } })
+          .catch(() => this.persistAnnouncementToDb(item));
+      }
     }
     return true;
   }

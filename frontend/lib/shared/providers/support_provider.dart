@@ -9,6 +9,7 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 import '../../app/router.dart';
 import '../../core/network/api_client.dart';
 import '../../core/storage/storage_service.dart';
+import '../../core/widgets/popup_manager.dart';
 import 'student_provider.dart';
 
 /// Global scaffold messenger key used to surface real-time support reply
@@ -186,6 +187,11 @@ class SupportUnreadNotifier extends StateNotifier<SupportUnreadState> {
 
       if (type == 'auth_ok' || type == 'authenticated') {
         if (mounted) state = state.copyWith(isConnected: true);
+        return;
+      }
+
+      if (type == 'ads:updated') {
+        unawaited(PopupManager.forceRefreshAndEvaluate());
         return;
       }
 

@@ -3673,7 +3673,135 @@ adminRouter.get('/unrecognized-queries', adminAuth, (req: Request, res: Response
 // ---------------------------------------------------------------------------
 // 8. ANNOUNCEMENTS & ADVERTISEMENTS MANAGEMENT
 // ---------------------------------------------------------------------------
-adminRouter.get('/announcements', adminAuth, (_req: Request, res: Response) => {
+function normalizeAdminAdInput(raw: Record<string, any>) {
+  const textVal = raw.text ?? raw.body;
+  const delayRaw = raw.delaySeconds ?? raw.showDelaySeconds ?? raw.delaySec;
+  const autoCloseRaw = raw.autoCloseSeconds ?? raw.autoCloseSec;
+  const maxDailyRaw = raw.maxDailyShows ?? raw.dailyLimit;
+  const totalLimitRaw = raw.totalLimit ?? raw.design?.totalLimit;
+  const sessionGapRaw = raw.sessionGapSec ?? raw.design?.sessionGapSec;
+  const startRaw = raw.startDate ?? raw.startAt ?? raw.startsAt;
+  const endRaw = raw.endDate ?? raw.endAt ?? raw.endsAt;
+
+  const existingDesign = (raw.design && typeof raw.design === 'object') ? { ...raw.design } : {};
+  if (raw.layout !== undefined) existingDesign.layout = raw.layout;
+  if (raw.theme !== undefined) existingDesign.theme = raw.theme;
+  if (raw.backgroundImage !== undefined) existingDesign.backgroundImage = raw.backgroundImage;
+  if (raw.textColors !== undefined) existingDesign.textColors = raw.textColors;
+  if (raw.effects !== undefined) existingDesign.effects = raw.effects;
+  if (raw.animations !== undefined) existingDesign.animations = raw.animations;
+  if (raw.timer !== undefined) existingDesign.timer = raw.timer;
+  if (raw.price !== undefined) existingDesign.price = raw.price;
+  if (raw.buttons !== undefined) existingDesign.buttons = raw.buttons;
+  if (sessionGapRaw !== undefined) existingDesign.sessionGapSec = Number(sessionGapRaw) || 30;
+  if (totalLimitRaw !== undefined) existingDesign.totalLimit = totalLimitRaw === '' || totalLimitRaw === null ? null : Number(totalLimitRaw);
+
+  const primaryBtn = Array.isArray(raw.buttons) && raw.buttons[0] ? raw.buttons[0] : null;
+  const buttonText = raw.buttonText ?? primaryBtn?.text;
+  const buttonRoute = raw.buttonRoute ?? raw.buttonAction ?? primaryBtn?.route;
+  const animType = raw.animationType ?? raw.animations?.enter ?? existingDesign.animationType ?? 'zoom';
+
+  const priceObj = raw.price || existingDesign.price;
+  const discountPercent = raw.discountPercent !== undefined && raw.discountPercent !== ''
+    ? Number(raw.discountPercent)
+    : (priceObj?.discountPercent !== undefined ? Number(priceObj.discountPercent) : undefined);
+  const discountPrice = raw.discountPrice !== undefined && raw.discountPrice !== ''
+    ? Number(raw.discountPrice)
+    : (priceObj?.newPrice !== undefined ? Number(priceObj.newPrice) : undefined);
+  const originalPrice = raw.originalPrice !== undefined && raw.originalPrice !== ''
+    ? Number(raw.originalPrice)
+    : (priceObj?.oldPrice !== undefined ? Number(priceObj.oldPrice) : undefined);
+
+  return {
+    title: raw.title !== undefined ? String(raw.title).trim() : undefined,
+    text: textVal !== undefined ? String(textVal).trim() : undefined,
+    body: textVal !== undefined ? String(textVal).trim() : undefined,
+    imageUrl: raw.imageUrl !== undefined
+      ? (raw.imageUrl ? String(raw.imageUrl).trim() : undefined)
+      : (raw.backgroundImage?.url ? String(raw.backgroundImage.url).trim() : undefined),
+    buttonText: buttonText !== undefined ? String(buttonText).trim() : undefined,
+    buttonRoute: buttonRoute !== undefined ? String(buttonRoute).trim() : undefined,
+    buttonAction: buttonRoute !== undefined ? String(buttonRoute).trim() : undefined,
+    type: raw.type,
+    startDate: startRaw,
+    startAt: startRaw,
+    endDate: endRaw,
+    endAt: endRaw,
+    delaySeconds: delayRaw !== undefined && delayRaw !== '' ? Math.max(0, Math.round(Number(delayRaw) || 0)) : undefined,
+    autoCloseSeconds: autoCloseRaw !== undefined && autoCloseRaw !== '' ? Math.max(0, Math.round(Number(autoCloseRaw) || 0)) : undefined,
+    priority: raw.priority !== undefined ? Math.round(Number(raw.priority) || 0) : undefined,
+    audience: raw.audience ?? raw.targeting ?? existingDesign.audience,
+    frequency: raw.frequency ?? existingDesign.dismissOptions?.frequency,
+    showCloseButton: raw.showCloseButton !== undefined ? (raw.showCloseButton !== false && raw.showCloseButton !== 'false') : undefined,
+    maxShowsPerSession: raw.maxShowsPerSession !== undefined && raw.maxShowsPerSession !== ''
+      ? Math.max(1, Math.min(20, Math.round(Number(raw.maxShowsPerSession) || 2)))
+      : undefined,
+    sessionGapSec: sessionGapRaw !== undefined && sessionGapRaw !== ''
+      ? Math.max(0, Math.min(3600, Math.round(Number(sessionGapRaw) || 0)))
+      : undefined,
+    repeatIntervalMinutes: raw.repeatIntervalMinutes !== undefined && raw.repeatIntervalMinutes !== ''
+      ? Math.max(1, Math.min(1440, Math.round(Number(raw.repeatIntervalMinutes) || 15)))
+      : undefined,
+    maxDailyShows: maxDailyRaw === '' || maxDailyRaw === null
+      ? null
+      : (maxDailyRaw !== undefined ? Math.max(1, Math.round(Number(maxDailyRaw) || 1)) : undefined),
+    totalLimit: totalLimitRaw === '' || totalLimitRaw === null
+      ? null
+      : (totalLimitRaw !== undefined ? Math.max(1, Math.round(Number(totalLimitRaw) || 1)) : undefined),
+    isDraft: raw.isDraft !== undefined ? Boolean(raw.isDraft) : undefined,
+    animationType: animType,
+    discountPercent,
+    discountPrice,
+    originalPrice,
+    isActive: raw.isActive !== undefined ? (raw.isActive !== false && raw.isActive !== 'false') : undefined,
+    design: Object.keys(existingDesign).length > 0 ? existingDesign : undefined,
+  };
+}
+
+adminRouter.post(
+  ['/ads/upload-image', '/announcements/upload-image'],
+  adminAuth,
+  upload.single('file'),
+  async (req: AuthenticatedAdminRequest, res: Response) => {
+    const file = req.file;
+    if (!file) {
+      return res.status(400).json({ success: false, error: 'Rasm fayli yuborilmadi.' });
+    }
+    const magic = inspectImageMagicBytes(file.buffer);
+    if (!magic.valid) {
+      return res.status(415).json({
+        success: false,
+        error: magic.error || 'Faqat haqiqiy JPEG, PNG yoki WebP rasm yuklash mumkin.',
+      });
+    }
+    try {
+      const publicBase = resolvePublicBaseUrl(
+        req,
+        config.isProduction ? 'mathcity-ai-api.onrender.com' : 'localhost:4000'
+      );
+      const uploaded = await uploadToStorage(
+        file.buffer,
+        file.originalname || `ad_${Date.now()}.${magic.ext}`,
+        magic.mime || file.mimetype,
+        publicBase
+      );
+      return res.status(201).json({
+        success: true,
+        data: {
+          url: uploaded.url,
+          width: magic.width,
+          height: magic.height,
+          mime: magic.mime,
+          size: file.size,
+        },
+      });
+    } catch (err: any) {
+      return res.status(502).json({ success: false, error: err?.message || 'Rasm yuklashda xatolik yuz berdi.' });
+    }
+  }
+);
+
+adminRouter.get(['/announcements', '/ads'], adminAuth, (_req: Request, res: Response) => {
   const list = repository.getAllAnnouncements();
   return res.json({
     success: true,
@@ -3681,90 +3809,45 @@ adminRouter.get('/announcements', adminAuth, (_req: Request, res: Response) => {
   });
 });
 
-adminRouter.post('/announcements', adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
-  const {
-    title,
-    text,
-    imageUrl,
-    buttonText,
-    buttonRoute,
-    buttonAction,
-    type,
-    startDate,
-    startAt,
-    endDate,
-    endAt,
-    delaySeconds,
-    showDelaySeconds,
-    autoCloseSeconds,
-    priority,
-    audience,
-    frequency,
-    showCloseButton,
-    maxShowsPerSession,
-    repeatIntervalMinutes,
-    maxDailyShows,
-    animationType,
-    discountPercent,
-    discountPrice,
-    originalPrice,
-    isActive,
-    design,
-  } = req.body;
+adminRouter.put(['/announcements/reorder', '/ads/reorder'], adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
+  const ids = Array.isArray(req.body?.ids) ? req.body.ids.map(String) : [];
+  if (ids.length === 0) {
+    return res.status(400).json({ success: false, error: 'Tartiblash uchun ids ro‘yxati kerak.' });
+  }
+  const updated = repository.reorderAnnouncements(ids);
+  supportSocketManager.broadcastAllUsers({ type: 'ads:updated', action: 'reorder' });
+  return res.json({ success: true, data: updated });
+});
 
-  if (!title || !text) {
+adminRouter.post(['/announcements', '/ads'], adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
+  const norm = normalizeAdminAdInput(req.body || {});
+  if (!norm.title || !norm.text) {
     return res.status(400).json({
       success: false,
       error: 'E‘lon nomi va matnini kiritish majburiy.',
     });
   }
 
-  const resolvedDelay = Number.isFinite(Number(delaySeconds))
-    ? Number(delaySeconds)
-    : Number.isFinite(Number(showDelaySeconds))
-      ? Number(showDelaySeconds)
-      : 0;
-
-  const resolvedAutoClose =
-    autoCloseSeconds === undefined || autoCloseSeconds === null || autoCloseSeconds === ''
-      ? 0
-      : Number(autoCloseSeconds);
-
   const item = repository.createAnnouncement({
-    title: String(title).trim(),
-    text: String(text).trim(),
-    imageUrl: imageUrl ? String(imageUrl).trim() : undefined,
-    buttonText: buttonText ? String(buttonText).trim() : undefined,
-    buttonRoute: buttonRoute ? String(buttonRoute).trim() : (buttonAction ? String(buttonAction).trim() : undefined),
-    buttonAction: buttonAction ? String(buttonAction).trim() : (buttonRoute ? String(buttonRoute).trim() : undefined),
-    type: type || 'ANNOUNCEMENT',
-    startDate: startDate || startAt || new Date().toISOString(),
-    endDate: endDate || endAt || undefined,
-    delaySeconds: Number.isFinite(resolvedDelay) ? Math.max(0, Math.round(resolvedDelay)) : 0,
-    autoCloseSeconds: Number.isFinite(resolvedAutoClose) ? Math.max(0, Math.round(resolvedAutoClose)) : 0,
-    priority: Number.isFinite(Number(priority)) ? Math.round(Number(priority)) : 0,
-    audience: audience || design?.audience || 'all',
-    frequency: frequency || design?.dismissOptions?.frequency || 'every_open',
-    showCloseButton: showCloseButton !== false && showCloseButton !== 'false',
-    maxShowsPerSession: Number.isFinite(Number(maxShowsPerSession))
-      ? Math.max(1, Math.min(20, Math.round(Number(maxShowsPerSession))))
-      : 2,
-    repeatIntervalMinutes: Number.isFinite(Number(repeatIntervalMinutes))
-      ? Math.max(1, Math.min(1440, Math.round(Number(repeatIntervalMinutes))))
-      : 15,
-    maxDailyShows:
-      maxDailyShows === undefined || maxDailyShows === null || maxDailyShows === ''
-        ? null
-        : Math.max(1, Math.round(Number(maxDailyShows))),
-    animationType:
-      animationType === 'bottom_sheet' || animationType === 'top_slide' || animationType === 'zoom'
-        ? animationType
-        : 'zoom',
-    discountPercent: discountPercent !== undefined && discountPercent !== '' ? Number(discountPercent) : undefined,
-    discountPrice: discountPrice !== undefined && discountPrice !== '' ? Number(discountPrice) : undefined,
-    originalPrice: originalPrice !== undefined && originalPrice !== '' ? Number(originalPrice) : undefined,
-    isActive: isActive !== false && isActive !== 'false',
-    design: design || undefined,
+    ...norm,
+    title: norm.title,
+    text: norm.text,
+    type: norm.type || 'ANNOUNCEMENT',
+    startDate: norm.startDate || new Date().toISOString(),
+    delaySeconds: norm.delaySeconds ?? 0,
+    autoCloseSeconds: norm.autoCloseSeconds ?? 0,
+    priority: norm.priority ?? 0,
+    audience: (norm.audience as any) || 'all',
+    frequency: (norm.frequency as any) || 'every_open',
+    showCloseButton: norm.showCloseButton !== false,
+    maxShowsPerSession: norm.maxShowsPerSession ?? 2,
+    sessionGapSec: norm.sessionGapSec ?? 30,
+    repeatIntervalMinutes: norm.repeatIntervalMinutes ?? 15,
+    maxDailyShows: norm.maxDailyShows ?? null,
+    totalLimit: norm.totalLimit ?? null,
+    isDraft: Boolean(norm.isDraft),
+    animationType: norm.animationType || 'zoom',
+    isActive: norm.isDraft ? false : norm.isActive !== false,
   });
 
   adminStore.logAction({
@@ -3776,33 +3859,23 @@ adminRouter.post('/announcements', adminAuth, (req: AuthenticatedAdminRequest, r
     details: { title: item.title, type: item.type },
   });
 
+  supportSocketManager.broadcastAllUsers({ type: 'ads:updated', action: 'created', adId: item.id });
+
   return res.status(201).json({
     success: true,
     data: item,
   });
 });
 
-adminRouter.put('/announcements/:id', adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
+adminRouter.put(['/announcements/:id', '/ads/:id'], adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
   const annId = String(req.params.id);
   try {
-    const body = { ...req.body };
-    if (body.priority !== undefined) body.priority = Math.round(Number(body.priority) || 0);
-    if (body.delaySeconds !== undefined) body.delaySeconds = Math.max(0, Math.round(Number(body.delaySeconds) || 0));
-    if (body.autoCloseSeconds !== undefined && body.autoCloseSeconds !== '') {
-      body.autoCloseSeconds = Math.max(0, Math.round(Number(body.autoCloseSeconds) || 0));
-    }
-    if (body.maxShowsPerSession !== undefined) {
-      body.maxShowsPerSession = Math.max(1, Math.min(20, Math.round(Number(body.maxShowsPerSession) || 2)));
-    }
-    if (body.repeatIntervalMinutes !== undefined) {
-      body.repeatIntervalMinutes = Math.max(1, Math.min(1440, Math.round(Number(body.repeatIntervalMinutes) || 15)));
-    }
-    if (body.maxDailyShows === '' || body.maxDailyShows === null) {
-      body.maxDailyShows = null;
-    } else if (body.maxDailyShows !== undefined) {
-      body.maxDailyShows = Math.max(1, Math.round(Number(body.maxDailyShows) || 1));
-    }
-    const item = repository.updateAnnouncement(annId, body);
+    const norm = normalizeAdminAdInput(req.body || {});
+    const cleanPatch: Record<string, any> = {};
+    Object.entries(norm).forEach(([k, v]) => {
+      if (v !== undefined) cleanPatch[k] = v;
+    });
+    const item = repository.updateAnnouncement(annId, cleanPatch);
     adminStore.logAction({
       adminId: req.adminUser?.id || 'admin',
       adminUsername: req.adminUser?.username || 'mirzobek',
@@ -3811,13 +3884,14 @@ adminRouter.put('/announcements/:id', adminAuth, (req: AuthenticatedAdminRequest
       targetId: item.id,
       details: { title: item.title },
     });
+    supportSocketManager.broadcastAllUsers({ type: 'ads:updated', action: 'updated', adId: item.id });
     return res.json({ success: true, data: item });
   } catch (err: any) {
     return res.status(404).json({ success: false, error: err.message || 'E‘lon topilmadi.' });
   }
 });
 
-adminRouter.delete('/announcements/:id', adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
+adminRouter.delete(['/announcements/:id', '/ads/:id'], adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
   const annId = String(req.params.id);
   const success = repository.deleteAnnouncement(annId);
   if (!success) {
@@ -3830,16 +3904,17 @@ adminRouter.delete('/announcements/:id', adminAuth, (req: AuthenticatedAdminRequ
     targetType: 'ANNOUNCEMENT',
     targetId: annId,
   });
+  supportSocketManager.broadcastAllUsers({ type: 'ads:updated', action: 'deleted', adId: annId });
   return res.json({ success: true, message: 'E‘lon o‘chirildi.' });
 });
 
-adminRouter.patch('/announcements/:id/toggle', adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
+adminRouter.patch(['/announcements/:id/toggle', '/ads/:id/toggle'], adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
   const annId = String(req.params.id);
   const item = repository.getAnnouncementById(annId);
   if (!item) {
     return res.status(404).json({ success: false, error: 'E‘lon topilmadi.' });
   }
-  const updated = repository.updateAnnouncement(annId, { isActive: !item.isActive });
+  const updated = repository.updateAnnouncement(annId, { isActive: !item.isActive, isDraft: false });
   adminStore.logAction({
     adminId: req.adminUser?.id || 'admin',
     adminUsername: req.adminUser?.username || 'mirzobek',
@@ -3848,6 +3923,7 @@ adminRouter.patch('/announcements/:id/toggle', adminAuth, (req: AuthenticatedAdm
     targetId: annId,
     details: { isActive: updated.isActive },
   });
+  supportSocketManager.broadcastAllUsers({ type: 'ads:updated', action: 'toggled', adId: annId });
   return res.json({ success: true, data: updated });
 });
 

@@ -39,13 +39,16 @@ class PopupManager with WidgetsBindingObserver {
 
   static List<AnnouncementItem> _cachedAds = const [];
   static DateTime? _lastFetchAt;
+  static DateTime? _backgroundedAt;
   static bool _isEvaluating = false;
   static bool _newUserOfferShownThisSession = false;
+
+  static const Duration _sessionResetBgThreshold = Duration(minutes: 3);
 
   static bool get _isFlutterTestEnv =>
       !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
 
-  /// Called when dashboard loads.
+  /// Called when dashboard loads (fresh app session).
   static Future<void> onDashboardLoaded(
     BuildContext context,
     WidgetRef ref,
@@ -56,7 +59,17 @@ class PopupManager with WidgetsBindingObserver {
     if (_isFlutterTestEnv) return;
 
     _ensureLifecycleAttached();
-    await _refreshActiveAds(ref);
+    await _refreshActiveAds(ref, force: true);
+    await _tryShowReadyAd();
+  }
+
+  /// Triggered immediately when backend broadcasts `ads:updated` over WebSocket.
+  static Future<void> forceRefreshAndEvaluate() async {
+    if (_isFlutterTestEnv) return;
+    final ref = _latestRef;
+    if (ref == null) return;
+    _lastFetchAt = null;
+    await _refreshActiveAds(ref, force: true);
     await _tryShowReadyAd();
   }
 
@@ -94,6 +107,24 @@ class PopupManager with WidgetsBindingObserver {
     _fetchTimer = null;
   }
 
+  static void _handleVisibilityTransition(bool visible) {
+    if (!visible) {
+      _backgroundedAt ??= DateTime.now();
+      scheduler.isPaused = true;
+      return;
+    }
+    scheduler.isPaused = false;
+    final bgAt = _backgroundedAt;
+    _backgroundedAt = null;
+    if (bgAt != null &&
+        DateTime.now().difference(bgAt) >= _sessionResetBgThreshold) {
+      scheduler.resetSession();
+      unawaited(forceRefreshAndEvaluate());
+    } else {
+      _tryShowReadyAd();
+    }
+  }
+
   static void _ensureLifecycleAttached() {
     if (_lifecycleBound) return;
     _lifecycleBound = true;
@@ -102,12 +133,7 @@ class PopupManager with WidgetsBindingObserver {
     scheduler.isPaused = !isWebTabVisible();
 
     _webVisibilityUnsub?.call();
-    _webVisibilityUnsub = subscribeWebVisibilityChange((visible) {
-      scheduler.isPaused = !visible;
-      if (visible) {
-        _tryShowReadyAd();
-      }
-    });
+    _webVisibilityUnsub = subscribeWebVisibilityChange(_handleVisibilityTransition);
 
     _routerListener = () {
       _tryShowReadyAd();
@@ -118,10 +144,7 @@ class PopupManager with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final visible = state == AppLifecycleState.resumed && isWebTabVisible();
-    scheduler.isPaused = !visible;
-    if (visible) {
-      _tryShowReadyAd();
-    }
+    _handleVisibilityTransition(visible);
   }
 
   static String _currentRoutePath() {
@@ -132,9 +155,13 @@ class PopupManager with WidgetsBindingObserver {
     }
   }
 
-  static Future<void> _refreshActiveAds(WidgetRef ref) async {
+  static Future<void> _refreshActiveAds(
+    WidgetRef ref, {
+    bool force = false,
+  }) async {
     final now = DateTime.now();
-    if (_lastFetchAt != null &&
+    if (!force &&
+        _lastFetchAt != null &&
         now.difference(_lastFetchAt!).inSeconds < 20 &&
         _cachedAds.isNotEmpty) {
       return;
@@ -146,9 +173,12 @@ class PopupManager with WidgetsBindingObserver {
       if (student?.createdAt != null) {
         queryParams['userCreatedAt'] = student!.createdAt;
       }
+      if (student?.plan != null) {
+        queryParams['userPlan'] = student!.plan;
+      }
 
       final resp = await ApiClient().dio.get(
-            '/announcements/active',
+            '/ads/active',
             queryParameters: queryParams,
           );
       if (resp.statusCode == 200 && resp.data is Map) {
@@ -203,13 +233,25 @@ class PopupManager with WidgetsBindingObserver {
 
       final student = ref.read(studentProvider).student;
       final userId = student?.id ?? 'guest';
-      final isPro = student?.isPro ?? false;
+      final plan = (student?.plan ?? '').toUpperCase();
+      final isMax = plan == 'MAX';
+      final isPro = (student?.isPro ?? false) || plan == 'PRO' || isMax;
+      bool? isNew;
+      if (student?.createdAt != null) {
+        final dt = DateTime.tryParse(student!.createdAt!);
+        if (dt != null) {
+          isNew = DateTime.now().difference(dt).inDays <= 7;
+        }
+      }
       final routePath = _currentRoutePath();
 
       final ad = scheduler.selectReadyAd(
         candidates: _cachedAds,
         userId: userId,
         isUserPro: isPro,
+        isUserMax: isMax,
+        isUserKid: true,
+        isUserNew: isNew,
         prefs: prefs,
         dateStr: dateStr,
         currentRoute: routePath,
@@ -236,7 +278,11 @@ class PopupManager with WidgetsBindingObserver {
           (ad.rewards?.isNotEmpty ?? false)) {
         await UrgentAnnouncementDialog.show(navCtx, ad);
       } else {
-        await showDynamicAdPopupDialog(navCtx, ad);
+        await showDynamicAdPopupDialog(
+          navCtx,
+          ad,
+          onDismissed: () => scheduler.markDismissed(ad.id),
+        );
       }
     } catch (_) {
       // Fallback safely

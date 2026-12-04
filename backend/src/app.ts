@@ -168,7 +168,7 @@ app.use('/api/admin', adminRouter);
 app.use('/api/payments', paymentsRouter);
 app.use('/api/media', mediaRouter);
 app.use('/api/exercises', exercisesRouter);
-app.use('/api/announcements', announcementsRouter);
+app.use(['/api/announcements', '/api/ads'], announcementsRouter);
 app.use('/api/pricing', pricingRouter);
 app.use(['/api/user/offer', '/api/users/offer', '/user/offer'], offerRouter);
 app.use('/api/promotions', promotionsRouter);

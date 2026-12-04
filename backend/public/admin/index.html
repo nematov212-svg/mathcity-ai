@@ -406,6 +406,56 @@
       background: rgba(239, 68, 68, 0.08);
     }
 
+    /* Ads Studio Animations (15) & Effects */
+    @keyframes mcAnimFade { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes mcAnimSlideUp { from { opacity: 0; transform: translateY(34px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes mcAnimSlideDown { from { opacity: 0; transform: translateY(-34px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes mcAnimSlideLeft { from { opacity: 0; transform: translateX(36px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes mcAnimSlideRight { from { opacity: 0; transform: translateX(-36px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes mcAnimZoomIn { from { opacity: 0; transform: scale(0.75); } to { opacity: 1; transform: scale(1); } }
+    @keyframes mcAnimBounce { 0%{opacity:0;transform:scale(.65)} 55%{opacity:1;transform:scale(1.07)} 78%{transform:scale(.96)} 100%{transform:scale(1)} }
+    @keyframes mcAnimElastic { 0%{opacity:0;transform:scale(.5)} 50%{opacity:1;transform:scale(1.12)} 72%{transform:scale(.93)} 88%{transform:scale(1.03)} 100%{transform:scale(1)} }
+    @keyframes mcAnimFlip { 0%{opacity:0;transform:perspective(600px) rotateY(70deg)} 100%{opacity:1;transform:perspective(600px) rotateY(0)} }
+    @keyframes mcAnimRotateIn { 0%{opacity:0;transform:rotate(-16deg) scale(.84)} 100%{opacity:1;transform:rotate(0) scale(1)} }
+    @keyframes mcAnimBlurIn { 0%{opacity:0;filter:blur(12px);transform:scale(.96)} 100%{opacity:1;filter:blur(0);transform:scale(1)} }
+    @keyframes mcAnimDrop { 0%{opacity:0;transform:translateY(-55px) scale(.92)} 70%{opacity:1;transform:translateY(5px) scale(1.02)} 100%{transform:translateY(0) scale(1)} }
+    @keyframes mcAnimTada { 0%,100%{transform:scale(1) rotate(0)} 15%,25%{transform:scale(.94) rotate(-3deg)} 35%,55%,75%{transform:scale(1.06) rotate(3deg)} 45%,65%{transform:scale(1.06) rotate(-3deg)} }
+    @keyframes mcAnimJelly { 0%{transform:scale(1,1)} 30%{transform:scale(1.12,.9)} 45%{transform:scale(.92,1.08)} 60%{transform:scale(1.04,.97)} 100%{transform:scale(1,1)} }
+    @keyframes mcAnimHeartbeat { 0%,100%{transform:scale(1)} 18%{transform:scale(1.06)} 32%{transform:scale(0.98)} 48%{transform:scale(1.04)} }
+    @keyframes mcEffSweep { 0%{transform:translateX(-140%) skewX(-22deg)} 100%{transform:translateX(260%) skewX(-22deg)} }
+    @keyframes mcEffSparkle { 0%,100%{opacity:.2;transform:scale(.7)} 50%{opacity:1;transform:scale(1.25)} }
+    @keyframes mcEffFloat { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+    @keyframes mcEffConfetti { 0%{transform:translateY(-10px) rotate(0);opacity:.9} 100%{transform:translateY(75px) rotate(180deg);opacity:.15} }
+    @keyframes mcEffPulseBorder { 0%,100%{box-shadow:0 0 12px rgba(250,204,21,.25)} 50%{box-shadow:0 0 28px rgba(124,58,237,.65)} }
+
+    .mc-sec-btn {
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      border: 1px solid var(--mc-border);
+      background: var(--mc-panel-soft);
+      color: var(--mc-muted);
+      transition: all 0.16s ease;
+    }
+    .mc-sec-btn.is-active {
+      background: var(--mc-grad);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 4px 12px rgba(91, 76, 240, 0.25);
+    }
+    .mc-color-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      border: 2px solid rgba(255,255,255,0.45);
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .mc-color-dot:hover { transform: scale(1.14); }
+    .mc-color-dot.is-active { box-shadow: 0 0 0 2px #5b4cf0, 0 0 0 4px rgba(91,76,240,.35); transform: scale(1.1); }
+
     .mc-header-pill {
       background: var(--mc-panel);
       border: 1px solid var(--mc-border);
@@ -3770,20 +3820,27 @@
           <!-- Header -->
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h3 class="text-lg font-extrabold tracking-tight" style="color: var(--mc-text)">Reklamalar va E‘lonlar
-              </h3>
+              <h3 class="text-lg font-extrabold tracking-tight" style="color: var(--mc-text)">Reklamalar va E‘lonlar Studio</h3>
               <p class="text-xs mt-0.5" style="color: var(--mc-muted)">
-                Ilovada chiqadigan popuplar, maxsus takliflar, auditoriya nishoni va real vaqt statistikasi
+                Ilovada darhol chiquvchi popuplar, narxlar, taymer, 10 ta effekt, 15 ta animatsiya va jonli CTR statistikasi
               </p>
             </div>
-            <button onclick="openAnnouncementModal()"
-              class="brand-purple hover:opacity-95 active:scale-[0.98] text-white font-bold text-xs px-4 py-2.5 rounded-2xl transition shadow-lg shadow-indigo-500/25 inline-flex items-center justify-center gap-2 whitespace-nowrap">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 5v14M5 12h14" />
-              </svg>
-              <span>Yangi reklama qo‘shish</span>
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex items-center p-1 rounded-xl border" style="background: var(--mc-panel); border-color: var(--mc-border)">
+                <button type="button" onclick="setAnnouncementsViewMode('cards')" id="btnAnnViewCards"
+                  class="px-3 py-1.5 rounded-lg text-xs font-bold brand-purple text-white shadow-xs transition">Kartochkalar</button>
+                <button type="button" onclick="setAnnouncementsViewMode('table')" id="btnAnnViewTable"
+                  class="px-3 py-1.5 rounded-lg text-xs font-bold transition" style="color: var(--mc-muted)">Jadval</button>
+              </div>
+              <button onclick="openAnnouncementModal()"
+                class="brand-purple hover:opacity-95 active:scale-[0.98] text-white font-bold text-xs px-4 py-2.5 min-h-[42px] rounded-2xl transition shadow-lg shadow-indigo-500/25 inline-flex items-center justify-center gap-2 whitespace-nowrap">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+                <span>Yangi e‘lon qo‘shish</span>
+              </button>
+            </div>
           </div>
 
           <!-- Top Analytics Cards + Mini Bar Chart -->
@@ -3791,34 +3848,17 @@
             <div class="xl:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div class="mc-ad-stat">
                 <div class="flex items-center justify-between">
-                  <span class="text-[11px] font-bold uppercase tracking-wider"
-                    style="color: var(--mc-muted)">Jami</span>
-                  <span class="w-7 h-7 rounded-xl inline-flex items-center justify-center"
-                    style="background: rgba(91,76,240,0.14); color: #7c6bff">
-                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                      stroke-linecap="round" stroke-linejoin="round">
-                      <path d="m3 11 18-5v12L3 14v-3z" />
-                      <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
-                    </svg>
-                  </span>
+                  <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--mc-muted)">Jami</span>
+                  <span class="w-7 h-7 rounded-xl inline-flex items-center justify-center" style="background: rgba(91,76,240,0.14); color: #7c6bff">📢</span>
                 </div>
                 <div id="adStatTotal" class="text-2xl font-extrabold mt-2" style="color: var(--mc-text)">0</div>
-                <div id="adStatActiveSub" class="text-[11px] font-semibold mt-0.5" style="color: #10b981">0 ta faol
-                </div>
+                <div id="adStatActiveSub" class="text-[11px] font-semibold mt-0.5" style="color: #10b981">0 ta faol</div>
               </div>
 
               <div class="mc-ad-stat">
                 <div class="flex items-center justify-between">
-                  <span class="text-[11px] font-bold uppercase tracking-wider"
-                    style="color: var(--mc-muted)">Ko‘rishlar</span>
-                  <span class="w-7 h-7 rounded-xl inline-flex items-center justify-center"
-                    style="background: rgba(14,165,233,0.14); color: #0ea5e9">
-                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                      stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
-                      <circle cx="12" cy="12" r="3" />
-                    </svg>
-                  </span>
+                  <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--mc-muted)">Ko‘rishlar</span>
+                  <span class="w-7 h-7 rounded-xl inline-flex items-center justify-center" style="background: rgba(14,165,233,0.14); color: #0ea5e9">👁</span>
                 </div>
                 <div id="adStatViews" class="text-2xl font-extrabold mt-2" style="color: var(--mc-text)">0</div>
                 <div class="text-[11px] font-medium mt-0.5" style="color: var(--mc-muted)">Jami impression</div>
@@ -3826,19 +3866,8 @@
 
               <div class="mc-ad-stat">
                 <div class="flex items-center justify-between">
-                  <span class="text-[11px] font-bold uppercase tracking-wider"
-                    style="color: var(--mc-muted)">Bosishlar</span>
-                  <span class="w-7 h-7 rounded-xl inline-flex items-center justify-center"
-                    style="background: rgba(124,58,237,0.14); color: #8b5cf6">
-                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                      stroke-linecap="round" stroke-linejoin="round">
-                      <path d="m9 9 5 12 1.8-5.2L21 14Z" />
-                      <path d="M7.2 2.2 8 5.1" />
-                      <path d="m5.1 8-2.9-.8" />
-                      <path d="M14 4.1 12 6" />
-                      <path d="m6 12-1.9 2" />
-                    </svg>
-                  </span>
+                  <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--mc-muted)">Bosishlar</span>
+                  <span class="w-7 h-7 rounded-xl inline-flex items-center justify-center" style="background: rgba(124,58,237,0.14); color: #8b5cf6">👆</span>
                 </div>
                 <div id="adStatClicks" class="text-2xl font-extrabold mt-2" style="color: var(--mc-text)">0</div>
                 <div class="text-[11px] font-medium mt-0.5" style="color: var(--mc-muted)">Tugma bosilgan</div>
@@ -3846,16 +3875,8 @@
 
               <div class="mc-ad-stat">
                 <div class="flex items-center justify-between">
-                  <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--mc-muted)">O‘rtacha
-                    CTR</span>
-                  <span class="w-7 h-7 rounded-xl inline-flex items-center justify-center"
-                    style="background: rgba(245,158,11,0.16); color: #f59e0b">
-                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                      stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M3 3v18h18" />
-                      <path d="m19 9-5 5-4-4-3 3" />
-                    </svg>
-                  </span>
+                  <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--mc-muted)">O‘rtacha CTR</span>
+                  <span class="w-7 h-7 rounded-xl inline-flex items-center justify-center" style="background: rgba(245,158,11,0.16); color: #f59e0b">⚡</span>
                 </div>
                 <div id="adStatCtr" class="text-2xl font-extrabold mt-2" style="color: var(--mc-text)">0.0%</div>
                 <div class="text-[11px] font-medium mt-0.5" style="color: var(--mc-muted)">Samaradorlik</div>
@@ -3866,15 +3887,12 @@
             <div class="xl:col-span-5 mc-ad-stat flex flex-col justify-between">
               <div class="flex items-center justify-between mb-2">
                 <div>
-                  <div class="text-xs font-extrabold" style="color: var(--mc-text)">Ko‘rishlar va Bosishlar dinamikasi
-                  </div>
+                  <div class="text-xs font-extrabold" style="color: var(--mc-text)">Ko‘rishlar va Bosishlar dinamikasi</div>
                   <div class="text-[11px]" style="color: var(--mc-muted)">Eng ko‘p ko‘rilgan e‘lonlar taqqoslovi</div>
                 </div>
                 <div class="flex items-center gap-3 text-[10px] font-bold" style="color: var(--mc-muted)">
-                  <span class="inline-flex items-center gap-1"><span
-                      class="w-2 h-2 rounded-full bg-indigo-500"></span>Ko‘rish</span>
-                  <span class="inline-flex items-center gap-1"><span
-                      class="w-2 h-2 rounded-full bg-amber-400"></span>Bosish</span>
+                  <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-indigo-500"></span>Ko‘rish</span>
+                  <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400"></span>Bosish</span>
                 </div>
               </div>
               <div id="adStatsMiniChart" class="space-y-2 mt-1">
@@ -3883,79 +3901,65 @@
             </div>
           </div>
 
-          <!-- Filter Tabs & Search Toolbar -->
-          <div class="mc-ad-card p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div class="flex flex-wrap items-center gap-2">
-              <button type="button" onclick="filterAnnouncementsByType('ALL')" id="btnAnnFilter-ALL"
-                class="mc-ad-filter-btn is-active">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="3" y="3" width="7" height="7" rx="1.5" />
-                  <rect x="14" y="3" width="7" height="7" rx="1.5" />
-                  <rect x="14" y="14" width="7" height="7" rx="1.5" />
-                  <rect x="3" y="14" width="7" height="7" rx="1.5" />
-                </svg>
-                <span>Barchasi</span>
-              </button>
-              <button type="button" onclick="filterAnnouncementsByType('URGENT_ANNOUNCEMENT')"
-                id="btnAnnFilter-URGENT_ANNOUNCEMENT" class="mc-ad-filter-btn">
-                <svg class="w-3.5 h-3.5 text-rose-500" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
-                  <path d="M12 9v4" />
-                  <path d="M12 17h.01" />
-                </svg>
-                <span>Shoshilinch</span>
-              </button>
-              <button type="button" onclick="filterAnnouncementsByType('SPECIAL_OFFER')" id="btnAnnFilter-SPECIAL_OFFER"
-                class="mc-ad-filter-btn">
-                <svg class="w-3.5 h-3.5 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" />
-                </svg>
-                <span>Chegirma / Taklif</span>
-              </button>
-              <button type="button" onclick="filterAnnouncementsByType('ANNOUNCEMENT')" id="btnAnnFilter-ANNOUNCEMENT"
-                class="mc-ad-filter-btn">
-                <svg class="w-3.5 h-3.5 text-indigo-500" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="m3 11 18-5v12L3 14v-3z" />
-                  <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
-                </svg>
-                <span>E‘lon</span>
-              </button>
-              <button type="button" onclick="filterAnnouncementsByType('AD')" id="btnAnnFilter-AD"
-                class="mc-ad-filter-btn">
-                <svg class="w-3.5 h-3.5 text-sky-500" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="12" r="10" />
-                  <circle cx="12" cy="12" r="6" />
-                  <circle cx="12" cy="12" r="2" />
-                </svg>
-                <span>Reklama</span>
-              </button>
+          <!-- Filter Tabs, Search & Sort Toolbar -->
+          <div class="mc-ad-card p-3.5 space-y-3">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="filterAnnouncementsByType('ALL')" id="btnAnnFilter-ALL" class="mc-ad-filter-btn is-active">Barchasi</button>
+              <button type="button" onclick="filterAnnouncementsByType('ACTIVE')" id="btnAnnFilter-ACTIVE" class="mc-ad-filter-btn">🟢 Faol</button>
+              <button type="button" onclick="filterAnnouncementsByType('DRAFT')" id="btnAnnFilter-DRAFT" class="mc-ad-filter-btn">📝 Qoralama</button>
+              <button type="button" onclick="filterAnnouncementsByType('URGENT_ANNOUNCEMENT')" id="btnAnnFilter-URGENT_ANNOUNCEMENT" class="mc-ad-filter-btn">🚨 Shoshilinch</button>
+              <button type="button" onclick="filterAnnouncementsByType('SPECIAL_OFFER')" id="btnAnnFilter-SPECIAL_OFFER" class="mc-ad-filter-btn">⚡ 30% Chegirma</button>
+              <button type="button" onclick="filterAnnouncementsByType('COMPETITION')" id="btnAnnFilter-COMPETITION" class="mc-ad-filter-btn">🏆 Musobaqa</button>
+              <button type="button" onclick="filterAnnouncementsByType('NEWS')" id="btnAnnFilter-NEWS" class="mc-ad-filter-btn">✨ Yangilik</button>
+              <button type="button" onclick="filterAnnouncementsByType('WARNING')" id="btnAnnFilter-WARNING" class="mc-ad-filter-btn">⚠️ Ogohlantirish</button>
+              <button type="button" onclick="filterAnnouncementsByType('AD')" id="btnAnnFilter-AD" class="mc-ad-filter-btn">🎯 Reklama</button>
             </div>
 
-            <div class="flex items-center gap-2.5 w-full lg:w-auto">
-              <div class="relative flex-1 lg:w-64">
-                <svg class="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                  style="color: var(--mc-muted)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="11" cy="11" r="8" />
-                  <path d="m21 21-4.3-4.3" />
-                </svg>
-                <input type="text" id="annSearchInput"
-                  oninput="filterAnnouncementsByType(currentAnnouncementTypeFilter)"
-                  placeholder="Nom, matn yoki yo‘nalish qidirish..." class="mc-ad-input pl-8" />
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+              <div class="relative flex-1">
+                <input type="text" id="annSearchInput" oninput="filterAnnouncementsByType(currentAnnouncementTypeFilter)"
+                  placeholder="Nom, matn yoki yo‘nalish bo‘yicha qidirish..." class="mc-ad-input pl-3" />
               </div>
-              <span id="announcementsCountBadge" class="text-xs font-bold px-3 py-1.5 rounded-xl whitespace-nowrap"
-                style="background: rgba(91,76,240,0.12); color: #7c6bff">0 ta</span>
+              <div class="flex items-center gap-2">
+                <select id="annSortSelect" onchange="filterAnnouncementsByType(currentAnnouncementTypeFilter)" class="mc-ad-input w-auto text-xs font-bold">
+                  <option value="priority">Saralash: Ustuvorlik (Drag & Drop)</option>
+                  <option value="newest">Saralash: Eng yangi</option>
+                  <option value="views">Saralash: Ko‘rishlar</option>
+                  <option value="ctr">Saralash: CTR %</option>
+                </select>
+                <span id="announcementsCountBadge" class="text-xs font-bold px-3 py-2 rounded-xl whitespace-nowrap"
+                  style="background: rgba(91,76,240,0.12); color: #7c6bff">0 ta</span>
+              </div>
+            </div>
+            <div class="text-[11px] flex items-center gap-1.5" style="color: var(--mc-muted)">
+              <span>↕️ Kartochkalarni sudrab (Drag & Drop) ustuvorlik tartibini o‘zgartirishingiz mumkin.</span>
             </div>
           </div>
 
-          <!-- Announcements Responsive Cards List (Clean on Desktop, Tablet, Mobile — zero narrow column crush) -->
-          <div id="announcementsListGrid" class="grid grid-cols-1 2xl:grid-cols-2 gap-4">
-            <!-- Rendered dynamically -->
+          <!-- Skeleton Loader -->
+          <div id="annListSkeleton" class="hidden grid grid-cols-1 2xl:grid-cols-2 gap-4">
+            <div class="mc-ad-card p-5 h-52 animate-pulse"></div>
+            <div class="mc-ad-card p-5 h-52 animate-pulse"></div>
+          </div>
+
+          <!-- Cards View -->
+          <div id="announcementsListGrid" class="grid grid-cols-1 2xl:grid-cols-2 gap-4"></div>
+
+          <!-- Compact Table View -->
+          <div id="announcementsTableWrap" class="hidden mc-ad-card overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="border-b text-[11px] uppercase font-bold" style="border-color: var(--mc-border); color: var(--mc-muted)">
+                <tr>
+                  <th class="px-4 py-3">E‘lon va Thumbnail</th>
+                  <th class="px-4 py-3">Turi & Auditoriya</th>
+                  <th class="px-4 py-3">Holati</th>
+                  <th class="px-4 py-3">Ko‘rish / Bosish / CTR</th>
+                  <th class="px-4 py-3">Tugash vaqti</th>
+                  <th class="px-4 py-3 text-right">Amallar</th>
+                </tr>
+              </thead>
+              <tbody id="announcementsTableBody" class="divide-y" style="border-color: var(--mc-border)"></tbody>
+            </table>
           </div>
         </section>
 
@@ -4805,78 +4809,34 @@
        MODAL: CREATE / EDIT ANNOUNCEMENT WITH LIVE PHONE PREVIEW (Stages 4 & 5)
        ========================================================================= -->
   <div id="announcementModal"
-    class="fixed inset-0 z-50 bg-slate-950/75 hidden items-center justify-center p-3 sm:p-5 backdrop-blur-md overflow-y-auto">
-    <div class="mc-ad-modal-panel max-w-6xl w-full p-5 sm:p-7 my-6 text-left">
+    class="fixed inset-0 z-50 bg-slate-950/75 hidden items-center justify-center p-2 sm:p-4 backdrop-blur-md overflow-y-auto">
+    <div class="mc-ad-modal-panel max-w-7xl w-full p-4 sm:p-6 my-4 text-left">
       <!-- Modal Header -->
-      <div class="flex items-center justify-between pb-4 mb-4" style="border-bottom: 1px solid var(--mc-border)">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-3 mb-3" style="border-bottom: 1px solid var(--mc-border)">
         <div class="flex items-center gap-3">
-          <div
-            class="w-10 h-10 rounded-2xl brand-purple text-white flex items-center justify-center shadow-md shadow-indigo-500/25">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round">
-              <path d="m3 11 18-5v12L3 14v-3z" />
-              <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
-            </svg>
-          </div>
+          <div class="w-10 h-10 rounded-2xl brand-purple text-white flex items-center justify-center shadow-md shadow-indigo-500/25">📢</div>
           <div>
-            <h3 id="annModalTitle" class="text-lg font-black" style="color: var(--mc-text)">Yangi reklama / e‘lon
-              qo‘shish</h3>
-            <p class="text-xs" style="color: var(--mc-muted)">Ilova ichidagi popuplar, cheklovlar, auditoriya nishoni va
-              jonli ko‘rinish</p>
+            <h3 id="annModalTitle" class="text-base sm:text-lg font-black" style="color: var(--mc-text)">Yangi reklama / e‘lon qo‘shish</h3>
+            <p class="text-[11px]" style="color: var(--mc-muted)">11 ta professional bo‘lim · Ilova bilan 1:1 jonli mobil preview</p>
           </div>
         </div>
         <button onclick="closeAnnouncementModal()" aria-label="Yopish"
           class="w-9 h-9 rounded-full flex items-center justify-center transition hover:opacity-80"
-          style="background: var(--mc-panel-soft); color: var(--mc-muted); border: 1px solid var(--mc-border)">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-            stroke-linecap="round" stroke-linejoin="round">
-            <path d="M18 6 6 18" />
-            <path d="m6 6 12 12" />
-          </svg>
-        </button>
+          style="background: var(--mc-panel-soft); color: var(--mc-muted); border: 1px solid var(--mc-border)">✕</button>
       </div>
 
-      <!-- Quick Preset Templates Bar -->
-      <div class="flex items-center gap-2 mb-4 overflow-x-auto pb-3" style="border-bottom: 1px solid var(--mc-border)">
-        <span class="text-[11px] font-bold uppercase tracking-wider whitespace-nowrap"
-          style="color: var(--mc-muted)">Shablonlar:</span>
-        <button type="button" onclick="applyAnnouncementPreset('DISCOUNT')" class="mc-ad-action-btn whitespace-nowrap">
-          <svg class="w-3.5 h-3.5 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round">
-            <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" />
-          </svg>
-          <span>30% Chegirma</span>
-        </button>
-        <button type="button" onclick="applyAnnouncementPreset('COMPETITION')"
-          class="mc-ad-action-btn whitespace-nowrap">
-          <svg class="w-3.5 h-3.5 text-rose-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round">
-            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
-            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
-            <path d="M4 22h16" />
-            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
-            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
-            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
-          </svg>
-          <span>Musobaqa</span>
-        </button>
-        <button type="button" onclick="applyAnnouncementPreset('NEWS')" class="mc-ad-action-btn whitespace-nowrap">
-          <svg class="w-3.5 h-3.5 text-indigo-500" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="m3 11 18-5v12L3 14v-3z" />
-            <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
-          </svg>
-          <span>Yangilik</span>
-        </button>
-        <button type="button" onclick="applyAnnouncementPreset('WARNING')" class="mc-ad-action-btn whitespace-nowrap">
-          <svg class="w-3.5 h-3.5 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round">
-            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
-            <path d="M12 9v4" />
-            <path d="M12 17h.01" />
-          </svg>
-          <span>Ogohlantirish</span>
-        </button>
+      <!-- Studio Section Tabs (1-10 Navigation) -->
+      <div class="flex items-center gap-1.5 overflow-x-auto pb-3 mb-3" style="border-bottom: 1px solid var(--mc-border)">
+        <button type="button" onclick="switchAnnStudioTab('basic')" id="annTab-basic" class="mc-sec-btn is-active">1. Asosiy</button>
+        <button type="button" onclick="switchAnnStudioTab('layout')" id="annTab-layout" class="mc-sec-btn">2. Dizayn & Joylashuv</button>
+        <button type="button" onclick="switchAnnStudioTab('bgimg')" id="annTab-bgimg" class="mc-sec-btn">3. Fon rasmi</button>
+        <button type="button" onclick="switchAnnStudioTab('colors')" id="annTab-colors" class="mc-sec-btn">4. Matn ranglari</button>
+        <button type="button" onclick="switchAnnStudioTab('effects')" id="annTab-effects" class="mc-sec-btn">5. Effektlar (10)</button>
+        <button type="button" onclick="switchAnnStudioTab('anims')" id="annTab-anims" class="mc-sec-btn">6. Animatsiya (15)</button>
+        <button type="button" onclick="switchAnnStudioTab('timer')" id="annTab-timer" class="mc-sec-btn">7. Taymer</button>
+        <button type="button" onclick="switchAnnStudioTab('pricing')" id="annTab-pricing" class="mc-sec-btn">8. Narx & Chegirma</button>
+        <button type="button" onclick="switchAnnStudioTab('buttons')" id="annTab-buttons" class="mc-sec-btn">9. Tugmalar</button>
+        <button type="button" onclick="switchAnnStudioTab('rules')" id="annTab-rules" class="mc-sec-btn">10. Qoidalar</button>
       </div>
 
       <input type="hidden" id="annEditId" value="" />
@@ -4885,395 +4845,477 @@
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
         <!-- LEFT COLUMN: Form Inputs & Design Config (7 cols) -->
-        <div class="lg:col-span-7 space-y-4 text-xs font-semibold max-h-[72vh] overflow-y-auto pr-1.5">
-          <!-- Row 1: Title & Type -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="lg:col-span-7 space-y-4 text-xs font-semibold max-h-[68vh] overflow-y-auto pr-1">
+          <!-- SECTION 1: ASOSIY + SHABLONLAR -->
+          <div id="annPane-basic" class="mc-ad-subbox p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2" style="border-bottom: 1px solid var(--mc-border)">
+              <span class="font-extrabold text-sm" style="color: var(--mc-text)">1. Asosiy ma‘lumotlar va Shablonlar</span>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" onclick="applyAnnouncementPreset('DISCOUNT')" class="mc-ad-action-btn text-[11px]">⚡ 30% Chegirma</button>
+                <button type="button" onclick="applyAnnouncementPreset('COMPETITION')" class="mc-ad-action-btn text-[11px]">🏆 Musobaqa</button>
+                <button type="button" onclick="applyAnnouncementPreset('NEWS')" class="mc-ad-action-btn text-[11px]">✨ Yangilik</button>
+                <button type="button" onclick="applyAnnouncementPreset('WARNING')" class="mc-ad-action-btn text-[11px]">⚠️ Ogohlantirish</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block mb-1" style="color: var(--mc-text)">E‘lon / Reklama nomi *</label>
+                <input type="text" id="annTitle" placeholder="Masalan: Maxsus 30% Chegirma" oninput="updateLivePreview()" class="mc-ad-input font-bold" />
+              </div>
+              <div>
+                <label class="block mb-1" style="color: var(--mc-text)">Turi *</label>
+                <select id="annType" onchange="handleTypeChange(); updateLivePreview();" class="mc-ad-input font-bold">
+                  <option value="SPECIAL_OFFER">30% chegirma (Maxsus taklif)</option>
+                  <option value="URGENT_ANNOUNCEMENT">Shoshilinch e‘lon</option>
+                  <option value="COMPETITION">Musobaqa</option>
+                  <option value="NEWS">Yangilik</option>
+                  <option value="WARNING">Ogohlantirish</option>
+                  <option value="AD">Reklama</option>
+                </select>
+              </div>
+            </div>
             <div>
-              <label class="block mb-1" style="color: var(--mc-text)">Reklama nomi / Sarlavha *</label>
-              <input type="text" id="annTitle" placeholder="Masalan: Maxsus 30% Chegirma" oninput="updateLivePreview()"
-                class="mc-ad-input font-bold" />
+              <label class="block mb-1" style="color: var(--mc-text)">Tavsif matni *</label>
+              <textarea id="annText" rows="3" placeholder="Ilovada ko‘rinadigan matn..." oninput="updateLivePreview()" class="mc-ad-input"></textarea>
             </div>
             <div>
-              <label class="block mb-1" style="color: var(--mc-text)">E‘lon turi *</label>
-              <select id="annType" onchange="handleTypeChange(); updateLivePreview();" class="mc-ad-input font-bold">
-                <option value="SPECIAL_OFFER">Maxsus taklif (Chegirma)</option>
-                <option value="URGENT_ANNOUNCEMENT">Shoshilinch e‘lon (Popup)</option>
-                <option value="ANNOUNCEMENT">Oddiy e‘lon</option>
-                <option value="AD">Reklama (Banner / Promo)</option>
-              </select>
+              <label class="block mb-1" style="color: var(--mc-muted)">Belgi / Badge matni (ixtiyoriy)</label>
+              <input type="text" id="annBadgeText" placeholder="Masalan: MAXSUS CHEGIRMA -30%" oninput="updateLivePreview()" class="mc-ad-input font-bold" />
             </div>
           </div>
 
-          <!-- Matn & Rasm URL -->
-          <div>
-            <label class="block mb-1" style="color: var(--mc-text)">Asosiy matn / Tavsifi *</label>
-            <textarea id="annText" rows="2" placeholder="Foydalanuvchilarga ko‘rinadigan xabar..."
-              oninput="updateLivePreview()" class="mc-ad-input"></textarea>
-          </div>
-
-          <div>
-            <label class="block mb-1" style="color: var(--mc-text)">Rasm havolasi (ixtiyoriy Image URL)</label>
-            <input type="url" id="annImageUrl" placeholder="https://... (bo‘sh qoldirilsa rasmsiz chiqadi)"
-              oninput="updateLivePreview()" class="mc-ad-input font-mono text-[11px]" />
-          </div>
-
-          <!-- Dizayn, Joylashuv & Animatsiya -->
-          <div class="mc-ad-subbox p-3.5 space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-black uppercase tracking-wider" style="color: var(--mc-text)">Dizayn va
-                Animatsiya</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                style="background: rgba(91,76,240,0.12); color: #7c6bff">Ilova bilan sinxron</span>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <!-- SECTION 2: DIZAYN VA JOYLASHUV -->
+          <div id="annPane-layout" class="hidden mc-ad-subbox p-4 space-y-3">
+            <div class="font-extrabold text-sm" style="color: var(--mc-text)">2. Dizayn va Joylashuv</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label class="block mb-1 font-bold" style="color: var(--mc-muted)">Joylashuv (Layout)</label>
-                <select id="annLayout" onchange="updateLivePreview()" class="mc-ad-input">
-                  <option value="popup">Markaziy Popup</option>
-                  <option value="bottom_sheet">Pastki panel (Bottom Sheet)</option>
-                  <option value="top_banner">Yuqori lenta (Top Banner)</option>
-                  <option value="full_screen">To‘liq ekran</option>
+                <label class="block mb-1" style="color: var(--mc-muted)">Ekrandagi joylashuvi</label>
+                <select id="annLayout" onchange="updateLivePreview()" class="mc-ad-input font-bold">
+                  <option value="popup">Markaziy popup</option>
+                  <option value="bottom_sheet">Pastki sheet (Bottom Sheet)</option>
+                  <option value="top_banner">Tepa banner (Top Banner)</option>
+                  <option value="full_screen">To‘liq ekran (Full Screen)</option>
                 </select>
               </div>
-
               <div>
-                <label class="block mb-1 font-bold" style="color: var(--mc-muted)">Animatsiya turi</label>
-                <select id="annAnimationType" onchange="updateLivePreview()" class="mc-ad-input">
-                  <option value="zoom">Markazdan kattalashish (Zoom)</option>
-                  <option value="bottom_sheet">Pastdan chiqish (Bottom slide)</option>
-                  <option value="top_slide">Tepadan tushish (Top slide)</option>
-                </select>
-              </div>
-
-              <div>
-                <label class="block mb-1 font-bold" style="color: var(--mc-muted)">Fon uslubi</label>
-                <select id="annTheme" onchange="handleThemeChange(); updateLivePreview();" class="mc-ad-input">
-                  <option value="theme-neon">Binafsha / Oltin (Neon)</option>
-                  <option value="theme-fire">Olovrang / Qizil gradient</option>
-                  <option value="theme-blue">Moviy Indigo / Ko‘k</option>
-                  <option value="theme-emerald">Zumrad Yashil</option>
-                  <option value="custom">Maxsus rang (Color picker)</option>
+                <label class="block mb-1" style="color: var(--mc-muted)">Fon uslubi</label>
+                <select id="annTheme" onchange="handleThemeChange(); updateLivePreview();" class="mc-ad-input font-bold">
+                  <option value="theme-neon">MathCity Binafsha / Oltin Neon</option>
+                  <option value="theme-light">Yorug‘ (Light Glass)</option>
+                  <option value="theme-dark">Qorong‘u (Midnight Dark)</option>
+                  <option value="theme-fire">Gradient (Olovrang / Qizil)</option>
+                  <option value="theme-blue">Gradient (Ko‘k / Indigo)</option>
+                  <option value="theme-emerald">Gradient (Zumrad Yashil)</option>
+                  <option value="image">Fon rasmi ustuvor</option>
+                  <option value="custom">Maxsus rang (HEX)</option>
                 </select>
               </div>
             </div>
-
-            <!-- Custom color pickers if custom selected -->
             <div id="customColorRow" class="hidden grid-cols-2 gap-3 pt-1">
               <div>
-                <label class="block mb-1" style="color: var(--mc-muted)">Asosiy fon rangi</label>
-                <div class="flex items-center space-x-2">
-                  <input type="color" id="annCustomBg" value="#261245"
-                    oninput="document.getElementById('annCustomBgText').value=this.value; updateLivePreview()"
-                    class="w-8 h-8 rounded-lg cursor-pointer border-0">
-                  <input type="text" id="annCustomBgText" value="#261245"
-                    oninput="document.getElementById('annCustomBg').value=this.value; updateLivePreview();"
-                    class="mc-ad-input text-xs">
+                <label class="block mb-1" style="color: var(--mc-muted)">Maxsus fon rangi 1</label>
+                <div class="flex items-center gap-2">
+                  <input type="color" id="annCustomBg" value="#261245" oninput="document.getElementById('annCustomBgText').value=this.value; updateLivePreview()" class="w-9 h-9 rounded-lg cursor-pointer border-0">
+                  <input type="text" id="annCustomBgText" value="#261245" oninput="document.getElementById('annCustomBg').value=this.value; updateLivePreview()" class="mc-ad-input font-mono text-xs">
                 </div>
               </div>
               <div>
-                <label class="block mb-1" style="color: var(--mc-muted)">Matn rangi</label>
-                <div class="flex items-center space-x-2">
-                  <input type="color" id="annCustomText" value="#FFFFFF"
-                    oninput="document.getElementById('annCustomTextColor').value=this.value; updateLivePreview()"
-                    class="w-8 h-8 rounded-lg cursor-pointer border-0">
-                  <input type="text" id="annCustomTextColor" value="#FFFFFF"
-                    oninput="document.getElementById('annCustomText').value=this.value; updateLivePreview();"
-                    class="mc-ad-input text-xs">
+                <label class="block mb-1" style="color: var(--mc-muted)">Asosiy matn rangi (zaxira)</label>
+                <div class="flex items-center gap-2">
+                  <input type="color" id="annCustomText" value="#FFFFFF" oninput="document.getElementById('annCustomTextColor').value=this.value; updateLivePreview()" class="w-9 h-9 rounded-lg cursor-pointer border-0">
+                  <input type="text" id="annCustomTextColor" value="#FFFFFF" oninput="document.getElementById('annCustomText').value=this.value; updateLivePreview()" class="mc-ad-input font-mono text-xs">
                 </div>
               </div>
             </div>
+          </div>
 
-            <!-- Bloklar toggles -->
-            <div class="flex flex-wrap items-center gap-4 pt-1">
-              <label class="inline-flex items-center space-x-2 cursor-pointer">
-                <input type="checkbox" id="annShowTimer" checked onchange="updateLivePreview()"
-                  class="rounded text-indigo-600 w-4 h-4">
-                <span class="text-xs font-bold" style="color: var(--mc-text)">Aksiya taymeri ko‘rsatilsin</span>
-              </label>
-
-              <label class="inline-flex items-center space-x-2 cursor-pointer">
-                <input type="checkbox" id="annLivePricing" checked onchange="updateLivePreview()"
-                  class="rounded text-indigo-600 w-4 h-4">
-                <span class="text-xs font-bold" style="color: var(--mc-text)">Chegirma narxlari bloki</span>
-              </label>
-
-              <label class="inline-flex items-center space-x-2 cursor-pointer">
-                <input type="checkbox" id="annShowCloseButton" checked onchange="updateLivePreview()"
-                  class="rounded text-indigo-600 w-4 h-4">
-                <span class="text-xs font-bold" style="color: var(--mc-text)">Yopish (X) tugmasi ko‘rinsin</span>
-              </label>
+          <!-- SECTION 3: FON RASMI -->
+          <div id="annPane-bgimg" class="hidden mc-ad-subbox p-4 space-y-3">
+            <div class="font-extrabold text-sm" style="color: var(--mc-text)">3. Fon rasmi va Qoplama</div>
+            <div id="annBgDropZone" ondragover="event.preventDefault(); this.classList.add('border-indigo-500')"
+              ondragleave="this.classList.remove('border-indigo-500')"
+              ondrop="handleAnnImageDrop(event)"
+              onclick="document.getElementById('annBgFileInput').click()"
+              class="border-2 border-dashed rounded-2xl p-4 text-center cursor-pointer transition hover:border-indigo-400"
+              style="border-color: var(--mc-border); background: var(--mc-panel)">
+              <input type="file" id="annBgFileInput" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="uploadAnnBgImageFile(this.files[0])">
+              <div class="text-xs font-bold" style="color: var(--mc-text)">🖼 Rasmni shu yerga tashlang yoki tanlang (PNG/JPG/WebP)</div>
+              <div id="annBgUploadStatus" class="text-[11px] mt-1" style="color: var(--mc-muted)">Serverga doimiy saqlanadi</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <input type="url" id="annImageUrl" placeholder="Yoki rasm URL kiriting: https://..." oninput="updateLivePreview()" class="mc-ad-input font-mono text-[11px]" />
+              <button type="button" onclick="document.getElementById('annImageUrl').value=''; updateLivePreview();" class="mc-ad-action-btn shrink-0">Tozalash</button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block mb-1" style="color: var(--mc-muted)">O‘lcham (Fit)</label>
+                <select id="annBgFit" onchange="updateLivePreview()" class="mc-ad-input">
+                  <option value="cover">Cover (To‘liq qoplash)</option>
+                  <option value="contain">Contain (To‘liq sig‘dirish)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block mb-1" style="color: var(--mc-muted)">Joylashuv</label>
+                <select id="annBgPosition" onchange="updateLivePreview()" class="mc-ad-input">
+                  <option value="center">Markaz</option>
+                  <option value="top">Tepa</option>
+                  <option value="bottom">Past</option>
+                </select>
+              </div>
+              <div class="flex items-end pb-1">
+                <label class="inline-flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" id="annBgAutoOverlay" checked onchange="updateLivePreview()" class="rounded text-indigo-600 w-4 h-4">
+                  <span class="text-[11px] font-bold" style="color: var(--mc-text)">Avto o‘qish overlay</span>
+                </label>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <div class="flex justify-between text-[11px] mb-1"><span style="color: var(--mc-muted)">Xiralik (Blur)</span><b id="annBgBlurVal">0 px</b></div>
+                <input type="range" id="annBgBlur" min="0" max="20" value="0" oninput="document.getElementById('annBgBlurVal').textContent=this.value+' px'; updateLivePreview()" class="w-full">
+              </div>
+              <div>
+                <div class="flex justify-between text-[11px] mb-1"><span style="color: var(--mc-muted)">Qoraytirish</span><b id="annBgOverlayVal">45%</b></div>
+                <input type="range" id="annBgOverlay" min="0" max="100" value="45" oninput="document.getElementById('annBgOverlayVal').textContent=this.value+'%'; updateLivePreview()" class="w-full">
+              </div>
+              <div>
+                <div class="flex justify-between text-[11px] mb-1"><span style="color: var(--mc-muted)">Ko‘rinuvchanlik</span><b id="annBgVisVal">100%</b></div>
+                <input type="range" id="annBgVisibility" min="0" max="100" value="100" oninput="document.getElementById('annBgVisVal').textContent=this.value+'%'; updateLivePreview()" class="w-full">
+              </div>
             </div>
           </div>
 
-          <!-- Chegirma ma'lumotlari -->
-          <div id="pricingFieldsSection" class="mc-ad-subbox p-3.5 grid grid-cols-1 sm:grid-cols-3 gap-3"
-            style="border-color: rgba(245, 158, 11, 0.35)">
-            <div>
-              <label class="block mb-1 font-bold text-amber-500">Chegirma foizi (%)</label>
-              <input type="number" id="annDiscountPercent" value="30" min="0" max="100" oninput="updateLivePreview()"
-                class="mc-ad-input font-bold" />
+          <!-- SECTION 4: MATN RANGLARI -->
+          <div id="annPane-colors" class="hidden mc-ad-subbox p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold text-sm" style="color: var(--mc-text)">4. Har bir element matn rangi (11 element)</span>
+              <button type="button" onclick="resetAnnTextColors()" class="text-[11px] underline text-indigo-500">Standartga qaytarish</button>
             </div>
-            <div>
-              <label class="block mb-1 font-bold text-amber-500">Yangi narx (so‘m)</label>
-              <input type="number" id="annDiscountPrice" value="20300" min="0" oninput="updateLivePreview()"
-                class="mc-ad-input font-bold" />
-            </div>
-            <div>
-              <label class="block mb-1 font-bold text-amber-500">Eski narx (so‘m)</label>
-              <input type="number" id="annOriginalPrice" value="29000" min="0" oninput="updateLivePreview()"
-                class="mc-ad-input font-bold" />
+            <div id="annColorElementsTabs" class="flex flex-wrap gap-1.5"></div>
+            <div class="p-3 rounded-xl border space-y-2.5" style="background: var(--mc-panel); border-color: var(--mc-border)">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold" style="color: var(--mc-text)">Tanlangan element: <span id="annActiveColorLabel" class="text-indigo-500">Sarlavha</span></span>
+                <span id="annActiveColorHexBadge" class="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-800">#FFFFFF</span>
+              </div>
+              <div id="annColorPaletteRow" class="flex flex-wrap items-center gap-2"></div>
+              <div class="flex items-center gap-2 pt-1">
+                <input type="color" id="annElementColorPicker" value="#FFFFFF" oninput="applyActiveElementColor(this.value)" class="w-9 h-9 rounded-lg cursor-pointer border-0">
+                <input type="text" id="annElementColorHex" value="#FFFFFF" maxlength="9" oninput="if(/^#[0-9a-fA-F]{6}$/.test(this.value.trim())) applyActiveElementColor(this.value.trim())" class="mc-ad-input font-mono text-xs" placeholder="#FFFFFF">
+              </div>
             </div>
           </div>
 
-          <!-- Tugmalar (1-2 ta) -->
-          <div class="space-y-2.5">
+          <!-- SECTION 5: EFFEKTLAR -->
+          <div id="annPane-effects" class="hidden mc-ad-subbox p-4 space-y-2.5">
+            <div class="font-extrabold text-sm" style="color: var(--mc-text)">5. Vizual effektlar (10 ta · bir nechtasini tanlang)</div>
+            <div id="annEffectsListHost" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+          </div>
+
+          <!-- SECTION 6: ANIMATSIYALAR -->
+          <div id="annPane-anims" class="hidden mc-ad-subbox p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold text-sm" style="color: var(--mc-text)">6. Animatsiyalar (15 ta tur)</span>
+              <button type="button" onclick="replayAnnPreviewAnimation()" class="mc-ad-action-btn text-[11px]">▶ Qayta o‘ynatish</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block mb-1" style="color: var(--mc-muted)">Kirish animatsiyasi</label>
+                <select id="annAnimEnter" onchange="syncLegacyAnimSelect(); replayAnnPreviewAnimation();" class="mc-ad-input font-bold"></select>
+              </div>
+              <div>
+                <label class="block mb-1" style="color: var(--mc-muted)">Tugma animatsiyasi</label>
+                <select id="annAnimButton" onchange="replayAnnPreviewAnimation();" class="mc-ad-input font-bold"></select>
+              </div>
+              <div>
+                <label class="block mb-1" style="color: var(--mc-muted)">Fon animatsiyasi</label>
+                <select id="annAnimBg" onchange="replayAnnPreviewAnimation();" class="mc-ad-input font-bold">
+                  <option value="none">Yo‘q (Statik)</option>
+                  <option value="pulse">Yumshoq pulsatsiya</option>
+                  <option value="shimmer">Yaltirash nuri</option>
+                  <option value="float">Suzuvchi harakat</option>
+                  <option value="glow">Neon nurlanish</option>
+                </select>
+              </div>
+            </div>
+            <input type="hidden" id="annAnimationType" value="zoom_in" />
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <div class="flex justify-between text-[11px] mb-1"><span style="color: var(--mc-muted)">Tezlik (ms)</span><b id="annAnimSpeedVal">450 ms</b></div>
+                <input type="range" id="annAnimSpeed" min="150" max="1500" step="50" value="450" oninput="document.getElementById('annAnimSpeedVal').textContent=this.value+' ms'; replayAnnPreviewAnimation()" class="w-full">
+              </div>
+              <div>
+                <div class="flex justify-between text-[11px] mb-1"><span style="color: var(--mc-muted)">Kechikish (ms)</span><b id="annAnimDelayVal">0 ms</b></div>
+                <input type="range" id="annAnimDelay" min="0" max="1000" step="50" value="0" oninput="document.getElementById('annAnimDelayVal').textContent=this.value+' ms'; replayAnnPreviewAnimation()" class="w-full">
+              </div>
+            </div>
+          </div>
+
+          <!-- SECTION 7: TAYMER -->
+          <div id="annPane-timer" class="hidden mc-ad-subbox p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold text-sm" style="color: var(--mc-text)">7. Aksiya taymeri</span>
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="annShowTimer" checked onchange="handleTimerModeChange(); updateLivePreview()" class="rounded text-indigo-600 w-4 h-4">
+                <span class="font-bold text-xs" style="color: var(--mc-text)">Taymerni ko‘rsatish</span>
+              </label>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block mb-1" style="color: var(--mc-muted)">Taymer turi</label>
+                <select id="annTimerMode" onchange="handleTimerModeChange(); updateLivePreview()" class="mc-ad-input font-bold">
+                  <option value="user_duration">Har foydalanuvchiga "N kun" (birinchi ko‘rgandan)</option>
+                  <option value="exact">Aniq tugash sanasi va soati</option>
+                  <option value="daily_reset">Har kuni 23:59 da qayta boshlanuvchi</option>
+                </select>
+              </div>
+              <div>
+                <label class="block mb-1" style="color: var(--mc-muted)">Taymer yozuvi</label>
+                <input type="text" id="annTimerLabel" value="Taklif tugashiga qoldi:" oninput="updateLivePreview()" class="mc-ad-input font-bold" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div id="annTimerDaysWrap">
+                <label class="block mb-1" style="color: var(--mc-muted)">Necha kun (N kun)</label>
+                <input type="number" id="annTimerDurationDays" value="7" min="1" max="365" oninput="updateLivePreview()" class="mc-ad-input font-bold" />
+              </div>
+              <div id="annTimerExactWrap" class="hidden">
+                <label class="block mb-1" style="color: var(--mc-muted)">Aniq tugash sanasi / soati</label>
+                <input type="datetime-local" id="annTimerEndAt" oninput="updateLivePreview()" class="mc-ad-input font-bold" />
+              </div>
+            </div>
+          </div>
+
+          <!-- SECTION 8: NARX VA CHEGIRMA -->
+          <div id="annPane-pricing" class="hidden mc-ad-subbox p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-extrabold text-sm" style="color: var(--mc-text)">8. Narx va chegirma bloki</span>
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="annLivePricing" checked onchange="handleTypeChange(); updateLivePreview()" class="rounded text-indigo-600 w-4 h-4">
+                <span class="text-xs font-bold" style="color: var(--mc-text)">Narxni ko‘rsatish</span>
+              </label>
+            </div>
+            <div id="pricingFieldsSection" class="space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block mb-1 text-amber-500 font-bold">Chegirma foizi (%)</label>
+                  <input type="number" id="annDiscountPercent" value="30" min="0" max="100" oninput="autoCalcAnnDiscountPrice()" class="mc-ad-input font-bold" />
+                </div>
+                <div>
+                  <label class="block mb-1 text-amber-500 font-bold">Eski narx (chizilgan, so‘m)</label>
+                  <input type="number" id="annOriginalPrice" value="29000" min="0" oninput="autoCalcAnnDiscountPrice()" class="mc-ad-input font-bold" />
+                </div>
+                <div>
+                  <label class="block mb-1 text-amber-500 font-bold">Yangi narx (so‘m)</label>
+                  <input type="number" id="annDiscountPrice" value="20300" min="0" oninput="updateLivePreview()" class="mc-ad-input font-bold" />
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <label class="inline-flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" id="annSyncServerPricing" checked onchange="updateLivePreview()" class="rounded text-indigo-600 w-4 h-4">
+                  <span style="color: var(--mc-muted)">Jonli narx (/api/pricing) bilan bog‘lash</span>
+                </label>
+                <span id="annSavingsSummary" class="font-bold text-emerald-500">Tejaysiz: 8 700 so‘m</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- SECTION 9: TUGMALAR -->
+          <div id="annPane-buttons" class="hidden mc-ad-subbox p-4 space-y-3">
+            <div class="font-extrabold text-sm" style="color: var(--mc-text)">9. Harakat tugmalari</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block mb-1" style="color: var(--mc-text)">Asosiy tugma matni *</label>
-                <input type="text" id="annButtonText" placeholder="PRO sotib olish" oninput="updateLivePreview()"
-                  class="mc-ad-input font-bold" />
+                <input type="text" id="annButtonText" placeholder="PRO sotib olish" oninput="updateLivePreview()" class="mc-ad-input font-bold" />
               </div>
               <div>
-                <label class="block mb-1" style="color: var(--mc-text)">Asosiy tugma yo‘nalishi (Route)</label>
-                <input type="text" id="annButtonRoute" placeholder="/kids/pro" oninput="updateLivePreview()"
-                  class="mc-ad-input font-mono text-[11px]" />
+                <label class="block mb-1" style="color: var(--mc-text)">Asosiy tugma yo‘nalishi</label>
+                <input type="text" id="annButtonRoute" placeholder="/kids/pro" oninput="updateLivePreview()" class="mc-ad-input font-mono text-[11px]" />
               </div>
             </div>
             <div class="flex flex-wrap gap-1.5">
-              <button type="button" onclick="setAnnRoute('/kids/pro')"
-                class="px-2 py-0.5 rounded-lg text-[10px] font-bold"
-                style="background: var(--mc-panel-soft); color: var(--mc-muted); border: 1px solid var(--mc-border)">/kids/pro</button>
-              <button type="button" onclick="setAnnRoute('/kids/pro-lessons')"
-                class="px-2 py-0.5 rounded-lg text-[10px] font-bold"
-                style="background: var(--mc-panel-soft); color: var(--mc-muted); border: 1px solid var(--mc-border)">/kids/pro-lessons</button>
-              <button type="button" onclick="setAnnRoute('/kids/leaderboard')"
-                class="px-2 py-0.5 rounded-lg text-[10px] font-bold"
-                style="background: var(--mc-panel-soft); color: var(--mc-muted); border: 1px solid var(--mc-border)">/kids/leaderboard</button>
-              <button type="button" onclick="setAnnRoute('/kids/ai-tutor')"
-                class="px-2 py-0.5 rounded-lg text-[10px] font-bold"
-                style="background: var(--mc-panel-soft); color: var(--mc-muted); border: 1px solid var(--mc-border)">/kids/ai-tutor</button>
-              <button type="button" onclick="setAnnRoute('/kids/house')"
-                class="px-2 py-0.5 rounded-lg text-[10px] font-bold"
-                style="background: var(--mc-panel-soft); color: var(--mc-muted); border: 1px solid var(--mc-border)">/kids/house</button>
+              <button type="button" onclick="setAnnRoute('/kids/pro')" class="mc-ad-action-btn text-[10px]">/kids/pro</button>
+              <button type="button" onclick="setAnnRoute('/kids/leaderboard')" class="mc-ad-action-btn text-[10px]">/kids/leaderboard</button>
+              <button type="button" onclick="setAnnRoute('/kids/curriculum')" class="mc-ad-action-btn text-[10px]">/kids/curriculum</button>
+              <button type="button" onclick="setAnnRoute('/kids/ai-tutor')" class="mc-ad-action-btn text-[10px]">/kids/ai-tutor</button>
+              <button type="button" onclick="setAnnRoute('/kids/house')" class="mc-ad-action-btn text-[10px]">/kids/house</button>
+              <button type="button" onclick="setAnnRoute('dismiss')" class="mc-ad-action-btn text-[10px]">dismiss</button>
             </div>
-
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               <div>
                 <label class="block mb-1" style="color: var(--mc-muted)">2-tugma matni (ixtiyoriy)</label>
-                <input type="text" id="annButton2Text" placeholder="Keyinroq / Yopish" oninput="updateLivePreview()"
-                  class="mc-ad-input text-xs" />
+                <input type="text" id="annButton2Text" placeholder="Keyinroq" oninput="updateLivePreview()" class="mc-ad-input" />
               </div>
               <div>
                 <label class="block mb-1" style="color: var(--mc-muted)">2-tugma yo‘nalishi</label>
-                <input type="text" id="annButton2Route" placeholder="dismiss" oninput="updateLivePreview()"
-                  class="mc-ad-input font-mono text-[11px]" />
+                <input type="text" id="annButton2Route" placeholder="dismiss" oninput="updateLivePreview()" class="mc-ad-input font-mono text-[11px]" />
               </div>
             </div>
           </div>
 
-          <!-- Auditoriya, Prioritet & Sana oralig'i -->
-          <div class="mc-ad-subbox p-3.5 space-y-3">
-            <div class="text-xs font-black uppercase tracking-wider" style="color: var(--mc-text)">Ko‘rsatish qoidalari
-              va Cheklovlar</div>
+          <!-- SECTION 10: KO'RSATISH QOIDALARI -->
+          <div id="annPane-rules" class="hidden mc-ad-subbox p-4 space-y-3">
+            <div class="font-extrabold text-sm" style="color: var(--mc-text)">10. Ko‘rsatish qoidalari va Limitlar</div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label class="block mb-1" style="color: var(--mc-muted)">Auditoriya</label>
-                <select id="annAudience" class="mc-ad-input">
-                  <option value="all">Barcha foydalanuvchilar</option>
-                  <option value="free_users">Faqat Bepul / Trial</option>
-                  <option value="pro_users">Faqat Pro foydalanuvchilar</option>
+                <select id="annAudience" class="mc-ad-input font-bold">
+                  <option value="all">Hamma foydalanuvchilar</option>
                   <option value="new_users">Faqat yangilar (&le; 7 kun)</option>
+                  <option value="free_users">Bepul foydalanuvchilar</option>
+                  <option value="pro_users">Pro foydalanuvchilar</option>
+                  <option value="max_users">Max foydalanuvchilar</option>
+                  <option value="kids">Bolalar (Kids)</option>
+                  <option value="other">Boshqalar (Teens / O‘smirlar)</option>
                 </select>
               </div>
               <div>
-                <label class="block mb-1" style="color: var(--mc-muted)">Ustuvorlik (Priority)</label>
-                <input type="number" id="annPriority" value="10" min="0" max="100" class="mc-ad-input font-bold" />
-              </div>
-              <div>
                 <label class="block mb-1" style="color: var(--mc-muted)">Kechikish (soniya)</label>
-                <input type="number" id="annDelaySeconds" value="0" min="0" oninput="updateLivePreview()"
-                  class="mc-ad-input font-bold" />
+                <input type="number" id="annDelaySeconds" value="0" min="0" oninput="updateLivePreview()" class="mc-ad-input font-bold" />
               </div>
-            </div>
-
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div>
                 <label class="block mb-1" style="color: var(--mc-muted)">Avto-yopilish (soniya)</label>
-                <input type="number" id="annAutoCloseSeconds" value="0" min="0" placeholder="0 = qo‘lda"
-                  oninput="updateLivePreview()" class="mc-ad-input" />
+                <input type="number" id="annAutoCloseSeconds" value="0" min="0" placeholder="0 = qo‘lda" oninput="updateLivePreview()" class="mc-ad-input font-bold" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div>
+                <label class="block mb-1" style="color: var(--mc-muted)">Sessiyada maks. (marta)</label>
+                <input type="number" id="annMaxShowsPerSession" value="2" min="1" max="20" oninput="updateLivePreview()" class="mc-ad-input font-bold" />
               </div>
               <div>
-                <label class="block mb-1" style="color: var(--mc-muted)">Sessiyada maks.</label>
-                <input type="number" id="annMaxShowsPerSession" value="2" min="1" max="20"
-                  class="mc-ad-input font-bold" />
+                <label class="block mb-1" style="color: var(--mc-muted)">2 reklama oralig‘i (soniya)</label>
+                <input type="number" id="annSessionGapSec" value="30" min="0" max="3600" oninput="updateLivePreview()" class="mc-ad-input font-bold" />
               </div>
               <div>
                 <label class="block mb-1" style="color: var(--mc-muted)">Takrorlash (daq.)</label>
-                <input type="number" id="annRepeatIntervalMinutes" value="15" min="1" max="1440"
-                  class="mc-ad-input font-bold" />
+                <input type="number" id="annRepeatIntervalMinutes" value="15" min="1" max="1440" oninput="updateLivePreview()" class="mc-ad-input font-bold" />
               </div>
               <div>
-                <label class="block mb-1" style="color: var(--mc-muted)">Kunlik limit</label>
-                <input type="number" id="annMaxDailyShows" value="" min="1" placeholder="Cheksiz" class="mc-ad-input" />
+                <label class="block mb-1" style="color: var(--mc-muted)">Prioritet</label>
+                <input type="number" id="annPriority" value="10" min="0" max="100" class="mc-ad-input font-bold" />
               </div>
             </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div>
-                <label class="block mb-1" style="color: var(--mc-muted)">Boshlanish sanasi (ixtiyoriy)</label>
+                <label class="block mb-1" style="color: var(--mc-muted)">Kunlik maksimal</label>
+                <input type="number" id="annMaxDailyShows" value="" min="1" placeholder="Cheksiz" class="mc-ad-input" />
+              </div>
+              <div>
+                <label class="block mb-1" style="color: var(--mc-muted)">Umumiy maksimal</label>
+                <input type="number" id="annTotalLimit" value="" min="1" placeholder="Cheksiz" class="mc-ad-input" />
+              </div>
+              <div>
+                <label class="block mb-1" style="color: var(--mc-muted)">Boshlanish sanasi</label>
                 <input type="datetime-local" id="annStartDate" class="mc-ad-input" />
               </div>
               <div>
-                <label class="block mb-1" style="color: var(--mc-muted)">Tugash sanasi (ixtiyoriy)</label>
+                <label class="block mb-1" style="color: var(--mc-muted)">Tugash sanasi</label>
                 <input type="datetime-local" id="annEndDate" class="mc-ad-input" />
               </div>
             </div>
-          </div>
-
-          <!-- Faollik checkboksi -->
-          <div class="flex items-center space-x-2.5 pt-1">
-            <input type="checkbox" id="annIsActive" checked
-              class="w-4 h-4 text-indigo-600 rounded focus:ring-indigo-500" />
-            <label for="annIsActive" class="text-xs font-bold" style="color: var(--mc-text)">Ushbu e‘lon darhol ilovada
-              faol bo‘lsin</label>
+            <div class="flex flex-wrap items-center gap-4 pt-1">
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="annShowCloseButton" checked onchange="updateLivePreview()" class="rounded text-indigo-600 w-4 h-4">
+                <span style="color: var(--mc-text)">Yopish (✕) bosilsa shu ochilishda qayta chiqmasin</span>
+              </label>
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="annIsActive" checked class="rounded text-indigo-600 w-4 h-4">
+                <span style="color: var(--mc-text)">Ilovada faol</span>
+              </label>
+            </div>
           </div>
         </div>
 
-        <!-- RIGHT COLUMN: Real-Time Live Phone Mockup Preview (5 cols) -->
-        <div
-          class="lg:col-span-5 bg-slate-950 p-4 rounded-3xl border border-slate-800 flex flex-col items-center shadow-inner">
-          <div class="w-full flex items-center justify-between pb-3 mb-3 border-b border-slate-800">
-            <span class="text-xs font-black text-amber-400 flex items-center gap-1.5">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
-                <path d="M12 18h.01" />
-              </svg>
-              <span>Jonli Mobil Preview</span>
-            </span>
-            <div class="flex items-center space-x-1">
-              <button type="button" onclick="setPreviewWidth(360)" id="pwBtn-360"
-                class="px-2 py-0.5 text-[10px] rounded-lg font-bold bg-slate-800 text-slate-300 hover:text-white">360px</button>
-              <button type="button" onclick="setPreviewWidth(390)" id="pwBtn-390"
-                class="px-2 py-0.5 text-[10px] rounded-lg font-bold bg-indigo-600 text-white">390px</button>
-              <button type="button" onclick="setPreviewWidth(430)" id="pwBtn-430"
-                class="px-2 py-0.5 text-[10px] rounded-lg font-bold bg-slate-800 text-slate-300 hover:text-white">430px</button>
+        <!-- RIGHT COLUMN: Real-Time 1:1 Mobile Preview (5 cols) -->
+        <div class="lg:col-span-5 bg-slate-950 p-4 rounded-3xl border border-slate-800 flex flex-col items-center shadow-inner sticky top-4">
+          <div class="w-full flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-800">
+            <span class="text-xs font-black text-amber-400">📱 Jonli Mobil Preview</span>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="replayAnnPreviewAnimation()" class="px-2 py-1 text-[10px] rounded-lg font-bold bg-amber-500/20 text-amber-300 hover:bg-amber-500/30">▶ Qayta</button>
+              <button type="button" onclick="setPreviewWidth(360)" id="pwBtn-360" class="px-2 py-1 text-[10px] rounded-lg font-bold bg-slate-800 text-slate-300">360px</button>
+              <button type="button" onclick="setPreviewWidth(390)" id="pwBtn-390" class="px-2 py-1 text-[10px] rounded-lg font-bold bg-indigo-600 text-white">390px</button>
+              <button type="button" onclick="setPreviewWidth(430)" id="pwBtn-430" class="px-2 py-1 text-[10px] rounded-lg font-bold bg-slate-800 text-slate-300">430px</button>
             </div>
           </div>
 
-          <!-- Phone Frame Container -->
-          <div id="phoneFrame"
-            class="w-[310px] min-h-[470px] bg-slate-900 rounded-[34px] border-[5px] border-slate-700 shadow-2xl relative overflow-hidden flex flex-col justify-center p-3 text-center transition-all duration-200">
-            <div
-              class="absolute top-2 left-1/2 -translate-x-1/2 w-20 h-4 bg-black rounded-full z-20 flex items-center justify-center">
+          <div id="phoneFrame" class="w-[310px] min-h-[480px] bg-slate-900 rounded-[34px] border-[5px] border-slate-700 shadow-2xl relative overflow-hidden flex flex-col justify-center p-3 text-center transition-all duration-200">
+            <div class="absolute top-2 left-1/2 -translate-x-1/2 w-20 h-4 bg-black rounded-full z-20 flex items-center justify-center">
               <div class="w-2 h-2 rounded-full bg-slate-800 mr-2"></div>
               <div class="w-1.5 h-1.5 rounded-full bg-indigo-950"></div>
             </div>
 
-            <!-- Mockup Popup Card inside Phone Screen -->
-            <div id="previewCard"
-              class="w-full rounded-2xl p-4 text-white relative shadow-xl border border-amber-400/40 transition-all duration-200 overflow-hidden">
-              <!-- Close (X) target -->
-              <div id="previewCloseBtn"
-                class="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-white/15 flex items-center justify-center text-white/85 text-xs font-bold z-10">
-                ✕
-              </div>
+            <div id="previewCard" class="w-full rounded-2xl p-4 text-white relative shadow-xl border border-amber-400/40 overflow-hidden">
+              <div id="previewBgImageLayer" class="hidden absolute inset-0 pointer-events-none z-0"></div>
+              <div id="previewBgOverlayLayer" class="hidden absolute inset-0 pointer-events-none z-0"></div>
+              <div id="previewEffectsLayer" class="absolute inset-0 pointer-events-none z-[1] overflow-hidden"></div>
 
-              <!-- Optional image preview -->
-              <div id="previewImageWrap"
-                class="hidden mb-2.5 rounded-xl overflow-hidden border border-white/15 max-h-28">
-                <img id="previewImageEl" src="" alt="Preview" class="w-full h-24 object-cover" />
-              </div>
+              <div class="relative z-10">
+                <div id="previewCloseBtn" class="absolute -top-1 -right-1 w-7 h-7 rounded-full bg-white/15 flex items-center justify-center text-white text-xs font-bold">✕</div>
 
-              <!-- Mascot section -->
-              <div id="previewMascotWrap" class="relative w-14 h-14 mx-auto mb-2 flex items-center justify-center">
-                <div
-                  class="w-12 h-12 rounded-full bg-gradient-to-tr from-purple-800 to-indigo-700 border-2 border-amber-400/70 shadow-lg flex items-center justify-center text-xl">
-                  <svg class="w-6 h-6 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path
-                      d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-                  </svg>
+                <div id="previewMascotWrap" class="w-12 h-12 mx-auto mb-2 rounded-full bg-white/15 border border-amber-300/60 flex items-center justify-center text-lg">✨</div>
+
+                <div id="previewBadge" class="inline-block px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 text-amber-950 text-[10px] font-black mb-2 shadow">
+                  MAXSUS CHEGIRMA -30%
                 </div>
-              </div>
 
-              <!-- Top Badge -->
-              <div id="previewBadge"
-                class="inline-block px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 text-amber-950 text-[10px] font-black mb-2 shadow">
-                MAXSUS CHEGIRMA -30%
-              </div>
+                <div id="previewTitle" class="text-sm font-black leading-tight mb-1">Maxsus 30% Chegirma</div>
+                <div id="previewText" class="text-[11px] leading-snug mb-3">Tavsif matni...</div>
 
-              <!-- Title & Text -->
-              <div id="previewTitle" class="text-sm font-black leading-tight text-white mb-1">
-                Maxsus 30% Chegirma
-              </div>
-              <div id="previewText" class="text-[11px] text-white/80 leading-snug mb-3">
-                Barcha cheksiz AI darslari va premium shaharni 30% tejab oching!
-              </div>
-
-              <!-- Countdown Box -->
-              <div id="previewTimerBox" class="bg-black/35 rounded-xl p-2 border border-white/10 mb-3">
-                <div class="text-[9px] text-slate-300 font-semibold mb-1">Taklif tugashiga qoldi:</div>
-                <div class="flex items-center justify-center space-x-1 font-mono text-amber-400 font-black text-xs">
-                  <span class="bg-purple-950/80 px-1.5 py-0.5 rounded border border-amber-400/30">06</span>
-                  <span>:</span>
-                  <span class="bg-purple-950/80 px-1.5 py-0.5 rounded border border-amber-400/30">23</span>
-                  <span>:</span>
-                  <span class="bg-purple-950/80 px-1.5 py-0.5 rounded border border-amber-400/30">59</span>
+                <div id="previewTimerBox" class="bg-black/35 rounded-xl p-2 border border-white/10 mb-3">
+                  <div id="previewTimerLabel" class="text-[9px] font-semibold mb-1">Taklif tugashiga qoldi:</div>
+                  <div id="previewTimerDigits" class="flex items-center justify-center gap-1 font-mono font-black text-xs">
+                    <span class="bg-black/40 px-1.5 py-0.5 rounded border border-white/15" id="prevTmD">07</span><span>:</span>
+                    <span class="bg-black/40 px-1.5 py-0.5 rounded border border-white/15" id="prevTmH">00</span><span>:</span>
+                    <span class="bg-black/40 px-1.5 py-0.5 rounded border border-white/15" id="prevTmM">00</span><span>:</span>
+                    <span class="bg-black/40 px-1.5 py-0.5 rounded border border-white/15" id="prevTmS">00</span>
+                  </div>
                 </div>
-              </div>
 
-              <!-- Price Strikethrough & Amount -->
-              <div id="previewPriceBox" class="mb-3">
-                <div class="flex items-baseline justify-center space-x-2">
-                  <span id="previewOriginalPrice"
-                    class="text-xs text-white/50 line-through decoration-rose-500 decoration-2">29 000 so‘m</span>
-                  <span id="previewDiscountPrice" class="text-lg font-black text-amber-400">20 300 so‘m</span>
+                <div id="previewPriceBox" class="mb-3">
+                  <div class="flex items-baseline justify-center gap-2">
+                    <span id="previewOriginalPrice" class="text-xs line-through decoration-rose-500 decoration-2">29 000 so‘m</span>
+                    <span id="previewDiscountPrice" class="text-lg font-black">20 300 so‘m</span>
+                  </div>
+                  <div id="previewSavings" class="text-[10px] font-bold mt-0.5">Siz 8 700 so‘m tejaysiz</div>
                 </div>
-                <div id="previewSavings" class="text-[9px] text-emerald-300 font-bold mt-0.5">
-                  Siz 8 700 so‘m tejaysiz
+
+                <div id="previewBtn1" class="w-full py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 font-black text-xs shadow-md">
+                  PRO sotib olish
                 </div>
-              </div>
 
-              <!-- Primary Button -->
-              <div id="previewBtn1"
-                class="w-full py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-black text-xs shadow-md">
-                PRO sotib olish
-              </div>
-
-              <!-- Optional Secondary Button -->
-              <div id="previewBtn2"
-                class="hidden w-full py-1.5 mt-2 rounded-xl border border-white/20 text-white/80 font-bold text-[11px]">
-                Batafsil
-              </div>
-
-              <!-- Auto-close progress bar preview -->
-              <div id="previewAutoCloseWrap" class="hidden mt-3">
-                <div class="flex justify-between text-[9px] text-white/60 mb-1">
-                  <span>Avto-yopilish</span>
-                  <span id="previewAutoCloseLabel">5s</span>
+                <div id="previewBtn2" class="hidden w-full py-1.5 mt-2 rounded-xl border border-white/25 font-bold text-[11px]">
+                  Keyinroq
                 </div>
-                <div class="w-full h-1 bg-white/15 rounded-full overflow-hidden">
-                  <div class="w-2/3 h-full bg-amber-400 rounded-full"></div>
+
+                <div id="previewAutoCloseWrap" class="hidden mt-3">
+                  <div class="flex justify-between text-[9px] text-white/70 mb-1">
+                    <span>Avto-yopilish</span>
+                    <span id="previewAutoCloseLabel">5s</span>
+                  </div>
+                  <div class="w-full h-1 bg-white/15 rounded-full overflow-hidden">
+                    <div class="w-2/3 h-full bg-amber-400 rounded-full"></div>
+                  </div>
                 </div>
               </div>
             </div>
             <div id="previewMetaFooter" class="mt-2.5 text-[10px] text-slate-400 font-semibold">
-              Animatsiya: Markazdan kattalashish · Sessiyada 2 marta (15 daq)
+              Animatsiya: zoom_in · Sessiyada 2 marta (30s oraliq)
             </div>
           </div>
         </div>
-
       </div>
 
-      <!-- Modal Footer -->
-      <div class="flex items-center justify-end space-x-3 pt-4 mt-4" style="border-top: 1px solid var(--mc-border)">
-        <button type="button" onclick="closeAnnouncementModal()" class="mc-ad-action-btn px-5 py-2.5">Bekor
-          qilish</button>
-        <button type="button" onclick="saveAnnouncementSubmit()"
-          class="brand-purple hover:opacity-95 text-white font-black px-7 py-2.5 rounded-2xl transition shadow-md shadow-indigo-500/20 text-xs">Saqlash
-          va Chiqarish</button>
+      <!-- Modal Footer: Publish / Draft / Cancel -->
+      <div class="flex flex-wrap items-center justify-end gap-2.5 pt-4 mt-4" style="border-top: 1px solid var(--mc-border)">
+        <button type="button" onclick="closeAnnouncementModal()" class="mc-ad-action-btn px-4 py-2.5 min-h-[42px]">Bekor qilish</button>
+        <button type="button" onclick="saveAnnouncementSubmit(true)"
+          class="mc-ad-action-btn px-5 py-2.5 min-h-[42px] text-amber-500 border-amber-400/40 font-extrabold">
+          📝 Qoralama sifatida saqlash
+        </button>
+        <button type="button" onclick="saveAnnouncementSubmit(false)"
+          class="brand-purple hover:opacity-95 text-white font-black px-6 py-2.5 min-h-[42px] rounded-2xl transition shadow-md shadow-indigo-500/20 text-xs">
+          🚀 Saqlash va Chiqarish
+        </button>
       </div>
     </div>
   </div>
@@ -10084,21 +10126,143 @@
 
     let announcementsList = [];
     let currentAnnouncementTypeFilter = 'ALL';
+    let annViewMode = 'cards';
+    let annActiveColorKey = 'title';
+    let annPreviewTimerInterval = null;
+    let annDragSourceId = null;
+    let cachedLivePricing = null;
 
-    function normalizeAnnType(type) {
-      const t = String(type || 'ANNOUNCEMENT').toUpperCase();
-      if (t === 'URGENT' || t === 'URGENT_ANNOUNCEMENT') return 'URGENT_ANNOUNCEMENT';
-      if (t === 'SPECIAL_OFFER') return 'SPECIAL_OFFER';
-      if (t === 'AD') return 'AD';
-      return 'ANNOUNCEMENT';
+    const ANN_STUDIO_TABS = ['basic', 'layout', 'bgimg', 'colors', 'effects', 'anims', 'timer', 'pricing', 'buttons', 'rules'];
+
+    const ANN_COLOR_ELEMENTS = [
+      { key: 'title', label: 'Sarlavha', def: '#FFFFFF' },
+      { key: 'body', label: 'Tavsif', def: '#E2E8F0' },
+      { key: 'badge', label: 'Belgi / Badge', def: '#1E1B4B' },
+      { key: 'oldPrice', label: 'Eski narx', def: '#94A3B8' },
+      { key: 'newPrice', label: 'Yangi narx', def: '#FACC15' },
+      { key: 'timerDigits', label: 'Taymer raqami', def: '#FFFFFF' },
+      { key: 'timerLabel', label: 'Taymer yozuvi', def: '#FDE68A' },
+      { key: 'primaryBtn', label: 'Asosiy tugma', def: '#FFFFFF' },
+      { key: 'secondaryBtn', label: '2-tugma', def: '#E2E8F0' },
+      { key: 'savingsText', label: 'Tejaysiz matni', def: '#34D399' },
+      { key: 'closeBtn', label: 'Yopish (X)', def: '#FFFFFF' },
+    ];
+
+    const ANN_COLOR_PALETTE = [
+      { hex: '#FFFFFF', name: 'Oq' },
+      { hex: '#FACC15', name: 'Oltin' },
+      { hex: '#FDE047', name: 'Sariq' },
+      { hex: '#F97316', name: 'To‘q sariq' },
+      { hex: '#EF4444', name: 'Qizil' },
+      { hex: '#EC4899', name: 'Pushti' },
+      { hex: '#A855F7', name: 'Binafsha' },
+      { hex: '#3B82F6', name: 'Ko‘k' },
+      { hex: '#38BDF8', name: 'Havo rang' },
+      { hex: '#22C55E', name: 'Yashil' },
+      { hex: '#84CC16', name: 'Laym' },
+      { hex: '#0F172A', name: 'Qora' },
+    ];
+
+    const ANN_EFFECTS_CATALOG = [
+      { key: 'glow', label: 'Neon yorug‘lik (Glow)', def: 65 },
+      { key: 'shimmer', label: 'Yaltirash (Shimmer)', def: 55 },
+      { key: 'pulse', label: 'Pulsatsiya', def: 50 },
+      { key: 'glass', label: 'Shisha (Glassmorphism)', def: 60 },
+      { key: 'rotating_border', label: 'Aylanuvchi gradient hoshiya', def: 70 },
+      { key: 'sparkles', label: 'Uchqunlar (Sparkles)', def: 65 },
+      { key: 'confetti', label: 'Konfetti', def: 60 },
+      { key: 'floating_math', label: 'Suzuvchi shakllar (+ − × ÷ π)', def: 55 },
+      { key: 'shadow_pulse', label: 'Soya pulsatsiyasi', def: 50 },
+      { key: 'light_sweep', label: 'Yorug‘lik to‘lqini (Light sweep)', def: 60 },
+    ];
+
+    const ANN_ANIMATIONS = [
+      { key: 'fade', label: '1. Yumshoq chiqish (Fade)', kf: 'mcAnimFade' },
+      { key: 'slide_up', label: '2. Pastdan chiqish (Slide Up)', kf: 'mcAnimSlideUp' },
+      { key: 'slide_down', label: '3. Tepadan tushish (Slide Down)', kf: 'mcAnimSlideDown' },
+      { key: 'slide_left', label: '4. O‘ngdan kirish (Slide Left)', kf: 'mcAnimSlideLeft' },
+      { key: 'slide_right', label: '5. Chapdan kirish (Slide Right)', kf: 'mcAnimSlideRight' },
+      { key: 'zoom_in', label: '6. Markazdan zoom (Zoom In)', kf: 'mcAnimZoomIn' },
+      { key: 'bounce', label: '7. Sakrash (Bounce)', kf: 'mcAnimBounce' },
+      { key: 'elastic', label: '8. Elastik (Elastic)', kf: 'mcAnimElastic' },
+      { key: 'flip', label: '9. Aylanib ochilish (Flip)', kf: 'mcAnimFlip' },
+      { key: 'rotate_in', label: '10. Burilib kirish (Rotate In)', kf: 'mcAnimRotateIn' },
+      { key: 'blur_in', label: '11. Tiniqlashish (Blur In)', kf: 'mcAnimBlurIn' },
+      { key: 'drop', label: '12. Yiqilib joylashish (Drop)', kf: 'mcAnimDrop' },
+      { key: 'tada', label: '13. Tada bayram effekti', kf: 'mcAnimTada' },
+      { key: 'jelly', label: '14. Jelli tebranish (Jelly)', kf: 'mcAnimJelly' },
+      { key: 'heartbeat', label: '15. Yurak urishi (Heartbeat)', kf: 'mcAnimHeartbeat' },
+    ];
+
+    let annTextColorsState = {};
+    let annEffectsState = {};
+    let annStudioInitialized = false;
+
+    function getDefaultTextColors() {
+      const out = {};
+      ANN_COLOR_ELEMENTS.forEach(el => { out[el.key] = el.def; });
+      return out;
     }
 
-    function setAnnRoute(routeVal) {
-      const inp = document.getElementById('annButtonRoute');
-      if (inp) {
-        inp.value = routeVal;
-        updateLivePreview();
+    function normalizeAnnType(type) {
+      const t = String(type || 'NEWS').toUpperCase();
+      if (t === 'URGENT' || t === 'URGENT_ANNOUNCEMENT') return 'URGENT_ANNOUNCEMENT';
+      if (t === 'SPECIAL_OFFER') return 'SPECIAL_OFFER';
+      if (t === 'COMPETITION') return 'COMPETITION';
+      if (t === 'NEWS' || t === 'ANNOUNCEMENT') return 'NEWS';
+      if (t === 'WARNING') return 'WARNING';
+      if (t === 'AD') return 'AD';
+      return 'NEWS';
+    }
+
+    function getAnnTypeBadgeHtml(item) {
+      const normType = normalizeAnnType(item.type);
+      if (item.isDraft || item.design?.isDraft) {
+        return `<span class="mc-ad-pill" style="background: rgba(100,116,139,0.16); color: #64748b;">Qoralama</span>`;
       }
+      if (normType === 'SPECIAL_OFFER') {
+        const pct = item.discountPercent || item.design?.price?.discountPercent || 30;
+        return `<span class="mc-ad-pill" style="background: rgba(245,158,11,0.16); color: #f59e0b;">Chegirma -${pct}%</span>`;
+      }
+      if (normType === 'URGENT_ANNOUNCEMENT') {
+        return `<span class="mc-ad-pill" style="background: rgba(239,68,68,0.14); color: #ef4444;">Shoshilinch</span>`;
+      }
+      if (normType === 'COMPETITION') {
+        return `<span class="mc-ad-pill" style="background: rgba(249,115,22,0.16); color: #f97316;">Musobaqa</span>`;
+      }
+      if (normType === 'WARNING') {
+        return `<span class="mc-ad-pill" style="background: rgba(234,179,8,0.16); color: #ca8a04;">Ogohlantirish</span>`;
+      }
+      if (normType === 'AD') {
+        return `<span class="mc-ad-pill" style="background: rgba(14,165,233,0.14); color: #0ea5e9;">Reklama</span>`;
+      }
+      return `<span class="mc-ad-pill" style="background: rgba(91,76,240,0.15); color: #7c6bff;">Yangilik</span>`;
+    }
+
+    function resolveThemeCssBackground(theme, customBg) {
+      switch (theme) {
+        case 'theme-light': return 'linear-gradient(155deg, #F8FAFC 0%, #E2E8F0 100%)';
+        case 'theme-dark': return 'linear-gradient(155deg, #0F172A 0%, #020617 100%)';
+        case 'theme-fire': return 'linear-gradient(155deg, #7C2D12 0%, #450A0A 100%)';
+        case 'theme-blue': return 'linear-gradient(155deg, #1E3A8A 0%, #0F172A 100%)';
+        case 'theme-emerald': return 'linear-gradient(155deg, #065F46 0%, #064E3B 100%)';
+        case 'image': return 'linear-gradient(155deg, #1E1B4B 0%, #0F172A 100%)';
+        case 'custom': return customBg || '#261245';
+        case 'theme-neon':
+        default:
+          return 'linear-gradient(155deg, #2E1065 0%, #170834 65%, #0F0524 100%)';
+      }
+    }
+
+    function getAnnouncementAudienceLabel(aud) {
+      const v = String(aud || 'all');
+      if (v === 'free_users') return 'Bepul foydalanuvchilar';
+      if (v === 'pro_users') return 'PRO foydalanuvchilar';
+      if (v === 'max_users') return 'MAX foydalanuvchilar';
+      if (v === 'kids') return 'O‘quvchilar';
+      if (v === 'other') return 'Boshqalar';
+      if (v.startsWith('new_users')) return 'Yangi foydalanuvchilar';
+      return 'Barcha foydalanuvchilar';
     }
 
     function toDatetimeLocalValue(iso) {
@@ -10109,49 +10273,919 @@
       return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
     }
 
-    function getAnnouncementAudienceLabel(aud) {
-      switch (aud) {
-        case 'free_users': return 'Bepul foydalanuvchilar';
-        case 'pro_users': return 'PRO foydalanuvchilar';
-        case 'new_users':
-        case 'new_users_within_days:7':
-        case 'new_users_within_days:3': return 'Yangi foydalanuvchilar';
-        default: return 'Barcha foydalanuvchilar';
+    function setAnnRoute(routeVal) {
+      const inp = document.getElementById('annButtonRoute');
+      if (inp) {
+        inp.value = routeVal;
+        updateLivePreview();
       }
+    }
+
+    function switchAnnStudioTab(tab) {
+      ANN_STUDIO_TABS.forEach(t => {
+        const btn = document.getElementById(`annTab-${t}`);
+        const pane = document.getElementById(`annPane-${t}`);
+        if (btn) btn.classList.toggle('is-active', t === tab);
+        if (pane) pane.classList.toggle('hidden', t !== tab);
+      });
+    }
+
+    async function ensureLivePricingLoaded() {
+      if (cachedLivePricing) return cachedLivePricing;
+      try {
+        const res = await apiFetch('/api/pricing');
+        const json = await res.json();
+        if (json.success && json.data) {
+          cachedLivePricing = json.data;
+        }
+      } catch (_) {}
+      return cachedLivePricing;
+    }
+
+    function initAnnStudioControls() {
+      if (annStudioInitialized) return;
+      annStudioInitialized = true;
+      if (!Object.keys(annTextColorsState).length) {
+        annTextColorsState = getDefaultTextColors();
+      }
+
+      const animEnterSel = document.getElementById('annAnimEnter');
+      const animBtnSel = document.getElementById('annAnimButton');
+      if (animEnterSel) {
+        animEnterSel.innerHTML = ANN_ANIMATIONS.map(a => `<option value="${a.key}">${a.label}</option>`).join('');
+      }
+      if (animBtnSel) {
+        animBtnSel.innerHTML = `<option value="none">Yo‘q</option>` + ANN_ANIMATIONS.map(a => `<option value="${a.key}">${a.label}</option>`).join('');
+      }
+
+      renderAnnColorControls();
+      renderAnnEffectsControls();
+    }
+
+    function renderAnnColorControls() {
+      const tabsHost = document.getElementById('annColorElementsTabs');
+      const paletteHost = document.getElementById('annColorPaletteRow');
+      const lbl = document.getElementById('annActiveColorLabel');
+      const badge = document.getElementById('annActiveColorHexBadge');
+      const picker = document.getElementById('annElementColorPicker');
+      const hexInp = document.getElementById('annElementColorHex');
+      if (!tabsHost || !paletteHost) return;
+
+      const curColor = annTextColorsState[annActiveColorKey] || '#FFFFFF';
+      const activeMeta = ANN_COLOR_ELEMENTS.find(e => e.key === annActiveColorKey) || ANN_COLOR_ELEMENTS[0];
+
+      tabsHost.innerHTML = ANN_COLOR_ELEMENTS.map(el => {
+        const c = annTextColorsState[el.key] || el.def;
+        const isAct = el.key === annActiveColorKey;
+        return `
+          <button type="button" onclick="selectAnnColorElement('${el.key}')"
+            class="px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 border transition ${isAct ? 'bg-indigo-600 text-white border-indigo-600 shadow' : 'hover:border-indigo-400'}"
+            style="${isAct ? '' : 'background: var(--mc-panel); color: var(--mc-text); border-color: var(--mc-border)'}">
+            <span class="w-3 h-3 rounded-full border border-white/50 shrink-0" style="background:${escapeHtml(c)}"></span>
+            <span>${escapeHtml(el.label)}</span>
+          </button>
+        `;
+      }).join('');
+
+      paletteHost.innerHTML = ANN_COLOR_PALETTE.map(p => {
+        const isAct = curColor.toUpperCase() === p.hex.toUpperCase();
+        return `<button type="button" title="${escapeHtml(p.name)} (${p.hex})" onclick="applyActiveElementColor('${p.hex}')" class="mc-color-dot ${isAct ? 'is-active' : ''}" style="background:${p.hex}"></button>`;
+      }).join('');
+
+      if (lbl) lbl.textContent = activeMeta.label;
+      if (badge) badge.textContent = curColor.toUpperCase();
+      if (picker && /^#[0-9a-fA-F]{6}$/.test(curColor)) picker.value = curColor;
+      if (hexInp) hexInp.value = curColor.toUpperCase();
+    }
+
+    function selectAnnColorElement(key) {
+      annActiveColorKey = key;
+      renderAnnColorControls();
+    }
+
+    function applyActiveElementColor(hex) {
+      if (!hex) return;
+      annTextColorsState[annActiveColorKey] = hex.toUpperCase();
+      renderAnnColorControls();
+      updateLivePreview();
+    }
+
+    function resetAnnTextColors() {
+      annTextColorsState = getDefaultTextColors();
+      renderAnnColorControls();
+      updateLivePreview();
+    }
+
+    function renderAnnEffectsControls() {
+      const host = document.getElementById('annEffectsListHost');
+      if (!host) return;
+      host.innerHTML = ANN_EFFECTS_CATALOG.map(eff => {
+        const st = annEffectsState[eff.key] || { enabled: false, intensity: eff.def };
+        return `
+          <div class="p-2.5 rounded-xl border space-y-1.5" style="background: var(--mc-panel); border-color: var(--mc-border)">
+            <label class="flex items-center justify-between gap-2 cursor-pointer">
+              <span class="font-bold text-[11px]" style="color: var(--mc-text)">${escapeHtml(eff.label)}</span>
+              <input type="checkbox" ${st.enabled ? 'checked' : ''} onchange="toggleAnnEffect('${eff.key}', this.checked)" class="rounded text-indigo-600 w-4 h-4">
+            </label>
+            <div class="flex items-center gap-2 ${st.enabled ? '' : 'opacity-40 pointer-events-none'}">
+              <input type="range" min="10" max="100" value="${st.intensity ?? eff.def}" oninput="setAnnEffectIntensity('${eff.key}', this.value)" class="w-full h-1.5">
+              <span class="font-mono text-[10px] w-8 text-right" style="color: var(--mc-muted)">${st.intensity ?? eff.def}%</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleAnnEffect(key, enabled) {
+      const def = (ANN_EFFECTS_CATALOG.find(e => e.key === key)?.def) || 60;
+      annEffectsState[key] = { enabled: !!enabled, intensity: annEffectsState[key]?.intensity ?? def };
+      renderAnnEffectsControls();
+      updateLivePreview();
+    }
+
+    function setAnnEffectIntensity(key, val) {
+      annEffectsState[key] = { enabled: true, intensity: Math.max(10, Math.min(100, parseInt(val) || 60)) };
+      renderAnnEffectsControls();
+      updateLivePreview();
+    }
+
+    function syncLegacyAnimSelect() {
+      const enterVal = document.getElementById('annAnimEnter')?.value || 'zoom_in';
+      const legacy = document.getElementById('annAnimationType');
+      if (legacy) legacy.value = enterVal;
+    }
+
+    function replayAnnPreviewAnimation() {
+      const card = document.getElementById('previewCard');
+      const btn1 = document.getElementById('previewBtn1');
+      if (!card) return;
+      const enterKey = document.getElementById('annAnimEnter')?.value || 'zoom_in';
+      const btnKey = document.getElementById('annAnimButton')?.value || 'none';
+      const speed = parseInt(document.getElementById('annAnimSpeed')?.value) || 450;
+      const delay = parseInt(document.getElementById('annAnimDelay')?.value) || 0;
+      const enterMeta = ANN_ANIMATIONS.find(a => a.key === enterKey) || ANN_ANIMATIONS[5];
+      const btnMeta = ANN_ANIMATIONS.find(a => a.key === btnKey);
+
+      card.style.animation = 'none';
+      if (btn1) btn1.style.animation = 'none';
+      void card.offsetWidth;
+      card.style.animation = `${enterMeta.kf} ${speed}ms cubic-bezier(0.2, 0.85, 0.3, 1) ${delay}ms both`;
+      if (btn1 && btnMeta) {
+        btn1.style.animation = `${btnMeta.kf} 1400ms ease-in-out ${delay + 200}ms infinite`;
+      }
+    }
+
+    function handleAnnImageDrop(event) {
+      event.preventDefault();
+      event.currentTarget?.classList.remove('border-indigo-500');
+      const file = event.dataTransfer?.files?.[0];
+      if (file) uploadAnnBgImageFile(file);
+    }
+
+    async function uploadAnnBgImageFile(file) {
+      if (!file) return;
+      const status = document.getElementById('annBgUploadStatus');
+      if (status) status.textContent = `Yuklanmoqda (${Math.round(file.size / 1024)} KB)...`;
+      try {
+        const fd = new FormData();
+        fd.append('file', file);
+        const res = await apiFetch('/api/admin/ads/upload-image', {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${currentToken}` },
+          body: fd,
+        });
+        const json = await res.json();
+        if (json.success && json.data?.url) {
+          document.getElementById('annImageUrl').value = json.data.url;
+          if (status) status.textContent = 'Rasm saqlandi va previewda yangilandi!';
+          updateLivePreview();
+        } else {
+          if (status) status.textContent = json.error || 'Yuklab bo‘lmadi';
+        }
+      } catch (err) {
+        if (status) status.textContent = err.message || 'Rasm yuklash xatoligi';
+      }
+    }
+
+    function handleTimerModeChange() {
+      const mode = document.getElementById('annTimerMode')?.value || 'user_duration';
+      const daysWrap = document.getElementById('annTimerDaysWrap');
+      const exactWrap = document.getElementById('annTimerExactWrap');
+      if (daysWrap) daysWrap.classList.toggle('hidden', mode !== 'user_duration');
+      if (exactWrap) exactWrap.classList.toggle('hidden', mode !== 'exact');
+    }
+
+    function autoCalcAnnDiscountPrice() {
+      const pct = Math.max(0, Math.min(100, parseFloat(document.getElementById('annDiscountPercent')?.value) || 0));
+      const orig = Math.max(0, parseFloat(document.getElementById('annOriginalPrice')?.value) || 0);
+      const discInp = document.getElementById('annDiscountPrice');
+      if (discInp && orig > 0) {
+        discInp.value = Math.round(orig * (1 - pct / 100));
+      }
+      updateLivePreview();
+    }
+
+    function handleTypeChange() {
+      const livePricing = document.getElementById('annLivePricing')?.checked;
+      const pricingSection = document.getElementById('pricingFieldsSection');
+      if (pricingSection) {
+        pricingSection.style.opacity = livePricing ? '1' : '0.45';
+      }
+    }
+
+    function handleThemeChange() {
+      const theme = document.getElementById('annTheme')?.value;
+      const customRow = document.getElementById('customColorRow');
+      if (!customRow) return;
+      if (theme === 'custom') {
+        customRow.classList.remove('hidden');
+        customRow.classList.add('grid');
+      } else {
+        customRow.classList.add('hidden');
+        customRow.classList.remove('grid');
+      }
+    }
+
+    function setPreviewWidth(w) {
+      const frame = document.getElementById('phoneFrame');
+      if (!frame) return;
+      frame.style.width = w === 360 ? '280px' : (w === 430 ? '340px' : '310px');
+      [360, 390, 430].forEach(size => {
+        const btn = document.getElementById(`pwBtn-${size}`);
+        if (!btn) return;
+        btn.className = size === w
+          ? 'px-2 py-1 text-[10px] rounded-lg font-bold bg-indigo-600 text-white'
+          : 'px-2 py-1 text-[10px] rounded-lg font-bold bg-slate-800 text-slate-300';
+      });
+    }
+
+    function getPreviewRemainingParts() {
+      const mode = document.getElementById('annTimerMode')?.value || 'user_duration';
+      const now = Date.now();
+      let targetMs = now + 7 * 86400 * 1000;
+      if (mode === 'user_duration') {
+        const days = Math.max(1, parseInt(document.getElementById('annTimerDurationDays')?.value) || 7);
+        targetMs = now + days * 86400 * 1000 - ((Math.floor(now / 1000) % 60));
+      } else if (mode === 'exact') {
+        const raw = document.getElementById('annTimerEndAt')?.value;
+        if (raw) targetMs = new Date(raw).getTime();
+      } else if (mode === 'daily_reset') {
+        const end = new Date();
+        end.setHours(23, 59, 59, 999);
+        targetMs = end.getTime();
+      }
+      const diffSec = Math.max(0, Math.floor((targetMs - now) / 1000));
+      const pad = n => String(n).padStart(2, '0');
+      const d = Math.floor(diffSec / 86400);
+      const h = Math.floor((diffSec % 86400) / 3600);
+      const m = Math.floor((diffSec % 3600) / 60);
+      const s = diffSec % 60;
+      return { d: pad(d), h: pad(h), m: pad(m), s: pad(s) };
+    }
+
+    function tickAnnPreviewCountdown() {
+      const showTimer = document.getElementById('annShowTimer')?.checked;
+      if (!showTimer) return;
+      const parts = getPreviewRemainingParts();
+      const dEl = document.getElementById('prevTmD');
+      const hEl = document.getElementById('prevTmH');
+      const mEl = document.getElementById('prevTmM');
+      const sEl = document.getElementById('prevTmS');
+      if (dEl) dEl.textContent = parts.d;
+      if (hEl) hEl.textContent = parts.h;
+      if (mEl) mEl.textContent = parts.m;
+      if (sEl) sEl.textContent = parts.s;
+    }
+
+    function buildEffectsOverlayHtml(effectsObj) {
+      const parts = [];
+      if (effectsObj.rotating_border?.enabled) {
+        const op = ((effectsObj.rotating_border.intensity ?? 70) / 100).toFixed(2);
+        parts.push(`<div class="absolute inset-0 rounded-[inherit] pointer-events-none" style="border:2px solid rgba(250,204,21,${op}); box-shadow:inset 0 0 18px rgba(168,85,247,${op});"></div>`);
+      }
+      if (effectsObj.glow?.enabled || effectsObj.shadow_pulse?.enabled) {
+        parts.push(`<div class="absolute -inset-2 pointer-events-none" style="box-shadow:inset 0 0 32px rgba(139,92,246,.45); animation: mcEffPulseBorder 2.4s ease-in-out infinite;"></div>`);
+      }
+      if (effectsObj.shimmer?.enabled || effectsObj.light_sweep?.enabled) {
+        parts.push(`<div class="absolute inset-y-0 left-0 w-1/2 pointer-events-none" style="background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent); animation: mcEffSweep 2.6s linear infinite;"></div>`);
+      }
+      if (effectsObj.sparkles?.enabled) {
+        parts.push(`
+          <span class="absolute top-3 left-5 text-amber-300 text-xs" style="animation:mcEffSparkle 1.6s ease-in-out infinite;">✦</span>
+          <span class="absolute top-8 right-10 text-yellow-200 text-[10px]" style="animation:mcEffSparkle 2.1s .4s ease-in-out infinite;">✧</span>
+          <span class="absolute bottom-14 left-6 text-purple-300 text-xs" style="animation:mcEffSparkle 1.8s .8s ease-in-out infinite;">✦</span>
+        `);
+      }
+      if (effectsObj.confetti?.enabled) {
+        parts.push(`
+          <span class="absolute top-2 left-8 w-1.5 h-2.5 rounded-sm bg-amber-400" style="animation:mcEffConfetti 2.5s linear infinite;"></span>
+          <span class="absolute top-1 left-20 w-1.5 h-2 rounded-sm bg-pink-400" style="animation:mcEffConfetti 2.9s .4s linear infinite;"></span>
+          <span class="absolute top-2 right-12 w-1.5 h-2.5 rounded-sm bg-cyan-400" style="animation:mcEffConfetti 2.3s .8s linear infinite;"></span>
+        `);
+      }
+      if (effectsObj.floating_math?.enabled) {
+        parts.push(`
+          <span class="absolute top-10 left-3 text-white/25 font-black text-sm" style="animation:mcEffFloat 2.8s ease-in-out infinite;">π</span>
+          <span class="absolute bottom-16 right-4 text-white/25 font-black text-sm" style="animation:mcEffFloat 3.1s .5s ease-in-out infinite;">×</span>
+          <span class="absolute top-20 right-6 text-white/20 font-black text-xs" style="animation:mcEffFloat 2.5s .2s ease-in-out infinite;">÷</span>
+        `);
+      }
+      return parts.join('');
+    }
+
+    function updateLivePreview() {
+      const title = document.getElementById('annTitle')?.value.trim() || 'Sarlavha kiritilmagan';
+      const text = document.getElementById('annText')?.value.trim() || 'Tavsif matni...';
+      const badgeCustom = document.getElementById('annBadgeText')?.value.trim();
+      const imageUrl = (document.getElementById('annImageUrl')?.value || '').trim();
+      const type = document.getElementById('annType')?.value || 'SPECIAL_OFFER';
+      const layout = document.getElementById('annLayout')?.value || 'popup';
+      const theme = document.getElementById('annTheme')?.value || 'theme-neon';
+      const customBg = document.getElementById('annCustomBg')?.value || '#261245';
+      const showTimer = document.getElementById('annShowTimer')?.checked;
+      const timerLabel = document.getElementById('annTimerLabel')?.value.trim() || 'Taklif tugashiga qoldi:';
+      const livePricing = document.getElementById('annLivePricing')?.checked;
+      const showCloseBtn = document.getElementById('annShowCloseButton')?.checked !== false;
+      const autoCloseSec = parseInt(document.getElementById('annAutoCloseSeconds')?.value) || 0;
+      const maxSess = parseInt(document.getElementById('annMaxShowsPerSession')?.value) || 2;
+      const gapSec = parseInt(document.getElementById('annSessionGapSec')?.value) || 120;
+      const discountPercent = parseInt(document.getElementById('annDiscountPercent')?.value) || 0;
+      const discountPrice = parseInt(document.getElementById('annDiscountPrice')?.value) || 0;
+      const originalPrice = parseInt(document.getElementById('annOriginalPrice')?.value) || 0;
+      const btn1Text = document.getElementById('annButtonText')?.value.trim() || 'Batafsil';
+      const btn2Text = document.getElementById('annButton2Text')?.value.trim();
+
+      const bgFit = document.getElementById('annBgFit')?.value || 'cover';
+      const bgPos = document.getElementById('annBgPosition')?.value || 'center';
+      const bgBlur = parseInt(document.getElementById('annBgBlur')?.value) || 0;
+      const bgOverlay = parseInt(document.getElementById('annBgOverlay')?.value) ?? 45;
+      const bgVis = parseInt(document.getElementById('annBgVisibility')?.value) ?? 100;
+      const autoOverlay = document.getElementById('annBgAutoOverlay')?.checked !== false;
+
+      const card = document.getElementById('previewCard');
+      const bgImgLayer = document.getElementById('previewBgImageLayer');
+      const bgOverlayLayer = document.getElementById('previewBgOverlayLayer');
+      const effLayer = document.getElementById('previewEffectsLayer');
+      const pTitle = document.getElementById('previewTitle');
+      const pText = document.getElementById('previewText');
+      const pBadge = document.getElementById('previewBadge');
+      const pTimer = document.getElementById('previewTimerBox');
+      const pTimerLbl = document.getElementById('previewTimerLabel');
+      const pPrice = document.getElementById('previewPriceBox');
+      const pOrigPrice = document.getElementById('previewOriginalPrice');
+      const pDiscPrice = document.getElementById('previewDiscountPrice');
+      const pSavings = document.getElementById('previewSavings');
+      const pSavingsSum = document.getElementById('annSavingsSummary');
+      const pBtn1 = document.getElementById('previewBtn1');
+      const pBtn2 = document.getElementById('previewBtn2');
+      const pClose = document.getElementById('previewCloseBtn');
+      const pAutoWrap = document.getElementById('previewAutoCloseWrap');
+      const pAutoLabel = document.getElementById('previewAutoCloseLabel');
+      const pMetaFooter = document.getElementById('previewMetaFooter');
+      const phoneContent = card?.parentElement;
+
+      if (!card) return;
+
+      const tc = { ...getDefaultTextColors(), ...annTextColorsState };
+
+      if (pTitle) { pTitle.textContent = title; pTitle.style.color = tc.title; }
+      if (pText) { pText.textContent = text; pText.style.color = tc.body; }
+      if (pBtn1) { pBtn1.textContent = btn1Text; pBtn1.style.color = tc.primaryBtn; }
+      if (pBtn2) {
+        pBtn2.textContent = btn2Text || 'Yopish';
+        pBtn2.style.color = tc.secondaryBtn;
+        pBtn2.classList.toggle('hidden', !btn2Text);
+      }
+      if (pClose) {
+        pClose.style.display = showCloseBtn ? 'flex' : 'none';
+        pClose.style.color = tc.closeBtn;
+      }
+
+      if (pBadge) {
+        const defaultBadge = type === 'SPECIAL_OFFER'
+          ? `MAXSUS CHEGIRMA -${discountPercent}%`
+          : (type === 'COMPETITION' ? 'MUSOBAQA' : (type === 'WARNING' ? 'OGOHLANTIRISH' : (type === 'URGENT_ANNOUNCEMENT' ? 'SHOSHILINCH' : 'YANGILIK')));
+        pBadge.textContent = badgeCustom || defaultBadge;
+        pBadge.style.color = tc.badge;
+      }
+
+      card.style.background = resolveThemeCssBackground(theme, customBg);
+      card.style.backdropFilter = annEffectsState.glass?.enabled ? 'blur(12px)' : 'none';
+
+      if (layout === 'bottom_sheet') {
+        card.className = 'w-full rounded-t-2xl rounded-b-none p-4 text-white relative shadow-2xl border-t border-amber-400/40 overflow-hidden mt-auto';
+        if (phoneContent) phoneContent.className = 'flex-1 px-2 pt-3 pb-0 flex flex-col justify-end items-center overflow-hidden bg-slate-900/60';
+      } else if (layout === 'top_banner') {
+        card.className = 'w-full rounded-b-2xl rounded-t-none p-3.5 text-white relative shadow-2xl border-b border-amber-400/40 overflow-hidden mb-auto';
+        if (phoneContent) phoneContent.className = 'flex-1 px-2 pt-0 pb-3 flex flex-col justify-start items-center overflow-hidden bg-slate-900/60';
+      } else if (layout === 'full_screen') {
+        card.className = 'w-full h-full rounded-xl p-5 text-white relative shadow-2xl border border-amber-400/40 overflow-hidden flex flex-col justify-center';
+        if (phoneContent) phoneContent.className = 'flex-1 p-2 flex flex-col justify-center items-center overflow-hidden bg-slate-900/60';
+      } else {
+        card.className = 'w-full rounded-2xl p-4 text-white relative shadow-2xl border border-amber-400/40 overflow-hidden my-auto';
+        if (phoneContent) phoneContent.className = 'flex-1 p-3 flex flex-col justify-center items-center overflow-hidden bg-slate-900/60';
+      }
+
+      if (bgImgLayer) {
+        if (imageUrl) {
+          bgImgLayer.style.backgroundImage = `url("${imageUrl.replace(/"/g, '\\"')}")`;
+          bgImgLayer.style.backgroundSize = bgFit;
+          bgImgLayer.style.backgroundPosition = bgPos;
+          bgImgLayer.style.opacity = (bgVis / 100).toFixed(2);
+          bgImgLayer.style.filter = bgBlur > 0 ? `blur(${bgBlur}px)` : 'none';
+        } else {
+          bgImgLayer.style.backgroundImage = 'none';
+          bgImgLayer.style.opacity = '0';
+        }
+      }
+
+      if (bgOverlayLayer) {
+        const effOverlay = imageUrl ? Math.max(autoOverlay ? 30 : 0, bgOverlay) : 0;
+        bgOverlayLayer.style.background = `rgba(8, 6, 20, ${(effOverlay / 100).toFixed(2)})`;
+      }
+
+      if (effLayer) {
+        effLayer.innerHTML = buildEffectsOverlayHtml(annEffectsState);
+      }
+
+      if (pTimer) {
+        pTimer.classList.toggle('hidden', !showTimer);
+        if (pTimerLbl) {
+          pTimerLbl.textContent = timerLabel;
+          pTimerLbl.style.color = tc.timerLabel;
+        }
+        ['prevTmD', 'prevTmH', 'prevTmM', 'prevTmS'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.style.color = tc.timerDigits;
+        });
+        tickAnnPreviewCountdown();
+      }
+
+      if (pPrice) {
+        pPrice.classList.toggle('hidden', !livePricing);
+        if (pOrigPrice) {
+          pOrigPrice.textContent = `${originalPrice.toLocaleString('uz-UZ')} so‘m`;
+          pOrigPrice.style.color = tc.oldPrice;
+        }
+        if (pDiscPrice) {
+          pDiscPrice.textContent = `${discountPrice.toLocaleString('uz-UZ')} so‘m`;
+          pDiscPrice.style.color = tc.newPrice;
+        }
+        const savings = Math.max(0, originalPrice - discountPrice);
+        if (pSavings) {
+          pSavings.textContent = savings > 0 ? `Siz ${savings.toLocaleString('uz-UZ')} so‘m tejaysiz` : '';
+          pSavings.style.color = tc.savingsText;
+          pSavings.classList.toggle('hidden', savings <= 0);
+        }
+        if (pSavingsSum) {
+          pSavingsSum.textContent = `Tejaysiz: ${savings.toLocaleString('uz-UZ')} so‘m`;
+        }
+      }
+
+      if (pAutoWrap && pAutoLabel) {
+        pAutoWrap.classList.toggle('hidden', autoCloseSec <= 0);
+        pAutoLabel.textContent = `${autoCloseSec}s`;
+      }
+
+      if (pMetaFooter) {
+        const enterKey = document.getElementById('annAnimEnter')?.value || 'zoom_in';
+        pMetaFooter.textContent = `${layout} · Anim: ${enterKey} · ${maxSess}×/${gapSec}s`;
+      }
+    }
+
+    function applyAnnouncementPreset(preset) {
+      initAnnStudioControls();
+      annTextColorsState = getDefaultTextColors();
+      annEffectsState = {};
+      document.getElementById('annImageUrl').value = '';
+      document.getElementById('annBgUploadStatus').textContent = '';
+      document.getElementById('annStartDate').value = '';
+      document.getElementById('annEndDate').value = '';
+      document.getElementById('annPriority').value = 10;
+      document.getElementById('annShowCloseButton').checked = true;
+      document.getElementById('annMaxShowsPerSession').value = 2;
+      document.getElementById('annSessionGapSec').value = 120;
+      document.getElementById('annRepeatIntervalMinutes').value = 15;
+      document.getElementById('annMaxDailyShows').value = '';
+      document.getElementById('annTotalLimit').value = '';
+
+      if (preset === 'DISCOUNT') {
+        document.getElementById('annTitle').value = 'Maxsus 30% Chegirma';
+        document.getElementById('annType').value = 'SPECIAL_OFFER';
+        document.getElementById('annText').value = 'Yangi o‘quvchilar uchun MathCity PRO obunasiga 30% chegirma! 7 kun amal qiladi.';
+        document.getElementById('annBadgeText').value = 'MAXSUS CHEGIRMA -30%';
+        document.getElementById('annLayout').value = 'popup';
+        document.getElementById('annTheme').value = 'theme-neon';
+        document.getElementById('annAnimEnter').value = 'zoom_in';
+        document.getElementById('annAnimButton').value = 'pulse';
+        document.getElementById('annShowTimer').checked = true;
+        document.getElementById('annTimerMode').value = 'user_duration';
+        document.getElementById('annTimerDurationDays').value = 7;
+        document.getElementById('annLivePricing').checked = true;
+        document.getElementById('annDiscountPercent').value = 30;
+        const orig = cachedLivePricing?.proMonthly || 29000;
+        document.getElementById('annOriginalPrice').value = orig;
+        document.getElementById('annDiscountPrice').value = Math.round(orig * 0.7);
+        document.getElementById('annButtonText').value = 'PRO sotib olish';
+        document.getElementById('annButtonRoute').value = '/kids/pro';
+        document.getElementById('annButton2Text').value = '';
+        document.getElementById('annButton2Route').value = '';
+        document.getElementById('annAudience').value = 'free_users';
+        document.getElementById('annDelaySeconds').value = 3;
+        document.getElementById('annAutoCloseSeconds').value = 0;
+        annEffectsState = { glow: { enabled: true, intensity: 70 }, shimmer: { enabled: true, intensity: 60 }, sparkles: { enabled: true, intensity: 65 } };
+      } else if (preset === 'COMPETITION') {
+        document.getElementById('annTitle').value = '30 kunlik o‘quvchilar musobaqasi!';
+        document.getElementById('annType').value = 'COMPETITION';
+        document.getElementById('annText').value = 'Top-3 o‘ringa kiring va 500 coin, 250 coin yoki 150 coin yutib oling!';
+        document.getElementById('annBadgeText').value = 'KATTA MUSOBAQA';
+        document.getElementById('annLayout').value = 'popup';
+        document.getElementById('annTheme').value = 'theme-fire';
+        document.getElementById('annAnimEnter').value = 'bounce';
+        document.getElementById('annAnimButton').value = 'heartbeat';
+        document.getElementById('annShowTimer').checked = false;
+        document.getElementById('annLivePricing').checked = false;
+        document.getElementById('annButtonText').value = 'Musobaqaga qo‘shilish';
+        document.getElementById('annButtonRoute').value = '/kids/leaderboard';
+        document.getElementById('annButton2Text').value = 'Qoidalar';
+        document.getElementById('annButton2Route').value = '/kids/home';
+        document.getElementById('annAudience').value = 'all';
+        document.getElementById('annDelaySeconds').value = 0;
+        document.getElementById('annAutoCloseSeconds').value = 10;
+        annEffectsState = { confetti: { enabled: true, intensity: 70 }, glow: { enabled: true, intensity: 60 } };
+      } else if (preset === 'NEWS') {
+        document.getElementById('annTitle').value = 'Yangi darslar va AI Ustoz yangilandi!';
+        document.getElementById('annType').value = 'NEWS';
+        document.getElementById('annText').value = 'Barcha sinflar uchun interaktiv geometrik shakllar va animatsiyalar qo‘shildi.';
+        document.getElementById('annBadgeText').value = 'YANGILIK';
+        document.getElementById('annLayout').value = 'bottom_sheet';
+        document.getElementById('annTheme').value = 'theme-blue';
+        document.getElementById('annAnimEnter').value = 'slide_up';
+        document.getElementById('annAnimButton').value = 'none';
+        document.getElementById('annShowTimer').checked = false;
+        document.getElementById('annLivePricing').checked = false;
+        document.getElementById('annButtonText').value = 'Darslarni ko‘rish';
+        document.getElementById('annButtonRoute').value = '/kids/curriculum';
+        document.getElementById('annButton2Text').value = 'Yopish';
+        document.getElementById('annButton2Route').value = 'dismiss';
+        document.getElementById('annAudience').value = 'all';
+        document.getElementById('annDelaySeconds').value = 0;
+        document.getElementById('annAutoCloseSeconds').value = 0;
+        annEffectsState = { floating_math: { enabled: true, intensity: 60 } };
+      } else {
+        document.getElementById('annTitle').value = 'Tizim profilaktikasi ogohlantirishi';
+        document.getElementById('annType').value = 'WARNING';
+        document.getElementById('annText').value = 'Bugun soat 23:00 da 15 daqiqalik qisqa texnik yangilanish bo‘ladi.';
+        document.getElementById('annBadgeText').value = 'OGOHLANTIRISH';
+        document.getElementById('annLayout').value = 'top_banner';
+        document.getElementById('annTheme').value = 'theme-emerald';
+        document.getElementById('annAnimEnter').value = 'slide_down';
+        document.getElementById('annAnimButton').value = 'none';
+        document.getElementById('annShowTimer').checked = false;
+        document.getElementById('annLivePricing').checked = false;
+        document.getElementById('annButtonText').value = 'Tushundim';
+        document.getElementById('annButtonRoute').value = 'dismiss';
+        document.getElementById('annButton2Text').value = '';
+        document.getElementById('annButton2Route').value = '';
+        document.getElementById('annAudience').value = 'all';
+        document.getElementById('annDelaySeconds').value = 0;
+        document.getElementById('annAutoCloseSeconds').value = 8;
+      }
+
+      syncLegacyAnimSelect();
+      renderAnnColorControls();
+      renderAnnEffectsControls();
+      handleTypeChange();
+      handleThemeChange();
+      handleTimerModeChange();
+      updateLivePreview();
+      replayAnnPreviewAnimation();
+    }
+
+    function openAnnouncementModal(editId = null) {
+      initAnnStudioControls();
+      switchAnnStudioTab('basic');
+      ensureLivePricingLoaded();
+      const modal = document.getElementById('announcementModal');
+      const heading = document.getElementById('annModalTitle');
+      const editInput = document.getElementById('annEditId');
+
+      if (editId) {
+        const item = announcementsList.find(x => x.id === editId);
+        if (item) {
+          const d = item.design || {};
+          heading.textContent = 'Reklama / e‘lonni tahrirlash';
+          editInput.value = item.id;
+          document.getElementById('annTitle').value = item.title || '';
+          document.getElementById('annType').value = normalizeAnnType(item.type);
+          document.getElementById('annText').value = item.text || d.body || '';
+          document.getElementById('annBadgeText').value = d.badgeText || '';
+          document.getElementById('annImageUrl').value = item.imageUrl || d.backgroundImage?.url || '';
+          document.getElementById('annBgFit').value = d.backgroundImage?.fit || 'cover';
+          document.getElementById('annBgPosition').value = d.backgroundImage?.position || 'center';
+          document.getElementById('annBgAutoOverlay').checked = d.backgroundImage?.autoOverlay !== false;
+          const blur = d.backgroundImage?.blur ?? 0;
+          const ovl = d.backgroundImage?.overlayOpacity ?? 45;
+          const vis = d.backgroundImage?.visibility ?? 100;
+          document.getElementById('annBgBlur').value = blur;
+          document.getElementById('annBgBlurVal').textContent = `${blur} px`;
+          document.getElementById('annBgOverlay').value = ovl;
+          document.getElementById('annBgOverlayVal').textContent = `${ovl}%`;
+          document.getElementById('annBgVisibility').value = vis;
+          document.getElementById('annBgVisVal').textContent = `${vis}%`;
+
+          const themeVal = d.theme || d.background?.value || 'theme-neon';
+          document.getElementById('annTheme').value = ['theme-neon','theme-light','theme-dark','theme-fire','theme-blue','theme-emerald','image','custom'].includes(themeVal) ? themeVal : 'custom';
+          if (document.getElementById('annTheme').value === 'custom') {
+            const bgHex = d.background?.value || '#261245';
+            document.getElementById('annCustomBg').value = bgHex;
+            document.getElementById('annCustomBgText').value = bgHex;
+          }
+          document.getElementById('annLayout').value = d.layout || 'popup';
+
+          annTextColorsState = { ...getDefaultTextColors(), ...(d.textColors || {}) };
+          annEffectsState = { ...(d.effects || {}) };
+          renderAnnColorControls();
+          renderAnnEffectsControls();
+
+          const anims = d.animations || {};
+          document.getElementById('annAnimEnter').value = anims.enter || item.animationType || 'zoom_in';
+          document.getElementById('annAnimButton').value = anims.button || 'none';
+          document.getElementById('annAnimBg').value = anims.bg || 'none';
+          const spd = anims.speedMs || 450;
+          const dly = anims.delayMs || 0;
+          document.getElementById('annAnimSpeed').value = spd;
+          document.getElementById('annAnimSpeedVal').textContent = `${spd} ms`;
+          document.getElementById('annAnimDelay').value = dly;
+          document.getElementById('annAnimDelayVal').textContent = `${dly} ms`;
+          syncLegacyAnimSelect();
+
+          const tm = d.timer || {};
+          document.getElementById('annShowTimer').checked = tm.show !== undefined ? !!tm.show : (d.showTimer !== false);
+          document.getElementById('annTimerMode').value = tm.mode || 'user_duration';
+          document.getElementById('annTimerLabel').value = tm.label || 'Taklif tugashiga qoldi:';
+          document.getElementById('annTimerDurationDays').value = tm.durationDays || 7;
+          document.getElementById('annTimerEndAt').value = toDatetimeLocalValue(tm.endAt);
+
+          const pr = d.price || {};
+          document.getElementById('annLivePricing').checked = pr.show !== undefined ? !!pr.show : !!d.livePricing;
+          document.getElementById('annDiscountPercent').value = pr.discountPercent ?? item.discountPercent ?? 30;
+          document.getElementById('annOriginalPrice').value = pr.oldPrice ?? item.originalPrice ?? 29000;
+          document.getElementById('annDiscountPrice').value = pr.newPrice ?? item.discountPrice ?? 20300;
+          document.getElementById('annSyncServerPricing').checked = pr.syncServer !== false;
+
+          const btns = Array.isArray(d.buttons) ? d.buttons : [];
+          document.getElementById('annButtonText').value = btns[0]?.text || item.buttonText || '';
+          document.getElementById('annButtonRoute').value = btns[0]?.route || item.buttonRoute || item.buttonAction || '';
+          document.getElementById('annButton2Text').value = btns[1]?.text || '';
+          document.getElementById('annButton2Route').value = btns[1]?.route || '';
+
+          document.getElementById('annAudience').value = item.audience || d.audience || 'all';
+          document.getElementById('annDelaySeconds').value = item.delaySeconds ?? item.showDelaySeconds ?? 0;
+          document.getElementById('annAutoCloseSeconds').value = item.autoCloseSeconds ?? 0;
+          document.getElementById('annMaxShowsPerSession').value = item.maxShowsPerSession ?? 2;
+          document.getElementById('annSessionGapSec').value = item.sessionGapSec ?? d.dismissOptions?.sessionGapSec ?? 120;
+          document.getElementById('annRepeatIntervalMinutes').value = item.repeatIntervalMinutes ?? 15;
+          document.getElementById('annPriority').value = item.priority ?? 0;
+          document.getElementById('annMaxDailyShows').value = item.maxDailyShows ?? '';
+          document.getElementById('annTotalLimit').value = item.totalLimit ?? '';
+          document.getElementById('annStartDate').value = toDatetimeLocalValue(item.startDate);
+          document.getElementById('annEndDate').value = toDatetimeLocalValue(item.endDate);
+          document.getElementById('annShowCloseButton').checked = item.showCloseButton !== false;
+          document.getElementById('annIsActive').checked = item.isActive !== false;
+        }
+      } else {
+        heading.textContent = 'Yangi reklama / e‘lon qo‘shish';
+        editInput.value = '';
+        applyAnnouncementPreset('DISCOUNT');
+        document.getElementById('annIsActive').checked = true;
+      }
+
+      handleTypeChange();
+      handleThemeChange();
+      handleTimerModeChange();
+      updateLivePreview();
+      replayAnnPreviewAnimation();
+
+      if (annPreviewTimerInterval) clearInterval(annPreviewTimerInterval);
+      annPreviewTimerInterval = setInterval(tickAnnPreviewCountdown, 1000);
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAnnouncementModal() {
+      if (annPreviewTimerInterval) {
+        clearInterval(annPreviewTimerInterval);
+        annPreviewTimerInterval = null;
+      }
+      const modal = document.getElementById('announcementModal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    async function saveAnnouncementSubmit(asDraft = false) {
+      const editId = document.getElementById('annEditId').value;
+      const title = document.getElementById('annTitle').value.trim();
+      const type = document.getElementById('annType').value;
+      const text = document.getElementById('annText').value.trim();
+      const badgeText = document.getElementById('annBadgeText')?.value.trim() || '';
+      const imageUrl = (document.getElementById('annImageUrl')?.value || '').trim();
+      const buttonText = document.getElementById('annButtonText').value.trim();
+      const buttonRoute = document.getElementById('annButtonRoute').value.trim();
+      const btn2Text = document.getElementById('annButton2Text').value.trim();
+      const btn2Route = document.getElementById('annButton2Route').value.trim();
+
+      if (!title || !text) {
+        alert('Iltimos, reklama nomi va tavsif matnini kiriting.');
+        return;
+      }
+
+      const layout = document.getElementById('annLayout').value;
+      const theme = document.getElementById('annTheme').value;
+      const customBg = document.getElementById('annCustomBg').value;
+      const customText = document.getElementById('annCustomText').value;
+
+      const animEnter = document.getElementById('annAnimEnter')?.value || 'zoom_in';
+      const animButton = document.getElementById('annAnimButton')?.value || 'none';
+      const animBg = document.getElementById('annAnimBg')?.value || 'none';
+      const animSpeed = parseInt(document.getElementById('annAnimSpeed')?.value) || 450;
+      const animDelay = parseInt(document.getElementById('annAnimDelay')?.value) || 0;
+
+      const showTimer = document.getElementById('annShowTimer').checked;
+      const timerMode = document.getElementById('annTimerMode').value;
+      const timerLabel = document.getElementById('annTimerLabel').value.trim();
+      const timerDurationDays = Math.max(1, parseInt(document.getElementById('annTimerDurationDays').value) || 7);
+      const timerEndRaw = document.getElementById('annTimerEndAt').value;
+      const timerEndAt = timerEndRaw ? new Date(timerEndRaw).toISOString() : null;
+
+      const showPrice = document.getElementById('annLivePricing').checked;
+      const discountPercent = Math.max(0, Math.min(100, parseInt(document.getElementById('annDiscountPercent').value) || 0));
+      const originalPrice = Math.max(0, parseInt(document.getElementById('annOriginalPrice').value) || 0);
+      const discountPrice = Math.max(0, parseInt(document.getElementById('annDiscountPrice').value) || 0);
+      const syncServer = document.getElementById('annSyncServerPricing')?.checked !== false;
+
+      const audience = document.getElementById('annAudience').value;
+      const delaySeconds = Math.max(0, parseInt(document.getElementById('annDelaySeconds').value) || 0);
+      const autoCloseSeconds = Math.max(0, parseInt(document.getElementById('annAutoCloseSeconds').value) || 0);
+      const maxShowsPerSession = Math.max(1, parseInt(document.getElementById('annMaxShowsPerSession').value) || 2);
+      const sessionGapSec = Math.max(0, parseInt(document.getElementById('annSessionGapSec').value) || 120);
+      const repeatIntervalMinutes = Math.max(0, parseInt(document.getElementById('annRepeatIntervalMinutes').value) || 15);
+      const priority = parseInt(document.getElementById('annPriority').value) || 0;
+      const maxDailyRaw = document.getElementById('annMaxDailyShows').value;
+      const maxDailyShows = maxDailyRaw !== '' ? Math.max(1, parseInt(maxDailyRaw) || 1) : null;
+      const totalLimitRaw = document.getElementById('annTotalLimit').value;
+      const totalLimit = totalLimitRaw !== '' ? Math.max(1, parseInt(totalLimitRaw) || 1) : null;
+      const startDateRaw = document.getElementById('annStartDate').value;
+      const endDateRaw = document.getElementById('annEndDate').value;
+      const showCloseButton = document.getElementById('annShowCloseButton').checked;
+      const isActive = asDraft ? false : (document.getElementById('annIsActive').checked !== false);
+
+      const design = {
+        isDraft: !!asDraft,
+        layout,
+        theme,
+        badgeText,
+        body: text,
+        animationType: animEnter,
+        animations: { enter: animEnter, button: animButton, bg: animBg, speedMs: animSpeed, delayMs: animDelay },
+        background: {
+          type: theme === 'custom' ? 'solid' : 'theme',
+          value: theme === 'custom' ? customBg : theme,
+          textColor: customText,
+        },
+        backgroundImage: {
+          url: imageUrl,
+          fit: document.getElementById('annBgFit').value,
+          position: document.getElementById('annBgPosition').value,
+          blur: parseInt(document.getElementById('annBgBlur').value) || 0,
+          overlayOpacity: parseInt(document.getElementById('annBgOverlay').value) ?? 45,
+          visibility: parseInt(document.getElementById('annBgVisibility').value) ?? 100,
+          autoOverlay: document.getElementById('annBgAutoOverlay').checked,
+        },
+        textColors: { ...getDefaultTextColors(), ...annTextColorsState },
+        effects: annEffectsState,
+        showTimer,
+        timer: {
+          show: showTimer,
+          mode: timerMode,
+          label: timerLabel || 'Taklif tugashiga qoldi:',
+          durationDays,
+          endAt: timerEndAt,
+        },
+        livePricing: showPrice,
+        price: {
+          show: showPrice,
+          discountPercent,
+          oldPrice: originalPrice,
+          newPrice: discountPrice,
+          syncServer,
+        },
+        showCloseButton,
+        buttons: [
+          { text: buttonText || 'Batafsil', route: buttonRoute || '/kids/home', style: 'gradient', action: buttonRoute === 'dismiss' ? 'dismiss' : 'navigate' },
+          ...(btn2Text ? [{ text: btn2Text, route: btn2Route || 'dismiss', style: 'outlined', action: btn2Route === 'dismiss' ? 'dismiss' : 'navigate' }] : []),
+        ],
+        audience,
+        dismissOptions: {
+          autoCloseSeconds,
+          showCloseButton,
+          maxShowsPerSession,
+          sessionGapSec,
+          repeatIntervalMinutes,
+          maxDailyShows,
+          totalLimit,
+          frequency: 'every_open',
+        },
+      };
+
+      const payload = {
+        title,
+        type,
+        text,
+        body: text,
+        badgeText,
+        imageUrl: imageUrl || undefined,
+        buttonText: buttonText || 'Batafsil',
+        buttonRoute: buttonRoute || '/kids/home',
+        delaySeconds,
+        autoCloseSeconds,
+        priority,
+        audience,
+        showCloseButton,
+        maxShowsPerSession,
+        sessionGapSec,
+        repeatIntervalMinutes,
+        maxDailyShows,
+        totalLimit,
+        animationType: animEnter,
+        startDate: startDateRaw ? new Date(startDateRaw).toISOString() : undefined,
+        endDate: endDateRaw ? new Date(endDateRaw).toISOString() : undefined,
+        discountPercent: showPrice ? discountPercent : undefined,
+        discountPrice: showPrice ? discountPrice : undefined,
+        originalPrice: showPrice ? originalPrice : undefined,
+        isActive,
+        isDraft: !!asDraft,
+        design,
+      };
+
+      try {
+        const url = editId ? `/api/admin/announcements/${editId}` : '/api/admin/announcements';
+        const method = editId ? 'PUT' : 'POST';
+        const res = await apiFetch(url, {
+          method,
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
+          body: JSON.stringify(payload),
+        });
+        const json = await res.json();
+        if (json.success) {
+          closeAnnouncementModal();
+          await loadAnnouncements();
+        } else {
+          alert(json.error || 'Saqlashda xatolik yuz berdi');
+        }
+      } catch (err) {
+        alert(err.message || 'Tarmoq xatoligi');
+      }
+    }
+
+    function setAnnouncementsViewMode(mode) {
+      annViewMode = mode === 'table' ? 'table' : 'cards';
+      const cBtn = document.getElementById('btnAnnViewCards');
+      const tBtn = document.getElementById('btnAnnViewTable');
+      const grid = document.getElementById('announcementsListGrid');
+      const tbl = document.getElementById('announcementsTableWrap');
+      if (cBtn) cBtn.classList.toggle('is-active', annViewMode === 'cards');
+      if (tBtn) tBtn.classList.toggle('is-active', annViewMode === 'table');
+      if (grid) grid.classList.toggle('hidden', annViewMode === 'table');
+      if (tbl) tbl.classList.toggle('hidden', annViewMode !== 'table');
+      filterAnnouncementsByType(currentAnnouncementTypeFilter);
     }
 
     function renderAnnouncementsAnalytics(list) {
       const total = list.length;
-      const activeCount = list.filter(a => a.isActive).length;
-      const totalViews = list.reduce((sum, a) => sum + (Number(a.views) || 0), 0);
-      const totalClicks = list.reduce((sum, a) => sum + (Number(a.clicks) || 0), 0);
+      const activeCount = list.filter(a => a.isActive && !a.isDraft).length;
+      const totalViews = list.reduce((s, a) => s + (Number(a.views) || 0), 0);
+      const totalClicks = list.reduce((s, a) => s + (Number(a.clicks) || 0), 0);
       const avgCtr = totalViews > 0 ? ((totalClicks / totalViews) * 100).toFixed(1) : '0.0';
 
-      const elTotal = document.getElementById('adStatTotal');
-      const elAct = document.getElementById('adStatActiveSub');
-      const elViews = document.getElementById('adStatViews');
-      const elClicks = document.getElementById('adStatClicks');
-      const elCtr = document.getElementById('adStatCtr');
-
-      if (elTotal) elTotal.textContent = total;
-      if (elAct) elAct.textContent = `${activeCount} ta faol`;
-      if (elViews) elViews.textContent = totalViews.toLocaleString('uz-UZ');
-      if (elClicks) elClicks.textContent = totalClicks.toLocaleString('uz-UZ');
-      if (elCtr) elCtr.textContent = `${avgCtr}%`;
+      const setTxt = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+      setTxt('adStatTotal', total);
+      setTxt('adStatActiveSub', `${activeCount} ta faol`);
+      setTxt('adStatViews', totalViews.toLocaleString('uz-UZ'));
+      setTxt('adStatClicks', totalClicks.toLocaleString('uz-UZ'));
+      setTxt('adStatCtr', `${avgCtr}%`);
 
       const chartBox = document.getElementById('adStatsMiniChart');
       if (!chartBox) return;
-
       if (!list.length) {
         chartBox.innerHTML = `<div class="text-xs py-4 text-center" style="color: var(--mc-muted)">Ko‘rsatish uchun reklama yo‘q</div>`;
         return;
       }
-
-      const topAds = [...list]
-        .sort((a, b) => (Number(b.views) || 0) - (Number(a.views) || 0))
-        .slice(0, 4);
+      const topAds = [...list].sort((a, b) => (Number(b.views) || 0) - (Number(a.views) || 0)).slice(0, 4);
       const maxVal = Math.max(1, ...topAds.map(a => Number(a.views) || 0));
-
       chartBox.innerHTML = topAds.map(ad => {
         const v = Number(ad.views) || 0;
         const c = Number(ad.clicks) || 0;
@@ -10175,25 +11209,37 @@
 
     function filterAnnouncementsByType(type) {
       currentAnnouncementTypeFilter = type || 'ALL';
-      ['ALL', 'URGENT_ANNOUNCEMENT', 'SPECIAL_OFFER', 'ANNOUNCEMENT', 'AD'].forEach(t => {
+      ['ALL', 'ACTIVE', 'DRAFT', 'URGENT_ANNOUNCEMENT', 'SPECIAL_OFFER', 'COMPETITION', 'NEWS', 'WARNING', 'AD'].forEach(t => {
         const btn = document.getElementById(`btnAnnFilter-${t}`);
-        if (!btn) return;
-        if (t === currentAnnouncementTypeFilter) {
-          btn.classList.add('is-active');
-        } else {
-          btn.classList.remove('is-active');
-        }
+        if (btn) btn.classList.toggle('is-active', t === currentAnnouncementTypeFilter);
       });
 
       const q = (document.getElementById('annSearchInput')?.value || '').trim().toLowerCase();
-      const filtered = announcementsList.filter(a => {
-        const typeMatch = currentAnnouncementTypeFilter === 'ALL'
-          || normalizeAnnType(a.type) === currentAnnouncementTypeFilter;
-        if (!typeMatch) return false;
+      const sortBy = document.getElementById('annSortSelect')?.value || 'priority';
+
+      let filtered = announcementsList.filter(a => {
+        if (currentAnnouncementTypeFilter === 'ACTIVE') {
+          if (!a.isActive || a.isDraft) return false;
+        } else if (currentAnnouncementTypeFilter === 'DRAFT') {
+          if (!a.isDraft && a.isActive) return false;
+        } else if (currentAnnouncementTypeFilter !== 'ALL') {
+          if (normalizeAnnType(a.type) !== currentAnnouncementTypeFilter) return false;
+        }
         if (!q) return true;
         return (a.title || '').toLowerCase().includes(q)
           || (a.text || '').toLowerCase().includes(q)
           || (a.buttonRoute || '').toLowerCase().includes(q);
+      });
+
+      filtered = [...filtered].sort((a, b) => {
+        if (sortBy === 'newest') return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+        if (sortBy === 'views') return (Number(b.views) || 0) - (Number(a.views) || 0);
+        if (sortBy === 'ctr') {
+          const ctrA = a.views > 0 ? a.clicks / a.views : 0;
+          const ctrB = b.views > 0 ? b.clicks / b.views : 0;
+          return ctrB - ctrA;
+        }
+        return (Number(b.priority) || 0) - (Number(a.priority) || 0);
       });
 
       renderAnnouncementsAnalytics(announcementsList);
@@ -10203,6 +11249,8 @@
     }
 
     async function loadAnnouncements() {
+      const skel = document.getElementById('annListSkeleton');
+      if (skel && !announcementsList.length) skel.classList.remove('hidden');
       try {
         const res = await apiFetch('/api/admin/announcements', {
           headers: { 'Authorization': `Bearer ${currentToken}` }
@@ -10216,604 +11264,169 @@
         }
       } catch (err) {
         console.error('loadAnnouncements error:', err);
+      } finally {
+        if (skel) skel.classList.add('hidden');
       }
+    }
+
+    function buildMiniThumbHtml(item) {
+      const d = item.design || {};
+      const bg = resolveThemeCssBackground(d.theme || d.background?.value || 'theme-neon', d.background?.value);
+      const titleColor = d.textColors?.title || '#FFFFFF';
+      const imgUrl = item.imageUrl || d.backgroundImage?.url;
+      return `
+        <div class="w-16 h-20 rounded-xl relative overflow-hidden shrink-0 border border-white/15 shadow flex flex-col justify-between p-1.5" style="background:${bg}">
+          ${imgUrl ? `<img src="${escapeHtml(imgUrl)}" alt="" class="absolute inset-0 w-full h-full object-cover opacity-50" />` : ''}
+          <div class="relative z-10 text-[7px] font-black uppercase truncate px-1 py-0.5 rounded bg-black/30 text-amber-300">${escapeHtml(d.layout || 'popup')}</div>
+          <div class="relative z-10 text-[8px] font-extrabold leading-tight line-clamp-2" style="color:${escapeHtml(titleColor)}">${escapeHtml(item.title || '')}</div>
+          <div class="relative z-10 w-full h-2 rounded bg-gradient-to-r from-indigo-500 to-purple-500"></div>
+        </div>
+      `;
+    }
+
+    function handleAnnDragStart(id) { annDragSourceId = id; }
+    function handleAnnDragOver(event) { event.preventDefault(); }
+    async function handleAnnDrop(targetId) {
+      if (!annDragSourceId || annDragSourceId === targetId) return;
+      const fromIdx = announcementsList.findIndex(x => x.id === annDragSourceId);
+      const toIdx = announcementsList.findIndex(x => x.id === targetId);
+      if (fromIdx === -1 || toIdx === -1) return;
+      const [moved] = announcementsList.splice(fromIdx, 1);
+      announcementsList.splice(toIdx, 0, moved);
+      announcementsList.forEach((it, idx) => { it.priority = announcementsList.length - idx; });
+      filterAnnouncementsByType(currentAnnouncementTypeFilter);
+      try {
+        await apiFetch('/api/admin/announcements/reorder', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
+          body: JSON.stringify({ ids: announcementsList.map(x => x.id) })
+        });
+      } catch (err) {
+        console.error('reorder failed:', err);
+      }
+      annDragSourceId = null;
     }
 
     function renderAnnouncements(list) {
       const grid = document.getElementById('announcementsListGrid');
+      const tbody = document.getElementById('announcementsTableBody');
       if (!grid) return;
       grid.innerHTML = '';
+      if (tbody) tbody.innerHTML = '';
 
       if (!list || list.length === 0) {
         grid.innerHTML = `
           <div class="mc-ad-card p-10 text-center col-span-full">
             <div class="w-12 h-12 mx-auto mb-3 rounded-2xl flex items-center justify-center" style="background: rgba(91,76,240,0.12); color: #7c6bff">
-              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
             </div>
-            <div class="text-sm font-extrabold" style="color: var(--mc-text)">Hech qanday e‘lon topilmadi</div>
-            <div class="text-xs mt-1" style="color: var(--mc-muted)">Yangi reklama qo‘shish tugmasini bosing yoki filtrni o‘zgartiring.</div>
+            <div class="text-sm font-extrabold" style="color: var(--mc-text)">Hech qanday reklama yoki e‘lon topilmadi</div>
+            <div class="text-xs mt-1" style="color: var(--mc-muted)">Yangi e‘lon qo‘shish tugmasini bosing yoki qidiruv/filtrni o‘zgartiring.</div>
           </div>
         `;
         return;
       }
 
       list.forEach(item => {
-        const normType = normalizeAnnType(item.type);
-        let typeBadge = '';
-        if (normType === 'URGENT_ANNOUNCEMENT') {
-          typeBadge = `<span class="mc-ad-pill" style="background: rgba(239,68,68,0.14); color: #ef4444;">
-            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
-            Shoshilinch
-          </span>`;
-        } else if (normType === 'SPECIAL_OFFER') {
-          typeBadge = `<span class="mc-ad-pill" style="background: rgba(245,158,11,0.16); color: #f59e0b;">
-            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-            Maxsus taklif (-${item.discountPercent || 30}%)
-          </span>`;
-        } else if (normType === 'AD') {
-          typeBadge = `<span class="mc-ad-pill" style="background: rgba(14,165,233,0.14); color: #0ea5e9;">
-            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/></svg>
-            Reklama
-          </span>`;
-        } else {
-          typeBadge = `<span class="mc-ad-pill" style="background: rgba(91,76,240,0.15); color: #7c6bff;">
-            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m3 11 18-5v12L3 14v-3z"/></svg>
-            E‘lon
-          </span>`;
-        }
-
+        const typeBadge = getAnnTypeBadgeHtml(item);
         const audLabel = getAnnouncementAudienceLabel(item.audience || item.design?.audience || 'all');
         const delaySec = item.delaySeconds ?? item.showDelaySeconds ?? 0;
-        const autoCloseSec = item.autoCloseSeconds ?? 0;
         const maxSess = item.maxShowsPerSession ?? 2;
-        const repeatMin = item.repeatIntervalMinutes ?? 15;
+        const gapSec = item.sessionGapSec ?? item.design?.dismissOptions?.sessionGapSec ?? 120;
         const views = Number(item.views) || 0;
         const clicks = Number(item.clicks) || 0;
         const ctr = views > 0 ? ((clicks / views) * 100).toFixed(1) : '0.0';
+        const endTxt = item.endDate ? new Date(item.endDate).toLocaleDateString('uz-UZ') : (item.design?.timer?.endAt ? new Date(item.design.timer.endAt).toLocaleDateString('uz-UZ') : 'Muddatsiz');
         const isChecked = item.isActive ? 'checked' : '';
-        const route = item.buttonRoute || item.buttonAction || '';
-        const animType = item.animationType || item.design?.animationType || 'zoom';
 
         const card = document.createElement('div');
-        card.className = 'mc-ad-card p-5 flex flex-col justify-between gap-4';
+        card.className = 'mc-ad-card p-4 flex flex-col justify-between gap-3 cursor-grab active:cursor-grabbing transition hover:shadow-lg';
+        card.draggable = true;
+        card.ondragstart = () => handleAnnDragStart(item.id);
+        card.ondragover = handleAnnDragOver;
+        card.ondrop = () => handleAnnDrop(item.id);
+
         card.innerHTML = `
-          <div class="flex items-start justify-between gap-3">
+          <div class="flex items-start gap-3">
+            ${buildMiniThumbHtml(item)}
             <div class="min-w-0 flex-1">
-              <div class="flex flex-wrap items-center gap-1.5 mb-2">
-                ${typeBadge}
-                <span class="mc-ad-pill" style="background: var(--mc-panel-muted); color: var(--mc-muted)">${escapeHtml(audLabel)}</span>
-                <span class="mc-ad-pill" style="background: var(--mc-panel-muted); color: var(--mc-muted)">Ustuvorlik: ${item.priority ?? 0}</span>
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                  ${typeBadge}
+                  <span class="mc-ad-pill" style="background: var(--mc-panel-muted); color: var(--mc-muted)">${escapeHtml(audLabel)}</span>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input type="checkbox" ${isChecked} onchange="toggleAnnouncementStatus('${item.id}', this.checked)" class="sr-only peer">
+                  <div class="w-9 h-5 rounded-full peer peer-checked:after:translate-x-4 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all bg-slate-500/40 peer-checked:bg-emerald-500"></div>
+                </label>
               </div>
-              <h4 class="text-sm font-extrabold leading-snug" style="color: var(--mc-text)">${escapeHtml(item.title || '')}</h4>
-              <p class="text-xs mt-1 line-clamp-2 leading-relaxed" style="color: var(--mc-muted)">${escapeHtml(item.text || '')}</p>
+              <h4 class="text-sm font-extrabold leading-snug truncate" style="color: var(--mc-text)">${escapeHtml(item.title || '')}</h4>
+              <p class="text-xs mt-0.5 line-clamp-2" style="color: var(--mc-muted)">${escapeHtml(item.text || '')}</p>
             </div>
-            <label class="relative inline-flex items-center cursor-pointer shrink-0 mt-1" title="Faol / Nofaol">
-              <input type="checkbox" ${isChecked} onchange="toggleAnnouncementStatus('${item.id}', this.checked)" class="sr-only peer">
-              <div class="w-10 h-5 rounded-full peer peer-checked:after:translate-x-5 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all bg-slate-500/40 peer-checked:bg-emerald-500"></div>
-            </label>
           </div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3 mc-ad-subbox text-[11px]">
-            <div>
-              <div style="color: var(--mc-muted)">Tugma / Yo‘nalish</div>
-              <div class="font-bold truncate mt-0.5" style="color: var(--mc-text)">${escapeHtml(item.buttonText || 'Yo‘q')}</div>
-              <div class="font-mono text-[10px] truncate" style="color: var(--mc-muted)">${escapeHtml(route || '—')}</div>
-            </div>
-            <div>
-              <div style="color: var(--mc-muted)">Vaqt / Takrorlash</div>
-              <div class="font-bold mt-0.5" style="color: var(--mc-text)">${delaySec}s kechikish</div>
-              <div class="text-[10px]" style="color: var(--mc-muted)">${autoCloseSec > 0 ? autoCloseSec + 's avto' : 'Qo‘lda'} · ${maxSess}×/${repeatMin}d</div>
-            </div>
+          <div class="grid grid-cols-3 gap-2 p-2.5 mc-ad-subbox text-[11px]">
             <div>
               <div style="color: var(--mc-muted)">Ko‘rish / Bosish</div>
-              <div class="font-extrabold mt-0.5 flex items-center gap-2" style="color: var(--mc-text)">
-                <span>${views}</span>
-                <span style="color: #7c6bff">/ ${clicks}</span>
-              </div>
-              <div class="text-[10px]" style="color: var(--mc-muted)">Anim: ${escapeHtml(animType)}</div>
+              <div class="font-extrabold mt-0.5" style="color: var(--mc-text)">${views} / <span style="color:#7c6bff">${clicks}</span></div>
             </div>
             <div>
-              <div style="color: var(--mc-muted)">CTR samaradorlik</div>
-              <div class="font-extrabold mt-0.5 text-emerald-500">${ctr}%</div>
-              <div class="h-1.5 w-full rounded-full mt-1 overflow-hidden" style="background: var(--mc-panel-muted)">
-                <div class="h-full rounded-full bg-emerald-500" style="width: ${Math.min(100, Math.round(parseFloat(ctr) * 2))}%"></div>
+              <div style="color: var(--mc-muted)">CTR</div>
+              <div class="font-extrabold text-emerald-500">${ctr}%</div>
+              <div class="h-1.5 w-full rounded-full mt-0.5 overflow-hidden" style="background: var(--mc-panel-muted)">
+                <div class="h-full rounded-full bg-emerald-500" style="width:${Math.min(100, Math.round(parseFloat(ctr) * 2))}%"></div>
               </div>
+            </div>
+            <div>
+              <div style="color: var(--mc-muted)">Tugash / Rejim</div>
+              <div class="font-bold truncate mt-0.5" style="color: var(--mc-text)">${escapeHtml(endTxt)}</div>
+              <div class="text-[10px]" style="color: var(--mc-muted)">${maxSess}× · ${gapSec}s · ${delaySec}s kech</div>
             </div>
           </div>
 
           <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <span class="text-[11px] font-semibold" style="color: var(--mc-muted)">
-              ${item.isActive ? '<span class="inline-block w-2 h-2 rounded-full bg-emerald-500 mr-1"></span>Ilovada faol' : '<span class="inline-block w-2 h-2 rounded-full bg-slate-400 mr-1"></span>To‘xtatilgan'}
-            </span>
+            <span class="text-[11px] font-semibold" style="color: var(--mc-muted)">Prioritet: <b>${item.priority ?? 0}</b></span>
             <div class="flex flex-wrap items-center gap-1.5">
-              <button onclick="previewAnnouncementById('${item.id}')" class="mc-ad-action-btn" title="Mobil ko‘rinish">
-                <svg class="w-3.5 h-3.5 text-emerald-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-                <span>Ko‘rish</span>
-              </button>
-              <button onclick="duplicateAnnouncement('${item.id}')" class="mc-ad-action-btn" title="Nusxa yaratish">
-                <svg class="w-3.5 h-3.5 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
-                <span>Nusxa</span>
-              </button>
-              <button onclick="openAnnouncementModal('${item.id}')" class="mc-ad-action-btn" title="Tahrirlash">
-                <svg class="w-3.5 h-3.5 text-indigo-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-                <span>Tahrirlash</span>
-              </button>
-              <button onclick="deleteAnnouncement('${item.id}')" class="mc-ad-action-btn is-danger" title="O‘chirish">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-                <span>O‘chirish</span>
-              </button>
+              <button onclick="previewAnnouncementById('${item.id}')" class="mc-ad-action-btn">Ko‘rish</button>
+              <button onclick="duplicateAnnouncement('${item.id}')" class="mc-ad-action-btn">Nusxa</button>
+              <button onclick="openAnnouncementModal('${item.id}')" class="mc-ad-action-btn">Tahrirlash</button>
+              <button onclick="deleteAnnouncement('${item.id}')" class="mc-ad-action-btn is-danger">O‘chirish</button>
             </div>
           </div>
         `;
         grid.appendChild(card);
+
+        if (tbody) {
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-500/5';
+          tr.innerHTML = `
+            <td class="px-4 py-3 font-bold" style="color:var(--mc-text)">${escapeHtml(item.title || '')}</td>
+            <td class="px-3 py-3">${typeBadge}</td>
+            <td class="px-3 py-3" style="color:var(--mc-muted)">${escapeHtml(audLabel)}</td>
+            <td class="px-3 py-3 font-mono">${views} / ${clicks}</td>
+            <td class="px-3 py-3 font-bold text-emerald-500">${ctr}%</td>
+            <td class="px-3 py-3"><input type="checkbox" ${isChecked} onchange="toggleAnnouncementStatus('${item.id}', this.checked)"></td>
+            <td class="px-4 py-3 text-right space-x-1">
+              <button onclick="previewAnnouncementById('${item.id}')" class="mc-ad-action-btn">Ko‘rish</button>
+              <button onclick="duplicateAnnouncement('${item.id}')" class="mc-ad-action-btn">Nusxa</button>
+              <button onclick="openAnnouncementModal('${item.id}')" class="mc-ad-action-btn">Tahrirlash</button>
+              <button onclick="deleteAnnouncement('${item.id}')" class="mc-ad-action-btn is-danger">O‘chirish</button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        }
       });
     }
 
     function duplicateAnnouncement(id) {
       const item = announcementsList.find(x => x.id === id);
       if (!item) return;
-
       openAnnouncementModal(id);
       document.getElementById('annModalTitle').textContent = 'E‘lon nusxasini yaratish';
       document.getElementById('annEditId').value = '';
       document.getElementById('annTitle').value = (item.title || '') + ' (nusxa)';
       document.getElementById('annIsActive').checked = true;
       updateLivePreview();
-    }
-
-    function openAnnouncementModal(editId = null) {
-      const modal = document.getElementById('announcementModal');
-      const heading = document.getElementById('annModalTitle');
-      const editInput = document.getElementById('annEditId');
-
-      if (editId) {
-        const item = announcementsList.find(x => x.id === editId);
-        if (item) {
-          heading.textContent = 'Reklama / e‘lonni tahrirlash';
-          editInput.value = item.id;
-          document.getElementById('annTitle').value = item.title || '';
-          document.getElementById('annType').value = normalizeAnnType(item.type);
-          document.getElementById('annText').value = item.text || '';
-          document.getElementById('annImageUrl').value = item.imageUrl || '';
-          document.getElementById('annButtonText').value = item.buttonText || '';
-          document.getElementById('annButtonRoute').value = item.buttonRoute || item.buttonAction || '';
-          document.getElementById('annDelaySeconds').value = item.delaySeconds ?? item.showDelaySeconds ?? 0;
-          document.getElementById('annAutoCloseSeconds').value = item.autoCloseSeconds ?? 0;
-          document.getElementById('annPriority').value = item.priority ?? 10;
-          document.getElementById('annMaxShowsPerSession').value = item.maxShowsPerSession ?? 2;
-          document.getElementById('annRepeatIntervalMinutes').value = item.repeatIntervalMinutes ?? 15;
-          document.getElementById('annMaxDailyShows').value = item.maxDailyShows ?? '';
-          document.getElementById('annShowCloseButton').checked = item.showCloseButton !== false;
-          document.getElementById('annAnimationType').value = item.animationType || item.design?.animationType || 'zoom';
-          document.getElementById('annStartDate').value = toDatetimeLocalValue(item.startAt || item.startDate);
-          document.getElementById('annEndDate').value = toDatetimeLocalValue(item.endAt || item.endDate);
-          document.getElementById('annDiscountPercent').value = item.discountPercent || 30;
-          document.getElementById('annDiscountPrice').value = item.discountPrice || 20300;
-          document.getElementById('annOriginalPrice').value = item.originalPrice || 29000;
-          document.getElementById('annIsActive').checked = item.isActive !== false;
-
-          const d = item.design || {};
-          document.getElementById('annLayout').value = d.layout || 'popup';
-          const bgVal = d.background?.value || 'theme-neon';
-          if (['theme-neon', 'theme-fire', 'theme-blue', 'theme-emerald'].includes(bgVal)) {
-            document.getElementById('annTheme').value = bgVal;
-          } else {
-            document.getElementById('annTheme').value = 'custom';
-            document.getElementById('annCustomBg').value = bgVal || '#261245';
-            document.getElementById('annCustomBgText').value = bgVal || '#261245';
-          }
-          if (d.background?.textColor) {
-            document.getElementById('annCustomText').value = d.background.textColor;
-            document.getElementById('annCustomTextColor').value = d.background.textColor;
-          }
-          document.getElementById('annShowTimer').checked = d.showTimer !== false;
-          document.getElementById('annLivePricing').checked = d.livePricing !== false;
-          document.getElementById('annAudience').value = item.audience || d.audience || 'all';
-
-          const btn2 = d.buttons && d.buttons[1];
-          document.getElementById('annButton2Text').value = btn2?.text || '';
-          document.getElementById('annButton2Route').value = btn2?.route || '';
-        }
-      } else {
-        heading.textContent = 'Yangi reklama / e‘lon qo‘shish';
-        editInput.value = '';
-        applyAnnouncementPreset('DISCOUNT');
-        document.getElementById('annIsActive').checked = true;
-      }
-
-      handleTypeChange();
-      handleThemeChange();
-      updateLivePreview();
-
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeAnnouncementModal() {
-      const modal = document.getElementById('announcementModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function handleTypeChange() {
-      const type = document.getElementById('annType').value;
-      const pricingSection = document.getElementById('pricingFieldsSection');
-      if (type === 'SPECIAL_OFFER') {
-        pricingSection.style.display = 'grid';
-      } else {
-        pricingSection.style.display = 'none';
-        document.getElementById('annLivePricing').checked = false;
-      }
-    }
-
-    function handleThemeChange() {
-      const theme = document.getElementById('annTheme').value;
-      const customRow = document.getElementById('customColorRow');
-      if (theme === 'custom') {
-        customRow.classList.remove('hidden');
-        customRow.classList.add('grid');
-      } else {
-        customRow.classList.add('hidden');
-        customRow.classList.remove('grid');
-      }
-    }
-
-    function applyAnnouncementPreset(preset) {
-      document.getElementById('annImageUrl').value = '';
-      document.getElementById('annStartDate').value = '';
-      document.getElementById('annEndDate').value = '';
-      document.getElementById('annPriority').value = 10;
-      document.getElementById('annShowCloseButton').checked = true;
-      document.getElementById('annMaxShowsPerSession').value = 2;
-      document.getElementById('annRepeatIntervalMinutes').value = 15;
-      document.getElementById('annMaxDailyShows').value = '';
-
-      if (preset === 'DISCOUNT') {
-        document.getElementById('annTitle').value = 'Maxsus 30% Chegirma';
-        document.getElementById('annType').value = 'SPECIAL_OFFER';
-        document.getElementById('annText').value = 'Yangi o‘quvchilar uchun MathCity PRO obunasiga 30% chegirma! 7 kun amal qiladi.';
-        document.getElementById('annLayout').value = 'popup';
-        document.getElementById('annAnimationType').value = 'zoom';
-        document.getElementById('annTheme').value = 'theme-neon';
-        document.getElementById('annShowTimer').checked = true;
-        document.getElementById('annLivePricing').checked = true;
-        document.getElementById('annDiscountPercent').value = 30;
-        document.getElementById('annDiscountPrice').value = 20300;
-        document.getElementById('annOriginalPrice').value = 29000;
-        document.getElementById('annButtonText').value = 'PRO sotib olish';
-        document.getElementById('annButtonRoute').value = '/kids/pro';
-        document.getElementById('annButton2Text').value = '';
-        document.getElementById('annButton2Route').value = '';
-        document.getElementById('annAudience').value = 'free_users';
-        document.getElementById('annDelaySeconds').value = 5;
-        document.getElementById('annAutoCloseSeconds').value = 0;
-      } else if (preset === 'COMPETITION') {
-        document.getElementById('annTitle').value = '30 kunlik o‘quvchilar musobaqasi!';
-        document.getElementById('annType').value = 'URGENT_ANNOUNCEMENT';
-        document.getElementById('annText').value = 'Top-3 o‘ringa kiring va 500 coin, 250 coin yoki 150 coin yutib oling!';
-        document.getElementById('annLayout').value = 'popup';
-        document.getElementById('annAnimationType').value = 'zoom';
-        document.getElementById('annTheme').value = 'theme-fire';
-        document.getElementById('annShowTimer').checked = false;
-        document.getElementById('annLivePricing').checked = false;
-        document.getElementById('annButtonText').value = '1-o‘rin uchun harakat';
-        document.getElementById('annButtonRoute').value = '/kids/leaderboard';
-        document.getElementById('annButton2Text').value = 'Qoidalar';
-        document.getElementById('annButton2Route').value = '/kids/home';
-        document.getElementById('annAudience').value = 'all';
-        document.getElementById('annDelaySeconds').value = 0;
-        document.getElementById('annAutoCloseSeconds').value = 8;
-      } else if (preset === 'NEWS') {
-        document.getElementById('annTitle').value = 'Yangi darslar va AI Ustoz yangilandi!';
-        document.getElementById('annType').value = 'ANNOUNCEMENT';
-        document.getElementById('annText').value = 'Barcha sinflar uchun interaktiv geometrik shakllar va animatsiyalar qo‘shildi.';
-        document.getElementById('annLayout').value = 'bottom_sheet';
-        document.getElementById('annAnimationType').value = 'bottom_sheet';
-        document.getElementById('annTheme').value = 'theme-blue';
-        document.getElementById('annShowTimer').checked = false;
-        document.getElementById('annLivePricing').checked = false;
-        document.getElementById('annButtonText').value = 'Darslarni ko‘rish';
-        document.getElementById('annButtonRoute').value = '/kids/curriculum';
-        document.getElementById('annButton2Text').value = 'Yopish';
-        document.getElementById('annButton2Route').value = 'dismiss';
-        document.getElementById('annAudience').value = 'all';
-        document.getElementById('annDelaySeconds').value = 0;
-        document.getElementById('annAutoCloseSeconds').value = 0;
-      } else if (preset === 'WARNING') {
-        document.getElementById('annTitle').value = 'Tizim profilaktikasi ogohlantirishi';
-        document.getElementById('annType').value = 'AD';
-        document.getElementById('annText').value = 'Bugun soat 23:00 da 15 daqiqalik qisqa texnik yangilanish bo‘ladi.';
-        document.getElementById('annLayout').value = 'top_banner';
-        document.getElementById('annAnimationType').value = 'top_slide';
-        document.getElementById('annTheme').value = 'theme-emerald';
-        document.getElementById('annShowTimer').checked = false;
-        document.getElementById('annLivePricing').checked = false;
-        document.getElementById('annButtonText').value = 'Tushundim';
-        document.getElementById('annButtonRoute').value = 'dismiss';
-        document.getElementById('annButton2Text').value = '';
-        document.getElementById('annButton2Route').value = '';
-        document.getElementById('annAudience').value = 'all';
-        document.getElementById('annDelaySeconds').value = 0;
-        document.getElementById('annAutoCloseSeconds').value = 6;
-      }
-
-      handleTypeChange();
-      handleThemeChange();
-      updateLivePreview();
-    }
-
-    function setPreviewWidth(w) {
-      const frame = document.getElementById('phoneFrame');
-      if (!frame) return;
-      if (w === 360) frame.style.width = '280px';
-      else if (w === 430) frame.style.width = '340px';
-      else frame.style.width = '310px';
-
-      [360, 390, 430].forEach(size => {
-        const btn = document.getElementById(`pwBtn-${size}`);
-        if (!btn) return;
-        if (size === w) {
-          btn.className = 'px-2 py-0.5 text-[10px] rounded-lg font-bold bg-indigo-600 text-white';
-        } else {
-          btn.className = 'px-2 py-0.5 text-[10px] rounded-lg font-bold bg-slate-800 text-slate-300 hover:text-white';
-        }
-      });
-    }
-
-    function updateLivePreview() {
-      const title = document.getElementById('annTitle').value.trim() || 'Sarlavha kiritilmagan';
-      const text = document.getElementById('annText').value.trim() || 'Tavsif matni...';
-      const imageUrl = (document.getElementById('annImageUrl')?.value || '').trim();
-      const type = document.getElementById('annType').value;
-      const layout = document.getElementById('annLayout').value;
-      const animType = document.getElementById('annAnimationType')?.value || 'zoom';
-      const theme = document.getElementById('annTheme').value;
-      const showTimer = document.getElementById('annShowTimer').checked;
-      const livePricing = document.getElementById('annLivePricing').checked;
-      const showCloseBtn = document.getElementById('annShowCloseButton')?.checked !== false;
-      const autoCloseSec = parseInt(document.getElementById('annAutoCloseSeconds').value) || 0;
-      const maxSess = parseInt(document.getElementById('annMaxShowsPerSession')?.value) || 2;
-      const repeatMin = parseInt(document.getElementById('annRepeatIntervalMinutes')?.value) || 15;
-      const discountPercent = parseInt(document.getElementById('annDiscountPercent').value) || 30;
-      const discountPrice = parseInt(document.getElementById('annDiscountPrice').value) || 20300;
-      const originalPrice = parseInt(document.getElementById('annOriginalPrice').value) || 29000;
-      const btn1Text = document.getElementById('annButtonText').value.trim() || 'Batafsil';
-      const btn2Text = document.getElementById('annButton2Text').value.trim();
-
-      const card = document.getElementById('previewCard');
-      const pTitle = document.getElementById('previewTitle');
-      const pText = document.getElementById('previewText');
-      const pBadge = document.getElementById('previewBadge');
-      const pTimer = document.getElementById('previewTimerBox');
-      const pPrice = document.getElementById('previewPriceBox');
-      const pOrigPrice = document.getElementById('previewOriginalPrice');
-      const pDiscPrice = document.getElementById('previewDiscountPrice');
-      const pSavings = document.getElementById('previewSavings');
-      const pBtn1 = document.getElementById('previewBtn1');
-      const pBtn2 = document.getElementById('previewBtn2');
-      const pClose = document.getElementById('previewCloseBtn');
-      const pImgWrap = document.getElementById('previewImageWrap');
-      const pImgEl = document.getElementById('previewImageEl');
-      const pMascot = document.getElementById('previewMascotWrap');
-      const pAutoWrap = document.getElementById('previewAutoCloseWrap');
-      const pAutoLabel = document.getElementById('previewAutoCloseLabel');
-      const pMetaFooter = document.getElementById('previewMetaFooter');
-
-      if (!card) return;
-
-      pTitle.textContent = title;
-      pText.textContent = text;
-      pBtn1.textContent = btn1Text;
-      pTitle.style.color = '#FFFFFF';
-      pText.style.color = 'rgba(255,255,255,0.84)';
-
-      if (pClose) {
-        pClose.style.display = showCloseBtn ? 'flex' : 'none';
-      }
-
-      if (pImgWrap && pImgEl && pMascot) {
-        if (imageUrl) {
-          pImgEl.src = imageUrl;
-          pImgWrap.classList.remove('hidden');
-          pMascot.classList.add('hidden');
-        } else {
-          pImgWrap.classList.add('hidden');
-          pMascot.classList.remove('hidden');
-        }
-      }
-
-      if (theme === 'theme-fire') {
-        card.style.background = 'linear-gradient(to bottom, #2A0808, #140202)';
-        card.style.borderColor = 'rgba(239, 68, 68, 0.5)';
-        pBadge.className = 'inline-block px-2.5 py-0.5 rounded-full bg-gradient-to-r from-red-500 to-rose-600 text-white text-[10px] font-black mb-2 shadow';
-        pBadge.textContent = 'SHOSHILINCH E‘LON';
-      } else if (theme === 'theme-blue') {
-        card.style.background = 'linear-gradient(to bottom, #0F172A, #020617)';
-        card.style.borderColor = 'rgba(59, 130, 246, 0.5)';
-        pBadge.className = 'inline-block px-2.5 py-0.5 rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 text-white text-[10px] font-black mb-2 shadow';
-        pBadge.textContent = 'YANGILIK';
-      } else if (theme === 'theme-emerald') {
-        card.style.background = 'linear-gradient(to bottom, #064E3B, #022C22)';
-        card.style.borderColor = 'rgba(16, 185, 129, 0.5)';
-        pBadge.className = 'inline-block px-2.5 py-0.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-[10px] font-black mb-2 shadow';
-        pBadge.textContent = 'MAXSUS REKLAMA';
-      } else if (theme === 'custom') {
-        const bg = document.getElementById('annCustomBg').value || '#261245';
-        const txt = document.getElementById('annCustomText').value || '#FFFFFF';
-        card.style.background = bg;
-        card.style.borderColor = 'rgba(255, 255, 255, 0.3)';
-        pTitle.style.color = txt;
-        pText.style.color = txt;
-        pBadge.className = 'inline-block px-2.5 py-0.5 rounded-full bg-white/15 text-white text-[10px] font-black mb-2 shadow';
-        pBadge.textContent = 'MAXSUS E‘LON';
-      } else {
-        card.style.background = 'linear-gradient(to bottom, #1E0E38, #110724)';
-        card.style.borderColor = 'rgba(245, 158, 11, 0.5)';
-        pBadge.className = 'inline-block px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 text-amber-950 text-[10px] font-black mb-2 shadow';
-        pBadge.textContent = type === 'SPECIAL_OFFER' ? `MAXSUS CHEGIRMA -${discountPercent}%` : 'MATHCITY AI';
-      }
-
-      if (layout === 'bottom_sheet') {
-        card.className = 'w-full rounded-t-2xl rounded-b-none p-4 text-white relative shadow-2xl border-t border-amber-400/40 mt-auto overflow-hidden';
-      } else if (layout === 'top_banner') {
-        card.className = 'w-full rounded-b-2xl rounded-t-none p-3 text-white relative shadow-2xl border-b border-amber-400/40 mb-auto overflow-hidden';
-      } else {
-        card.className = 'w-full rounded-2xl p-4 text-white relative shadow-xl border border-amber-400/40 my-auto overflow-hidden';
-      }
-
-      pTimer.style.display = showTimer ? 'block' : 'none';
-
-      if (livePricing) {
-        pPrice.style.display = 'block';
-        pOrigPrice.textContent = `${originalPrice.toLocaleString('uz-UZ')} so‘m`;
-        pDiscPrice.textContent = `${discountPrice.toLocaleString('uz-UZ')} so‘m`;
-        const savings = originalPrice - discountPrice;
-        if (savings > 0) {
-          pSavings.textContent = `Siz ${savings.toLocaleString('uz-UZ')} so‘m tejaysiz`;
-          pSavings.style.display = 'block';
-        } else {
-          pSavings.style.display = 'none';
-        }
-      } else {
-        pPrice.style.display = 'none';
-      }
-
-      if (btn2Text) {
-        pBtn2.textContent = btn2Text;
-        pBtn2.classList.remove('hidden');
-      } else {
-        pBtn2.classList.add('hidden');
-      }
-
-      if (pAutoWrap && pAutoLabel) {
-        if (autoCloseSec > 0) {
-          pAutoWrap.classList.remove('hidden');
-          pAutoLabel.textContent = `${autoCloseSec}s`;
-        } else {
-          pAutoWrap.classList.add('hidden');
-        }
-      }
-
-      if (pMetaFooter) {
-        const animLabel = animType === 'bottom_sheet'
-          ? 'Pastdan chiqish'
-          : (animType === 'top_slide' ? 'Tepadan tushish' : 'Markazdan zoom');
-        pMetaFooter.textContent = `Animatsiya: ${animLabel} · Sessiyada ${maxSess} marta (${repeatMin} daq)`;
-      }
-    }
-
-    async function saveAnnouncementSubmit() {
-      const editId = document.getElementById('annEditId').value;
-      const title = document.getElementById('annTitle').value.trim();
-      const type = document.getElementById('annType').value;
-      const text = document.getElementById('annText').value.trim();
-      const imageUrl = (document.getElementById('annImageUrl')?.value || '').trim();
-      const buttonText = document.getElementById('annButtonText').value.trim();
-      const buttonRoute = document.getElementById('annButtonRoute').value.trim();
-      const delaySeconds = Math.max(0, parseInt(document.getElementById('annDelaySeconds').value) || 0);
-      const autoCloseRaw = document.getElementById('annAutoCloseSeconds').value;
-      const autoCloseSeconds = autoCloseRaw !== '' ? Math.max(0, parseInt(autoCloseRaw) || 0) : 0;
-      const priority = parseInt(document.getElementById('annPriority')?.value) || 0;
-      const showCloseButton = document.getElementById('annShowCloseButton')?.checked !== false;
-      const maxShowsPerSession = Math.max(1, parseInt(document.getElementById('annMaxShowsPerSession')?.value) || 2);
-      const repeatIntervalMinutes = Math.max(1, parseInt(document.getElementById('annRepeatIntervalMinutes')?.value) || 15);
-      const maxDailyRaw = document.getElementById('annMaxDailyShows')?.value;
-      const maxDailyShows = maxDailyRaw !== '' && maxDailyRaw !== undefined ? Math.max(1, parseInt(maxDailyRaw) || 1) : null;
-      const animationType = document.getElementById('annAnimationType')?.value || 'zoom';
-      const startDateRaw = document.getElementById('annStartDate')?.value;
-      const endDateRaw = document.getElementById('annEndDate')?.value;
-      const discountPercent = parseInt(document.getElementById('annDiscountPercent').value) || 30;
-      const discountPrice = parseInt(document.getElementById('annDiscountPrice').value) || 20300;
-      const originalPrice = parseInt(document.getElementById('annOriginalPrice').value) || 29000;
-      const isActive = document.getElementById('annIsActive').checked;
-
-      if (!title || !text) {
-        alert('Iltimos, reklama nomi va matnini kiriting.');
-        return;
-      }
-
-      const layout = document.getElementById('annLayout').value;
-      const theme = document.getElementById('annTheme').value;
-      const showTimer = document.getElementById('annShowTimer').checked;
-      const livePricing = document.getElementById('annLivePricing').checked;
-      const audience = document.getElementById('annAudience').value;
-      const btn2Text = document.getElementById('annButton2Text').value.trim();
-      const btn2Route = document.getElementById('annButton2Route').value.trim();
-
-      const design = {
-        layout,
-        animationType,
-        background: {
-          type: theme === 'custom' ? 'solid' : 'theme',
-          value: theme === 'custom' ? document.getElementById('annCustomBg').value : theme,
-          textColor: document.getElementById('annCustomText').value,
-        },
-        showTimer,
-        livePricing,
-        showCloseButton,
-        buttons: [
-          { text: buttonText, route: buttonRoute, style: 'gradient', action: 'navigate' },
-          ...(btn2Text ? [{ text: btn2Text, route: btn2Route, style: 'outlined', action: 'navigate' }] : [])
-        ],
-        audience,
-        dismissOptions: {
-          autoCloseSeconds,
-          showCloseButton,
-          maxShowsPerSession,
-          repeatIntervalMinutes,
-          maxDailyShows,
-          frequency: 'every_open'
-        }
-      };
-
-      const payload = {
-        title,
-        type,
-        text,
-        imageUrl: imageUrl || undefined,
-        buttonText: buttonText || 'Batafsil',
-        buttonRoute: buttonRoute || '/kids/home',
-        delaySeconds,
-        autoCloseSeconds,
-        priority,
-        audience,
-        showCloseButton,
-        maxShowsPerSession,
-        repeatIntervalMinutes,
-        maxDailyShows,
-        animationType,
-        startDate: startDateRaw ? new Date(startDateRaw).toISOString() : undefined,
-        endDate: endDateRaw ? new Date(endDateRaw).toISOString() : undefined,
-        discountPercent: type === 'SPECIAL_OFFER' ? discountPercent : undefined,
-        discountPrice: type === 'SPECIAL_OFFER' ? discountPrice : undefined,
-        originalPrice: type === 'SPECIAL_OFFER' ? originalPrice : undefined,
-        isActive,
-        design,
-      };
-
-      try {
-        const url = editId ? `/api/admin/announcements/${editId}` : '/api/admin/announcements';
-        const method = editId ? 'PUT' : 'POST';
-
-        const res = await apiFetch(url, {
-          method,
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${currentToken}`
-          },
-          body: JSON.stringify(payload)
-        });
-
-        const json = await res.json();
-        if (json.success) {
-          closeAnnouncementModal();
-          await loadAnnouncements();
-        } else {
-          alert(json.error || 'Xatolik yuz berdi');
-        }
-      } catch (err) {
-        alert(err.message || 'Xatolik');
-      }
     }
 
     async function deleteAnnouncement(id) {
@@ -10827,7 +11440,7 @@
         if (json.success) {
           await loadAnnouncements();
         } else {
-          alert(json.error || 'Xatolik yuz berdi');
+          alert(json.error || 'O‘chirib bo‘lmadi');
         }
       } catch (err) {
         alert(err.message || 'Xatolik');
@@ -10836,18 +11449,18 @@
 
     async function toggleAnnouncementStatus(id, isActive) {
       try {
-        const res = await apiFetch(`/api/admin/announcements/${id}`, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${currentToken}`
-          },
+        const res = await apiFetch(`/api/admin/announcements/${id}/toggle`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
           body: JSON.stringify({ isActive })
         });
         const json = await res.json();
         if (json.success) {
           const idx = announcementsList.findIndex(x => x.id === id);
-          if (idx !== -1) announcementsList[idx].isActive = isActive;
+          if (idx !== -1) {
+            announcementsList[idx].isActive = isActive;
+            announcementsList[idx].isDraft = false;
+          }
           filterAnnouncementsByType(currentAnnouncementTypeFilter);
         } else {
           alert(json.error || 'Holatni yangilab bo‘lmadi');
@@ -10862,57 +11475,45 @@
     function previewAnnouncementById(id) {
       const item = announcementsList.find(x => x.id === id);
       if (!item) return;
-
+      const d = item.design || {};
+      const tc = { ...getDefaultTextColors(), ...(d.textColors || {}) };
       const container = document.getElementById('quickPreviewContainer');
       const modal = document.getElementById('announcementPreviewModal');
-      const normType = normalizeAnnType(item.type);
-      const isOffer = normType === 'SPECIAL_OFFER';
-      const isUrgent = normType === 'URGENT_ANNOUNCEMENT';
-
-      const bg = isOffer
-        ? 'linear-gradient(to bottom, #1E0E38, #110724)'
-        : (isUrgent ? 'linear-gradient(to bottom, #2A0808, #140202)' : 'linear-gradient(to bottom, #0F172A, #020617)');
-      const border = isOffer ? 'border-amber-400/50' : (isUrgent ? 'border-red-500/50' : 'border-indigo-500/50');
-      const badge = isOffer
-        ? `<span class="inline-block px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 text-amber-950 text-[10px] font-black mb-2">MAXSUS CHEGIRMA -${item.discountPercent || 30}%</span>`
-        : (isUrgent ? `<span class="inline-block px-2.5 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-black mb-2">SHOSHILINCH E‘LON</span>` : '');
-
-      const pricingHtml = isOffer
-        ? `<div class="mb-3">
-             <div class="flex items-baseline justify-center space-x-2">
-               <span class="text-xs text-white/50 line-through decoration-rose-500 decoration-2">${(item.originalPrice || 29000).toLocaleString('uz-UZ')} so‘m</span>
-               <span class="text-lg font-black text-amber-400">${(item.discountPrice || 20300).toLocaleString('uz-UZ')} so‘m</span>
-             </div>
-           </div>`
+      const bg = resolveThemeCssBackground(d.theme || d.background?.value || 'theme-neon', d.background?.value);
+      const showPrice = d.price ? !!d.price.show : !!d.livePricing;
+      const oldP = d.price?.oldPrice ?? item.originalPrice ?? 29000;
+      const newP = d.price?.newPrice ?? item.discountPrice ?? 20300;
+      const pricingHtml = showPrice
+        ? `<div class="mb-3"><div class="flex items-baseline justify-center gap-2"><span class="text-xs line-through" style="color:${escapeHtml(tc.oldPrice)}">${oldP.toLocaleString('uz-UZ')} so‘m</span><span class="text-lg font-black" style="color:${escapeHtml(tc.newPrice)}">${newP.toLocaleString('uz-UZ')} so‘m</span></div></div>`
         : '';
-
-      const imgHtml = item.imageUrl
-        ? `<img src="${escapeHtml(item.imageUrl)}" alt="Banner" class="w-full h-28 object-cover rounded-xl mb-3 border border-white/10" />`
-        : '';
+      const imgUrl = item.imageUrl || d.backgroundImage?.url || '';
+      const btns = Array.isArray(d.buttons) && d.buttons.length ? d.buttons : [{ text: item.buttonText || 'Batafsil' }];
 
       container.innerHTML = `
-        <div class="w-full rounded-2xl p-4 text-white relative shadow-xl border ${border}" style="background: ${bg};">
-          ${item.showCloseButton !== false ? '<div class="absolute top-2.5 right-2.5 w-6 h-6 rounded-full bg-white/15 flex items-center justify-center text-[11px] font-bold">✕</div>' : ''}
-          ${imgHtml}
-          ${badge}
-          <div class="text-sm font-black text-white mb-1">${escapeHtml(item.title || '')}</div>
-          <div class="text-[11px] text-white/80 mb-3">${escapeHtml(item.text || '')}</div>
-          ${pricingHtml}
-          <div class="w-full py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-black text-xs shadow-md">
-            ${escapeHtml(item.buttonText || 'Batafsil')}
+        <div class="w-full rounded-2xl p-4 relative shadow-xl border border-amber-400/40 overflow-hidden" style="background: ${bg};">
+          ${imgUrl ? `<img src="${escapeHtml(imgUrl)}" alt="" class="absolute inset-0 w-full h-full object-cover opacity-40 pointer-events-none" />` : ''}
+          <div class="relative z-10 text-center">
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-400 text-[10px] font-black mb-2" style="color:${escapeHtml(tc.badge)}">${escapeHtml(d.badgeText || normalizeAnnType(item.type))}</span>
+            <div class="text-sm font-black mb-1" style="color:${escapeHtml(tc.title)}">${escapeHtml(item.title || '')}</div>
+            <div class="text-[11px] mb-3" style="color:${escapeHtml(tc.body)}">${escapeHtml(item.text || '')}</div>
+            ${pricingHtml}
+            <div class="space-y-1.5">
+              <div class="w-full py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 font-black text-xs shadow-md" style="color:${escapeHtml(tc.primaryBtn)}">${escapeHtml(btns[0]?.text || 'Batafsil')}</div>
+              ${btns[1]?.text ? `<div class="w-full py-1.5 rounded-xl bg-white/10 font-bold text-[11px]" style="color:${escapeHtml(tc.secondaryBtn)}">${escapeHtml(btns[1].text)}</div>` : ''}
+            </div>
           </div>
-          ${item.autoCloseSeconds > 0 ? `<div class="mt-2.5 text-[10px] text-white/60">${item.autoCloseSeconds} soniyadan keyin avtomatik yopiladi</div>` : ''}
         </div>
       `;
-
       modal.classList.remove('hidden');
       modal.classList.add('flex');
     }
 
     function closeAnnouncementPreviewModal() {
       const modal = document.getElementById('announcementPreviewModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
     }
 
     // --- CONTEST SETTINGS FUNCTIONS ---

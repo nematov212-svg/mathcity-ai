@@ -263,6 +263,9 @@ server.listen(port, host, async () => {
       await prisma.$executeRawUnsafe(
         `ALTER TABLE "test_attempts" ADD COLUMN IF NOT EXISTS "saved_answers" TEXT DEFAULT '{}';`
       ).catch(() => {});
+      await prisma.$executeRawUnsafe(`ALTER TABLE "announcements" ADD COLUMN IF NOT EXISTS "total_limit" INTEGER;`).catch(() => {});
+      await prisma.$executeRawUnsafe(`ALTER TABLE "announcements" ADD COLUMN IF NOT EXISTS "session_gap_sec" INTEGER NOT NULL DEFAULT 30;`).catch(() => {});
+      await prisma.$executeRawUnsafe(`ALTER TABLE "announcements" ADD COLUMN IF NOT EXISTS "is_draft" BOOLEAN NOT NULL DEFAULT false;`).catch(() => {});
     } catch (ddlErr: any) {
       console.warn('⚠️ ensureSupportTables notice:', ddlErr?.message);
     }

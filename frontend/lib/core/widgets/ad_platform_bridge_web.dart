@@ -16,7 +16,16 @@ void writeSessionStorage(String key, String value) {
   } catch (_) {}
 }
 
-void clearInMemorySessionStorage() {}
+void clearInMemorySessionStorage() {
+  try {
+    final keys = html.window.sessionStorage.keys
+        .where((k) => k.startsWith('mc_ad_'))
+        .toList();
+    for (final k in keys) {
+      html.window.sessionStorage.remove(k);
+    }
+  } catch (_) {}
+}
 
 bool isWebTabVisible() {
   try {

@@ -29,7 +29,8 @@ function getOptionalUser(req: Request) {
 announcementsRouter.get('/active', (req: Request, res: Response) => {
   const user = getOptionalUser(req);
   const userCreatedAt = user?.createdAt;
-  const list = repository.getActiveAnnouncements(user || undefined, userCreatedAt);
+  const userPlan = typeof req.query.userPlan === 'string' ? req.query.userPlan : undefined;
+  const list = repository.getActiveAnnouncements(user || undefined, userCreatedAt, userPlan);
   const contest = repository.getLeaderboardContest();
 
   return res.json({
@@ -70,32 +71,40 @@ announcementsRouter.post('/:id/dismiss', (req: Request, res: Response) => {
 });
 
 /**
- * POST /api/announcements/:id/view
- * Increment announcement view count
+ * POST /api/announcements/:id/view | /api/ads/:id/impression
+ * Increment announcement view/impression count
  */
-announcementsRouter.post('/:id/view', (req: Request, res: Response) => {
-  const success = repository.incrementAnnouncementView(String(req.params.id));
-  const item = repository.getAnnouncementById(String(req.params.id));
-  return res.json({ success, views: item?.views || 0 });
+announcementsRouter.post(['/:id/view', '/:id/impression'], (req: Request, res: Response) => {
+  const id = String(req.params.id);
+  const success = repository.incrementAnnouncementView(id);
+  const item = repository.getAnnouncementById(id);
+  const views = item?.views || 0;
+  const clicks = item?.clicks || 0;
+  const ctr = views > 0 ? Number(((clicks / views) * 100).toFixed(1)) : 0;
+  return res.json({ success, views, clicks, ctr });
 });
 
 /**
- * POST /api/announcements/:id/click
+ * POST /api/announcements/:id/click | /api/ads/:id/click
  * Increment announcement click count
  */
 announcementsRouter.post('/:id/click', (req: Request, res: Response) => {
-  const success = repository.incrementAnnouncementClick(String(req.params.id));
-  const item = repository.getAnnouncementById(String(req.params.id));
-  return res.json({ success, clicks: item?.clicks || 0 });
+  const id = String(req.params.id);
+  const success = repository.incrementAnnouncementClick(id);
+  const item = repository.getAnnouncementById(id);
+  const views = item?.views || 0;
+  const clicks = item?.clicks || 0;
+  const ctr = views > 0 ? Number(((clicks / views) * 100).toFixed(1)) : 0;
+  return res.json({ success, clicks, views, ctr });
 });
 
 /**
- * GET /api/announcements/:id
+ * GET /api/announcements/:id | /api/ads/:id
  */
 announcementsRouter.get('/:id', (req: Request, res: Response) => {
   const item = repository.getAnnouncementById(String(req.params.id));
   if (!item) {
     return res.status(404).json({ success: false, error: 'E‘lon topilmadi.' });
   }
-  return res.json({ success: true, data: item });
+  return res.json({ success: true, data: repository.serializeAnnouncement(item) });
 });
