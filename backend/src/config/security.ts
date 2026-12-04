@@ -8,8 +8,17 @@ export const securityHeaders = helmet({
     ? {
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", "'unsafe-inline'", 'https://accounts.google.com', 'https://apis.google.com'],
-        styleSrc: ["'self'", "'unsafe-inline'"],
+        scriptSrc: [
+          "'self'",
+          "'unsafe-inline'",
+          'https://cdn.tailwindcss.com',
+          'https://cdn.jsdelivr.net',
+          'https://accounts.google.com',
+          'https://apis.google.com',
+        ],
+        scriptSrcAttr: ["'unsafe-inline'"],
+        styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://cdn.jsdelivr.net'],
+        fontSrc: ["'self'", 'https:', 'data:'],
         imgSrc: ["'self'", 'data:', 'https:', 'blob:'],
         mediaSrc: ["'self'", 'data:', 'blob:', 'https:'],
         connectSrc: [
