@@ -1146,22 +1146,30 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
     if (bytes == null || bytes.isEmpty || _isSending) return;
     final dur = _voiceDraftDuration;
     final wave = _voiceDraftWaveform;
-    final ext = _voiceDraftMime.contains('webm') ? 'webm' : 'm4a';
+    final mimeType = _voiceDraftMime;
+    final ext = mimeType.contains('webm')
+        ? 'webm'
+        : mimeType.contains('ogg')
+            ? 'ogg'
+            : mimeType.contains('mpeg') || mimeType.contains('mp3')
+                ? 'mp3'
+                : mimeType.contains('mp4')
+                    ? 'mp4'
+                    : 'm4a';
     final replyTarget = _replyingTo;
 
-    _discardVoiceDraft();
     setState(() {
       _isSending = true;
       _uploadProgress = 0.05;
-      _replyingTo = null;
     });
 
     try {
       final fd = FormData.fromMap({
+        'message': '',
         'audio': MultipartFile.fromBytes(
           bytes,
           filename: 'voice_${DateTime.now().millisecondsSinceEpoch}.$ext',
-          contentType: DioMediaType.parse(_voiceDraftMime),
+          contentType: DioMediaType.parse(mimeType),
         ),
         'duration': dur.toString(),
         'waveform': jsonEncode(wave),
@@ -1170,25 +1178,34 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
       final res = await ApiClient().dio.post(
         '/support/messages',
         data: fd,
-        options: Options(contentType: 'multipart/form-data'),
         onSendProgress: (sent, total) {
           if (total > 0 && mounted) {
             setState(() => _uploadProgress = (sent / total).clamp(0.05, 1.0));
           }
         },
       );
-      if (res.data?['success'] == true && mounted) {
-        final newMsg = SupportMessageItem.fromJson(res.data['data'] as Map<String, dynamic>);
+      final responseData = res.data;
+      if (responseData is Map && responseData['success'] == true && mounted) {
+        final newMsg = SupportMessageItem.fromJson(
+          responseData['data'] as Map<String, dynamic>,
+        );
+        _discardVoiceDraft();
         setState(() {
+          _replyingTo = null;
           if (!_messages.any((m) => m.id == newMsg.id)) {
             _messages.add(newMsg);
           }
         });
         _scrollToBottom();
       } else if (mounted) {
+        final error = responseData is Map
+            ? responseData['error']?.toString()
+            : null;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(res.data?['error']?.toString() ?? 'Ovoz yuborilmadi'),
+            content: Text(
+              error?.isNotEmpty == true ? error! : 'Ovoz yuborilmadi',
+            ),
             backgroundColor: Colors.redAccent,
             behavior: SnackBarBehavior.floating,
           ),
@@ -1197,9 +1214,15 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
     } catch (e) {
       if (mounted) {
         String errText = 'Ovozli xabar yuborishda xatolik yuz berdi.';
-        if (e is DioException && e.response?.data is Map) {
-          final srv = e.response?.data['error']?.toString();
-          if (srv != null && srv.isNotEmpty) errText = srv;
+        if (e is DioException) {
+          final responseData = e.response?.data;
+          if (responseData is Map) {
+            final srv = (responseData['error'] ?? responseData['message'])
+                ?.toString();
+            if (srv != null && srv.isNotEmpty) errText = srv;
+          } else if (responseData is String && responseData.trim().isNotEmpty) {
+            errText = responseData.trim();
+          }
         }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

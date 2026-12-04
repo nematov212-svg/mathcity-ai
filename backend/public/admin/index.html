@@ -1143,46 +1143,18 @@
       <div class="space-y-4 text-left">
         <div>
           <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Login yoki email</label>
-          <input id="loginUsername" type="text" placeholder="mirzobek@gmail.com yoki admin" value="mirzobek@gmail.com"
+          <input id="loginUsername" type="text" placeholder="Admin login yoki email"
             onkeydown="if(event.key === 'Enter') handleAdminLogin()"
             class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white font-medium">
         </div>
 
         <div>
           <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Parol</label>
-          <input id="loginPassword" type="password" placeholder="••••••••" value="MathCity@Admin2026!Secure"
+          <input id="loginPassword" type="password" placeholder="••••••••"
             onkeydown="if(event.key === 'Enter') handleAdminLogin()"
             class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
         </div>
 
-        <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-3.5 text-xs text-indigo-900">
-          <div class="font-bold text-slate-800 mb-1.5 flex items-center justify-between">
-            <span>Administrator hisobi:</span>
-            <button type="button" onclick="quickLogin('mirzobek@gmail.com', 'MathCity@Admin2026!Secure')"
-              class="text-indigo-600 hover:text-indigo-800 font-bold underline cursor-pointer">
-              Bir bosishda kirish ⚡
-            </button>
-          </div>
-          <div class="space-y-1 text-slate-700">
-            <div class="flex items-center justify-between">
-              <span>Asosiy login:</span>
-              <code
-                class="font-bold text-indigo-700 bg-white px-1.5 py-0.5 rounded border border-indigo-100">mirzobek@gmail.com</code>
-            </div>
-            <div class="flex items-center justify-between">
-              <span>Parol:</span>
-              <code
-                class="font-bold text-indigo-700 bg-white px-1.5 py-0.5 rounded border border-indigo-100">MathCity@Admin2026!Secure</code>
-            </div>
-            <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1.5 border-t border-indigo-100">
-              <span>Qo‘shimcha login:</span>
-              <button type="button" onclick="quickLogin('admin', 'MathCity@Admin2026!Secure')"
-                class="font-mono text-indigo-700 hover:underline font-bold cursor-pointer">
-                admin / MathCity@Admin2026!Secure (Kirish ⚡)
-              </button>
-            </div>
-          </div>
-        </div>
 
         <p id="loginError" class="text-red-500 text-xs font-semibold hidden"></p>
 
@@ -1228,7 +1200,7 @@
       <div class="space-y-3.5 text-left">
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Eski parol</label>
-          <input id="cpOldPassword" type="password" value="MathCity@Admin2026!Secure" placeholder="Eski parolingiz"
+          <input id="cpOldPassword" type="password" placeholder="Eski parolingiz"
             class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
         </div>
         <div>
@@ -5988,18 +5960,6 @@
         el.style.transform = 'translateY(6px)';
         setTimeout(() => el.remove(), 300);
       }, 3500);
-    }
-
-    function fillAdminCredentials(u, p) {
-      const uField = document.getElementById('loginUsername');
-      const pField = document.getElementById('loginPassword');
-      if (uField) uField.value = u;
-      if (pField) pField.value = p;
-    }
-
-    async function quickLogin(u, p) {
-      fillAdminCredentials(u, p);
-      await handleAdminLogin();
     }
 
     async function apiFetch(endpoint, options = {}) {
@@ -13084,6 +13044,76 @@
       return `oxirgi faollik ${d.toLocaleDateString('uz-UZ')} ${t}`;
     }
 
+    function formatSupportDateSeparator(rawDate) {
+      if (rawDate === null || rawDate === undefined || rawDate === '') {
+        return { key: '', label: '' };
+      }
+      if (!(typeof rawDate === 'string' || typeof rawDate === 'number' || rawDate instanceof Date)) {
+        return { key: '', label: '' };
+      }
+      const date = rawDate instanceof Date ? rawDate : new Date(rawDate);
+      if (!Number.isFinite(date.getTime())) return { key: '', label: '' };
+
+      const toKey = (value) => [
+        value.getFullYear(),
+        String(value.getMonth() + 1).padStart(2, '0'),
+        String(value.getDate()).padStart(2, '0'),
+      ].join('-');
+      const key = toKey(date);
+      const now = new Date();
+      const todayKey = toKey(now);
+      const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+      const yesterdayKey = toKey(yesterday);
+      const label = key === todayKey ? 'Bugun' : (key === yesterdayKey ? 'Kecha' : key);
+      return { key, label };
+    }
+
+    function normalizeSupportMessages(messages) {
+      const normalized = [];
+      const asString = (value) => (
+        typeof value === 'string' || typeof value === 'number' ? String(value) : ''
+      );
+
+      messages.forEach((message, index) => {
+        try {
+          if (!message || typeof message !== 'object' || Array.isArray(message)) {
+            throw new TypeError('Message is not an object');
+          }
+          const createdAt = typeof message.createdAt === 'string' || typeof message.createdAt === 'number'
+            ? message.createdAt
+            : '';
+          const rawDuration = Number(message.durationSec ?? message.duration);
+          const waveform = Array.isArray(message.waveform)
+            ? message.waveform.filter((value) => typeof value === 'number' && Number.isFinite(value))
+            : [];
+          const item = {
+            ...message,
+            id: asString(message.id),
+            type: asString(message.type) || 'text',
+            senderType: asString(message.senderType),
+            senderRole: asString(message.senderRole),
+            senderName: asString(message.senderName),
+            createdAt,
+            status: asString(message.status) || 'SENT',
+            url: asString(message.url),
+            attachmentUrl: asString(message.attachmentUrl),
+            imageUrl: asString(message.imageUrl),
+            replyToId: asString(message.replyToId),
+            replyToSender: asString(message.replyToSender),
+            replyToText: asString(message.replyToText),
+            durationSec: Number.isFinite(rawDuration) && rawDuration >= 0 ? rawDuration : 0,
+            waveform,
+          };
+          if (message.text !== undefined) item.text = asString(message.text);
+          if (message.message !== undefined) item.message = asString(message.message);
+          normalized.push(item);
+        } catch (error) {
+          console.warn(`[Support] Skipping malformed message at index ${index}.`, error);
+        }
+      });
+      return normalized;
+    }
+
     function sendAdminTypingSignal(isTyping) {
       if (!supportActiveUserId || !adminSupportWs || adminSupportWs.readyState !== WebSocket.OPEN) return;
       try {
@@ -13175,9 +13205,10 @@
         const msgs = Array.isArray(json.data?.messages)
           ? json.data.messages
           : (Array.isArray(json.data) ? json.data : []);
-        if (msgs.length > 0) {
+        const validMessages = normalizeSupportMessages(msgs);
+        if (validMessages.length > 0) {
           let addedNew = false;
-          msgs.forEach(m => {
+          validMessages.forEach(m => {
             const idx = supportMessagesCache.findIndex(x => String(x.id) === String(m.id));
             if (idx >= 0) supportMessagesCache[idx] = m;
             else {
@@ -13314,7 +13345,7 @@
         }
 
         if (supportActiveUserId !== userId) return;
-        supportMessagesCache = msgs;
+        supportMessagesCache = normalizeSupportMessages(msgs);
         renderAllSupportMessages(false);
         messagesContainer.scrollTop = messagesContainer.scrollHeight;
 
@@ -13705,7 +13736,7 @@
           });
           if (res.ok) {
             const json = await res.json();
-            const older = Array.isArray(json.data?.messages) ? json.data.messages : [];
+            const older = normalizeSupportMessages(Array.isArray(json.data?.messages) ? json.data.messages : []);
             supportNextCursor = json.data?.nextCursor || null;
             supportHasMore = Boolean(json.data?.hasMore);
             if (older.length > 0) {
@@ -13970,7 +14001,9 @@
     }
 
     function upsertSupportMessageAndRender(m, { animate = false } = {}) {
-      if (!m || !m.id) return;
+      const normalized = normalizeSupportMessages([m])[0];
+      if (!normalized || !normalized.id) return;
+      m = normalized;
       const idx = supportMessagesCache.findIndex(x => String(x.id) === String(m.id));
       const nearBottom = isSupportNearBottom();
       if (idx >= 0) {
@@ -14013,137 +14046,144 @@
       }
 
       for (let i = 0; i < supportMessagesCache.length; i++) {
-        const m = supportMessagesCache[i];
-        const prev = i > 0 ? supportMessagesCache[i - 1] : null;
-        const next = i + 1 < supportMessagesCache.length ? supportMessagesCache[i + 1] : null;
+        try {
+          const m = supportMessagesCache[i];
+          const prev = i > 0 ? supportMessagesCache[i - 1] : null;
+          const next = i + 1 < supportMessagesCache.length ? supportMessagesCache[i + 1] : null;
 
-        const sep = formatSupportDateSeparator(m.createdAt);
-        if (sep.key && sep.key !== supportLastRenderedDateKey) {
-          supportLastRenderedDateKey = sep.key;
-          const sepEl = document.createElement('div');
-          sepEl.className = 'flex justify-center my-2.5';
-          sepEl.innerHTML = `<span class="mc-surface px-3.5 py-1 rounded-full text-[11px] font-bold mc-text-muted shadow-xs">${escapeHtml(sep.label)}</span>`;
-          frag.appendChild(sepEl);
-        }
+          const sep = formatSupportDateSeparator(m.createdAt);
+          if (sep.key && sep.key !== supportLastRenderedDateKey) {
+            supportLastRenderedDateKey = sep.key;
+            const sepEl = document.createElement('div');
+            sepEl.className = 'flex justify-center my-2.5';
+            sepEl.innerHTML = `<span class="mc-surface px-3.5 py-1 rounded-full text-[11px] font-bold mc-text-muted shadow-xs">${escapeHtml(sep.label)}</span>`;
+            frag.appendChild(sepEl);
+          }
 
-        const msgId = String(m.id || '');
-        const msgText = (m.text ?? m.message ?? '').toString();
-        const isSystem = m.type === 'system' || m.senderType === 'SYSTEM' || m.senderRole === 'SYSTEM';
-        const isAdmin = m.senderType === 'ADMIN' || m.senderRole === 'ADMIN';
-        const timeStr = m.createdAt ? new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+          const msgId = String(m.id || '');
+          const msgText = (m.text ?? m.message ?? '').toString();
+          const isSystem = m.type === 'system' || m.senderType === 'SYSTEM' || m.senderRole === 'SYSTEM';
+          const isAdmin = m.senderType === 'ADMIN' || m.senderRole === 'ADMIN';
+          const messageDate = m.createdAt ? new Date(m.createdAt) : null;
+          const timeStr = messageDate && Number.isFinite(messageDate.getTime())
+            ? messageDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            : '';
 
-        const isVoice = m.type === 'voice';
-        const rawMedia = m.url || m.attachmentUrl || m.imageUrl || (m.type === 'image' ? msgText : null);
-        const hasImage = !isVoice && Boolean(rawMedia && (rawMedia.includes('/uploads/') || rawMedia.includes('/media/files/') || rawMedia.startsWith('http') || /\.(jpg|jpeg|png|webp)/i.test(rawMedia)));
-        if (hasImage && !supportCurrentThreadImages.includes(rawMedia)) {
-          supportCurrentThreadImages.push(rawMedia);
-        }
+          const isVoice = m.type === 'voice';
+          const rawMedia = m.url || m.attachmentUrl || m.imageUrl || (m.type === 'image' ? msgText : null);
+          const hasImage = !isVoice && Boolean(rawMedia && (rawMedia.includes('/uploads/') || rawMedia.includes('/media/files/') || rawMedia.startsWith('http') || /\.(jpg|jpeg|png|webp)/i.test(rawMedia)));
+          if (hasImage && !supportCurrentThreadImages.includes(rawMedia)) {
+            supportCurrentThreadImages.push(rawMedia);
+          }
 
-        const samePrev = prev && !(prev.type === 'system' || prev.senderRole === 'SYSTEM') && !isSystem
-          && ((prev.senderRole || prev.senderType) === (m.senderRole || m.senderType))
-          && formatSupportDateSeparator(prev.createdAt).key === sep.key;
-        const sameNext = next && !(next.type === 'system' || next.senderRole === 'SYSTEM') && !isSystem
-          && ((next.senderRole || next.senderType) === (m.senderRole || m.senderType))
-          && formatSupportDateSeparator(next.createdAt).key === sep.key;
+          const samePrev = prev && !(prev.type === 'system' || prev.senderRole === 'SYSTEM') && !isSystem
+            && ((prev.senderRole || prev.senderType) === (m.senderRole || m.senderType))
+            && formatSupportDateSeparator(prev.createdAt).key === sep.key;
+          const sameNext = next && !(next.type === 'system' || next.senderRole === 'SYSTEM') && !isSystem
+            && ((next.senderRole || next.senderType) === (m.senderRole || m.senderType))
+            && formatSupportDateSeparator(next.createdAt).key === sep.key;
 
-        const bubbleWrap = document.createElement('div');
-        if (msgId) bubbleWrap.dataset.supportMsgId = msgId;
-        const animCls = animateMsgId && String(animateMsgId) === msgId ? ' mc-msg-enter' : '';
-        const spaceCls = samePrev ? 'mt-[3px]' : 'mt-2.5';
+          const bubbleWrap = document.createElement('div');
+          if (msgId) bubbleWrap.dataset.supportMsgId = msgId;
+          const animCls = animateMsgId && String(animateMsgId) === msgId ? ' mc-msg-enter' : '';
+          const spaceCls = samePrev ? 'mt-[3px]' : 'mt-2.5';
 
-        const replyQuoteHtml = m.replyToId ? `
-          <div onclick="jumpToSupportMessage('${escapeHtml(m.replyToId)}')"
-            class="mb-1.5 px-2.5 py-1.5 rounded-[10px] cursor-pointer border-l-2 ${isAdmin ? 'bg-white/15 border-white text-white/95' : 'bg-indigo-500/10 border-indigo-500 mc-text-main'}">
-            <div class="text-[10px] font-extrabold ${isAdmin ? 'text-indigo-100' : 'text-indigo-500'} truncate">${escapeHtml(m.replyToSender || 'Javob')}</div>
-            <div class="text-[11px] opacity-90 truncate">${escapeHtml(m.replyToText || 'Xabar')}</div>
-          </div>
-        ` : '';
+          const replyQuoteHtml = m.replyToId ? `
+            <div onclick="jumpToSupportMessage('${escapeHtml(m.replyToId)}')"
+              class="mb-1.5 px-2.5 py-1.5 rounded-[10px] cursor-pointer border-l-2 ${isAdmin ? 'bg-white/15 border-white text-white/95' : 'bg-indigo-500/10 border-indigo-500 mc-text-main'}">
+              <div class="text-[10px] font-extrabold ${isAdmin ? 'text-indigo-100' : 'text-indigo-500'} truncate">${escapeHtml(m.replyToSender || 'Javob')}</div>
+              <div class="text-[11px] opacity-90 truncate">${escapeHtml(m.replyToText || 'Xabar')}</div>
+            </div>
+          ` : '';
 
-        const actionsBarHtml = `
-          <div class="mc-msg-actions flex items-center gap-1 shrink-0 self-center">
-            <button type="button" onclick="setSupportReplyTarget('${escapeHtml(msgId)}')" title="Javob berish"
-              class="w-7 h-7 rounded-full mc-surface flex items-center justify-center text-xs hover:text-indigo-500 shadow-xs">↩</button>
-            ${msgText && !isVoice ? `<button type="button" onclick="copySupportMessageText('${escapeHtml(msgId)}')" title="Nusxa olish"
-              class="w-7 h-7 rounded-full mc-surface flex items-center justify-center text-[11px] hover:text-indigo-500 shadow-xs">📋</button>` : ''}
-            <button type="button" onclick="deleteSupportMessageAdmin('${escapeHtml(msgId)}')" title="O‘chirish"
-              class="w-7 h-7 rounded-full mc-surface flex items-center justify-center text-xs hover:text-rose-500 shadow-xs">🗑</button>
-          </div>
-        `;
+          const actionsBarHtml = `
+            <div class="mc-msg-actions flex items-center gap-1 shrink-0 self-center">
+              <button type="button" onclick="setSupportReplyTarget('${escapeHtml(msgId)}')" title="Javob berish"
+                class="w-7 h-7 rounded-full mc-surface flex items-center justify-center text-xs hover:text-indigo-500 shadow-xs">↩</button>
+              ${msgText && !isVoice ? `<button type="button" onclick="copySupportMessageText('${escapeHtml(msgId)}')" title="Nusxa olish"
+                class="w-7 h-7 rounded-full mc-surface flex items-center justify-center text-[11px] hover:text-indigo-500 shadow-xs">📋</button>` : ''}
+              <button type="button" onclick="deleteSupportMessageAdmin('${escapeHtml(msgId)}')" title="O‘chirish"
+                class="w-7 h-7 rounded-full mc-surface flex items-center justify-center text-xs hover:text-rose-500 shadow-xs">🗑</button>
+            </div>
+          `;
 
-        if (isSystem) {
-          const isRevoke = /bekor|revoke/i.test(msgText);
-          const cardCls = isRevoke ? 'mc-sys-card-revoke' : 'mc-sys-card-gift';
-          const iconWrapStyle = isRevoke
-            ? 'background: rgba(225, 29, 72, 0.16); color: #e11d48;'
-            : 'background: rgba(245, 158, 11, 0.25); color: #b45309;';
-          const iconSvg = isRevoke
-            ? '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>'
-            : '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 12 20 22 4 22 4 12"/><rect width="20" height="5" x="2" y="7"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>';
+          if (isSystem) {
+            const isRevoke = /bekor|revoke/i.test(msgText);
+            const cardCls = isRevoke ? 'mc-sys-card-revoke' : 'mc-sys-card-gift';
+            const iconWrapStyle = isRevoke
+              ? 'background: rgba(225, 29, 72, 0.16); color: #e11d48;'
+              : 'background: rgba(245, 158, 11, 0.25); color: #b45309;';
+            const iconSvg = isRevoke
+              ? '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>'
+              : '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 12 20 22 4 22 4 12"/><rect width="20" height="5" x="2" y="7"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>';
 
-          bubbleWrap.className = `flex justify-center my-2.5${animCls}`;
-          bubbleWrap.innerHTML = `
-            <div class="w-full max-w-[84%] sm:max-w-[70%] ${cardCls} px-4 py-2.5 flex items-center gap-3">
-              <span class="w-8 h-8 rounded-[12px] flex items-center justify-center shrink-0" style="${iconWrapStyle}">${iconSvg}</span>
-              <div class="min-w-0 flex-1">
-                <div class="text-xs font-extrabold leading-snug">${escapeHtml(msgText)}</div>
-                <div class="text-[10px] opacity-75 font-semibold mt-0.5">Tizim xabari · ${timeStr}</div>
+            bubbleWrap.className = `flex justify-center my-2.5${animCls}`;
+            bubbleWrap.innerHTML = `
+              <div class="w-full max-w-[84%] sm:max-w-[70%] ${cardCls} px-4 py-2.5 flex items-center gap-3">
+                <span class="w-8 h-8 rounded-[12px] flex items-center justify-center shrink-0" style="${iconWrapStyle}">${iconSvg}</span>
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-extrabold leading-snug">${escapeHtml(msgText)}</div>
+                  <div class="text-[10px] opacity-75 font-semibold mt-0.5">Tizim xabari · ${timeStr}</div>
+                </div>
               </div>
-            </div>
-          `;
-        } else if (isAdmin) {
-          bubbleWrap.className = `mc-msg-row flex items-end justify-end gap-2 ${spaceCls}${animCls}`;
-          const stCode = (m.status || 'SENT').toUpperCase();
-          const stIcon = stCode === 'SENT' ? '✓' : '✓✓';
-          const stTitle = stCode === 'READ' ? 'O‘qildi' : (stCode === 'DELIVERED' ? 'Yetkazildi' : 'Yuborildi');
-          const stClass = stCode === 'READ' ? 'text-sky-300 font-extrabold' : 'text-indigo-100/85 font-bold';
-          const readMark = `<span data-support-status="${escapeHtml(stCode)}" title="${stTitle}" class="${stClass} ml-1 text-[11px] leading-none">${stIcon}</span>`;
-          const tailCls = !sameNext ? 'mc-tail' : '';
+            `;
+          } else if (isAdmin) {
+            bubbleWrap.className = `mc-msg-row flex items-end justify-end gap-2 ${spaceCls}${animCls}`;
+            const stCode = (m.status || 'SENT').toUpperCase();
+            const stIcon = stCode === 'SENT' ? '✓' : '✓✓';
+            const stTitle = stCode === 'READ' ? 'O‘qildi' : (stCode === 'DELIVERED' ? 'Yetkazildi' : 'Yuborildi');
+            const stClass = stCode === 'READ' ? 'text-sky-300 font-extrabold' : 'text-indigo-100/85 font-bold';
+            const readMark = `<span data-support-status="${escapeHtml(stCode)}" title="${stTitle}" class="${stClass} ml-1 text-[11px] leading-none">${stIcon}</span>`;
+            const tailCls = !sameNext ? 'mc-tail' : '';
 
-          bubbleWrap.innerHTML = `
-            ${actionsBarHtml}
-            <div class="mc-bubble-admin ${tailCls} max-w-[78%] sm:max-w-[66%] px-3.5 py-2 text-xs">
-              ${replyQuoteHtml}
-              ${hasImage ? `
-                <div class="mb-1.5">
-                  <img src="${escapeHtml(normalizeImageUrl(rawMedia))}" onclick="openSupportLightbox('${escapeHtml(normalizeImageUrl(rawMedia))}')"
-                    onerror="this.outerHTML='<div class=\\'px-3 py-2 rounded-xl bg-white/15 text-[11px]\\'>⚠️ Rasm yuklanmadi</div>'"
-                    class="max-h-60 max-w-full rounded-[12px] cursor-pointer hover:opacity-90 transition object-cover border border-white/20"
-                    alt="Biriktirilgan rasm" loading="lazy" />
-                </div>
-              ` : ''}
-              ${isVoice ? renderVoiceBubbleContent(m, true) : ''}
-              ${!isVoice && msgText && msgText !== rawMedia ? `<div class="leading-relaxed whitespace-pre-wrap select-text font-medium">${escapeHtml(msgText)}</div>` : ''}
-              <div class="text-[10px] text-indigo-100/85 text-right mt-1 flex items-center justify-end gap-0.5"><span>${timeStr}</span>${readMark}</div>
-            </div>
-          `;
-        } else {
-          bubbleWrap.className = `mc-msg-row flex items-end gap-2 justify-start ${spaceCls}${animCls}`;
-          const userInitial = escapeHtml((m.senderName || supportActiveUserMeta?.displayName || 'F').charAt(0).toUpperCase());
-          const avatarSlot = !sameNext
-            ? `<div class="w-7 h-7 rounded-full brand-purple text-white font-bold flex items-center justify-center text-[11px] shrink-0 shadow-xs">${userInitial}</div>`
-            : `<div class="w-7 shrink-0"></div>`;
-          const tailCls = !sameNext ? 'mc-tail' : '';
+            bubbleWrap.innerHTML = `
+              ${actionsBarHtml}
+              <div class="mc-bubble-admin ${tailCls} max-w-[78%] sm:max-w-[66%] px-3.5 py-2 text-xs">
+                ${replyQuoteHtml}
+                ${hasImage ? `
+                  <div class="mb-1.5">
+                    <img src="${escapeHtml(normalizeImageUrl(rawMedia))}" onclick="openSupportLightbox('${escapeHtml(normalizeImageUrl(rawMedia))}')"
+                      onerror="this.outerHTML='<div class=\\'px-3 py-2 rounded-xl bg-white/15 text-[11px]\\'>⚠️ Rasm yuklanmadi</div>'"
+                      class="max-h-60 max-w-full rounded-[12px] cursor-pointer hover:opacity-90 transition object-cover border border-white/20"
+                      alt="Biriktirilgan rasm" loading="lazy" />
+                  </div>
+                ` : ''}
+                ${isVoice ? renderVoiceBubbleContent(m, true) : ''}
+                ${!isVoice && msgText && msgText !== rawMedia ? `<div class="leading-relaxed whitespace-pre-wrap select-text font-medium">${escapeHtml(msgText)}</div>` : ''}
+                <div class="text-[10px] text-indigo-100/85 text-right mt-1 flex items-center justify-end gap-0.5"><span>${timeStr}</span>${readMark}</div>
+              </div>
+            `;
+          } else {
+            bubbleWrap.className = `mc-msg-row flex items-end gap-2 justify-start ${spaceCls}${animCls}`;
+            const userInitial = escapeHtml((m.senderName || supportActiveUserMeta?.displayName || 'F').charAt(0).toUpperCase());
+            const avatarSlot = !sameNext
+              ? `<div class="w-7 h-7 rounded-full brand-purple text-white font-bold flex items-center justify-center text-[11px] shrink-0 shadow-xs">${userInitial}</div>`
+              : `<div class="w-7 shrink-0"></div>`;
+            const tailCls = !sameNext ? 'mc-tail' : '';
 
-          bubbleWrap.innerHTML = `
-            ${avatarSlot}
-            <div class="mc-bubble-user ${tailCls} max-w-[76%] sm:max-w-[65%] px-3.5 py-2 text-xs">
-              ${replyQuoteHtml}
-              ${hasImage ? `
-                <div class="mb-1.5">
-                  <img src="${escapeHtml(normalizeImageUrl(rawMedia))}" onclick="openSupportLightbox('${escapeHtml(normalizeImageUrl(rawMedia))}')"
-                    onerror="this.outerHTML='<div class=\\'px-3 py-2 rounded-xl mc-surface-soft text-[11px] mc-text-muted\\'>⚠️ Rasm yuklanmadi</div>'"
-                    class="max-h-60 max-w-full rounded-[12px] cursor-pointer hover:opacity-90 transition object-cover border" style="border-color: var(--mc-border);"
-                    alt="Biriktirilgan rasm" loading="lazy" />
-                </div>
-              ` : ''}
-              ${isVoice ? renderVoiceBubbleContent(m, false) : ''}
-              ${!isVoice && msgText && msgText !== rawMedia ? `<div class="leading-relaxed whitespace-pre-wrap select-text font-medium">${escapeHtml(msgText)}</div>` : ''}
-              <div class="text-[10px] mc-text-muted mt-1 font-medium text-right">${timeStr}</div>
-            </div>
-            ${actionsBarHtml}
-          `;
+            bubbleWrap.innerHTML = `
+              ${avatarSlot}
+              <div class="mc-bubble-user ${tailCls} max-w-[76%] sm:max-w-[65%] px-3.5 py-2 text-xs">
+                ${replyQuoteHtml}
+                ${hasImage ? `
+                  <div class="mb-1.5">
+                    <img src="${escapeHtml(normalizeImageUrl(rawMedia))}" onclick="openSupportLightbox('${escapeHtml(normalizeImageUrl(rawMedia))}')"
+                      onerror="this.outerHTML='<div class=\\'px-3 py-2 rounded-xl mc-surface-soft text-[11px] mc-text-muted\\'>⚠️ Rasm yuklanmadi</div>'"
+                      class="max-h-60 max-w-full rounded-[12px] cursor-pointer hover:opacity-90 transition object-cover border" style="border-color: var(--mc-border);"
+                      alt="Biriktirilgan rasm" loading="lazy" />
+                  </div>
+                ` : ''}
+                ${isVoice ? renderVoiceBubbleContent(m, false) : ''}
+                ${!isVoice && msgText && msgText !== rawMedia ? `<div class="leading-relaxed whitespace-pre-wrap select-text font-medium">${escapeHtml(msgText)}</div>` : ''}
+                <div class="text-[10px] mc-text-muted mt-1 font-medium text-right">${timeStr}</div>
+              </div>
+              ${actionsBarHtml}
+            `;
+          }
+          frag.appendChild(bubbleWrap);
+        } catch (error) {
+          console.warn(`[Support] Failed to render message at index ${i}.`, error);
         }
-        frag.appendChild(bubbleWrap);
       }
 
       container.innerHTML = '';
