@@ -20,7 +20,7 @@ import 'urgent_announcement_dialog.dart';
 /// - Defer during active lessons/exercises/tests until returning to idle screen
 /// - Pause active timers when backgrounded or browser tab is hidden
 /// - Priority arbitration so strictly 1 popup shows at a time
-
+ 
 
 class PopupManager with WidgetsBindingObserver {
   PopupManager._();

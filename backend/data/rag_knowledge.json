@@ -1,39 +1,5712 @@
 [
   {
+    "id": "rag-1796363594710-3at5",
+    "title": "Zoroaster tuzatilgan javob",
+    "category": "QA",
+    "topic": "Algebra",
+    "content": "Bu masala Zoroaster maxsus formulasi bilan yechiladi va natija 42 chiqadi.",
+    "questionVariants": [],
+    "correctAnswer": "42",
+    "images": [],
+    "tags": [],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-04T05:53:14.710Z",
+    "updatedAt": "2026-12-04T05:53:14.710Z"
+  },
+  {
+    "id": "rag-1796363594691-w225",
+    "title": "Zoroaster Kvadrat Qoidasi 1796363594690",
+    "category": "RULE",
+    "grade": 7,
+    "topic": "ZoroasterSuperFormula_1796363594690",
+    "content": "Zoroaster maxsus qoidasiga ko‘ra natija har doim 42 ga teng bo‘ladi.",
+    "questionVariants": [
+      "Zoroaster qoidasi bo‘yicha natija nechchi?"
+    ],
+    "correctAnswer": "42 (tasdiqlangan)",
+    "images": [],
+    "tags": [
+      "zoroaster",
+      "kvadrat",
+      "maxsus"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 2,
+    "lastUsedAt": "2026-12-04T05:53:14.707Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-04T05:53:14.691Z",
+    "updatedAt": "2026-12-04T05:53:14.703Z"
+  },
+  {
+    "id": "rag-1796361758424-vzkk",
+    "title": "Zoroaster tuzatilgan javob",
+    "category": "QA",
+    "topic": "Algebra",
+    "content": "Bu masala Zoroaster maxsus formulasi bilan yechiladi va natija 42 chiqadi.",
+    "questionVariants": [],
+    "correctAnswer": "42",
+    "images": [],
+    "tags": [],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 1,
+    "lastUsedAt": "2026-12-04T05:53:14.698Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-04T05:22:38.424Z",
+    "updatedAt": "2026-12-04T05:22:38.424Z"
+  },
+  {
+    "id": "rag-1796361758411-sorf",
+    "title": "Zoroaster Kvadrat Qoidasi 1796361758410",
+    "category": "RULE",
+    "grade": 7,
+    "topic": "ZoroasterSuperFormula_1796361758410",
+    "content": "Zoroaster maxsus qoidasiga ko‘ra natija har doim 42 ga teng bo‘ladi.",
+    "questionVariants": [
+      "Zoroaster qoidasi bo‘yicha natija nechchi?"
+    ],
+    "correctAnswer": "42 (tasdiqlangan)",
+    "images": [],
+    "tags": [
+      "zoroaster",
+      "kvadrat",
+      "maxsus"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 4,
+    "lastUsedAt": "2026-12-04T05:53:14.707Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-04T05:22:38.411Z",
+    "updatedAt": "2026-12-04T05:22:38.419Z"
+  },
+  {
+    "id": "rag-1796306752478-8ya2",
+    "title": "Zoroaster tuzatilgan javob",
+    "category": "QA",
+    "topic": "Algebra",
+    "content": "Bu masala Zoroaster maxsus formulasi bilan yechiladi va natija 42 chiqadi.",
+    "questionVariants": [],
+    "correctAnswer": "42",
+    "images": [],
+    "tags": [],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 1,
+    "lastUsedAt": "2026-12-04T05:22:38.416Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T14:05:52.478Z",
+    "updatedAt": "2026-12-03T14:05:52.478Z"
+  },
+  {
+    "id": "rag-1796306752466-dxas",
+    "title": "Zoroaster Kvadrat Qoidasi 1796306752465",
+    "category": "RULE",
+    "grade": 7,
+    "topic": "ZoroasterSuperFormula_1796306752465",
+    "content": "Zoroaster maxsus qoidasiga ko‘ra natija har doim 42 ga teng bo‘ladi.",
+    "questionVariants": [
+      "Zoroaster qoidasi bo‘yicha natija nechchi?"
+    ],
+    "correctAnswer": "42 (tasdiqlangan)",
+    "images": [],
+    "tags": [
+      "zoroaster",
+      "kvadrat",
+      "maxsus"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 8,
+    "lastUsedAt": "2026-12-04T05:53:14.707Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T14:05:52.466Z",
+    "updatedAt": "2026-12-03T14:05:52.473Z"
+  },
+  {
+    "id": "rag-1796304327789-g9tl",
+    "title": "Zoroaster tuzatilgan javob",
+    "category": "QA",
+    "topic": "Algebra",
+    "content": "Bu masala Zoroaster maxsus formulasi bilan yechiladi va natija 42 chiqadi.",
+    "questionVariants": [],
+    "correctAnswer": "42",
+    "images": [],
+    "tags": [],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 2,
+    "lastUsedAt": "2026-12-04T05:22:38.416Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.789Z",
+    "updatedAt": "2026-12-03T13:25:27.789Z"
+  },
+  {
+    "id": "seed-mental-25",
+    "title": "Mental sir #25: 25² ni bir soniyada topish",
+    "category": "EXPLANATION",
+    "grade": 4,
+    "topic": "Mental arifmetika",
+    "content": "5 bilan tugaydigan sonni kvadratga oshirish: o‘nlik raqami 2 ni o‘zidan 1 katta son (3) ga ko‘paytiring -> 6, va oxiriga 25 yozing -> 625!",
+    "questionVariants": [
+      "25 ning kvadrati tez qanday topiladi?",
+      "25 × 25"
+    ],
+    "correctAnswer": "625",
+    "images": [],
+    "tags": [
+      "mental arifmetika",
+      "kvadrat",
+      "tezkor usul"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.780Z",
+    "updatedAt": "2026-12-03T13:25:27.780Z"
+  },
+  {
+    "id": "seed-mental-24",
+    "title": "Mental sir #24: 15² ni bir soniyada topish",
+    "category": "EXPLANATION",
+    "grade": 4,
+    "topic": "Mental arifmetika",
+    "content": "5 bilan tugaydigan sonni kvadratga oshirish: o‘nlik raqami 1 ni o‘zidan 1 katta son (2) ga ko‘paytiring -> 2, va oxiriga 25 yozing -> 225!",
+    "questionVariants": [
+      "15 ning kvadrati tez qanday topiladi?",
+      "15 × 15"
+    ],
+    "correctAnswer": "225",
+    "images": [],
+    "tags": [
+      "mental arifmetika",
+      "kvadrat",
+      "tezkor usul"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.780Z",
+    "updatedAt": "2026-12-03T13:25:27.780Z"
+  },
+  {
+    "id": "seed-mental-23",
+    "title": "Mental sir #23: 85² ni bir soniyada topish",
+    "category": "EXPLANATION",
+    "grade": 4,
+    "topic": "Mental arifmetika",
+    "content": "5 bilan tugaydigan sonni kvadratga oshirish: o‘nlik raqami 8 ni o‘zidan 1 katta son (9) ga ko‘paytiring -> 72, va oxiriga 25 yozing -> 7225!",
+    "questionVariants": [
+      "85 ning kvadrati tez qanday topiladi?",
+      "85 × 85"
+    ],
+    "correctAnswer": "7225",
+    "images": [],
+    "tags": [
+      "mental arifmetika",
+      "kvadrat",
+      "tezkor usul"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.779Z",
+    "updatedAt": "2026-12-03T13:25:27.779Z"
+  },
+  {
+    "id": "seed-mental-22",
+    "title": "Mental sir #22: 75² ni bir soniyada topish",
+    "category": "EXPLANATION",
+    "grade": 4,
+    "topic": "Mental arifmetika",
+    "content": "5 bilan tugaydigan sonni kvadratga oshirish: o‘nlik raqami 7 ni o‘zidan 1 katta son (8) ga ko‘paytiring -> 56, va oxiriga 25 yozing -> 5625!",
+    "questionVariants": [
+      "75 ning kvadrati tez qanday topiladi?",
+      "75 × 75"
+    ],
+    "correctAnswer": "5625",
+    "images": [],
+    "tags": [
+      "mental arifmetika",
+      "kvadrat",
+      "tezkor usul"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.779Z",
+    "updatedAt": "2026-12-03T13:25:27.779Z"
+  },
+  {
+    "id": "seed-mental-21",
+    "title": "Mental sir #21: 65² ni bir soniyada topish",
+    "category": "EXPLANATION",
+    "grade": 4,
+    "topic": "Mental arifmetika",
+    "content": "5 bilan tugaydigan sonni kvadratga oshirish: o‘nlik raqami 6 ni o‘zidan 1 katta son (7) ga ko‘paytiring -> 42, va oxiriga 25 yozing -> 4225!",
+    "questionVariants": [
+      "65 ning kvadrati tez qanday topiladi?",
+      "65 × 65"
+    ],
+    "correctAnswer": "4225",
+    "images": [],
+    "tags": [
+      "mental arifmetika",
+      "kvadrat",
+      "tezkor usul"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.779Z",
+    "updatedAt": "2026-12-03T13:25:27.779Z"
+  },
+  {
+    "id": "seed-mental-20",
+    "title": "Mental sir #20: 55² ni bir soniyada topish",
+    "category": "EXPLANATION",
+    "grade": 4,
+    "topic": "Mental arifmetika",
+    "content": "5 bilan tugaydigan sonni kvadratga oshirish: o‘nlik raqami 5 ni o‘zidan 1 katta son (6) ga ko‘paytiring -> 30, va oxiriga 25 yozing -> 3025!",
+    "questionVariants": [
+      "55 ning kvadrati tez qanday topiladi?",
+      "55 × 55"
+    ],
+    "correctAnswer": "3025",
+    "images": [],
+    "tags": [
+      "mental arifmetika",
+      "kvadrat",
+      "tezkor usul"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.778Z",
+    "updatedAt": "2026-12-03T13:25:27.778Z"
+  },
+  {
+    "id": "seed-mental-19",
+    "title": "Mental sir #19: 45² ni bir soniyada topish",
+    "category": "EXPLANATION",
+    "grade": 4,
+    "topic": "Mental arifmetika",
+    "content": "5 bilan tugaydigan sonni kvadratga oshirish: o‘nlik raqami 4 ni o‘zidan 1 katta son (5) ga ko‘paytiring -> 20, va oxiriga 25 yozing -> 2025!",
+    "questionVariants": [
+      "45 ning kvadrati tez qanday topiladi?",
+      "45 × 45"
+    ],
+    "correctAnswer": "2025",
+    "images": [],
+    "tags": [
+      "mental arifmetika",
+      "kvadrat",
+      "tezkor usul"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.778Z",
+    "updatedAt": "2026-12-03T13:25:27.778Z"
+  },
+  {
+    "id": "seed-mental-18",
+    "title": "Mental sir #18: 35² ni bir soniyada topish",
+    "category": "EXPLANATION",
+    "grade": 4,
+    "topic": "Mental arifmetika",
+    "content": "5 bilan tugaydigan sonni kvadratga oshirish: o‘nlik raqami 3 ni o‘zidan 1 katta son (4) ga ko‘paytiring -> 12, va oxiriga 25 yozing -> 1225!",
+    "questionVariants": [
+      "35 ning kvadrati tez qanday topiladi?",
+      "35 × 35"
+    ],
+    "correctAnswer": "1225",
+    "images": [],
+    "tags": [
+      "mental arifmetika",
+      "kvadrat",
+      "tezkor usul"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.777Z",
+    "updatedAt": "2026-12-03T13:25:27.777Z"
+  },
+  {
+    "id": "seed-mental-17",
+    "title": "Mental sir #17: 25² ni bir soniyada topish",
+    "category": "EXPLANATION",
+    "grade": 4,
+    "topic": "Mental arifmetika",
+    "content": "5 bilan tugaydigan sonni kvadratga oshirish: o‘nlik raqami 2 ni o‘zidan 1 katta son (3) ga ko‘paytiring -> 6, va oxiriga 25 yozing -> 625!",
+    "questionVariants": [
+      "25 ning kvadrati tez qanday topiladi?",
+      "25 × 25"
+    ],
+    "correctAnswer": "625",
+    "images": [],
+    "tags": [
+      "mental arifmetika",
+      "kvadrat",
+      "tezkor usul"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.777Z",
+    "updatedAt": "2026-12-03T13:25:27.777Z"
+  },
+  {
+    "id": "seed-mental-16",
+    "title": "Mental sir #16: 15² ni bir soniyada topish",
+    "category": "EXPLANATION",
+    "grade": 4,
+    "topic": "Mental arifmetika",
+    "content": "5 bilan tugaydigan sonni kvadratga oshirish: o‘nlik raqami 1 ni o‘zidan 1 katta son (2) ga ko‘paytiring -> 2, va oxiriga 25 yozing -> 225!",
+    "questionVariants": [
+      "15 ning kvadrati tez qanday topiladi?",
+      "15 × 15"
+    ],
+    "correctAnswer": "225",
+    "images": [],
+    "tags": [
+      "mental arifmetika",
+      "kvadrat",
+      "tezkor usul"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.776Z",
+    "updatedAt": "2026-12-03T13:25:27.776Z"
+  },
+  {
+    "id": "seed-mental-15",
+    "title": "Mental sir #15: 85² ni bir soniyada topish",
+    "category": "EXPLANATION",
+    "grade": 4,
+    "topic": "Mental arifmetika",
+    "content": "5 bilan tugaydigan sonni kvadratga oshirish: o‘nlik raqami 8 ni o‘zidan 1 katta son (9) ga ko‘paytiring -> 72, va oxiriga 25 yozing -> 7225!",
+    "questionVariants": [
+      "85 ning kvadrati tez qanday topiladi?",
+      "85 × 85"
+    ],
+    "correctAnswer": "7225",
+    "images": [],
+    "tags": [
+      "mental arifmetika",
+      "kvadrat",
+      "tezkor usul"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.776Z",
+    "updatedAt": "2026-12-03T13:25:27.776Z"
+  },
+  {
+    "id": "seed-mental-14",
+    "title": "Mental sir #14: 75² ni bir soniyada topish",
+    "category": "EXPLANATION",
+    "grade": 4,
+    "topic": "Mental arifmetika",
+    "content": "5 bilan tugaydigan sonni kvadratga oshirish: o‘nlik raqami 7 ni o‘zidan 1 katta son (8) ga ko‘paytiring -> 56, va oxiriga 25 yozing -> 5625!",
+    "questionVariants": [
+      "75 ning kvadrati tez qanday topiladi?",
+      "75 × 75"
+    ],
+    "correctAnswer": "5625",
+    "images": [],
+    "tags": [
+      "mental arifmetika",
+      "kvadrat",
+      "tezkor usul"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.775Z",
+    "updatedAt": "2026-12-03T13:25:27.775Z"
+  },
+  {
+    "id": "seed-mental-13",
+    "title": "Mental sir #13: 65² ni bir soniyada topish",
+    "category": "EXPLANATION",
+    "grade": 4,
+    "topic": "Mental arifmetika",
+    "content": "5 bilan tugaydigan sonni kvadratga oshirish: o‘nlik raqami 6 ni o‘zidan 1 katta son (7) ga ko‘paytiring -> 42, va oxiriga 25 yozing -> 4225!",
+    "questionVariants": [
+      "65 ning kvadrati tez qanday topiladi?",
+      "65 × 65"
+    ],
+    "correctAnswer": "4225",
+    "images": [],
+    "tags": [
+      "mental arifmetika",
+      "kvadrat",
+      "tezkor usul"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.775Z",
+    "updatedAt": "2026-12-03T13:25:27.775Z"
+  },
+  {
+    "id": "seed-mental-12",
+    "title": "Mental sir #12: 55² ni bir soniyada topish",
+    "category": "EXPLANATION",
+    "grade": 4,
+    "topic": "Mental arifmetika",
+    "content": "5 bilan tugaydigan sonni kvadratga oshirish: o‘nlik raqami 5 ni o‘zidan 1 katta son (6) ga ko‘paytiring -> 30, va oxiriga 25 yozing -> 3025!",
+    "questionVariants": [
+      "55 ning kvadrati tez qanday topiladi?",
+      "55 × 55"
+    ],
+    "correctAnswer": "3025",
+    "images": [],
+    "tags": [
+      "mental arifmetika",
+      "kvadrat",
+      "tezkor usul"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.775Z",
+    "updatedAt": "2026-12-03T13:25:27.775Z"
+  },
+  {
+    "id": "seed-mental-11",
+    "title": "Mental sir #11: 45² ni bir soniyada topish",
+    "category": "EXPLANATION",
+    "grade": 4,
+    "topic": "Mental arifmetika",
+    "content": "5 bilan tugaydigan sonni kvadratga oshirish: o‘nlik raqami 4 ni o‘zidan 1 katta son (5) ga ko‘paytiring -> 20, va oxiriga 25 yozing -> 2025!",
+    "questionVariants": [
+      "45 ning kvadrati tez qanday topiladi?",
+      "45 × 45"
+    ],
+    "correctAnswer": "2025",
+    "images": [],
+    "tags": [
+      "mental arifmetika",
+      "kvadrat",
+      "tezkor usul"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.774Z",
+    "updatedAt": "2026-12-03T13:25:27.774Z"
+  },
+  {
+    "id": "seed-mental-10",
+    "title": "Mental sir #10: 35² ni bir soniyada topish",
+    "category": "EXPLANATION",
+    "grade": 4,
+    "topic": "Mental arifmetika",
+    "content": "5 bilan tugaydigan sonni kvadratga oshirish: o‘nlik raqami 3 ni o‘zidan 1 katta son (4) ga ko‘paytiring -> 12, va oxiriga 25 yozing -> 1225!",
+    "questionVariants": [
+      "35 ning kvadrati tez qanday topiladi?",
+      "35 × 35"
+    ],
+    "correctAnswer": "1225",
+    "images": [],
+    "tags": [
+      "mental arifmetika",
+      "kvadrat",
+      "tezkor usul"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.774Z",
+    "updatedAt": "2026-12-03T13:25:27.774Z"
+  },
+  {
+    "id": "seed-mental-9",
+    "title": "Mental sir #9: 25² ni bir soniyada topish",
+    "category": "EXPLANATION",
+    "grade": 4,
+    "topic": "Mental arifmetika",
+    "content": "5 bilan tugaydigan sonni kvadratga oshirish: o‘nlik raqami 2 ni o‘zidan 1 katta son (3) ga ko‘paytiring -> 6, va oxiriga 25 yozing -> 625!",
+    "questionVariants": [
+      "25 ning kvadrati tez qanday topiladi?",
+      "25 × 25"
+    ],
+    "correctAnswer": "625",
+    "images": [],
+    "tags": [
+      "mental arifmetika",
+      "kvadrat",
+      "tezkor usul"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.773Z",
+    "updatedAt": "2026-12-03T13:25:27.773Z"
+  },
+  {
+    "id": "seed-mental-8",
+    "title": "Mental sir #8: 15² ni bir soniyada topish",
+    "category": "EXPLANATION",
+    "grade": 4,
+    "topic": "Mental arifmetika",
+    "content": "5 bilan tugaydigan sonni kvadratga oshirish: o‘nlik raqami 1 ni o‘zidan 1 katta son (2) ga ko‘paytiring -> 2, va oxiriga 25 yozing -> 225!",
+    "questionVariants": [
+      "15 ning kvadrati tez qanday topiladi?",
+      "15 × 15"
+    ],
+    "correctAnswer": "225",
+    "images": [],
+    "tags": [
+      "mental arifmetika",
+      "kvadrat",
+      "tezkor usul"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.773Z",
+    "updatedAt": "2026-12-03T13:25:27.773Z"
+  },
+  {
+    "id": "seed-mental-7",
+    "title": "Mental sir #7: 85² ni bir soniyada topish",
+    "category": "EXPLANATION",
+    "grade": 4,
+    "topic": "Mental arifmetika",
+    "content": "5 bilan tugaydigan sonni kvadratga oshirish: o‘nlik raqami 8 ni o‘zidan 1 katta son (9) ga ko‘paytiring -> 72, va oxiriga 25 yozing -> 7225!",
+    "questionVariants": [
+      "85 ning kvadrati tez qanday topiladi?",
+      "85 × 85"
+    ],
+    "correctAnswer": "7225",
+    "images": [],
+    "tags": [
+      "mental arifmetika",
+      "kvadrat",
+      "tezkor usul"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.773Z",
+    "updatedAt": "2026-12-03T13:25:27.773Z"
+  },
+  {
+    "id": "seed-mental-6",
+    "title": "Mental sir #6: 75² ni bir soniyada topish",
+    "category": "EXPLANATION",
+    "grade": 4,
+    "topic": "Mental arifmetika",
+    "content": "5 bilan tugaydigan sonni kvadratga oshirish: o‘nlik raqami 7 ni o‘zidan 1 katta son (8) ga ko‘paytiring -> 56, va oxiriga 25 yozing -> 5625!",
+    "questionVariants": [
+      "75 ning kvadrati tez qanday topiladi?",
+      "75 × 75"
+    ],
+    "correctAnswer": "5625",
+    "images": [],
+    "tags": [
+      "mental arifmetika",
+      "kvadrat",
+      "tezkor usul"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.772Z",
+    "updatedAt": "2026-12-03T13:25:27.772Z"
+  },
+  {
+    "id": "seed-mental-5",
+    "title": "Mental sir #5: 65² ni bir soniyada topish",
+    "category": "EXPLANATION",
+    "grade": 4,
+    "topic": "Mental arifmetika",
+    "content": "5 bilan tugaydigan sonni kvadratga oshirish: o‘nlik raqami 6 ni o‘zidan 1 katta son (7) ga ko‘paytiring -> 42, va oxiriga 25 yozing -> 4225!",
+    "questionVariants": [
+      "65 ning kvadrati tez qanday topiladi?",
+      "65 × 65"
+    ],
+    "correctAnswer": "4225",
+    "images": [],
+    "tags": [
+      "mental arifmetika",
+      "kvadrat",
+      "tezkor usul"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.772Z",
+    "updatedAt": "2026-12-03T13:25:27.772Z"
+  },
+  {
+    "id": "seed-mental-4",
+    "title": "Mental sir #4: 55² ni bir soniyada topish",
+    "category": "EXPLANATION",
+    "grade": 4,
+    "topic": "Mental arifmetika",
+    "content": "5 bilan tugaydigan sonni kvadratga oshirish: o‘nlik raqami 5 ni o‘zidan 1 katta son (6) ga ko‘paytiring -> 30, va oxiriga 25 yozing -> 3025!",
+    "questionVariants": [
+      "55 ning kvadrati tez qanday topiladi?",
+      "55 × 55"
+    ],
+    "correctAnswer": "3025",
+    "images": [],
+    "tags": [
+      "mental arifmetika",
+      "kvadrat",
+      "tezkor usul"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.771Z",
+    "updatedAt": "2026-12-03T13:25:27.771Z"
+  },
+  {
+    "id": "seed-mental-3",
+    "title": "Mental sir #3: 45² ni bir soniyada topish",
+    "category": "EXPLANATION",
+    "grade": 4,
+    "topic": "Mental arifmetika",
+    "content": "5 bilan tugaydigan sonni kvadratga oshirish: o‘nlik raqami 4 ni o‘zidan 1 katta son (5) ga ko‘paytiring -> 20, va oxiriga 25 yozing -> 2025!",
+    "questionVariants": [
+      "45 ning kvadrati tez qanday topiladi?",
+      "45 × 45"
+    ],
+    "correctAnswer": "2025",
+    "images": [],
+    "tags": [
+      "mental arifmetika",
+      "kvadrat",
+      "tezkor usul"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.771Z",
+    "updatedAt": "2026-12-03T13:25:27.771Z"
+  },
+  {
+    "id": "seed-mental-2",
+    "title": "Mental sir #2: 35² ni bir soniyada topish",
+    "category": "EXPLANATION",
+    "grade": 4,
+    "topic": "Mental arifmetika",
+    "content": "5 bilan tugaydigan sonni kvadratga oshirish: o‘nlik raqami 3 ni o‘zidan 1 katta son (4) ga ko‘paytiring -> 12, va oxiriga 25 yozing -> 1225!",
+    "questionVariants": [
+      "35 ning kvadrati tez qanday topiladi?",
+      "35 × 35"
+    ],
+    "correctAnswer": "1225",
+    "images": [],
+    "tags": [
+      "mental arifmetika",
+      "kvadrat",
+      "tezkor usul"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.770Z",
+    "updatedAt": "2026-12-03T13:25:27.770Z"
+  },
+  {
+    "id": "seed-mental-1",
+    "title": "Mental sir #1: 25² ni bir soniyada topish",
+    "category": "EXPLANATION",
+    "grade": 4,
+    "topic": "Mental arifmetika",
+    "content": "5 bilan tugaydigan sonni kvadratga oshirish: o‘nlik raqami 2 ni o‘zidan 1 katta son (3) ga ko‘paytiring -> 6, va oxiriga 25 yozing -> 625!",
+    "questionVariants": [
+      "25 ning kvadrati tez qanday topiladi?",
+      "25 × 25"
+    ],
+    "correctAnswer": "625",
+    "images": [],
+    "tags": [
+      "mental arifmetika",
+      "kvadrat",
+      "tezkor usul"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.770Z",
+    "updatedAt": "2026-12-03T13:25:27.770Z"
+  },
+  {
+    "id": "seed-sat-25",
+    "title": "SAT Chiziqli funksiya #25: f(x) = 3x + 26",
+    "category": "QA",
+    "grade": 10,
+    "topic": "SAT mavzulari",
+    "content": "Funksiya formulasiga x = 3 ni qo‘yamiz: $$f(3) = 3(3) + 26 = 9 + 26 = 35$$. Bu to‘g‘ri chiziqning qiyaligi m = 3.",
+    "questionVariants": [
+      "f(x) = 3x + 26 bo‘lsa f(3) nimaga teng?"
+    ],
+    "correctAnswer": "35",
+    "images": [],
+    "tags": [
+      "sat",
+      "funksiya",
+      "grafik",
+      "algebra"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 4,
+    "lastUsedAt": "2026-12-04T05:53:13.356Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.769Z",
+    "updatedAt": "2026-12-03T13:25:27.769Z"
+  },
+  {
+    "id": "seed-sat-24",
+    "title": "SAT Chiziqli funksiya #24: f(x) = 2x + 25",
+    "category": "QA",
+    "grade": 10,
+    "topic": "SAT mavzulari",
+    "content": "Funksiya formulasiga x = 7 ni qo‘yamiz: $$f(7) = 2(7) + 25 = 14 + 25 = 39$$. Bu to‘g‘ri chiziqning qiyaligi m = 2.",
+    "questionVariants": [
+      "f(x) = 2x + 25 bo‘lsa f(7) nimaga teng?"
+    ],
+    "correctAnswer": "39",
+    "images": [],
+    "tags": [
+      "sat",
+      "funksiya",
+      "grafik",
+      "algebra"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 4,
+    "lastUsedAt": "2026-12-04T05:53:13.356Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.769Z",
+    "updatedAt": "2026-12-03T13:25:27.769Z"
+  },
+  {
+    "id": "seed-sat-23",
+    "title": "SAT Chiziqli funksiya #23: f(x) = 7x + 24",
+    "category": "QA",
+    "grade": 10,
+    "topic": "SAT mavzulari",
+    "content": "Funksiya formulasiga x = 6 ni qo‘yamiz: $$f(6) = 7(6) + 24 = 42 + 24 = 66$$. Bu to‘g‘ri chiziqning qiyaligi m = 7.",
+    "questionVariants": [
+      "f(x) = 7x + 24 bo‘lsa f(6) nimaga teng?"
+    ],
+    "correctAnswer": "66",
+    "images": [],
+    "tags": [
+      "sat",
+      "funksiya",
+      "grafik",
+      "algebra"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.769Z",
+    "updatedAt": "2026-12-03T13:25:27.769Z"
+  },
+  {
+    "id": "seed-sat-22",
+    "title": "SAT Chiziqli funksiya #22: f(x) = 6x + 23",
+    "category": "QA",
+    "grade": 10,
+    "topic": "SAT mavzulari",
+    "content": "Funksiya formulasiga x = 5 ni qo‘yamiz: $$f(5) = 6(5) + 23 = 30 + 23 = 53$$. Bu to‘g‘ri chiziqning qiyaligi m = 6.",
+    "questionVariants": [
+      "f(x) = 6x + 23 bo‘lsa f(5) nimaga teng?"
+    ],
+    "correctAnswer": "53",
+    "images": [],
+    "tags": [
+      "sat",
+      "funksiya",
+      "grafik",
+      "algebra"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.768Z",
+    "updatedAt": "2026-12-03T13:25:27.768Z"
+  },
+  {
+    "id": "seed-sat-21",
+    "title": "SAT Chiziqli funksiya #21: f(x) = 5x + 22",
+    "category": "QA",
+    "grade": 10,
+    "topic": "SAT mavzulari",
+    "content": "Funksiya formulasiga x = 4 ni qo‘yamiz: $$f(4) = 5(4) + 22 = 20 + 22 = 42$$. Bu to‘g‘ri chiziqning qiyaligi m = 5.",
+    "questionVariants": [
+      "f(x) = 5x + 22 bo‘lsa f(4) nimaga teng?"
+    ],
+    "correctAnswer": "42",
+    "images": [],
+    "tags": [
+      "sat",
+      "funksiya",
+      "grafik",
+      "algebra"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.768Z",
+    "updatedAt": "2026-12-03T13:25:27.768Z"
+  },
+  {
+    "id": "seed-sat-20",
+    "title": "SAT Chiziqli funksiya #20: f(x) = 4x + 21",
+    "category": "QA",
+    "grade": 10,
+    "topic": "SAT mavzulari",
+    "content": "Funksiya formulasiga x = 3 ni qo‘yamiz: $$f(3) = 4(3) + 21 = 12 + 21 = 33$$. Bu to‘g‘ri chiziqning qiyaligi m = 4.",
+    "questionVariants": [
+      "f(x) = 4x + 21 bo‘lsa f(3) nimaga teng?"
+    ],
+    "correctAnswer": "33",
+    "images": [],
+    "tags": [
+      "sat",
+      "funksiya",
+      "grafik",
+      "algebra"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 4,
+    "lastUsedAt": "2026-12-04T05:53:14.201Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.767Z",
+    "updatedAt": "2026-12-03T13:25:27.767Z"
+  },
+  {
+    "id": "seed-sat-19",
+    "title": "SAT Chiziqli funksiya #19: f(x) = 3x + 20",
+    "category": "QA",
+    "grade": 10,
+    "topic": "SAT mavzulari",
+    "content": "Funksiya formulasiga x = 7 ni qo‘yamiz: $$f(7) = 3(7) + 20 = 21 + 20 = 41$$. Bu to‘g‘ri chiziqning qiyaligi m = 3.",
+    "questionVariants": [
+      "f(x) = 3x + 20 bo‘lsa f(7) nimaga teng?"
+    ],
+    "correctAnswer": "41",
+    "images": [],
+    "tags": [
+      "sat",
+      "funksiya",
+      "grafik",
+      "algebra"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.767Z",
+    "updatedAt": "2026-12-03T13:25:27.767Z"
+  },
+  {
+    "id": "seed-sat-18",
+    "title": "SAT Chiziqli funksiya #18: f(x) = 2x + 19",
+    "category": "QA",
+    "grade": 10,
+    "topic": "SAT mavzulari",
+    "content": "Funksiya formulasiga x = 6 ni qo‘yamiz: $$f(6) = 2(6) + 19 = 12 + 19 = 31$$. Bu to‘g‘ri chiziqning qiyaligi m = 2.",
+    "questionVariants": [
+      "f(x) = 2x + 19 bo‘lsa f(6) nimaga teng?"
+    ],
+    "correctAnswer": "31",
+    "images": [],
+    "tags": [
+      "sat",
+      "funksiya",
+      "grafik",
+      "algebra"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.767Z",
+    "updatedAt": "2026-12-03T13:25:27.767Z"
+  },
+  {
+    "id": "seed-sat-17",
+    "title": "SAT Chiziqli funksiya #17: f(x) = 7x + 18",
+    "category": "QA",
+    "grade": 10,
+    "topic": "SAT mavzulari",
+    "content": "Funksiya formulasiga x = 5 ni qo‘yamiz: $$f(5) = 7(5) + 18 = 35 + 18 = 53$$. Bu to‘g‘ri chiziqning qiyaligi m = 7.",
+    "questionVariants": [
+      "f(x) = 7x + 18 bo‘lsa f(5) nimaga teng?"
+    ],
+    "correctAnswer": "53",
+    "images": [],
+    "tags": [
+      "sat",
+      "funksiya",
+      "grafik",
+      "algebra"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.766Z",
+    "updatedAt": "2026-12-03T13:25:27.766Z"
+  },
+  {
+    "id": "seed-sat-16",
+    "title": "SAT Chiziqli funksiya #16: f(x) = 6x + 17",
+    "category": "QA",
+    "grade": 10,
+    "topic": "SAT mavzulari",
+    "content": "Funksiya formulasiga x = 4 ni qo‘yamiz: $$f(4) = 6(4) + 17 = 24 + 17 = 41$$. Bu to‘g‘ri chiziqning qiyaligi m = 6.",
+    "questionVariants": [
+      "f(x) = 6x + 17 bo‘lsa f(4) nimaga teng?"
+    ],
+    "correctAnswer": "41",
+    "images": [],
+    "tags": [
+      "sat",
+      "funksiya",
+      "grafik",
+      "algebra"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.766Z",
+    "updatedAt": "2026-12-03T13:25:27.766Z"
+  },
+  {
+    "id": "seed-sat-15",
+    "title": "SAT Chiziqli funksiya #15: f(x) = 5x + 16",
+    "category": "QA",
+    "grade": 10,
+    "topic": "SAT mavzulari",
+    "content": "Funksiya formulasiga x = 3 ni qo‘yamiz: $$f(3) = 5(3) + 16 = 15 + 16 = 31$$. Bu to‘g‘ri chiziqning qiyaligi m = 5.",
+    "questionVariants": [
+      "f(x) = 5x + 16 bo‘lsa f(3) nimaga teng?"
+    ],
+    "correctAnswer": "31",
+    "images": [],
+    "tags": [
+      "sat",
+      "funksiya",
+      "grafik",
+      "algebra"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 4,
+    "lastUsedAt": "2026-12-04T05:53:14.201Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.766Z",
+    "updatedAt": "2026-12-03T13:25:27.766Z"
+  },
+  {
+    "id": "seed-sat-14",
+    "title": "SAT Chiziqli funksiya #14: f(x) = 4x + 15",
+    "category": "QA",
+    "grade": 10,
+    "topic": "SAT mavzulari",
+    "content": "Funksiya formulasiga x = 7 ni qo‘yamiz: $$f(7) = 4(7) + 15 = 28 + 15 = 43$$. Bu to‘g‘ri chiziqning qiyaligi m = 4.",
+    "questionVariants": [
+      "f(x) = 4x + 15 bo‘lsa f(7) nimaga teng?"
+    ],
+    "correctAnswer": "43",
+    "images": [],
+    "tags": [
+      "sat",
+      "funksiya",
+      "grafik",
+      "algebra"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.765Z",
+    "updatedAt": "2026-12-03T13:25:27.765Z"
+  },
+  {
+    "id": "seed-sat-13",
+    "title": "SAT Chiziqli funksiya #13: f(x) = 3x + 14",
+    "category": "QA",
+    "grade": 10,
+    "topic": "SAT mavzulari",
+    "content": "Funksiya formulasiga x = 6 ni qo‘yamiz: $$f(6) = 3(6) + 14 = 18 + 14 = 32$$. Bu to‘g‘ri chiziqning qiyaligi m = 3.",
+    "questionVariants": [
+      "f(x) = 3x + 14 bo‘lsa f(6) nimaga teng?"
+    ],
+    "correctAnswer": "32",
+    "images": [],
+    "tags": [
+      "sat",
+      "funksiya",
+      "grafik",
+      "algebra"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.765Z",
+    "updatedAt": "2026-12-03T13:25:27.765Z"
+  },
+  {
+    "id": "seed-sat-12",
+    "title": "SAT Chiziqli funksiya #12: f(x) = 2x + 13",
+    "category": "QA",
+    "grade": 10,
+    "topic": "SAT mavzulari",
+    "content": "Funksiya formulasiga x = 5 ni qo‘yamiz: $$f(5) = 2(5) + 13 = 10 + 13 = 23$$. Bu to‘g‘ri chiziqning qiyaligi m = 2.",
+    "questionVariants": [
+      "f(x) = 2x + 13 bo‘lsa f(5) nimaga teng?"
+    ],
+    "correctAnswer": "23",
+    "images": [],
+    "tags": [
+      "sat",
+      "funksiya",
+      "grafik",
+      "algebra"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 12,
+    "lastUsedAt": "2026-12-04T05:53:14.205Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.764Z",
+    "updatedAt": "2026-12-03T13:25:27.764Z"
+  },
+  {
+    "id": "seed-sat-11",
+    "title": "SAT Chiziqli funksiya #11: f(x) = 7x + 12",
+    "category": "QA",
+    "grade": 10,
+    "topic": "SAT mavzulari",
+    "content": "Funksiya formulasiga x = 4 ni qo‘yamiz: $$f(4) = 7(4) + 12 = 28 + 12 = 40$$. Bu to‘g‘ri chiziqning qiyaligi m = 7.",
+    "questionVariants": [
+      "f(x) = 7x + 12 bo‘lsa f(4) nimaga teng?"
+    ],
+    "correctAnswer": "40",
+    "images": [],
+    "tags": [
+      "sat",
+      "funksiya",
+      "grafik",
+      "algebra"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.764Z",
+    "updatedAt": "2026-12-03T13:25:27.764Z"
+  },
+  {
+    "id": "seed-sat-10",
+    "title": "SAT Chiziqli funksiya #10: f(x) = 6x + 11",
+    "category": "QA",
+    "grade": 10,
+    "topic": "SAT mavzulari",
+    "content": "Funksiya formulasiga x = 3 ni qo‘yamiz: $$f(3) = 6(3) + 11 = 18 + 11 = 29$$. Bu to‘g‘ri chiziqning qiyaligi m = 6.",
+    "questionVariants": [
+      "f(x) = 6x + 11 bo‘lsa f(3) nimaga teng?"
+    ],
+    "correctAnswer": "29",
+    "images": [],
+    "tags": [
+      "sat",
+      "funksiya",
+      "grafik",
+      "algebra"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 8,
+    "lastUsedAt": "2026-12-04T05:53:14.201Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.764Z",
+    "updatedAt": "2026-12-03T13:25:27.764Z"
+  },
+  {
+    "id": "seed-sat-9",
+    "title": "SAT Chiziqli funksiya #9: f(x) = 5x + 10",
+    "category": "QA",
+    "grade": 10,
+    "topic": "SAT mavzulari",
+    "content": "Funksiya formulasiga x = 7 ni qo‘yamiz: $$f(7) = 5(7) + 10 = 35 + 10 = 45$$. Bu to‘g‘ri chiziqning qiyaligi m = 5.",
+    "questionVariants": [
+      "f(x) = 5x + 10 bo‘lsa f(7) nimaga teng?"
+    ],
+    "correctAnswer": "45",
+    "images": [],
+    "tags": [
+      "sat",
+      "funksiya",
+      "grafik",
+      "algebra"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 4,
+    "lastUsedAt": "2026-12-04T05:53:13.361Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.763Z",
+    "updatedAt": "2026-12-03T13:25:27.763Z"
+  },
+  {
+    "id": "seed-sat-8",
+    "title": "SAT Chiziqli funksiya #8: f(x) = 4x + 9",
+    "category": "QA",
+    "grade": 10,
+    "topic": "SAT mavzulari",
+    "content": "Funksiya formulasiga x = 6 ni qo‘yamiz: $$f(6) = 4(6) + 9 = 24 + 9 = 33$$. Bu to‘g‘ri chiziqning qiyaligi m = 4.",
+    "questionVariants": [
+      "f(x) = 4x + 9 bo‘lsa f(6) nimaga teng?"
+    ],
+    "correctAnswer": "33",
+    "images": [],
+    "tags": [
+      "sat",
+      "funksiya",
+      "grafik",
+      "algebra"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.763Z",
+    "updatedAt": "2026-12-03T13:25:27.763Z"
+  },
+  {
+    "id": "seed-sat-7",
+    "title": "SAT Chiziqli funksiya #7: f(x) = 3x + 8",
+    "category": "QA",
+    "grade": 10,
+    "topic": "SAT mavzulari",
+    "content": "Funksiya formulasiga x = 5 ni qo‘yamiz: $$f(5) = 3(5) + 8 = 15 + 8 = 23$$. Bu to‘g‘ri chiziqning qiyaligi m = 3.",
+    "questionVariants": [
+      "f(x) = 3x + 8 bo‘lsa f(5) nimaga teng?"
+    ],
+    "correctAnswer": "23",
+    "images": [],
+    "tags": [
+      "sat",
+      "funksiya",
+      "grafik",
+      "algebra"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.762Z",
+    "updatedAt": "2026-12-03T13:25:27.762Z"
+  },
+  {
+    "id": "seed-sat-6",
+    "title": "SAT Chiziqli funksiya #6: f(x) = 2x + 7",
+    "category": "QA",
+    "grade": 10,
+    "topic": "SAT mavzulari",
+    "content": "Funksiya formulasiga x = 4 ni qo‘yamiz: $$f(4) = 2(4) + 7 = 8 + 7 = 15$$. Bu to‘g‘ri chiziqning qiyaligi m = 2.",
+    "questionVariants": [
+      "f(x) = 2x + 7 bo‘lsa f(4) nimaga teng?"
+    ],
+    "correctAnswer": "15",
+    "images": [],
+    "tags": [
+      "sat",
+      "funksiya",
+      "grafik",
+      "algebra"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.762Z",
+    "updatedAt": "2026-12-03T13:25:27.762Z"
+  },
+  {
+    "id": "seed-sat-5",
+    "title": "SAT Chiziqli funksiya #5: f(x) = 7x + 6",
+    "category": "QA",
+    "grade": 10,
+    "topic": "SAT mavzulari",
+    "content": "Funksiya formulasiga x = 3 ni qo‘yamiz: $$f(3) = 7(3) + 6 = 21 + 6 = 27$$. Bu to‘g‘ri chiziqning qiyaligi m = 7.",
+    "questionVariants": [
+      "f(x) = 7x + 6 bo‘lsa f(3) nimaga teng?"
+    ],
+    "correctAnswer": "27",
+    "images": [],
+    "tags": [
+      "sat",
+      "funksiya",
+      "grafik",
+      "algebra"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.762Z",
+    "updatedAt": "2026-12-03T13:25:27.762Z"
+  },
+  {
+    "id": "seed-sat-4",
+    "title": "SAT Chiziqli funksiya #4: f(x) = 6x + 5",
+    "category": "QA",
+    "grade": 10,
+    "topic": "SAT mavzulari",
+    "content": "Funksiya formulasiga x = 7 ni qo‘yamiz: $$f(7) = 6(7) + 5 = 42 + 5 = 47$$. Bu to‘g‘ri chiziqning qiyaligi m = 6.",
+    "questionVariants": [
+      "f(x) = 6x + 5 bo‘lsa f(7) nimaga teng?"
+    ],
+    "correctAnswer": "47",
+    "images": [],
+    "tags": [
+      "sat",
+      "funksiya",
+      "grafik",
+      "algebra"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.761Z",
+    "updatedAt": "2026-12-03T13:25:27.761Z"
+  },
+  {
+    "id": "seed-sat-3",
+    "title": "SAT Chiziqli funksiya #3: f(x) = 5x + 4",
+    "category": "QA",
+    "grade": 10,
+    "topic": "SAT mavzulari",
+    "content": "Funksiya formulasiga x = 6 ni qo‘yamiz: $$f(6) = 5(6) + 4 = 30 + 4 = 34$$. Bu to‘g‘ri chiziqning qiyaligi m = 5.",
+    "questionVariants": [
+      "f(x) = 5x + 4 bo‘lsa f(6) nimaga teng?"
+    ],
+    "correctAnswer": "34",
+    "images": [],
+    "tags": [
+      "sat",
+      "funksiya",
+      "grafik",
+      "algebra"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.761Z",
+    "updatedAt": "2026-12-03T13:25:27.761Z"
+  },
+  {
+    "id": "seed-sat-2",
+    "title": "SAT Chiziqli funksiya #2: f(x) = 4x + 3",
+    "category": "QA",
+    "grade": 10,
+    "topic": "SAT mavzulari",
+    "content": "Funksiya formulasiga x = 5 ni qo‘yamiz: $$f(5) = 4(5) + 3 = 20 + 3 = 23$$. Bu to‘g‘ri chiziqning qiyaligi m = 4.",
+    "questionVariants": [
+      "f(x) = 4x + 3 bo‘lsa f(5) nimaga teng?"
+    ],
+    "correctAnswer": "23",
+    "images": [],
+    "tags": [
+      "sat",
+      "funksiya",
+      "grafik",
+      "algebra"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 4,
+    "lastUsedAt": "2026-12-04T05:53:14.201Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.760Z",
+    "updatedAt": "2026-12-03T13:25:27.760Z"
+  },
+  {
+    "id": "seed-sat-1",
+    "title": "SAT Chiziqli funksiya #1: f(x) = 3x + 2",
+    "category": "QA",
+    "grade": 10,
+    "topic": "SAT mavzulari",
+    "content": "Funksiya formulasiga x = 4 ni qo‘yamiz: $$f(4) = 3(4) + 2 = 12 + 2 = 14$$. Bu to‘g‘ri chiziqning qiyaligi m = 3.",
+    "questionVariants": [
+      "f(x) = 3x + 2 bo‘lsa f(4) nimaga teng?"
+    ],
+    "correctAnswer": "14",
+    "images": [],
+    "tags": [
+      "sat",
+      "funksiya",
+      "grafik",
+      "algebra"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.760Z",
+    "updatedAt": "2026-12-03T13:25:27.760Z"
+  },
+  {
+    "id": "seed-geom-25",
+    "title": "To‘g‘ri to‘rtburchak va uchburchak #25: a=28, b=9",
+    "category": "SOLUTION",
+    "grade": 6,
+    "topic": "Geometriya",
+    "content": "To‘g‘ri to‘rtburchak yuzi: $$S = a \\cdot b = 28 \\cdot 9 = 252$$. Perimetri: $$P = 2(a+b) = 2(28+9) = 74$$. Shu o‘lchamdagi uchburchak yuzi esa $$S_{\\triangle} = \\frac{252}{2} = 126$$.",
+    "questionVariants": [
+      "Tomonlari 28 va 9 bo‘lgan to‘rtburchak yuzi va perimetri"
+    ],
+    "correctAnswer": "S = 252, P = 74",
+    "images": [],
+    "tags": [
+      "geometriya",
+      "yuza",
+      "perimetr",
+      "uchburchak"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.759Z",
+    "updatedAt": "2026-12-03T13:25:27.759Z"
+  },
+  {
+    "id": "seed-geom-24",
+    "title": "To‘g‘ri to‘rtburchak va uchburchak #24: a=27, b=8",
+    "category": "SOLUTION",
+    "grade": 5,
+    "topic": "Geometriya",
+    "content": "To‘g‘ri to‘rtburchak yuzi: $$S = a \\cdot b = 27 \\cdot 8 = 216$$. Perimetri: $$P = 2(a+b) = 2(27+8) = 70$$. Shu o‘lchamdagi uchburchak yuzi esa $$S_{\\triangle} = \\frac{216}{2} = 108$$.",
+    "questionVariants": [
+      "Tomonlari 27 va 8 bo‘lgan to‘rtburchak yuzi va perimetri"
+    ],
+    "correctAnswer": "S = 216, P = 70",
+    "images": [],
+    "tags": [
+      "geometriya",
+      "yuza",
+      "perimetr",
+      "uchburchak"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.759Z",
+    "updatedAt": "2026-12-03T13:25:27.759Z"
+  },
+  {
+    "id": "seed-geom-23",
+    "title": "To‘g‘ri to‘rtburchak va uchburchak #23: a=26, b=7",
+    "category": "SOLUTION",
+    "grade": 8,
+    "topic": "Geometriya",
+    "content": "To‘g‘ri to‘rtburchak yuzi: $$S = a \\cdot b = 26 \\cdot 7 = 182$$. Perimetri: $$P = 2(a+b) = 2(26+7) = 66$$. Shu o‘lchamdagi uchburchak yuzi esa $$S_{\\triangle} = \\frac{182}{2} = 91$$.",
+    "questionVariants": [
+      "Tomonlari 26 va 7 bo‘lgan to‘rtburchak yuzi va perimetri"
+    ],
+    "correctAnswer": "S = 182, P = 66",
+    "images": [],
+    "tags": [
+      "geometriya",
+      "yuza",
+      "perimetr",
+      "uchburchak"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.759Z",
+    "updatedAt": "2026-12-03T13:25:27.759Z"
+  },
+  {
+    "id": "seed-geom-22",
+    "title": "To‘g‘ri to‘rtburchak va uchburchak #22: a=25, b=6",
+    "category": "SOLUTION",
+    "grade": 7,
+    "topic": "Geometriya",
+    "content": "To‘g‘ri to‘rtburchak yuzi: $$S = a \\cdot b = 25 \\cdot 6 = 150$$. Perimetri: $$P = 2(a+b) = 2(25+6) = 62$$. Shu o‘lchamdagi uchburchak yuzi esa $$S_{\\triangle} = \\frac{150}{2} = 75$$.",
+    "questionVariants": [
+      "Tomonlari 25 va 6 bo‘lgan to‘rtburchak yuzi va perimetri"
+    ],
+    "correctAnswer": "S = 150, P = 62",
+    "images": [],
+    "tags": [
+      "geometriya",
+      "yuza",
+      "perimetr",
+      "uchburchak"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.758Z",
+    "updatedAt": "2026-12-03T13:25:27.758Z"
+  },
+  {
+    "id": "seed-geom-21",
+    "title": "To‘g‘ri to‘rtburchak va uchburchak #21: a=24, b=5",
+    "category": "SOLUTION",
+    "grade": 6,
+    "topic": "Geometriya",
+    "content": "To‘g‘ri to‘rtburchak yuzi: $$S = a \\cdot b = 24 \\cdot 5 = 120$$. Perimetri: $$P = 2(a+b) = 2(24+5) = 58$$. Shu o‘lchamdagi uchburchak yuzi esa $$S_{\\triangle} = \\frac{120}{2} = 60$$.",
+    "questionVariants": [
+      "Tomonlari 24 va 5 bo‘lgan to‘rtburchak yuzi va perimetri"
+    ],
+    "correctAnswer": "S = 120, P = 58",
+    "images": [],
+    "tags": [
+      "geometriya",
+      "yuza",
+      "perimetr",
+      "uchburchak"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.758Z",
+    "updatedAt": "2026-12-03T13:25:27.758Z"
+  },
+  {
+    "id": "seed-geom-20",
+    "title": "To‘g‘ri to‘rtburchak va uchburchak #20: a=23, b=11",
+    "category": "SOLUTION",
+    "grade": 5,
+    "topic": "Geometriya",
+    "content": "To‘g‘ri to‘rtburchak yuzi: $$S = a \\cdot b = 23 \\cdot 11 = 253$$. Perimetri: $$P = 2(a+b) = 2(23+11) = 68$$. Shu o‘lchamdagi uchburchak yuzi esa $$S_{\\triangle} = \\frac{253}{2} = 126.5$$.",
+    "questionVariants": [
+      "Tomonlari 23 va 11 bo‘lgan to‘rtburchak yuzi va perimetri"
+    ],
+    "correctAnswer": "S = 253, P = 68",
+    "images": [],
+    "tags": [
+      "geometriya",
+      "yuza",
+      "perimetr",
+      "uchburchak"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.758Z",
+    "updatedAt": "2026-12-03T13:25:27.758Z"
+  },
+  {
+    "id": "seed-geom-19",
+    "title": "To‘g‘ri to‘rtburchak va uchburchak #19: a=22, b=10",
+    "category": "SOLUTION",
+    "grade": 8,
+    "topic": "Geometriya",
+    "content": "To‘g‘ri to‘rtburchak yuzi: $$S = a \\cdot b = 22 \\cdot 10 = 220$$. Perimetri: $$P = 2(a+b) = 2(22+10) = 64$$. Shu o‘lchamdagi uchburchak yuzi esa $$S_{\\triangle} = \\frac{220}{2} = 110$$.",
+    "questionVariants": [
+      "Tomonlari 22 va 10 bo‘lgan to‘rtburchak yuzi va perimetri"
+    ],
+    "correctAnswer": "S = 220, P = 64",
+    "images": [],
+    "tags": [
+      "geometriya",
+      "yuza",
+      "perimetr",
+      "uchburchak"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.757Z",
+    "updatedAt": "2026-12-03T13:25:27.757Z"
+  },
+  {
+    "id": "seed-geom-18",
+    "title": "To‘g‘ri to‘rtburchak va uchburchak #18: a=21, b=9",
+    "category": "SOLUTION",
+    "grade": 7,
+    "topic": "Geometriya",
+    "content": "To‘g‘ri to‘rtburchak yuzi: $$S = a \\cdot b = 21 \\cdot 9 = 189$$. Perimetri: $$P = 2(a+b) = 2(21+9) = 60$$. Shu o‘lchamdagi uchburchak yuzi esa $$S_{\\triangle} = \\frac{189}{2} = 94.5$$.",
+    "questionVariants": [
+      "Tomonlari 21 va 9 bo‘lgan to‘rtburchak yuzi va perimetri"
+    ],
+    "correctAnswer": "S = 189, P = 60",
+    "images": [],
+    "tags": [
+      "geometriya",
+      "yuza",
+      "perimetr",
+      "uchburchak"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.757Z",
+    "updatedAt": "2026-12-03T13:25:27.757Z"
+  },
+  {
+    "id": "seed-geom-17",
+    "title": "To‘g‘ri to‘rtburchak va uchburchak #17: a=20, b=8",
+    "category": "SOLUTION",
+    "grade": 6,
+    "topic": "Geometriya",
+    "content": "To‘g‘ri to‘rtburchak yuzi: $$S = a \\cdot b = 20 \\cdot 8 = 160$$. Perimetri: $$P = 2(a+b) = 2(20+8) = 56$$. Shu o‘lchamdagi uchburchak yuzi esa $$S_{\\triangle} = \\frac{160}{2} = 80$$.",
+    "questionVariants": [
+      "Tomonlari 20 va 8 bo‘lgan to‘rtburchak yuzi va perimetri"
+    ],
+    "correctAnswer": "S = 160, P = 56",
+    "images": [],
+    "tags": [
+      "geometriya",
+      "yuza",
+      "perimetr",
+      "uchburchak"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.757Z",
+    "updatedAt": "2026-12-03T13:25:27.757Z"
+  },
+  {
+    "id": "seed-geom-16",
+    "title": "To‘g‘ri to‘rtburchak va uchburchak #16: a=19, b=7",
+    "category": "SOLUTION",
+    "grade": 5,
+    "topic": "Geometriya",
+    "content": "To‘g‘ri to‘rtburchak yuzi: $$S = a \\cdot b = 19 \\cdot 7 = 133$$. Perimetri: $$P = 2(a+b) = 2(19+7) = 52$$. Shu o‘lchamdagi uchburchak yuzi esa $$S_{\\triangle} = \\frac{133}{2} = 66.5$$.",
+    "questionVariants": [
+      "Tomonlari 19 va 7 bo‘lgan to‘rtburchak yuzi va perimetri"
+    ],
+    "correctAnswer": "S = 133, P = 52",
+    "images": [],
+    "tags": [
+      "geometriya",
+      "yuza",
+      "perimetr",
+      "uchburchak"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 8,
+    "lastUsedAt": "2026-12-04T05:53:14.205Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.756Z",
+    "updatedAt": "2026-12-03T13:25:27.756Z"
+  },
+  {
+    "id": "seed-geom-15",
+    "title": "To‘g‘ri to‘rtburchak va uchburchak #15: a=18, b=6",
+    "category": "SOLUTION",
+    "grade": 8,
+    "topic": "Geometriya",
+    "content": "To‘g‘ri to‘rtburchak yuzi: $$S = a \\cdot b = 18 \\cdot 6 = 108$$. Perimetri: $$P = 2(a+b) = 2(18+6) = 48$$. Shu o‘lchamdagi uchburchak yuzi esa $$S_{\\triangle} = \\frac{108}{2} = 54$$.",
+    "questionVariants": [
+      "Tomonlari 18 va 6 bo‘lgan to‘rtburchak yuzi va perimetri"
+    ],
+    "correctAnswer": "S = 108, P = 48",
+    "images": [],
+    "tags": [
+      "geometriya",
+      "yuza",
+      "perimetr",
+      "uchburchak"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.756Z",
+    "updatedAt": "2026-12-03T13:25:27.756Z"
+  },
+  {
+    "id": "seed-geom-14",
+    "title": "To‘g‘ri to‘rtburchak va uchburchak #14: a=17, b=5",
+    "category": "SOLUTION",
+    "grade": 7,
+    "topic": "Geometriya",
+    "content": "To‘g‘ri to‘rtburchak yuzi: $$S = a \\cdot b = 17 \\cdot 5 = 85$$. Perimetri: $$P = 2(a+b) = 2(17+5) = 44$$. Shu o‘lchamdagi uchburchak yuzi esa $$S_{\\triangle} = \\frac{85}{2} = 42.5$$.",
+    "questionVariants": [
+      "Tomonlari 17 va 5 bo‘lgan to‘rtburchak yuzi va perimetri"
+    ],
+    "correctAnswer": "S = 85, P = 44",
+    "images": [],
+    "tags": [
+      "geometriya",
+      "yuza",
+      "perimetr",
+      "uchburchak"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.756Z",
+    "updatedAt": "2026-12-03T13:25:27.756Z"
+  },
+  {
+    "id": "seed-geom-13",
+    "title": "To‘g‘ri to‘rtburchak va uchburchak #13: a=16, b=11",
+    "category": "SOLUTION",
+    "grade": 6,
+    "topic": "Geometriya",
+    "content": "To‘g‘ri to‘rtburchak yuzi: $$S = a \\cdot b = 16 \\cdot 11 = 176$$. Perimetri: $$P = 2(a+b) = 2(16+11) = 54$$. Shu o‘lchamdagi uchburchak yuzi esa $$S_{\\triangle} = \\frac{176}{2} = 88$$.",
+    "questionVariants": [
+      "Tomonlari 16 va 11 bo‘lgan to‘rtburchak yuzi va perimetri"
+    ],
+    "correctAnswer": "S = 176, P = 54",
+    "images": [],
+    "tags": [
+      "geometriya",
+      "yuza",
+      "perimetr",
+      "uchburchak"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 8,
+    "lastUsedAt": "2026-12-04T05:53:14.205Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.755Z",
+    "updatedAt": "2026-12-03T13:25:27.755Z"
+  },
+  {
+    "id": "seed-geom-12",
+    "title": "To‘g‘ri to‘rtburchak va uchburchak #12: a=15, b=10",
+    "category": "SOLUTION",
+    "grade": 5,
+    "topic": "Geometriya",
+    "content": "To‘g‘ri to‘rtburchak yuzi: $$S = a \\cdot b = 15 \\cdot 10 = 150$$. Perimetri: $$P = 2(a+b) = 2(15+10) = 50$$. Shu o‘lchamdagi uchburchak yuzi esa $$S_{\\triangle} = \\frac{150}{2} = 75$$.",
+    "questionVariants": [
+      "Tomonlari 15 va 10 bo‘lgan to‘rtburchak yuzi va perimetri"
+    ],
+    "correctAnswer": "S = 150, P = 50",
+    "images": [],
+    "tags": [
+      "geometriya",
+      "yuza",
+      "perimetr",
+      "uchburchak"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.755Z",
+    "updatedAt": "2026-12-03T13:25:27.755Z"
+  },
+  {
+    "id": "seed-geom-11",
+    "title": "To‘g‘ri to‘rtburchak va uchburchak #11: a=14, b=9",
+    "category": "SOLUTION",
+    "grade": 8,
+    "topic": "Geometriya",
+    "content": "To‘g‘ri to‘rtburchak yuzi: $$S = a \\cdot b = 14 \\cdot 9 = 126$$. Perimetri: $$P = 2(a+b) = 2(14+9) = 46$$. Shu o‘lchamdagi uchburchak yuzi esa $$S_{\\triangle} = \\frac{126}{2} = 63$$.",
+    "questionVariants": [
+      "Tomonlari 14 va 9 bo‘lgan to‘rtburchak yuzi va perimetri"
+    ],
+    "correctAnswer": "S = 126, P = 46",
+    "images": [],
+    "tags": [
+      "geometriya",
+      "yuza",
+      "perimetr",
+      "uchburchak"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.755Z",
+    "updatedAt": "2026-12-03T13:25:27.755Z"
+  },
+  {
+    "id": "seed-geom-10",
+    "title": "To‘g‘ri to‘rtburchak va uchburchak #10: a=13, b=8",
+    "category": "SOLUTION",
+    "grade": 7,
+    "topic": "Geometriya",
+    "content": "To‘g‘ri to‘rtburchak yuzi: $$S = a \\cdot b = 13 \\cdot 8 = 104$$. Perimetri: $$P = 2(a+b) = 2(13+8) = 42$$. Shu o‘lchamdagi uchburchak yuzi esa $$S_{\\triangle} = \\frac{104}{2} = 52$$.",
+    "questionVariants": [
+      "Tomonlari 13 va 8 bo‘lgan to‘rtburchak yuzi va perimetri"
+    ],
+    "correctAnswer": "S = 104, P = 42",
+    "images": [],
+    "tags": [
+      "geometriya",
+      "yuza",
+      "perimetr",
+      "uchburchak"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.754Z",
+    "updatedAt": "2026-12-03T13:25:27.754Z"
+  },
+  {
+    "id": "seed-geom-9",
+    "title": "To‘g‘ri to‘rtburchak va uchburchak #9: a=12, b=7",
+    "category": "SOLUTION",
+    "grade": 6,
+    "topic": "Geometriya",
+    "content": "To‘g‘ri to‘rtburchak yuzi: $$S = a \\cdot b = 12 \\cdot 7 = 84$$. Perimetri: $$P = 2(a+b) = 2(12+7) = 38$$. Shu o‘lchamdagi uchburchak yuzi esa $$S_{\\triangle} = \\frac{84}{2} = 42$$.",
+    "questionVariants": [
+      "Tomonlari 12 va 7 bo‘lgan to‘rtburchak yuzi va perimetri"
+    ],
+    "correctAnswer": "S = 84, P = 38",
+    "images": [],
+    "tags": [
+      "geometriya",
+      "yuza",
+      "perimetr",
+      "uchburchak"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.754Z",
+    "updatedAt": "2026-12-03T13:25:27.754Z"
+  },
+  {
+    "id": "seed-geom-8",
+    "title": "To‘g‘ri to‘rtburchak va uchburchak #8: a=11, b=6",
+    "category": "SOLUTION",
+    "grade": 5,
+    "topic": "Geometriya",
+    "content": "To‘g‘ri to‘rtburchak yuzi: $$S = a \\cdot b = 11 \\cdot 6 = 66$$. Perimetri: $$P = 2(a+b) = 2(11+6) = 34$$. Shu o‘lchamdagi uchburchak yuzi esa $$S_{\\triangle} = \\frac{66}{2} = 33$$.",
+    "questionVariants": [
+      "Tomonlari 11 va 6 bo‘lgan to‘rtburchak yuzi va perimetri"
+    ],
+    "correctAnswer": "S = 66, P = 34",
+    "images": [],
+    "tags": [
+      "geometriya",
+      "yuza",
+      "perimetr",
+      "uchburchak"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.754Z",
+    "updatedAt": "2026-12-03T13:25:27.754Z"
+  },
+  {
+    "id": "seed-geom-7",
+    "title": "To‘g‘ri to‘rtburchak va uchburchak #7: a=10, b=5",
+    "category": "SOLUTION",
+    "grade": 8,
+    "topic": "Geometriya",
+    "content": "To‘g‘ri to‘rtburchak yuzi: $$S = a \\cdot b = 10 \\cdot 5 = 50$$. Perimetri: $$P = 2(a+b) = 2(10+5) = 30$$. Shu o‘lchamdagi uchburchak yuzi esa $$S_{\\triangle} = \\frac{50}{2} = 25$$.",
+    "questionVariants": [
+      "Tomonlari 10 va 5 bo‘lgan to‘rtburchak yuzi va perimetri"
+    ],
+    "correctAnswer": "S = 50, P = 30",
+    "images": [],
+    "tags": [
+      "geometriya",
+      "yuza",
+      "perimetr",
+      "uchburchak"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 4,
+    "lastUsedAt": "2026-12-04T05:53:13.356Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.753Z",
+    "updatedAt": "2026-12-03T13:25:27.753Z"
+  },
+  {
+    "id": "seed-geom-6",
+    "title": "To‘g‘ri to‘rtburchak va uchburchak #6: a=9, b=11",
+    "category": "SOLUTION",
+    "grade": 7,
+    "topic": "Geometriya",
+    "content": "To‘g‘ri to‘rtburchak yuzi: $$S = a \\cdot b = 9 \\cdot 11 = 99$$. Perimetri: $$P = 2(a+b) = 2(9+11) = 40$$. Shu o‘lchamdagi uchburchak yuzi esa $$S_{\\triangle} = \\frac{99}{2} = 49.5$$.",
+    "questionVariants": [
+      "Tomonlari 9 va 11 bo‘lgan to‘rtburchak yuzi va perimetri"
+    ],
+    "correctAnswer": "S = 99, P = 40",
+    "images": [],
+    "tags": [
+      "geometriya",
+      "yuza",
+      "perimetr",
+      "uchburchak"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.753Z",
+    "updatedAt": "2026-12-03T13:25:27.753Z"
+  },
+  {
+    "id": "seed-geom-5",
+    "title": "To‘g‘ri to‘rtburchak va uchburchak #5: a=8, b=10",
+    "category": "SOLUTION",
+    "grade": 6,
+    "topic": "Geometriya",
+    "content": "To‘g‘ri to‘rtburchak yuzi: $$S = a \\cdot b = 8 \\cdot 10 = 80$$. Perimetri: $$P = 2(a+b) = 2(8+10) = 36$$. Shu o‘lchamdagi uchburchak yuzi esa $$S_{\\triangle} = \\frac{80}{2} = 40$$.",
+    "questionVariants": [
+      "Tomonlari 8 va 10 bo‘lgan to‘rtburchak yuzi va perimetri"
+    ],
+    "correctAnswer": "S = 80, P = 36",
+    "images": [],
+    "tags": [
+      "geometriya",
+      "yuza",
+      "perimetr",
+      "uchburchak"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 4,
+    "lastUsedAt": "2026-12-04T05:53:13.361Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.752Z",
+    "updatedAt": "2026-12-03T13:25:27.752Z"
+  },
+  {
+    "id": "seed-geom-4",
+    "title": "To‘g‘ri to‘rtburchak va uchburchak #4: a=7, b=9",
+    "category": "SOLUTION",
+    "grade": 5,
+    "topic": "Geometriya",
+    "content": "To‘g‘ri to‘rtburchak yuzi: $$S = a \\cdot b = 7 \\cdot 9 = 63$$. Perimetri: $$P = 2(a+b) = 2(7+9) = 32$$. Shu o‘lchamdagi uchburchak yuzi esa $$S_{\\triangle} = \\frac{63}{2} = 31.5$$.",
+    "questionVariants": [
+      "Tomonlari 7 va 9 bo‘lgan to‘rtburchak yuzi va perimetri"
+    ],
+    "correctAnswer": "S = 63, P = 32",
+    "images": [],
+    "tags": [
+      "geometriya",
+      "yuza",
+      "perimetr",
+      "uchburchak"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.752Z",
+    "updatedAt": "2026-12-03T13:25:27.752Z"
+  },
+  {
+    "id": "seed-geom-3",
+    "title": "To‘g‘ri to‘rtburchak va uchburchak #3: a=6, b=8",
+    "category": "SOLUTION",
+    "grade": 8,
+    "topic": "Geometriya",
+    "content": "To‘g‘ri to‘rtburchak yuzi: $$S = a \\cdot b = 6 \\cdot 8 = 48$$. Perimetri: $$P = 2(a+b) = 2(6+8) = 28$$. Shu o‘lchamdagi uchburchak yuzi esa $$S_{\\triangle} = \\frac{48}{2} = 24$$.",
+    "questionVariants": [
+      "Tomonlari 6 va 8 bo‘lgan to‘rtburchak yuzi va perimetri"
+    ],
+    "correctAnswer": "S = 48, P = 28",
+    "images": [],
+    "tags": [
+      "geometriya",
+      "yuza",
+      "perimetr",
+      "uchburchak"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.752Z",
+    "updatedAt": "2026-12-03T13:25:27.752Z"
+  },
+  {
+    "id": "seed-geom-2",
+    "title": "To‘g‘ri to‘rtburchak va uchburchak #2: a=5, b=7",
+    "category": "SOLUTION",
+    "grade": 7,
+    "topic": "Geometriya",
+    "content": "To‘g‘ri to‘rtburchak yuzi: $$S = a \\cdot b = 5 \\cdot 7 = 35$$. Perimetri: $$P = 2(a+b) = 2(5+7) = 24$$. Shu o‘lchamdagi uchburchak yuzi esa $$S_{\\triangle} = \\frac{35}{2} = 17.5$$.",
+    "questionVariants": [
+      "Tomonlari 5 va 7 bo‘lgan to‘rtburchak yuzi va perimetri"
+    ],
+    "correctAnswer": "S = 35, P = 24",
+    "images": [],
+    "tags": [
+      "geometriya",
+      "yuza",
+      "perimetr",
+      "uchburchak"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.751Z",
+    "updatedAt": "2026-12-03T13:25:27.751Z"
+  },
+  {
+    "id": "seed-geom-1",
+    "title": "To‘g‘ri to‘rtburchak va uchburchak #1: a=4, b=6",
+    "category": "SOLUTION",
+    "grade": 6,
+    "topic": "Geometriya",
+    "content": "To‘g‘ri to‘rtburchak yuzi: $$S = a \\cdot b = 4 \\cdot 6 = 24$$. Perimetri: $$P = 2(a+b) = 2(4+6) = 20$$. Shu o‘lchamdagi uchburchak yuzi esa $$S_{\\triangle} = \\frac{24}{2} = 12$$.",
+    "questionVariants": [
+      "Tomonlari 4 va 6 bo‘lgan to‘rtburchak yuzi va perimetri"
+    ],
+    "correctAnswer": "S = 24, P = 20",
+    "images": [],
+    "tags": [
+      "geometriya",
+      "yuza",
+      "perimetr",
+      "uchburchak"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.751Z",
+    "updatedAt": "2026-12-03T13:25:27.751Z"
+  },
+  {
+    "id": "seed-eq-30",
+    "title": "Tenglama #30: 2x + 33 = 49",
+    "category": "SOLUTION",
+    "grade": 6,
+    "topic": "Tenglamalar",
+    "content": "1-qadam: 33 ni o‘ng tomonga ayirib o‘tkazamiz: $$2x = 49 - 33 = 16$$.\n2-qadam: Ikkala tomonni 2 ga bo‘lamiz: $$x = \\frac{16}{2} = 8$$.",
+    "questionVariants": [
+      "2x + 33 = 49 tenglamani yeching"
+    ],
+    "correctAnswer": "x = 8",
+    "images": [],
+    "tags": [
+      "tenglama",
+      "algebra",
+      "x ni topish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 12,
+    "lastUsedAt": "2026-12-04T05:53:14.205Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.751Z",
+    "updatedAt": "2026-12-03T13:25:27.751Z"
+  },
+  {
+    "id": "seed-eq-29",
+    "title": "Tenglama #29: 6x + 32 = 74",
+    "category": "SOLUTION",
+    "grade": 8,
+    "topic": "Tenglamalar",
+    "content": "1-qadam: 32 ni o‘ng tomonga ayirib o‘tkazamiz: $$6x = 74 - 32 = 42$$.\n2-qadam: Ikkala tomonni 6 ga bo‘lamiz: $$x = \\frac{42}{6} = 7$$.",
+    "questionVariants": [
+      "6x + 32 = 74 tenglamani yeching"
+    ],
+    "correctAnswer": "x = 7",
+    "images": [],
+    "tags": [
+      "tenglama",
+      "algebra",
+      "x ni topish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.751Z",
+    "updatedAt": "2026-12-03T13:25:27.751Z"
+  },
+  {
+    "id": "seed-eq-28",
+    "title": "Tenglama #28: 5x + 31 = 61",
+    "category": "SOLUTION",
+    "grade": 7,
+    "topic": "Tenglamalar",
+    "content": "1-qadam: 31 ni o‘ng tomonga ayirib o‘tkazamiz: $$5x = 61 - 31 = 30$$.\n2-qadam: Ikkala tomonni 5 ga bo‘lamiz: $$x = \\frac{30}{5} = 6$$.",
+    "questionVariants": [
+      "5x + 31 = 61 tenglamani yeching"
+    ],
+    "correctAnswer": "x = 6",
+    "images": [],
+    "tags": [
+      "tenglama",
+      "algebra",
+      "x ni topish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.750Z",
+    "updatedAt": "2026-12-03T13:25:27.750Z"
+  },
+  {
+    "id": "seed-eq-27",
+    "title": "Tenglama #27: 4x + 30 = 50",
+    "category": "SOLUTION",
+    "grade": 6,
+    "topic": "Tenglamalar",
+    "content": "1-qadam: 30 ni o‘ng tomonga ayirib o‘tkazamiz: $$4x = 50 - 30 = 20$$.\n2-qadam: Ikkala tomonni 4 ga bo‘lamiz: $$x = \\frac{20}{4} = 5$$.",
+    "questionVariants": [
+      "4x + 30 = 50 tenglamani yeching"
+    ],
+    "correctAnswer": "x = 5",
+    "images": [],
+    "tags": [
+      "tenglama",
+      "algebra",
+      "x ni topish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.750Z",
+    "updatedAt": "2026-12-03T13:25:27.750Z"
+  },
+  {
+    "id": "seed-eq-26",
+    "title": "Tenglama #26: 3x + 29 = 41",
+    "category": "SOLUTION",
+    "grade": 8,
+    "topic": "Tenglamalar",
+    "content": "1-qadam: 29 ni o‘ng tomonga ayirib o‘tkazamiz: $$3x = 41 - 29 = 12$$.\n2-qadam: Ikkala tomonni 3 ga bo‘lamiz: $$x = \\frac{12}{3} = 4$$.",
+    "questionVariants": [
+      "3x + 29 = 41 tenglamani yeching"
+    ],
+    "correctAnswer": "x = 4",
+    "images": [],
+    "tags": [
+      "tenglama",
+      "algebra",
+      "x ni topish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.750Z",
+    "updatedAt": "2026-12-03T13:25:27.750Z"
+  },
+  {
+    "id": "seed-eq-25",
+    "title": "Tenglama #25: 2x + 28 = 34",
+    "category": "SOLUTION",
+    "grade": 7,
+    "topic": "Tenglamalar",
+    "content": "1-qadam: 28 ni o‘ng tomonga ayirib o‘tkazamiz: $$2x = 34 - 28 = 6$$.\n2-qadam: Ikkala tomonni 2 ga bo‘lamiz: $$x = \\frac{6}{2} = 3$$.",
+    "questionVariants": [
+      "2x + 28 = 34 tenglamani yeching"
+    ],
+    "correctAnswer": "x = 3",
+    "images": [],
+    "tags": [
+      "tenglama",
+      "algebra",
+      "x ni topish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 8,
+    "lastUsedAt": "2026-12-04T05:53:14.198Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.749Z",
+    "updatedAt": "2026-12-03T13:25:27.749Z"
+  },
+  {
+    "id": "seed-eq-24",
+    "title": "Tenglama #24: 6x + 27 = 39",
+    "category": "SOLUTION",
+    "grade": 6,
+    "topic": "Tenglamalar",
+    "content": "1-qadam: 27 ni o‘ng tomonga ayirib o‘tkazamiz: $$6x = 39 - 27 = 12$$.\n2-qadam: Ikkala tomonni 6 ga bo‘lamiz: $$x = \\frac{12}{6} = 2$$.",
+    "questionVariants": [
+      "6x + 27 = 39 tenglamani yeching"
+    ],
+    "correctAnswer": "x = 2",
+    "images": [],
+    "tags": [
+      "tenglama",
+      "algebra",
+      "x ni topish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.749Z",
+    "updatedAt": "2026-12-03T13:25:27.749Z"
+  },
+  {
+    "id": "seed-eq-23",
+    "title": "Tenglama #23: 5x + 26 = 71",
+    "category": "SOLUTION",
+    "grade": 8,
+    "topic": "Tenglamalar",
+    "content": "1-qadam: 26 ni o‘ng tomonga ayirib o‘tkazamiz: $$5x = 71 - 26 = 45$$.\n2-qadam: Ikkala tomonni 5 ga bo‘lamiz: $$x = \\frac{45}{5} = 9$$.",
+    "questionVariants": [
+      "5x + 26 = 71 tenglamani yeching"
+    ],
+    "correctAnswer": "x = 9",
+    "images": [],
+    "tags": [
+      "tenglama",
+      "algebra",
+      "x ni topish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.749Z",
+    "updatedAt": "2026-12-03T13:25:27.749Z"
+  },
+  {
+    "id": "seed-eq-22",
+    "title": "Tenglama #22: 4x + 25 = 57",
+    "category": "SOLUTION",
+    "grade": 7,
+    "topic": "Tenglamalar",
+    "content": "1-qadam: 25 ni o‘ng tomonga ayirib o‘tkazamiz: $$4x = 57 - 25 = 32$$.\n2-qadam: Ikkala tomonni 4 ga bo‘lamiz: $$x = \\frac{32}{4} = 8$$.",
+    "questionVariants": [
+      "4x + 25 = 57 tenglamani yeching"
+    ],
+    "correctAnswer": "x = 8",
+    "images": [],
+    "tags": [
+      "tenglama",
+      "algebra",
+      "x ni topish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.748Z",
+    "updatedAt": "2026-12-03T13:25:27.748Z"
+  },
+  {
+    "id": "seed-eq-21",
+    "title": "Tenglama #21: 3x + 24 = 45",
+    "category": "SOLUTION",
+    "grade": 6,
+    "topic": "Tenglamalar",
+    "content": "1-qadam: 24 ni o‘ng tomonga ayirib o‘tkazamiz: $$3x = 45 - 24 = 21$$.\n2-qadam: Ikkala tomonni 3 ga bo‘lamiz: $$x = \\frac{21}{3} = 7$$.",
+    "questionVariants": [
+      "3x + 24 = 45 tenglamani yeching"
+    ],
+    "correctAnswer": "x = 7",
+    "images": [],
+    "tags": [
+      "tenglama",
+      "algebra",
+      "x ni topish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.748Z",
+    "updatedAt": "2026-12-03T13:25:27.748Z"
+  },
+  {
+    "id": "seed-eq-20",
+    "title": "Tenglama #20: 2x + 23 = 35",
+    "category": "SOLUTION",
+    "grade": 8,
+    "topic": "Tenglamalar",
+    "content": "1-qadam: 23 ni o‘ng tomonga ayirib o‘tkazamiz: $$2x = 35 - 23 = 12$$.\n2-qadam: Ikkala tomonni 2 ga bo‘lamiz: $$x = \\frac{12}{2} = 6$$.",
+    "questionVariants": [
+      "2x + 23 = 35 tenglamani yeching"
+    ],
+    "correctAnswer": "x = 6",
+    "images": [],
+    "tags": [
+      "tenglama",
+      "algebra",
+      "x ni topish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.748Z",
+    "updatedAt": "2026-12-03T13:25:27.748Z"
+  },
+  {
+    "id": "seed-eq-19",
+    "title": "Tenglama #19: 6x + 22 = 52",
+    "category": "SOLUTION",
+    "grade": 7,
+    "topic": "Tenglamalar",
+    "content": "1-qadam: 22 ni o‘ng tomonga ayirib o‘tkazamiz: $$6x = 52 - 22 = 30$$.\n2-qadam: Ikkala tomonni 6 ga bo‘lamiz: $$x = \\frac{30}{6} = 5$$.",
+    "questionVariants": [
+      "6x + 22 = 52 tenglamani yeching"
+    ],
+    "correctAnswer": "x = 5",
+    "images": [],
+    "tags": [
+      "tenglama",
+      "algebra",
+      "x ni topish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.747Z",
+    "updatedAt": "2026-12-03T13:25:27.747Z"
+  },
+  {
+    "id": "seed-eq-18",
+    "title": "Tenglama #18: 5x + 21 = 41",
+    "category": "SOLUTION",
+    "grade": 6,
+    "topic": "Tenglamalar",
+    "content": "1-qadam: 21 ni o‘ng tomonga ayirib o‘tkazamiz: $$5x = 41 - 21 = 20$$.\n2-qadam: Ikkala tomonni 5 ga bo‘lamiz: $$x = \\frac{20}{5} = 4$$.",
+    "questionVariants": [
+      "5x + 21 = 41 tenglamani yeching"
+    ],
+    "correctAnswer": "x = 4",
+    "images": [],
+    "tags": [
+      "tenglama",
+      "algebra",
+      "x ni topish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.747Z",
+    "updatedAt": "2026-12-03T13:25:27.747Z"
+  },
+  {
+    "id": "seed-eq-17",
+    "title": "Tenglama #17: 4x + 20 = 32",
+    "category": "SOLUTION",
+    "grade": 8,
+    "topic": "Tenglamalar",
+    "content": "1-qadam: 20 ni o‘ng tomonga ayirib o‘tkazamiz: $$4x = 32 - 20 = 12$$.\n2-qadam: Ikkala tomonni 4 ga bo‘lamiz: $$x = \\frac{12}{4} = 3$$.",
+    "questionVariants": [
+      "4x + 20 = 32 tenglamani yeching"
+    ],
+    "correctAnswer": "x = 3",
+    "images": [],
+    "tags": [
+      "tenglama",
+      "algebra",
+      "x ni topish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 4,
+    "lastUsedAt": "2026-12-04T05:53:14.198Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.747Z",
+    "updatedAt": "2026-12-03T13:25:27.747Z"
+  },
+  {
+    "id": "seed-eq-16",
+    "title": "Tenglama #16: 3x + 19 = 25",
+    "category": "SOLUTION",
+    "grade": 7,
+    "topic": "Tenglamalar",
+    "content": "1-qadam: 19 ni o‘ng tomonga ayirib o‘tkazamiz: $$3x = 25 - 19 = 6$$.\n2-qadam: Ikkala tomonni 3 ga bo‘lamiz: $$x = \\frac{6}{3} = 2$$.",
+    "questionVariants": [
+      "3x + 19 = 25 tenglamani yeching"
+    ],
+    "correctAnswer": "x = 2",
+    "images": [],
+    "tags": [
+      "tenglama",
+      "algebra",
+      "x ni topish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.746Z",
+    "updatedAt": "2026-12-03T13:25:27.746Z"
+  },
+  {
+    "id": "seed-eq-15",
+    "title": "Tenglama #15: 2x + 18 = 36",
+    "category": "SOLUTION",
+    "grade": 6,
+    "topic": "Tenglamalar",
+    "content": "1-qadam: 18 ni o‘ng tomonga ayirib o‘tkazamiz: $$2x = 36 - 18 = 18$$.\n2-qadam: Ikkala tomonni 2 ga bo‘lamiz: $$x = \\frac{18}{2} = 9$$.",
+    "questionVariants": [
+      "2x + 18 = 36 tenglamani yeching"
+    ],
+    "correctAnswer": "x = 9",
+    "images": [],
+    "tags": [
+      "tenglama",
+      "algebra",
+      "x ni topish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 16,
+    "lastUsedAt": "2026-12-04T05:53:14.205Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.746Z",
+    "updatedAt": "2026-12-03T13:25:27.746Z"
+  },
+  {
+    "id": "seed-eq-14",
+    "title": "Tenglama #14: 6x + 17 = 65",
+    "category": "SOLUTION",
+    "grade": 8,
+    "topic": "Tenglamalar",
+    "content": "1-qadam: 17 ni o‘ng tomonga ayirib o‘tkazamiz: $$6x = 65 - 17 = 48$$.\n2-qadam: Ikkala tomonni 6 ga bo‘lamiz: $$x = \\frac{48}{6} = 8$$.",
+    "questionVariants": [
+      "6x + 17 = 65 tenglamani yeching"
+    ],
+    "correctAnswer": "x = 8",
+    "images": [],
+    "tags": [
+      "tenglama",
+      "algebra",
+      "x ni topish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.746Z",
+    "updatedAt": "2026-12-03T13:25:27.746Z"
+  },
+  {
+    "id": "seed-eq-13",
+    "title": "Tenglama #13: 5x + 16 = 51",
+    "category": "SOLUTION",
+    "grade": 7,
+    "topic": "Tenglamalar",
+    "content": "1-qadam: 16 ni o‘ng tomonga ayirib o‘tkazamiz: $$5x = 51 - 16 = 35$$.\n2-qadam: Ikkala tomonni 5 ga bo‘lamiz: $$x = \\frac{35}{5} = 7$$.",
+    "questionVariants": [
+      "5x + 16 = 51 tenglamani yeching"
+    ],
+    "correctAnswer": "x = 7",
+    "images": [],
+    "tags": [
+      "tenglama",
+      "algebra",
+      "x ni topish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.745Z",
+    "updatedAt": "2026-12-03T13:25:27.745Z"
+  },
+  {
+    "id": "seed-eq-12",
+    "title": "Tenglama #12: 4x + 15 = 39",
+    "category": "SOLUTION",
+    "grade": 6,
+    "topic": "Tenglamalar",
+    "content": "1-qadam: 15 ni o‘ng tomonga ayirib o‘tkazamiz: $$4x = 39 - 15 = 24$$.\n2-qadam: Ikkala tomonni 4 ga bo‘lamiz: $$x = \\frac{24}{4} = 6$$.",
+    "questionVariants": [
+      "4x + 15 = 39 tenglamani yeching"
+    ],
+    "correctAnswer": "x = 6",
+    "images": [],
+    "tags": [
+      "tenglama",
+      "algebra",
+      "x ni topish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.744Z",
+    "updatedAt": "2026-12-03T13:25:27.744Z"
+  },
+  {
+    "id": "seed-eq-11",
+    "title": "Tenglama #11: 3x + 14 = 29",
+    "category": "SOLUTION",
+    "grade": 8,
+    "topic": "Tenglamalar",
+    "content": "1-qadam: 14 ni o‘ng tomonga ayirib o‘tkazamiz: $$3x = 29 - 14 = 15$$.\n2-qadam: Ikkala tomonni 3 ga bo‘lamiz: $$x = \\frac{15}{3} = 5$$.",
+    "questionVariants": [
+      "3x + 14 = 29 tenglamani yeching"
+    ],
+    "correctAnswer": "x = 5",
+    "images": [],
+    "tags": [
+      "tenglama",
+      "algebra",
+      "x ni topish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.744Z",
+    "updatedAt": "2026-12-03T13:25:27.744Z"
+  },
+  {
+    "id": "seed-eq-10",
+    "title": "Tenglama #10: 2x + 13 = 21",
+    "category": "SOLUTION",
+    "grade": 7,
+    "topic": "Tenglamalar",
+    "content": "1-qadam: 13 ni o‘ng tomonga ayirib o‘tkazamiz: $$2x = 21 - 13 = 8$$.\n2-qadam: Ikkala tomonni 2 ga bo‘lamiz: $$x = \\frac{8}{2} = 4$$.",
+    "questionVariants": [
+      "2x + 13 = 21 tenglamani yeching"
+    ],
+    "correctAnswer": "x = 4",
+    "images": [],
+    "tags": [
+      "tenglama",
+      "algebra",
+      "x ni topish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 4,
+    "lastUsedAt": "2026-12-04T05:53:14.198Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.744Z",
+    "updatedAt": "2026-12-03T13:25:27.744Z"
+  },
+  {
+    "id": "seed-eq-9",
+    "title": "Tenglama #9: 6x + 12 = 30",
+    "category": "SOLUTION",
+    "grade": 6,
+    "topic": "Tenglamalar",
+    "content": "1-qadam: 12 ni o‘ng tomonga ayirib o‘tkazamiz: $$6x = 30 - 12 = 18$$.\n2-qadam: Ikkala tomonni 6 ga bo‘lamiz: $$x = \\frac{18}{6} = 3$$.",
+    "questionVariants": [
+      "6x + 12 = 30 tenglamani yeching"
+    ],
+    "correctAnswer": "x = 3",
+    "images": [],
+    "tags": [
+      "tenglama",
+      "algebra",
+      "x ni topish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.744Z",
+    "updatedAt": "2026-12-03T13:25:27.744Z"
+  },
+  {
+    "id": "seed-eq-8",
+    "title": "Tenglama #8: 5x + 11 = 21",
+    "category": "SOLUTION",
+    "grade": 8,
+    "topic": "Tenglamalar",
+    "content": "1-qadam: 11 ni o‘ng tomonga ayirib o‘tkazamiz: $$5x = 21 - 11 = 10$$.\n2-qadam: Ikkala tomonni 5 ga bo‘lamiz: $$x = \\frac{10}{5} = 2$$.",
+    "questionVariants": [
+      "5x + 11 = 21 tenglamani yeching"
+    ],
+    "correctAnswer": "x = 2",
+    "images": [],
+    "tags": [
+      "tenglama",
+      "algebra",
+      "x ni topish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.743Z",
+    "updatedAt": "2026-12-03T13:25:27.743Z"
+  },
+  {
+    "id": "seed-eq-7",
+    "title": "Tenglama #7: 4x + 10 = 46",
+    "category": "SOLUTION",
+    "grade": 7,
+    "topic": "Tenglamalar",
+    "content": "1-qadam: 10 ni o‘ng tomonga ayirib o‘tkazamiz: $$4x = 46 - 10 = 36$$.\n2-qadam: Ikkala tomonni 4 ga bo‘lamiz: $$x = \\frac{36}{4} = 9$$.",
+    "questionVariants": [
+      "4x + 10 = 46 tenglamani yeching"
+    ],
+    "correctAnswer": "x = 9",
+    "images": [],
+    "tags": [
+      "tenglama",
+      "algebra",
+      "x ni topish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.743Z",
+    "updatedAt": "2026-12-03T13:25:27.743Z"
+  },
+  {
+    "id": "seed-eq-6",
+    "title": "Tenglama #6: 3x + 9 = 33",
+    "category": "SOLUTION",
+    "grade": 6,
+    "topic": "Tenglamalar",
+    "content": "1-qadam: 9 ni o‘ng tomonga ayirib o‘tkazamiz: $$3x = 33 - 9 = 24$$.\n2-qadam: Ikkala tomonni 3 ga bo‘lamiz: $$x = \\frac{24}{3} = 8$$.",
+    "questionVariants": [
+      "3x + 9 = 33 tenglamani yeching"
+    ],
+    "correctAnswer": "x = 8",
+    "images": [],
+    "tags": [
+      "tenglama",
+      "algebra",
+      "x ni topish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.743Z",
+    "updatedAt": "2026-12-03T13:25:27.743Z"
+  },
+  {
+    "id": "seed-eq-5",
+    "title": "Tenglama #5: 2x + 8 = 22",
+    "category": "SOLUTION",
+    "grade": 8,
+    "topic": "Tenglamalar",
+    "content": "1-qadam: 8 ni o‘ng tomonga ayirib o‘tkazamiz: $$2x = 22 - 8 = 14$$.\n2-qadam: Ikkala tomonni 2 ga bo‘lamiz: $$x = \\frac{14}{2} = 7$$.",
+    "questionVariants": [
+      "2x + 8 = 22 tenglamani yeching"
+    ],
+    "correctAnswer": "x = 7",
+    "images": [],
+    "tags": [
+      "tenglama",
+      "algebra",
+      "x ni topish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 8,
+    "lastUsedAt": "2026-12-04T05:53:14.198Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.742Z",
+    "updatedAt": "2026-12-03T13:25:27.742Z"
+  },
+  {
+    "id": "seed-eq-4",
+    "title": "Tenglama #4: 6x + 7 = 43",
+    "category": "SOLUTION",
+    "grade": 7,
+    "topic": "Tenglamalar",
+    "content": "1-qadam: 7 ni o‘ng tomonga ayirib o‘tkazamiz: $$6x = 43 - 7 = 36$$.\n2-qadam: Ikkala tomonni 6 ga bo‘lamiz: $$x = \\frac{36}{6} = 6$$.",
+    "questionVariants": [
+      "6x + 7 = 43 tenglamani yeching"
+    ],
+    "correctAnswer": "x = 6",
+    "images": [],
+    "tags": [
+      "tenglama",
+      "algebra",
+      "x ni topish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.742Z",
+    "updatedAt": "2026-12-03T13:25:27.742Z"
+  },
+  {
+    "id": "seed-eq-3",
+    "title": "Tenglama #3: 5x + 6 = 31",
+    "category": "SOLUTION",
+    "grade": 6,
+    "topic": "Tenglamalar",
+    "content": "1-qadam: 6 ni o‘ng tomonga ayirib o‘tkazamiz: $$5x = 31 - 6 = 25$$.\n2-qadam: Ikkala tomonni 5 ga bo‘lamiz: $$x = \\frac{25}{5} = 5$$.",
+    "questionVariants": [
+      "5x + 6 = 31 tenglamani yeching"
+    ],
+    "correctAnswer": "x = 5",
+    "images": [],
+    "tags": [
+      "tenglama",
+      "algebra",
+      "x ni topish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.742Z",
+    "updatedAt": "2026-12-03T13:25:27.742Z"
+  },
+  {
+    "id": "seed-eq-2",
+    "title": "Tenglama #2: 4x + 5 = 21",
+    "category": "SOLUTION",
+    "grade": 8,
+    "topic": "Tenglamalar",
+    "content": "1-qadam: 5 ni o‘ng tomonga ayirib o‘tkazamiz: $$4x = 21 - 5 = 16$$.\n2-qadam: Ikkala tomonni 4 ga bo‘lamiz: $$x = \\frac{16}{4} = 4$$.",
+    "questionVariants": [
+      "4x + 5 = 21 tenglamani yeching"
+    ],
+    "correctAnswer": "x = 4",
+    "images": [],
+    "tags": [
+      "tenglama",
+      "algebra",
+      "x ni topish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 4,
+    "lastUsedAt": "2026-12-04T05:53:13.353Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.742Z",
+    "updatedAt": "2026-12-03T13:25:27.742Z"
+  },
+  {
+    "id": "seed-eq-1",
+    "title": "Tenglama #1: 3x + 4 = 13",
+    "category": "SOLUTION",
+    "grade": 7,
+    "topic": "Tenglamalar",
+    "content": "1-qadam: 4 ni o‘ng tomonga ayirib o‘tkazamiz: $$3x = 13 - 4 = 9$$.\n2-qadam: Ikkala tomonni 3 ga bo‘lamiz: $$x = \\frac{9}{3} = 3$$.",
+    "questionVariants": [
+      "3x + 4 = 13 tenglamani yeching"
+    ],
+    "correctAnswer": "x = 3",
+    "images": [],
+    "tags": [
+      "tenglama",
+      "algebra",
+      "x ni topish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.741Z",
+    "updatedAt": "2026-12-03T13:25:27.741Z"
+  },
+  {
+    "id": "seed-pct-30",
+    "title": "Foiz masalasi #30: 700 ning 20% i",
+    "category": "QA",
+    "grade": 6,
+    "topic": "Foizlar",
+    "content": "Formula: $$\\text{Qiymat} = \\frac{700 \\times 20}{100} = 140$$. Agar bu chegirma bo‘lsa, yakuniy narx = 560.",
+    "questionVariants": [
+      "700 ning 20 foizi nechchi?",
+      "700 sonidan 20% toping"
+    ],
+    "correctAnswer": "140",
+    "images": [],
+    "tags": [
+      "foiz",
+      "proporsiya",
+      "chegirma"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 3,
+    "lastUsedAt": "2026-12-04T05:53:08.073Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.741Z",
+    "updatedAt": "2026-12-03T13:25:27.741Z"
+  },
+  {
+    "id": "seed-pct-29",
+    "title": "Foiz masalasi #29: 680 ning 15% i",
+    "category": "QA",
+    "grade": 6,
+    "topic": "Foizlar",
+    "content": "Formula: $$\\text{Qiymat} = \\frac{680 \\times 15}{100} = 102$$. Agar bu chegirma bo‘lsa, yakuniy narx = 578.",
+    "questionVariants": [
+      "680 ning 15 foizi nechchi?",
+      "680 sonidan 15% toping"
+    ],
+    "correctAnswer": "102",
+    "images": [],
+    "tags": [
+      "foiz",
+      "proporsiya",
+      "chegirma"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.740Z",
+    "updatedAt": "2026-12-03T13:25:27.740Z"
+  },
+  {
+    "id": "seed-pct-28",
+    "title": "Foiz masalasi #28: 660 ning 10% i",
+    "category": "QA",
+    "grade": 6,
+    "topic": "Foizlar",
+    "content": "Formula: $$\\text{Qiymat} = \\frac{660 \\times 10}{100} = 66$$. Agar bu chegirma bo‘lsa, yakuniy narx = 594.",
+    "questionVariants": [
+      "660 ning 10 foizi nechchi?",
+      "660 sonidan 10% toping"
+    ],
+    "correctAnswer": "66",
+    "images": [],
+    "tags": [
+      "foiz",
+      "proporsiya",
+      "chegirma"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.740Z",
+    "updatedAt": "2026-12-03T13:25:27.740Z"
+  },
+  {
+    "id": "seed-pct-27",
+    "title": "Foiz masalasi #27: 640 ning 5% i",
+    "category": "QA",
+    "grade": 6,
+    "topic": "Foizlar",
+    "content": "Formula: $$\\text{Qiymat} = \\frac{640 \\times 5}{100} = 32$$. Agar bu chegirma bo‘lsa, yakuniy narx = 608.",
+    "questionVariants": [
+      "640 ning 5 foizi nechchi?",
+      "640 sonidan 5% toping"
+    ],
+    "correctAnswer": "32",
+    "images": [],
+    "tags": [
+      "foiz",
+      "proporsiya",
+      "chegirma"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 3,
+    "lastUsedAt": "2026-12-04T05:53:08.133Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.740Z",
+    "updatedAt": "2026-12-03T13:25:27.740Z"
+  },
+  {
+    "id": "seed-pct-26",
+    "title": "Foiz masalasi #26: 620 ning 45% i",
+    "category": "QA",
+    "grade": 6,
+    "topic": "Foizlar",
+    "content": "Formula: $$\\text{Qiymat} = \\frac{620 \\times 45}{100} = 279$$. Agar bu chegirma bo‘lsa, yakuniy narx = 341.",
+    "questionVariants": [
+      "620 ning 45 foizi nechchi?",
+      "620 sonidan 45% toping"
+    ],
+    "correctAnswer": "279",
+    "images": [],
+    "tags": [
+      "foiz",
+      "proporsiya",
+      "chegirma"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.739Z",
+    "updatedAt": "2026-12-03T13:25:27.739Z"
+  },
+  {
+    "id": "seed-pct-25",
+    "title": "Foiz masalasi #25: 600 ning 40% i",
+    "category": "QA",
+    "grade": 6,
+    "topic": "Foizlar",
+    "content": "Formula: $$\\text{Qiymat} = \\frac{600 \\times 40}{100} = 240$$. Agar bu chegirma bo‘lsa, yakuniy narx = 360.",
+    "questionVariants": [
+      "600 ning 40 foizi nechchi?",
+      "600 sonidan 40% toping"
+    ],
+    "correctAnswer": "240",
+    "images": [],
+    "tags": [
+      "foiz",
+      "proporsiya",
+      "chegirma"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.739Z",
+    "updatedAt": "2026-12-03T13:25:27.739Z"
+  },
+  {
+    "id": "seed-pct-24",
+    "title": "Foiz masalasi #24: 580 ning 35% i",
+    "category": "QA",
+    "grade": 6,
+    "topic": "Foizlar",
+    "content": "Formula: $$\\text{Qiymat} = \\frac{580 \\times 35}{100} = 203$$. Agar bu chegirma bo‘lsa, yakuniy narx = 377.",
+    "questionVariants": [
+      "580 ning 35 foizi nechchi?",
+      "580 sonidan 35% toping"
+    ],
+    "correctAnswer": "203",
+    "images": [],
+    "tags": [
+      "foiz",
+      "proporsiya",
+      "chegirma"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.739Z",
+    "updatedAt": "2026-12-03T13:25:27.739Z"
+  },
+  {
+    "id": "seed-pct-23",
+    "title": "Foiz masalasi #23: 560 ning 30% i",
+    "category": "QA",
+    "grade": 6,
+    "topic": "Foizlar",
+    "content": "Formula: $$\\text{Qiymat} = \\frac{560 \\times 30}{100} = 168$$. Agar bu chegirma bo‘lsa, yakuniy narx = 392.",
+    "questionVariants": [
+      "560 ning 30 foizi nechchi?",
+      "560 sonidan 30% toping"
+    ],
+    "correctAnswer": "168",
+    "images": [],
+    "tags": [
+      "foiz",
+      "proporsiya",
+      "chegirma"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.738Z",
+    "updatedAt": "2026-12-03T13:25:27.738Z"
+  },
+  {
+    "id": "seed-pct-22",
+    "title": "Foiz masalasi #22: 540 ning 25% i",
+    "category": "QA",
+    "grade": 6,
+    "topic": "Foizlar",
+    "content": "Formula: $$\\text{Qiymat} = \\frac{540 \\times 25}{100} = 135$$. Agar bu chegirma bo‘lsa, yakuniy narx = 405.",
+    "questionVariants": [
+      "540 ning 25 foizi nechchi?",
+      "540 sonidan 25% toping"
+    ],
+    "correctAnswer": "135",
+    "images": [],
+    "tags": [
+      "foiz",
+      "proporsiya",
+      "chegirma"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 6,
+    "lastUsedAt": "2026-12-04T05:53:08.133Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.738Z",
+    "updatedAt": "2026-12-03T13:25:27.738Z"
+  },
+  {
+    "id": "seed-pct-21",
+    "title": "Foiz masalasi #21: 520 ning 20% i",
+    "category": "QA",
+    "grade": 6,
+    "topic": "Foizlar",
+    "content": "Formula: $$\\text{Qiymat} = \\frac{520 \\times 20}{100} = 104$$. Agar bu chegirma bo‘lsa, yakuniy narx = 416.",
+    "questionVariants": [
+      "520 ning 20 foizi nechchi?",
+      "520 sonidan 20% toping"
+    ],
+    "correctAnswer": "104",
+    "images": [],
+    "tags": [
+      "foiz",
+      "proporsiya",
+      "chegirma"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.738Z",
+    "updatedAt": "2026-12-03T13:25:27.738Z"
+  },
+  {
+    "id": "seed-pct-20",
+    "title": "Foiz masalasi #20: 500 ning 15% i",
+    "category": "QA",
+    "grade": 6,
+    "topic": "Foizlar",
+    "content": "Formula: $$\\text{Qiymat} = \\frac{500 \\times 15}{100} = 75$$. Agar bu chegirma bo‘lsa, yakuniy narx = 425.",
+    "questionVariants": [
+      "500 ning 15 foizi nechchi?",
+      "500 sonidan 15% toping"
+    ],
+    "correctAnswer": "75",
+    "images": [],
+    "tags": [
+      "foiz",
+      "proporsiya",
+      "chegirma"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.737Z",
+    "updatedAt": "2026-12-03T13:25:27.737Z"
+  },
+  {
+    "id": "seed-pct-19",
+    "title": "Foiz masalasi #19: 480 ning 10% i",
+    "category": "QA",
+    "grade": 6,
+    "topic": "Foizlar",
+    "content": "Formula: $$\\text{Qiymat} = \\frac{480 \\times 10}{100} = 48$$. Agar bu chegirma bo‘lsa, yakuniy narx = 432.",
+    "questionVariants": [
+      "480 ning 10 foizi nechchi?",
+      "480 sonidan 10% toping"
+    ],
+    "correctAnswer": "48",
+    "images": [],
+    "tags": [
+      "foiz",
+      "proporsiya",
+      "chegirma"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.737Z",
+    "updatedAt": "2026-12-03T13:25:27.737Z"
+  },
+  {
+    "id": "seed-pct-18",
+    "title": "Foiz masalasi #18: 460 ning 5% i",
+    "category": "QA",
+    "grade": 6,
+    "topic": "Foizlar",
+    "content": "Formula: $$\\text{Qiymat} = \\frac{460 \\times 5}{100} = 23$$. Agar bu chegirma bo‘lsa, yakuniy narx = 437.",
+    "questionVariants": [
+      "460 ning 5 foizi nechchi?",
+      "460 sonidan 5% toping"
+    ],
+    "correctAnswer": "23",
+    "images": [],
+    "tags": [
+      "foiz",
+      "proporsiya",
+      "chegirma"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.737Z",
+    "updatedAt": "2026-12-03T13:25:27.737Z"
+  },
+  {
+    "id": "seed-pct-17",
+    "title": "Foiz masalasi #17: 440 ning 45% i",
+    "category": "QA",
+    "grade": 6,
+    "topic": "Foizlar",
+    "content": "Formula: $$\\text{Qiymat} = \\frac{440 \\times 45}{100} = 198$$. Agar bu chegirma bo‘lsa, yakuniy narx = 242.",
+    "questionVariants": [
+      "440 ning 45 foizi nechchi?",
+      "440 sonidan 45% toping"
+    ],
+    "correctAnswer": "198",
+    "images": [],
+    "tags": [
+      "foiz",
+      "proporsiya",
+      "chegirma"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.737Z",
+    "updatedAt": "2026-12-03T13:25:27.737Z"
+  },
+  {
+    "id": "seed-pct-16",
+    "title": "Foiz masalasi #16: 420 ning 40% i",
+    "category": "QA",
+    "grade": 6,
+    "topic": "Foizlar",
+    "content": "Formula: $$\\text{Qiymat} = \\frac{420 \\times 40}{100} = 168$$. Agar bu chegirma bo‘lsa, yakuniy narx = 252.",
+    "questionVariants": [
+      "420 ning 40 foizi nechchi?",
+      "420 sonidan 40% toping"
+    ],
+    "correctAnswer": "168",
+    "images": [],
+    "tags": [
+      "foiz",
+      "proporsiya",
+      "chegirma"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.736Z",
+    "updatedAt": "2026-12-03T13:25:27.736Z"
+  },
+  {
+    "id": "seed-pct-15",
+    "title": "Foiz masalasi #15: 400 ning 35% i",
+    "category": "QA",
+    "grade": 6,
+    "topic": "Foizlar",
+    "content": "Formula: $$\\text{Qiymat} = \\frac{400 \\times 35}{100} = 140$$. Agar bu chegirma bo‘lsa, yakuniy narx = 260.",
+    "questionVariants": [
+      "400 ning 35 foizi nechchi?",
+      "400 sonidan 35% toping"
+    ],
+    "correctAnswer": "140",
+    "images": [],
+    "tags": [
+      "foiz",
+      "proporsiya",
+      "chegirma"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.736Z",
+    "updatedAt": "2026-12-03T13:25:27.736Z"
+  },
+  {
+    "id": "seed-pct-14",
+    "title": "Foiz masalasi #14: 380 ning 30% i",
+    "category": "QA",
+    "grade": 6,
+    "topic": "Foizlar",
+    "content": "Formula: $$\\text{Qiymat} = \\frac{380 \\times 30}{100} = 114$$. Agar bu chegirma bo‘lsa, yakuniy narx = 266.",
+    "questionVariants": [
+      "380 ning 30 foizi nechchi?",
+      "380 sonidan 30% toping"
+    ],
+    "correctAnswer": "114",
+    "images": [],
+    "tags": [
+      "foiz",
+      "proporsiya",
+      "chegirma"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.736Z",
+    "updatedAt": "2026-12-03T13:25:27.736Z"
+  },
+  {
+    "id": "seed-pct-13",
+    "title": "Foiz masalasi #13: 360 ning 25% i",
+    "category": "QA",
+    "grade": 6,
+    "topic": "Foizlar",
+    "content": "Formula: $$\\text{Qiymat} = \\frac{360 \\times 25}{100} = 90$$. Agar bu chegirma bo‘lsa, yakuniy narx = 270.",
+    "questionVariants": [
+      "360 ning 25 foizi nechchi?",
+      "360 sonidan 25% toping"
+    ],
+    "correctAnswer": "90",
+    "images": [],
+    "tags": [
+      "foiz",
+      "proporsiya",
+      "chegirma"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 4,
+    "lastUsedAt": "2026-12-04T05:53:13.356Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.736Z",
+    "updatedAt": "2026-12-03T13:25:27.736Z"
+  },
+  {
+    "id": "seed-pct-12",
+    "title": "Foiz masalasi #12: 340 ning 20% i",
+    "category": "QA",
+    "grade": 6,
+    "topic": "Foizlar",
+    "content": "Formula: $$\\text{Qiymat} = \\frac{340 \\times 20}{100} = 68$$. Agar bu chegirma bo‘lsa, yakuniy narx = 272.",
+    "questionVariants": [
+      "340 ning 20 foizi nechchi?",
+      "340 sonidan 20% toping"
+    ],
+    "correctAnswer": "68",
+    "images": [],
+    "tags": [
+      "foiz",
+      "proporsiya",
+      "chegirma"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.735Z",
+    "updatedAt": "2026-12-03T13:25:27.735Z"
+  },
+  {
+    "id": "seed-pct-11",
+    "title": "Foiz masalasi #11: 320 ning 15% i",
+    "category": "QA",
+    "grade": 6,
+    "topic": "Foizlar",
+    "content": "Formula: $$\\text{Qiymat} = \\frac{320 \\times 15}{100} = 48$$. Agar bu chegirma bo‘lsa, yakuniy narx = 272.",
+    "questionVariants": [
+      "320 ning 15 foizi nechchi?",
+      "320 sonidan 15% toping"
+    ],
+    "correctAnswer": "48",
+    "images": [],
+    "tags": [
+      "foiz",
+      "proporsiya",
+      "chegirma"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.735Z",
+    "updatedAt": "2026-12-03T13:25:27.735Z"
+  },
+  {
+    "id": "seed-pct-10",
+    "title": "Foiz masalasi #10: 300 ning 10% i",
+    "category": "QA",
+    "grade": 6,
+    "topic": "Foizlar",
+    "content": "Formula: $$\\text{Qiymat} = \\frac{300 \\times 10}{100} = 30$$. Agar bu chegirma bo‘lsa, yakuniy narx = 270.",
+    "questionVariants": [
+      "300 ning 10 foizi nechchi?",
+      "300 sonidan 10% toping"
+    ],
+    "correctAnswer": "30",
+    "images": [],
+    "tags": [
+      "foiz",
+      "proporsiya",
+      "chegirma"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.735Z",
+    "updatedAt": "2026-12-03T13:25:27.735Z"
+  },
+  {
+    "id": "seed-pct-9",
+    "title": "Foiz masalasi #9: 280 ning 5% i",
+    "category": "QA",
+    "grade": 6,
+    "topic": "Foizlar",
+    "content": "Formula: $$\\text{Qiymat} = \\frac{280 \\times 5}{100} = 14$$. Agar bu chegirma bo‘lsa, yakuniy narx = 266.",
+    "questionVariants": [
+      "280 ning 5 foizi nechchi?",
+      "280 sonidan 5% toping"
+    ],
+    "correctAnswer": "14",
+    "images": [],
+    "tags": [
+      "foiz",
+      "proporsiya",
+      "chegirma"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 3,
+    "lastUsedAt": "2026-12-04T05:53:08.133Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.735Z",
+    "updatedAt": "2026-12-03T13:25:27.735Z"
+  },
+  {
+    "id": "seed-pct-8",
+    "title": "Foiz masalasi #8: 260 ning 45% i",
+    "category": "QA",
+    "grade": 6,
+    "topic": "Foizlar",
+    "content": "Formula: $$\\text{Qiymat} = \\frac{260 \\times 45}{100} = 117$$. Agar bu chegirma bo‘lsa, yakuniy narx = 143.",
+    "questionVariants": [
+      "260 ning 45 foizi nechchi?",
+      "260 sonidan 45% toping"
+    ],
+    "correctAnswer": "117",
+    "images": [],
+    "tags": [
+      "foiz",
+      "proporsiya",
+      "chegirma"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.734Z",
+    "updatedAt": "2026-12-03T13:25:27.734Z"
+  },
+  {
+    "id": "seed-pct-7",
+    "title": "Foiz masalasi #7: 240 ning 40% i",
+    "category": "QA",
+    "grade": 6,
+    "topic": "Foizlar",
+    "content": "Formula: $$\\text{Qiymat} = \\frac{240 \\times 40}{100} = 96$$. Agar bu chegirma bo‘lsa, yakuniy narx = 144.",
+    "questionVariants": [
+      "240 ning 40 foizi nechchi?",
+      "240 sonidan 40% toping"
+    ],
+    "correctAnswer": "96",
+    "images": [],
+    "tags": [
+      "foiz",
+      "proporsiya",
+      "chegirma"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.734Z",
+    "updatedAt": "2026-12-03T13:25:27.734Z"
+  },
+  {
+    "id": "seed-pct-6",
+    "title": "Foiz masalasi #6: 220 ning 35% i",
+    "category": "QA",
+    "grade": 6,
+    "topic": "Foizlar",
+    "content": "Formula: $$\\text{Qiymat} = \\frac{220 \\times 35}{100} = 77$$. Agar bu chegirma bo‘lsa, yakuniy narx = 143.",
+    "questionVariants": [
+      "220 ning 35 foizi nechchi?",
+      "220 sonidan 35% toping"
+    ],
+    "correctAnswer": "77",
+    "images": [],
+    "tags": [
+      "foiz",
+      "proporsiya",
+      "chegirma"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.733Z",
+    "updatedAt": "2026-12-03T13:25:27.733Z"
+  },
+  {
+    "id": "seed-pct-5",
+    "title": "Foiz masalasi #5: 200 ning 30% i",
+    "category": "QA",
+    "grade": 6,
+    "topic": "Foizlar",
+    "content": "Formula: $$\\text{Qiymat} = \\frac{200 \\times 30}{100} = 60$$. Agar bu chegirma bo‘lsa, yakuniy narx = 140.",
+    "questionVariants": [
+      "200 ning 30 foizi nechchi?",
+      "200 sonidan 30% toping"
+    ],
+    "correctAnswer": "60",
+    "images": [],
+    "tags": [
+      "foiz",
+      "proporsiya",
+      "chegirma"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 6,
+    "lastUsedAt": "2026-12-04T05:53:08.133Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.733Z",
+    "updatedAt": "2026-12-03T13:25:27.733Z"
+  },
+  {
+    "id": "seed-pct-4",
+    "title": "Foiz masalasi #4: 180 ning 25% i",
+    "category": "QA",
+    "grade": 6,
+    "topic": "Foizlar",
+    "content": "Formula: $$\\text{Qiymat} = \\frac{180 \\times 25}{100} = 45$$. Agar bu chegirma bo‘lsa, yakuniy narx = 135.",
+    "questionVariants": [
+      "180 ning 25 foizi nechchi?",
+      "180 sonidan 25% toping"
+    ],
+    "correctAnswer": "45",
+    "images": [],
+    "tags": [
+      "foiz",
+      "proporsiya",
+      "chegirma"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 3,
+    "lastUsedAt": "2026-12-04T05:53:08.133Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.733Z",
+    "updatedAt": "2026-12-03T13:25:27.733Z"
+  },
+  {
+    "id": "seed-pct-3",
+    "title": "Foiz masalasi #3: 160 ning 20% i",
+    "category": "QA",
+    "grade": 6,
+    "topic": "Foizlar",
+    "content": "Formula: $$\\text{Qiymat} = \\frac{160 \\times 20}{100} = 32$$. Agar bu chegirma bo‘lsa, yakuniy narx = 128.",
+    "questionVariants": [
+      "160 ning 20 foizi nechchi?",
+      "160 sonidan 20% toping"
+    ],
+    "correctAnswer": "32",
+    "images": [],
+    "tags": [
+      "foiz",
+      "proporsiya",
+      "chegirma"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.733Z",
+    "updatedAt": "2026-12-03T13:25:27.733Z"
+  },
+  {
+    "id": "seed-pct-2",
+    "title": "Foiz masalasi #2: 140 ning 15% i",
+    "category": "QA",
+    "grade": 6,
+    "topic": "Foizlar",
+    "content": "Formula: $$\\text{Qiymat} = \\frac{140 \\times 15}{100} = 21$$. Agar bu chegirma bo‘lsa, yakuniy narx = 119.",
+    "questionVariants": [
+      "140 ning 15 foizi nechchi?",
+      "140 sonidan 15% toping"
+    ],
+    "correctAnswer": "21",
+    "images": [],
+    "tags": [
+      "foiz",
+      "proporsiya",
+      "chegirma"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.733Z",
+    "updatedAt": "2026-12-03T13:25:27.733Z"
+  },
+  {
+    "id": "seed-pct-1",
+    "title": "Foiz masalasi #1: 120 ning 10% i",
+    "category": "QA",
+    "grade": 6,
+    "topic": "Foizlar",
+    "content": "Formula: $$\\text{Qiymat} = \\frac{120 \\times 10}{100} = 12$$. Agar bu chegirma bo‘lsa, yakuniy narx = 108.",
+    "questionVariants": [
+      "120 ning 10 foizi nechchi?",
+      "120 sonidan 10% toping"
+    ],
+    "correctAnswer": "12",
+    "images": [],
+    "tags": [
+      "foiz",
+      "proporsiya",
+      "chegirma"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.732Z",
+    "updatedAt": "2026-12-03T13:25:27.732Z"
+  },
+  {
+    "id": "seed-frac-30",
+    "title": "Kasrlar mashqi #30: 1/2 + 1/3",
+    "category": "SOLUTION",
+    "grade": 5,
+    "topic": "Kasrlar",
+    "content": "1-qadam: Umumiy maxraj = 2 × 3 = 6.\n2-qadam: Suratlarni mos ko‘paytiramiz: $$\\frac{3}{6} + \\frac{2}{6}$$.\n3-qadam: Natija = $$\\frac{5}{6}$$.",
+    "questionVariants": [
+      "1/2 + 1/3 nechchi?",
+      "1/2 ga 1/3 ni qo‘shing"
+    ],
+    "correctAnswer": "5/6",
+    "images": [],
+    "tags": [
+      "kasr",
+      "umumiy maxraj",
+      "qo‘shish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.732Z",
+    "updatedAt": "2026-12-03T13:25:27.732Z"
+  },
+  {
+    "id": "seed-frac-29",
+    "title": "Kasrlar mashqi #29: 1/6 + 1/7",
+    "category": "SOLUTION",
+    "grade": 5,
+    "topic": "Kasrlar",
+    "content": "1-qadam: Umumiy maxraj = 6 × 7 = 42.\n2-qadam: Suratlarni mos ko‘paytiramiz: $$\\frac{7}{42} + \\frac{6}{42}$$.\n3-qadam: Natija = $$\\frac{13}{42}$$.",
+    "questionVariants": [
+      "1/6 + 1/7 nechchi?",
+      "1/6 ga 1/7 ni qo‘shing"
+    ],
+    "correctAnswer": "13/42",
+    "images": [],
+    "tags": [
+      "kasr",
+      "umumiy maxraj",
+      "qo‘shish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.732Z",
+    "updatedAt": "2026-12-03T13:25:27.732Z"
+  },
+  {
+    "id": "seed-frac-28",
+    "title": "Kasrlar mashqi #28: 1/5 + 1/6",
+    "category": "SOLUTION",
+    "grade": 5,
+    "topic": "Kasrlar",
+    "content": "1-qadam: Umumiy maxraj = 5 × 6 = 30.\n2-qadam: Suratlarni mos ko‘paytiramiz: $$\\frac{6}{30} + \\frac{5}{30}$$.\n3-qadam: Natija = $$\\frac{11}{30}$$.",
+    "questionVariants": [
+      "1/5 + 1/6 nechchi?",
+      "1/5 ga 1/6 ni qo‘shing"
+    ],
+    "correctAnswer": "11/30",
+    "images": [],
+    "tags": [
+      "kasr",
+      "umumiy maxraj",
+      "qo‘shish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.732Z",
+    "updatedAt": "2026-12-03T13:25:27.732Z"
+  },
+  {
+    "id": "seed-frac-27",
+    "title": "Kasrlar mashqi #27: 1/4 + 1/5",
+    "category": "SOLUTION",
+    "grade": 5,
+    "topic": "Kasrlar",
+    "content": "1-qadam: Umumiy maxraj = 4 × 5 = 20.\n2-qadam: Suratlarni mos ko‘paytiramiz: $$\\frac{5}{20} + \\frac{4}{20}$$.\n3-qadam: Natija = $$\\frac{9}{20}$$.",
+    "questionVariants": [
+      "1/4 + 1/5 nechchi?",
+      "1/4 ga 1/5 ni qo‘shing"
+    ],
+    "correctAnswer": "9/20",
+    "images": [],
+    "tags": [
+      "kasr",
+      "umumiy maxraj",
+      "qo‘shish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.731Z",
+    "updatedAt": "2026-12-03T13:25:27.731Z"
+  },
+  {
+    "id": "seed-frac-26",
+    "title": "Kasrlar mashqi #26: 1/3 + 1/4",
+    "category": "SOLUTION",
+    "grade": 5,
+    "topic": "Kasrlar",
+    "content": "1-qadam: Umumiy maxraj = 3 × 4 = 12.\n2-qadam: Suratlarni mos ko‘paytiramiz: $$\\frac{4}{12} + \\frac{3}{12}$$.\n3-qadam: Natija = $$\\frac{7}{12}$$.",
+    "questionVariants": [
+      "1/3 + 1/4 nechchi?",
+      "1/3 ga 1/4 ni qo‘shing"
+    ],
+    "correctAnswer": "7/12",
+    "images": [],
+    "tags": [
+      "kasr",
+      "umumiy maxraj",
+      "qo‘shish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 3,
+    "lastUsedAt": "2026-12-04T05:53:08.066Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.731Z",
+    "updatedAt": "2026-12-03T13:25:27.731Z"
+  },
+  {
+    "id": "seed-frac-25",
+    "title": "Kasrlar mashqi #25: 1/2 + 1/3",
+    "category": "SOLUTION",
+    "grade": 5,
+    "topic": "Kasrlar",
+    "content": "1-qadam: Umumiy maxraj = 2 × 3 = 6.\n2-qadam: Suratlarni mos ko‘paytiramiz: $$\\frac{3}{6} + \\frac{2}{6}$$.\n3-qadam: Natija = $$\\frac{5}{6}$$.",
+    "questionVariants": [
+      "1/2 + 1/3 nechchi?",
+      "1/2 ga 1/3 ni qo‘shing"
+    ],
+    "correctAnswer": "5/6",
+    "images": [],
+    "tags": [
+      "kasr",
+      "umumiy maxraj",
+      "qo‘shish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 4,
+    "lastUsedAt": "2026-12-04T05:53:13.356Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.731Z",
+    "updatedAt": "2026-12-03T13:25:27.731Z"
+  },
+  {
+    "id": "seed-frac-24",
+    "title": "Kasrlar mashqi #24: 1/6 + 1/7",
+    "category": "SOLUTION",
+    "grade": 5,
+    "topic": "Kasrlar",
+    "content": "1-qadam: Umumiy maxraj = 6 × 7 = 42.\n2-qadam: Suratlarni mos ko‘paytiramiz: $$\\frac{7}{42} + \\frac{6}{42}$$.\n3-qadam: Natija = $$\\frac{13}{42}$$.",
+    "questionVariants": [
+      "1/6 + 1/7 nechchi?",
+      "1/6 ga 1/7 ni qo‘shing"
+    ],
+    "correctAnswer": "13/42",
+    "images": [],
+    "tags": [
+      "kasr",
+      "umumiy maxraj",
+      "qo‘shish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.731Z",
+    "updatedAt": "2026-12-03T13:25:27.731Z"
+  },
+  {
+    "id": "seed-frac-23",
+    "title": "Kasrlar mashqi #23: 1/5 + 1/6",
+    "category": "SOLUTION",
+    "grade": 5,
+    "topic": "Kasrlar",
+    "content": "1-qadam: Umumiy maxraj = 5 × 6 = 30.\n2-qadam: Suratlarni mos ko‘paytiramiz: $$\\frac{6}{30} + \\frac{5}{30}$$.\n3-qadam: Natija = $$\\frac{11}{30}$$.",
+    "questionVariants": [
+      "1/5 + 1/6 nechchi?",
+      "1/5 ga 1/6 ni qo‘shing"
+    ],
+    "correctAnswer": "11/30",
+    "images": [],
+    "tags": [
+      "kasr",
+      "umumiy maxraj",
+      "qo‘shish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.731Z",
+    "updatedAt": "2026-12-03T13:25:27.731Z"
+  },
+  {
+    "id": "seed-frac-22",
+    "title": "Kasrlar mashqi #22: 1/4 + 1/5",
+    "category": "SOLUTION",
+    "grade": 5,
+    "topic": "Kasrlar",
+    "content": "1-qadam: Umumiy maxraj = 4 × 5 = 20.\n2-qadam: Suratlarni mos ko‘paytiramiz: $$\\frac{5}{20} + \\frac{4}{20}$$.\n3-qadam: Natija = $$\\frac{9}{20}$$.",
+    "questionVariants": [
+      "1/4 + 1/5 nechchi?",
+      "1/4 ga 1/5 ni qo‘shing"
+    ],
+    "correctAnswer": "9/20",
+    "images": [],
+    "tags": [
+      "kasr",
+      "umumiy maxraj",
+      "qo‘shish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 1,
+    "lastUsedAt": "2026-12-03T14:05:52.469Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.730Z",
+    "updatedAt": "2026-12-03T13:25:27.730Z"
+  },
+  {
+    "id": "seed-frac-21",
+    "title": "Kasrlar mashqi #21: 1/3 + 1/4",
+    "category": "SOLUTION",
+    "grade": 5,
+    "topic": "Kasrlar",
+    "content": "1-qadam: Umumiy maxraj = 3 × 4 = 12.\n2-qadam: Suratlarni mos ko‘paytiramiz: $$\\frac{4}{12} + \\frac{3}{12}$$.\n3-qadam: Natija = $$\\frac{7}{12}$$.",
+    "questionVariants": [
+      "1/3 + 1/4 nechchi?",
+      "1/3 ga 1/4 ni qo‘shing"
+    ],
+    "correctAnswer": "7/12",
+    "images": [],
+    "tags": [
+      "kasr",
+      "umumiy maxraj",
+      "qo‘shish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 4,
+    "lastUsedAt": "2026-12-04T05:53:08.066Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.730Z",
+    "updatedAt": "2026-12-03T13:25:27.730Z"
+  },
+  {
+    "id": "seed-frac-20",
+    "title": "Kasrlar mashqi #20: 1/2 + 1/3",
+    "category": "SOLUTION",
+    "grade": 5,
+    "topic": "Kasrlar",
+    "content": "1-qadam: Umumiy maxraj = 2 × 3 = 6.\n2-qadam: Suratlarni mos ko‘paytiramiz: $$\\frac{3}{6} + \\frac{2}{6}$$.\n3-qadam: Natija = $$\\frac{5}{6}$$.",
+    "questionVariants": [
+      "1/2 + 1/3 nechchi?",
+      "1/2 ga 1/3 ni qo‘shing"
+    ],
+    "correctAnswer": "5/6",
+    "images": [],
+    "tags": [
+      "kasr",
+      "umumiy maxraj",
+      "qo‘shish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.730Z",
+    "updatedAt": "2026-12-03T13:25:27.730Z"
+  },
+  {
+    "id": "seed-frac-19",
+    "title": "Kasrlar mashqi #19: 1/6 + 1/7",
+    "category": "SOLUTION",
+    "grade": 5,
+    "topic": "Kasrlar",
+    "content": "1-qadam: Umumiy maxraj = 6 × 7 = 42.\n2-qadam: Suratlarni mos ko‘paytiramiz: $$\\frac{7}{42} + \\frac{6}{42}$$.\n3-qadam: Natija = $$\\frac{13}{42}$$.",
+    "questionVariants": [
+      "1/6 + 1/7 nechchi?",
+      "1/6 ga 1/7 ni qo‘shing"
+    ],
+    "correctAnswer": "13/42",
+    "images": [],
+    "tags": [
+      "kasr",
+      "umumiy maxraj",
+      "qo‘shish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.730Z",
+    "updatedAt": "2026-12-03T13:25:27.730Z"
+  },
+  {
+    "id": "seed-frac-18",
+    "title": "Kasrlar mashqi #18: 1/5 + 1/6",
+    "category": "SOLUTION",
+    "grade": 5,
+    "topic": "Kasrlar",
+    "content": "1-qadam: Umumiy maxraj = 5 × 6 = 30.\n2-qadam: Suratlarni mos ko‘paytiramiz: $$\\frac{6}{30} + \\frac{5}{30}$$.\n3-qadam: Natija = $$\\frac{11}{30}$$.",
+    "questionVariants": [
+      "1/5 + 1/6 nechchi?",
+      "1/5 ga 1/6 ni qo‘shing"
+    ],
+    "correctAnswer": "11/30",
+    "images": [],
+    "tags": [
+      "kasr",
+      "umumiy maxraj",
+      "qo‘shish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.730Z",
+    "updatedAt": "2026-12-03T13:25:27.730Z"
+  },
+  {
+    "id": "seed-frac-17",
+    "title": "Kasrlar mashqi #17: 1/4 + 1/5",
+    "category": "SOLUTION",
+    "grade": 5,
+    "topic": "Kasrlar",
+    "content": "1-qadam: Umumiy maxraj = 4 × 5 = 20.\n2-qadam: Suratlarni mos ko‘paytiramiz: $$\\frac{5}{20} + \\frac{4}{20}$$.\n3-qadam: Natija = $$\\frac{9}{20}$$.",
+    "questionVariants": [
+      "1/4 + 1/5 nechchi?",
+      "1/4 ga 1/5 ni qo‘shing"
+    ],
+    "correctAnswer": "9/20",
+    "images": [],
+    "tags": [
+      "kasr",
+      "umumiy maxraj",
+      "qo‘shish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.729Z",
+    "updatedAt": "2026-12-03T13:25:27.729Z"
+  },
+  {
+    "id": "seed-frac-16",
+    "title": "Kasrlar mashqi #16: 1/3 + 1/4",
+    "category": "SOLUTION",
+    "grade": 5,
+    "topic": "Kasrlar",
+    "content": "1-qadam: Umumiy maxraj = 3 × 4 = 12.\n2-qadam: Suratlarni mos ko‘paytiramiz: $$\\frac{4}{12} + \\frac{3}{12}$$.\n3-qadam: Natija = $$\\frac{7}{12}$$.",
+    "questionVariants": [
+      "1/3 + 1/4 nechchi?",
+      "1/3 ga 1/4 ni qo‘shing"
+    ],
+    "correctAnswer": "7/12",
+    "images": [],
+    "tags": [
+      "kasr",
+      "umumiy maxraj",
+      "qo‘shish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.729Z",
+    "updatedAt": "2026-12-03T13:25:27.729Z"
+  },
+  {
+    "id": "seed-frac-15",
+    "title": "Kasrlar mashqi #15: 1/2 + 1/3",
+    "category": "SOLUTION",
+    "grade": 5,
+    "topic": "Kasrlar",
+    "content": "1-qadam: Umumiy maxraj = 2 × 3 = 6.\n2-qadam: Suratlarni mos ko‘paytiramiz: $$\\frac{3}{6} + \\frac{2}{6}$$.\n3-qadam: Natija = $$\\frac{5}{6}$$.",
+    "questionVariants": [
+      "1/2 + 1/3 nechchi?",
+      "1/2 ga 1/3 ni qo‘shing"
+    ],
+    "correctAnswer": "5/6",
+    "images": [],
+    "tags": [
+      "kasr",
+      "umumiy maxraj",
+      "qo‘shish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.729Z",
+    "updatedAt": "2026-12-03T13:25:27.729Z"
+  },
+  {
+    "id": "seed-frac-14",
+    "title": "Kasrlar mashqi #14: 1/6 + 1/7",
+    "category": "SOLUTION",
+    "grade": 5,
+    "topic": "Kasrlar",
+    "content": "1-qadam: Umumiy maxraj = 6 × 7 = 42.\n2-qadam: Suratlarni mos ko‘paytiramiz: $$\\frac{7}{42} + \\frac{6}{42}$$.\n3-qadam: Natija = $$\\frac{13}{42}$$.",
+    "questionVariants": [
+      "1/6 + 1/7 nechchi?",
+      "1/6 ga 1/7 ni qo‘shing"
+    ],
+    "correctAnswer": "13/42",
+    "images": [],
+    "tags": [
+      "kasr",
+      "umumiy maxraj",
+      "qo‘shish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.729Z",
+    "updatedAt": "2026-12-03T13:25:27.729Z"
+  },
+  {
+    "id": "seed-frac-13",
+    "title": "Kasrlar mashqi #13: 1/5 + 1/6",
+    "category": "SOLUTION",
+    "grade": 5,
+    "topic": "Kasrlar",
+    "content": "1-qadam: Umumiy maxraj = 5 × 6 = 30.\n2-qadam: Suratlarni mos ko‘paytiramiz: $$\\frac{6}{30} + \\frac{5}{30}$$.\n3-qadam: Natija = $$\\frac{11}{30}$$.",
+    "questionVariants": [
+      "1/5 + 1/6 nechchi?",
+      "1/5 ga 1/6 ni qo‘shing"
+    ],
+    "correctAnswer": "11/30",
+    "images": [],
+    "tags": [
+      "kasr",
+      "umumiy maxraj",
+      "qo‘shish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.729Z",
+    "updatedAt": "2026-12-03T13:25:27.729Z"
+  },
+  {
+    "id": "seed-frac-12",
+    "title": "Kasrlar mashqi #12: 1/4 + 1/5",
+    "category": "SOLUTION",
+    "grade": 5,
+    "topic": "Kasrlar",
+    "content": "1-qadam: Umumiy maxraj = 4 × 5 = 20.\n2-qadam: Suratlarni mos ko‘paytiramiz: $$\\frac{5}{20} + \\frac{4}{20}$$.\n3-qadam: Natija = $$\\frac{9}{20}$$.",
+    "questionVariants": [
+      "1/4 + 1/5 nechchi?",
+      "1/4 ga 1/5 ni qo‘shing"
+    ],
+    "correctAnswer": "9/20",
+    "images": [],
+    "tags": [
+      "kasr",
+      "umumiy maxraj",
+      "qo‘shish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.728Z",
+    "updatedAt": "2026-12-03T13:25:27.728Z"
+  },
+  {
+    "id": "seed-frac-11",
+    "title": "Kasrlar mashqi #11: 1/3 + 1/4",
+    "category": "SOLUTION",
+    "grade": 5,
+    "topic": "Kasrlar",
+    "content": "1-qadam: Umumiy maxraj = 3 × 4 = 12.\n2-qadam: Suratlarni mos ko‘paytiramiz: $$\\frac{4}{12} + \\frac{3}{12}$$.\n3-qadam: Natija = $$\\frac{7}{12}$$.",
+    "questionVariants": [
+      "1/3 + 1/4 nechchi?",
+      "1/3 ga 1/4 ni qo‘shing"
+    ],
+    "correctAnswer": "7/12",
+    "images": [],
+    "tags": [
+      "kasr",
+      "umumiy maxraj",
+      "qo‘shish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.728Z",
+    "updatedAt": "2026-12-03T13:25:27.728Z"
+  },
+  {
+    "id": "seed-frac-10",
+    "title": "Kasrlar mashqi #10: 1/2 + 1/3",
+    "category": "SOLUTION",
+    "grade": 5,
+    "topic": "Kasrlar",
+    "content": "1-qadam: Umumiy maxraj = 2 × 3 = 6.\n2-qadam: Suratlarni mos ko‘paytiramiz: $$\\frac{3}{6} + \\frac{2}{6}$$.\n3-qadam: Natija = $$\\frac{5}{6}$$.",
+    "questionVariants": [
+      "1/2 + 1/3 nechchi?",
+      "1/2 ga 1/3 ni qo‘shing"
+    ],
+    "correctAnswer": "5/6",
+    "images": [],
+    "tags": [
+      "kasr",
+      "umumiy maxraj",
+      "qo‘shish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 4,
+    "lastUsedAt": "2026-12-04T05:53:13.361Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.728Z",
+    "updatedAt": "2026-12-03T13:25:27.728Z"
+  },
+  {
+    "id": "seed-frac-9",
+    "title": "Kasrlar mashqi #9: 1/6 + 1/7",
+    "category": "SOLUTION",
+    "grade": 5,
+    "topic": "Kasrlar",
+    "content": "1-qadam: Umumiy maxraj = 6 × 7 = 42.\n2-qadam: Suratlarni mos ko‘paytiramiz: $$\\frac{7}{42} + \\frac{6}{42}$$.\n3-qadam: Natija = $$\\frac{13}{42}$$.",
+    "questionVariants": [
+      "1/6 + 1/7 nechchi?",
+      "1/6 ga 1/7 ni qo‘shing"
+    ],
+    "correctAnswer": "13/42",
+    "images": [],
+    "tags": [
+      "kasr",
+      "umumiy maxraj",
+      "qo‘shish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.728Z",
+    "updatedAt": "2026-12-03T13:25:27.728Z"
+  },
+  {
+    "id": "seed-frac-8",
+    "title": "Kasrlar mashqi #8: 1/5 + 1/6",
+    "category": "SOLUTION",
+    "grade": 5,
+    "topic": "Kasrlar",
+    "content": "1-qadam: Umumiy maxraj = 5 × 6 = 30.\n2-qadam: Suratlarni mos ko‘paytiramiz: $$\\frac{6}{30} + \\frac{5}{30}$$.\n3-qadam: Natija = $$\\frac{11}{30}$$.",
+    "questionVariants": [
+      "1/5 + 1/6 nechchi?",
+      "1/5 ga 1/6 ni qo‘shing"
+    ],
+    "correctAnswer": "11/30",
+    "images": [],
+    "tags": [
+      "kasr",
+      "umumiy maxraj",
+      "qo‘shish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.728Z",
+    "updatedAt": "2026-12-03T13:25:27.728Z"
+  },
+  {
+    "id": "seed-frac-7",
+    "title": "Kasrlar mashqi #7: 1/4 + 1/5",
+    "category": "SOLUTION",
+    "grade": 5,
+    "topic": "Kasrlar",
+    "content": "1-qadam: Umumiy maxraj = 4 × 5 = 20.\n2-qadam: Suratlarni mos ko‘paytiramiz: $$\\frac{5}{20} + \\frac{4}{20}$$.\n3-qadam: Natija = $$\\frac{9}{20}$$.",
+    "questionVariants": [
+      "1/4 + 1/5 nechchi?",
+      "1/4 ga 1/5 ni qo‘shing"
+    ],
+    "correctAnswer": "9/20",
+    "images": [],
+    "tags": [
+      "kasr",
+      "umumiy maxraj",
+      "qo‘shish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.727Z",
+    "updatedAt": "2026-12-03T13:25:27.727Z"
+  },
+  {
+    "id": "seed-frac-6",
+    "title": "Kasrlar mashqi #6: 1/3 + 1/4",
+    "category": "SOLUTION",
+    "grade": 5,
+    "topic": "Kasrlar",
+    "content": "1-qadam: Umumiy maxraj = 3 × 4 = 12.\n2-qadam: Suratlarni mos ko‘paytiramiz: $$\\frac{4}{12} + \\frac{3}{12}$$.\n3-qadam: Natija = $$\\frac{7}{12}$$.",
+    "questionVariants": [
+      "1/3 + 1/4 nechchi?",
+      "1/3 ga 1/4 ni qo‘shing"
+    ],
+    "correctAnswer": "7/12",
+    "images": [],
+    "tags": [
+      "kasr",
+      "umumiy maxraj",
+      "qo‘shish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 3,
+    "lastUsedAt": "2026-12-04T05:53:08.066Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.727Z",
+    "updatedAt": "2026-12-03T13:25:27.727Z"
+  },
+  {
+    "id": "seed-frac-5",
+    "title": "Kasrlar mashqi #5: 1/2 + 1/3",
+    "category": "SOLUTION",
+    "grade": 5,
+    "topic": "Kasrlar",
+    "content": "1-qadam: Umumiy maxraj = 2 × 3 = 6.\n2-qadam: Suratlarni mos ko‘paytiramiz: $$\\frac{3}{6} + \\frac{2}{6}$$.\n3-qadam: Natija = $$\\frac{5}{6}$$.",
+    "questionVariants": [
+      "1/2 + 1/3 nechchi?",
+      "1/2 ga 1/3 ni qo‘shing"
+    ],
+    "correctAnswer": "5/6",
+    "images": [],
+    "tags": [
+      "kasr",
+      "umumiy maxraj",
+      "qo‘shish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.727Z",
+    "updatedAt": "2026-12-03T13:25:27.727Z"
+  },
+  {
+    "id": "seed-frac-4",
+    "title": "Kasrlar mashqi #4: 1/6 + 1/7",
+    "category": "SOLUTION",
+    "grade": 5,
+    "topic": "Kasrlar",
+    "content": "1-qadam: Umumiy maxraj = 6 × 7 = 42.\n2-qadam: Suratlarni mos ko‘paytiramiz: $$\\frac{7}{42} + \\frac{6}{42}$$.\n3-qadam: Natija = $$\\frac{13}{42}$$.",
+    "questionVariants": [
+      "1/6 + 1/7 nechchi?",
+      "1/6 ga 1/7 ni qo‘shing"
+    ],
+    "correctAnswer": "13/42",
+    "images": [],
+    "tags": [
+      "kasr",
+      "umumiy maxraj",
+      "qo‘shish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.727Z",
+    "updatedAt": "2026-12-03T13:25:27.727Z"
+  },
+  {
+    "id": "seed-frac-3",
+    "title": "Kasrlar mashqi #3: 1/5 + 1/6",
+    "category": "SOLUTION",
+    "grade": 5,
+    "topic": "Kasrlar",
+    "content": "1-qadam: Umumiy maxraj = 5 × 6 = 30.\n2-qadam: Suratlarni mos ko‘paytiramiz: $$\\frac{6}{30} + \\frac{5}{30}$$.\n3-qadam: Natija = $$\\frac{11}{30}$$.",
+    "questionVariants": [
+      "1/5 + 1/6 nechchi?",
+      "1/5 ga 1/6 ni qo‘shing"
+    ],
+    "correctAnswer": "11/30",
+    "images": [],
+    "tags": [
+      "kasr",
+      "umumiy maxraj",
+      "qo‘shish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.727Z",
+    "updatedAt": "2026-12-03T13:25:27.727Z"
+  },
+  {
+    "id": "seed-frac-2",
+    "title": "Kasrlar mashqi #2: 1/4 + 1/5",
+    "category": "SOLUTION",
+    "grade": 5,
+    "topic": "Kasrlar",
+    "content": "1-qadam: Umumiy maxraj = 4 × 5 = 20.\n2-qadam: Suratlarni mos ko‘paytiramiz: $$\\frac{5}{20} + \\frac{4}{20}$$.\n3-qadam: Natija = $$\\frac{9}{20}$$.",
+    "questionVariants": [
+      "1/4 + 1/5 nechchi?",
+      "1/4 ga 1/5 ni qo‘shing"
+    ],
+    "correctAnswer": "9/20",
+    "images": [],
+    "tags": [
+      "kasr",
+      "umumiy maxraj",
+      "qo‘shish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.726Z",
+    "updatedAt": "2026-12-03T13:25:27.726Z"
+  },
+  {
+    "id": "seed-frac-1",
+    "title": "Kasrlar mashqi #1: 1/3 + 1/4",
+    "category": "SOLUTION",
+    "grade": 5,
+    "topic": "Kasrlar",
+    "content": "1-qadam: Umumiy maxraj = 3 × 4 = 12.\n2-qadam: Suratlarni mos ko‘paytiramiz: $$\\frac{4}{12} + \\frac{3}{12}$$.\n3-qadam: Natija = $$\\frac{7}{12}$$.",
+    "questionVariants": [
+      "1/3 + 1/4 nechchi?",
+      "1/3 ga 1/4 ni qo‘shing"
+    ],
+    "correctAnswer": "7/12",
+    "images": [],
+    "tags": [
+      "kasr",
+      "umumiy maxraj",
+      "qo‘shish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 3,
+    "lastUsedAt": "2026-12-04T05:53:08.066Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.726Z",
+    "updatedAt": "2026-12-03T13:25:27.726Z"
+  },
+  {
+    "id": "seed-arith-35",
+    "title": "Arifmetik hisob #35: 117 × 12 va bo‘lish",
+    "category": "QA",
+    "grade": 5,
+    "topic": "Arifmetika",
+    "content": "1-qadam: 117 ni o‘nlik va birliklarga ajratamiz: 110 + 7.\n2-qadam: 110 × 12 = 1320, 7 × 12 = 84.\n3-qadam: Yig‘indi = 1404. Tekshirish: 1404 ÷ 12 = 117.",
+    "questionVariants": [
+      "117 × 12 nechchi bo‘ladi?",
+      "117 ni 12 ga ko‘paytiring"
+    ],
+    "correctAnswer": "1404",
+    "images": [],
+    "tags": [
+      "arifmetika",
+      "ko‘paytirish",
+      "bo‘lish",
+      "hisoblash"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.726Z",
+    "updatedAt": "2026-12-03T13:25:27.726Z"
+  },
+  {
+    "id": "seed-arith-34",
+    "title": "Arifmetik hisob #34: 114 × 11 va bo‘lish",
+    "category": "QA",
+    "grade": 4,
+    "topic": "Arifmetika",
+    "content": "1-qadam: 114 ni o‘nlik va birliklarga ajratamiz: 110 + 4.\n2-qadam: 110 × 11 = 1210, 4 × 11 = 44.\n3-qadam: Yig‘indi = 1254. Tekshirish: 1254 ÷ 11 = 114.",
+    "questionVariants": [
+      "114 × 11 nechchi bo‘ladi?",
+      "114 ni 11 ga ko‘paytiring"
+    ],
+    "correctAnswer": "1254",
+    "images": [],
+    "tags": [
+      "arifmetika",
+      "ko‘paytirish",
+      "bo‘lish",
+      "hisoblash"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.726Z",
+    "updatedAt": "2026-12-03T13:25:27.726Z"
+  },
+  {
+    "id": "seed-arith-33",
+    "title": "Arifmetik hisob #33: 111 × 10 va bo‘lish",
+    "category": "QA",
+    "grade": 3,
+    "topic": "Arifmetika",
+    "content": "1-qadam: 111 ni o‘nlik va birliklarga ajratamiz: 110 + 1.\n2-qadam: 110 × 10 = 1100, 1 × 10 = 10.\n3-qadam: Yig‘indi = 1110. Tekshirish: 1110 ÷ 10 = 111.",
+    "questionVariants": [
+      "111 × 10 nechchi bo‘ladi?",
+      "111 ni 10 ga ko‘paytiring"
+    ],
+    "correctAnswer": "1110",
+    "images": [],
+    "tags": [
+      "arifmetika",
+      "ko‘paytirish",
+      "bo‘lish",
+      "hisoblash"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.726Z",
+    "updatedAt": "2026-12-03T13:25:27.726Z"
+  },
+  {
+    "id": "seed-arith-32",
+    "title": "Arifmetik hisob #32: 108 × 9 va bo‘lish",
+    "category": "QA",
+    "grade": 2,
+    "topic": "Arifmetika",
+    "content": "1-qadam: 108 ni o‘nlik va birliklarga ajratamiz: 100 + 8.\n2-qadam: 100 × 9 = 900, 8 × 9 = 72.\n3-qadam: Yig‘indi = 972. Tekshirish: 972 ÷ 9 = 108.",
+    "questionVariants": [
+      "108 × 9 nechchi bo‘ladi?",
+      "108 ni 9 ga ko‘paytiring"
+    ],
+    "correctAnswer": "972",
+    "images": [],
+    "tags": [
+      "arifmetika",
+      "ko‘paytirish",
+      "bo‘lish",
+      "hisoblash"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.725Z",
+    "updatedAt": "2026-12-03T13:25:27.725Z"
+  },
+  {
+    "id": "seed-arith-31",
+    "title": "Arifmetik hisob #31: 105 × 8 va bo‘lish",
+    "category": "QA",
+    "grade": 5,
+    "topic": "Arifmetika",
+    "content": "1-qadam: 105 ni o‘nlik va birliklarga ajratamiz: 100 + 5.\n2-qadam: 100 × 8 = 800, 5 × 8 = 40.\n3-qadam: Yig‘indi = 840. Tekshirish: 840 ÷ 8 = 105.",
+    "questionVariants": [
+      "105 × 8 nechchi bo‘ladi?",
+      "105 ni 8 ga ko‘paytiring"
+    ],
+    "correctAnswer": "840",
+    "images": [],
+    "tags": [
+      "arifmetika",
+      "ko‘paytirish",
+      "bo‘lish",
+      "hisoblash"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.725Z",
+    "updatedAt": "2026-12-03T13:25:27.725Z"
+  },
+  {
+    "id": "seed-arith-30",
+    "title": "Arifmetik hisob #30: 102 × 7 va bo‘lish",
+    "category": "QA",
+    "grade": 4,
+    "topic": "Arifmetika",
+    "content": "1-qadam: 102 ni o‘nlik va birliklarga ajratamiz: 100 + 2.\n2-qadam: 100 × 7 = 700, 2 × 7 = 14.\n3-qadam: Yig‘indi = 714. Tekshirish: 714 ÷ 7 = 102.",
+    "questionVariants": [
+      "102 × 7 nechchi bo‘ladi?",
+      "102 ni 7 ga ko‘paytiring"
+    ],
+    "correctAnswer": "714",
+    "images": [],
+    "tags": [
+      "arifmetika",
+      "ko‘paytirish",
+      "bo‘lish",
+      "hisoblash"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.725Z",
+    "updatedAt": "2026-12-03T13:25:27.725Z"
+  },
+  {
+    "id": "seed-arith-29",
+    "title": "Arifmetik hisob #29: 99 × 6 va bo‘lish",
+    "category": "QA",
+    "grade": 3,
+    "topic": "Arifmetika",
+    "content": "1-qadam: 99 ni o‘nlik va birliklarga ajratamiz: 90 + 9.\n2-qadam: 90 × 6 = 540, 9 × 6 = 54.\n3-qadam: Yig‘indi = 594. Tekshirish: 594 ÷ 6 = 99.",
+    "questionVariants": [
+      "99 × 6 nechchi bo‘ladi?",
+      "99 ni 6 ga ko‘paytiring"
+    ],
+    "correctAnswer": "594",
+    "images": [],
+    "tags": [
+      "arifmetika",
+      "ko‘paytirish",
+      "bo‘lish",
+      "hisoblash"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.725Z",
+    "updatedAt": "2026-12-03T13:25:27.725Z"
+  },
+  {
+    "id": "seed-arith-28",
+    "title": "Arifmetik hisob #28: 96 × 5 va bo‘lish",
+    "category": "QA",
+    "grade": 2,
+    "topic": "Arifmetika",
+    "content": "1-qadam: 96 ni o‘nlik va birliklarga ajratamiz: 90 + 6.\n2-qadam: 90 × 5 = 450, 6 × 5 = 30.\n3-qadam: Yig‘indi = 480. Tekshirish: 480 ÷ 5 = 96.",
+    "questionVariants": [
+      "96 × 5 nechchi bo‘ladi?",
+      "96 ni 5 ga ko‘paytiring"
+    ],
+    "correctAnswer": "480",
+    "images": [],
+    "tags": [
+      "arifmetika",
+      "ko‘paytirish",
+      "bo‘lish",
+      "hisoblash"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.725Z",
+    "updatedAt": "2026-12-03T13:25:27.725Z"
+  },
+  {
+    "id": "seed-arith-27",
+    "title": "Arifmetik hisob #27: 93 × 4 va bo‘lish",
+    "category": "QA",
+    "grade": 5,
+    "topic": "Arifmetika",
+    "content": "1-qadam: 93 ni o‘nlik va birliklarga ajratamiz: 90 + 3.\n2-qadam: 90 × 4 = 360, 3 × 4 = 12.\n3-qadam: Yig‘indi = 372. Tekshirish: 372 ÷ 4 = 93.",
+    "questionVariants": [
+      "93 × 4 nechchi bo‘ladi?",
+      "93 ni 4 ga ko‘paytiring"
+    ],
+    "correctAnswer": "372",
+    "images": [],
+    "tags": [
+      "arifmetika",
+      "ko‘paytirish",
+      "bo‘lish",
+      "hisoblash"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.724Z",
+    "updatedAt": "2026-12-03T13:25:27.724Z"
+  },
+  {
+    "id": "seed-arith-26",
+    "title": "Arifmetik hisob #26: 90 × 12 va bo‘lish",
+    "category": "QA",
+    "grade": 4,
+    "topic": "Arifmetika",
+    "content": "1-qadam: 90 ni o‘nlik va birliklarga ajratamiz: 90 + 0.\n2-qadam: 90 × 12 = 1080, 0 × 12 = 0.\n3-qadam: Yig‘indi = 1080. Tekshirish: 1080 ÷ 12 = 90.",
+    "questionVariants": [
+      "90 × 12 nechchi bo‘ladi?",
+      "90 ni 12 ga ko‘paytiring"
+    ],
+    "correctAnswer": "1080",
+    "images": [],
+    "tags": [
+      "arifmetika",
+      "ko‘paytirish",
+      "bo‘lish",
+      "hisoblash"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.724Z",
+    "updatedAt": "2026-12-03T13:25:27.724Z"
+  },
+  {
+    "id": "seed-arith-25",
+    "title": "Arifmetik hisob #25: 87 × 11 va bo‘lish",
+    "category": "QA",
+    "grade": 3,
+    "topic": "Arifmetika",
+    "content": "1-qadam: 87 ni o‘nlik va birliklarga ajratamiz: 80 + 7.\n2-qadam: 80 × 11 = 880, 7 × 11 = 77.\n3-qadam: Yig‘indi = 957. Tekshirish: 957 ÷ 11 = 87.",
+    "questionVariants": [
+      "87 × 11 nechchi bo‘ladi?",
+      "87 ni 11 ga ko‘paytiring"
+    ],
+    "correctAnswer": "957",
+    "images": [],
+    "tags": [
+      "arifmetika",
+      "ko‘paytirish",
+      "bo‘lish",
+      "hisoblash"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.724Z",
+    "updatedAt": "2026-12-03T13:25:27.724Z"
+  },
+  {
+    "id": "seed-arith-24",
+    "title": "Arifmetik hisob #24: 84 × 10 va bo‘lish",
+    "category": "QA",
+    "grade": 2,
+    "topic": "Arifmetika",
+    "content": "1-qadam: 84 ni o‘nlik va birliklarga ajratamiz: 80 + 4.\n2-qadam: 80 × 10 = 800, 4 × 10 = 40.\n3-qadam: Yig‘indi = 840. Tekshirish: 840 ÷ 10 = 84.",
+    "questionVariants": [
+      "84 × 10 nechchi bo‘ladi?",
+      "84 ni 10 ga ko‘paytiring"
+    ],
+    "correctAnswer": "840",
+    "images": [],
+    "tags": [
+      "arifmetika",
+      "ko‘paytirish",
+      "bo‘lish",
+      "hisoblash"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.724Z",
+    "updatedAt": "2026-12-03T13:25:27.724Z"
+  },
+  {
+    "id": "seed-arith-23",
+    "title": "Arifmetik hisob #23: 81 × 9 va bo‘lish",
+    "category": "QA",
+    "grade": 5,
+    "topic": "Arifmetika",
+    "content": "1-qadam: 81 ni o‘nlik va birliklarga ajratamiz: 80 + 1.\n2-qadam: 80 × 9 = 720, 1 × 9 = 9.\n3-qadam: Yig‘indi = 729. Tekshirish: 729 ÷ 9 = 81.",
+    "questionVariants": [
+      "81 × 9 nechchi bo‘ladi?",
+      "81 ni 9 ga ko‘paytiring"
+    ],
+    "correctAnswer": "729",
+    "images": [],
+    "tags": [
+      "arifmetika",
+      "ko‘paytirish",
+      "bo‘lish",
+      "hisoblash"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.724Z",
+    "updatedAt": "2026-12-03T13:25:27.724Z"
+  },
+  {
+    "id": "seed-arith-22",
+    "title": "Arifmetik hisob #22: 78 × 8 va bo‘lish",
+    "category": "QA",
+    "grade": 4,
+    "topic": "Arifmetika",
+    "content": "1-qadam: 78 ni o‘nlik va birliklarga ajratamiz: 70 + 8.\n2-qadam: 70 × 8 = 560, 8 × 8 = 64.\n3-qadam: Yig‘indi = 624. Tekshirish: 624 ÷ 8 = 78.",
+    "questionVariants": [
+      "78 × 8 nechchi bo‘ladi?",
+      "78 ni 8 ga ko‘paytiring"
+    ],
+    "correctAnswer": "624",
+    "images": [],
+    "tags": [
+      "arifmetika",
+      "ko‘paytirish",
+      "bo‘lish",
+      "hisoblash"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 2,
+    "lastUsedAt": "2026-12-03T14:05:52.475Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.723Z",
+    "updatedAt": "2026-12-03T13:25:27.723Z"
+  },
+  {
+    "id": "seed-arith-21",
+    "title": "Arifmetik hisob #21: 75 × 7 va bo‘lish",
+    "category": "QA",
+    "grade": 3,
+    "topic": "Arifmetika",
+    "content": "1-qadam: 75 ni o‘nlik va birliklarga ajratamiz: 70 + 5.\n2-qadam: 70 × 7 = 490, 5 × 7 = 35.\n3-qadam: Yig‘indi = 525. Tekshirish: 525 ÷ 7 = 75.",
+    "questionVariants": [
+      "75 × 7 nechchi bo‘ladi?",
+      "75 ni 7 ga ko‘paytiring"
+    ],
+    "correctAnswer": "525",
+    "images": [],
+    "tags": [
+      "arifmetika",
+      "ko‘paytirish",
+      "bo‘lish",
+      "hisoblash"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.723Z",
+    "updatedAt": "2026-12-03T13:25:27.723Z"
+  },
+  {
+    "id": "seed-arith-20",
+    "title": "Arifmetik hisob #20: 72 × 6 va bo‘lish",
+    "category": "QA",
+    "grade": 2,
+    "topic": "Arifmetika",
+    "content": "1-qadam: 72 ni o‘nlik va birliklarga ajratamiz: 70 + 2.\n2-qadam: 70 × 6 = 420, 2 × 6 = 12.\n3-qadam: Yig‘indi = 432. Tekshirish: 432 ÷ 6 = 72.",
+    "questionVariants": [
+      "72 × 6 nechchi bo‘ladi?",
+      "72 ni 6 ga ko‘paytiring"
+    ],
+    "correctAnswer": "432",
+    "images": [],
+    "tags": [
+      "arifmetika",
+      "ko‘paytirish",
+      "bo‘lish",
+      "hisoblash"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.723Z",
+    "updatedAt": "2026-12-03T13:25:27.723Z"
+  },
+  {
+    "id": "seed-arith-19",
+    "title": "Arifmetik hisob #19: 69 × 5 va bo‘lish",
+    "category": "QA",
+    "grade": 5,
+    "topic": "Arifmetika",
+    "content": "1-qadam: 69 ni o‘nlik va birliklarga ajratamiz: 60 + 9.\n2-qadam: 60 × 5 = 300, 9 × 5 = 45.\n3-qadam: Yig‘indi = 345. Tekshirish: 345 ÷ 5 = 69.",
+    "questionVariants": [
+      "69 × 5 nechchi bo‘ladi?",
+      "69 ni 5 ga ko‘paytiring"
+    ],
+    "correctAnswer": "345",
+    "images": [],
+    "tags": [
+      "arifmetika",
+      "ko‘paytirish",
+      "bo‘lish",
+      "hisoblash"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.722Z",
+    "updatedAt": "2026-12-03T13:25:27.722Z"
+  },
+  {
+    "id": "seed-arith-18",
+    "title": "Arifmetik hisob #18: 66 × 4 va bo‘lish",
+    "category": "QA",
+    "grade": 4,
+    "topic": "Arifmetika",
+    "content": "1-qadam: 66 ni o‘nlik va birliklarga ajratamiz: 60 + 6.\n2-qadam: 60 × 4 = 240, 6 × 4 = 24.\n3-qadam: Yig‘indi = 264. Tekshirish: 264 ÷ 4 = 66.",
+    "questionVariants": [
+      "66 × 4 nechchi bo‘ladi?",
+      "66 ni 4 ga ko‘paytiring"
+    ],
+    "correctAnswer": "264",
+    "images": [],
+    "tags": [
+      "arifmetika",
+      "ko‘paytirish",
+      "bo‘lish",
+      "hisoblash"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.722Z",
+    "updatedAt": "2026-12-03T13:25:27.722Z"
+  },
+  {
+    "id": "seed-arith-17",
+    "title": "Arifmetik hisob #17: 63 × 12 va bo‘lish",
+    "category": "QA",
+    "grade": 3,
+    "topic": "Arifmetika",
+    "content": "1-qadam: 63 ni o‘nlik va birliklarga ajratamiz: 60 + 3.\n2-qadam: 60 × 12 = 720, 3 × 12 = 36.\n3-qadam: Yig‘indi = 756. Tekshirish: 756 ÷ 12 = 63.",
+    "questionVariants": [
+      "63 × 12 nechchi bo‘ladi?",
+      "63 ni 12 ga ko‘paytiring"
+    ],
+    "correctAnswer": "756",
+    "images": [],
+    "tags": [
+      "arifmetika",
+      "ko‘paytirish",
+      "bo‘lish",
+      "hisoblash"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.722Z",
+    "updatedAt": "2026-12-03T13:25:27.722Z"
+  },
+  {
+    "id": "seed-arith-16",
+    "title": "Arifmetik hisob #16: 60 × 11 va bo‘lish",
+    "category": "QA",
+    "grade": 2,
+    "topic": "Arifmetika",
+    "content": "1-qadam: 60 ni o‘nlik va birliklarga ajratamiz: 60 + 0.\n2-qadam: 60 × 11 = 660, 0 × 11 = 0.\n3-qadam: Yig‘indi = 660. Tekshirish: 660 ÷ 11 = 60.",
+    "questionVariants": [
+      "60 × 11 nechchi bo‘ladi?",
+      "60 ni 11 ga ko‘paytiring"
+    ],
+    "correctAnswer": "660",
+    "images": [],
+    "tags": [
+      "arifmetika",
+      "ko‘paytirish",
+      "bo‘lish",
+      "hisoblash"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 1,
+    "lastUsedAt": "2026-12-03T13:25:27.787Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.722Z",
+    "updatedAt": "2026-12-03T13:25:27.722Z"
+  },
+  {
+    "id": "seed-arith-15",
+    "title": "Arifmetik hisob #15: 57 × 10 va bo‘lish",
+    "category": "QA",
+    "grade": 5,
+    "topic": "Arifmetika",
+    "content": "1-qadam: 57 ni o‘nlik va birliklarga ajratamiz: 50 + 7.\n2-qadam: 50 × 10 = 500, 7 × 10 = 70.\n3-qadam: Yig‘indi = 570. Tekshirish: 570 ÷ 10 = 57.",
+    "questionVariants": [
+      "57 × 10 nechchi bo‘ladi?",
+      "57 ni 10 ga ko‘paytiring"
+    ],
+    "correctAnswer": "570",
+    "images": [],
+    "tags": [
+      "arifmetika",
+      "ko‘paytirish",
+      "bo‘lish",
+      "hisoblash"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.722Z",
+    "updatedAt": "2026-12-03T13:25:27.722Z"
+  },
+  {
+    "id": "seed-arith-14",
+    "title": "Arifmetik hisob #14: 54 × 9 va bo‘lish",
+    "category": "QA",
+    "grade": 4,
+    "topic": "Arifmetika",
+    "content": "1-qadam: 54 ni o‘nlik va birliklarga ajratamiz: 50 + 4.\n2-qadam: 50 × 9 = 450, 4 × 9 = 36.\n3-qadam: Yig‘indi = 486. Tekshirish: 486 ÷ 9 = 54.",
+    "questionVariants": [
+      "54 × 9 nechchi bo‘ladi?",
+      "54 ni 9 ga ko‘paytiring"
+    ],
+    "correctAnswer": "486",
+    "images": [],
+    "tags": [
+      "arifmetika",
+      "ko‘paytirish",
+      "bo‘lish",
+      "hisoblash"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.721Z",
+    "updatedAt": "2026-12-03T13:25:27.721Z"
+  },
+  {
+    "id": "seed-arith-13",
+    "title": "Arifmetik hisob #13: 51 × 8 va bo‘lish",
+    "category": "QA",
+    "grade": 3,
+    "topic": "Arifmetika",
+    "content": "1-qadam: 51 ni o‘nlik va birliklarga ajratamiz: 50 + 1.\n2-qadam: 50 × 8 = 400, 1 × 8 = 8.\n3-qadam: Yig‘indi = 408. Tekshirish: 408 ÷ 8 = 51.",
+    "questionVariants": [
+      "51 × 8 nechchi bo‘ladi?",
+      "51 ni 8 ga ko‘paytiring"
+    ],
+    "correctAnswer": "408",
+    "images": [],
+    "tags": [
+      "arifmetika",
+      "ko‘paytirish",
+      "bo‘lish",
+      "hisoblash"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.721Z",
+    "updatedAt": "2026-12-03T13:25:27.721Z"
+  },
+  {
+    "id": "seed-arith-12",
+    "title": "Arifmetik hisob #12: 48 × 7 va bo‘lish",
+    "category": "QA",
+    "grade": 2,
+    "topic": "Arifmetika",
+    "content": "1-qadam: 48 ni o‘nlik va birliklarga ajratamiz: 40 + 8.\n2-qadam: 40 × 7 = 280, 8 × 7 = 56.\n3-qadam: Yig‘indi = 336. Tekshirish: 336 ÷ 7 = 48.",
+    "questionVariants": [
+      "48 × 7 nechchi bo‘ladi?",
+      "48 ni 7 ga ko‘paytiring"
+    ],
+    "correctAnswer": "336",
+    "images": [],
+    "tags": [
+      "arifmetika",
+      "ko‘paytirish",
+      "bo‘lish",
+      "hisoblash"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 3,
+    "lastUsedAt": "2026-12-04T05:53:08.066Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.721Z",
+    "updatedAt": "2026-12-03T13:25:27.721Z"
+  },
+  {
+    "id": "seed-arith-11",
+    "title": "Arifmetik hisob #11: 45 × 6 va bo‘lish",
+    "category": "QA",
+    "grade": 5,
+    "topic": "Arifmetika",
+    "content": "1-qadam: 45 ni o‘nlik va birliklarga ajratamiz: 40 + 5.\n2-qadam: 40 × 6 = 240, 5 × 6 = 30.\n3-qadam: Yig‘indi = 270. Tekshirish: 270 ÷ 6 = 45.",
+    "questionVariants": [
+      "45 × 6 nechchi bo‘ladi?",
+      "45 ni 6 ga ko‘paytiring"
+    ],
+    "correctAnswer": "270",
+    "images": [],
+    "tags": [
+      "arifmetika",
+      "ko‘paytirish",
+      "bo‘lish",
+      "hisoblash"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 3,
+    "lastUsedAt": "2026-12-04T05:53:08.073Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.721Z",
+    "updatedAt": "2026-12-03T13:25:27.721Z"
+  },
+  {
+    "id": "seed-arith-10",
+    "title": "Arifmetik hisob #10: 42 × 5 va bo‘lish",
+    "category": "QA",
+    "grade": 4,
+    "topic": "Arifmetika",
+    "content": "1-qadam: 42 ni o‘nlik va birliklarga ajratamiz: 40 + 2.\n2-qadam: 40 × 5 = 200, 2 × 5 = 10.\n3-qadam: Yig‘indi = 210. Tekshirish: 210 ÷ 5 = 42.",
+    "questionVariants": [
+      "42 × 5 nechchi bo‘ladi?",
+      "42 ni 5 ga ko‘paytiring"
+    ],
+    "correctAnswer": "210",
+    "images": [],
+    "tags": [
+      "arifmetika",
+      "ko‘paytirish",
+      "bo‘lish",
+      "hisoblash"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.721Z",
+    "updatedAt": "2026-12-03T13:25:27.721Z"
+  },
+  {
+    "id": "seed-arith-9",
+    "title": "Arifmetik hisob #9: 39 × 4 va bo‘lish",
+    "category": "QA",
+    "grade": 3,
+    "topic": "Arifmetika",
+    "content": "1-qadam: 39 ni o‘nlik va birliklarga ajratamiz: 30 + 9.\n2-qadam: 30 × 4 = 120, 9 × 4 = 36.\n3-qadam: Yig‘indi = 156. Tekshirish: 156 ÷ 4 = 39.",
+    "questionVariants": [
+      "39 × 4 nechchi bo‘ladi?",
+      "39 ni 4 ga ko‘paytiring"
+    ],
+    "correctAnswer": "156",
+    "images": [],
+    "tags": [
+      "arifmetika",
+      "ko‘paytirish",
+      "bo‘lish",
+      "hisoblash"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.721Z",
+    "updatedAt": "2026-12-03T13:25:27.721Z"
+  },
+  {
+    "id": "seed-arith-8",
+    "title": "Arifmetik hisob #8: 36 × 12 va bo‘lish",
+    "category": "QA",
+    "grade": 2,
+    "topic": "Arifmetika",
+    "content": "1-qadam: 36 ni o‘nlik va birliklarga ajratamiz: 30 + 6.\n2-qadam: 30 × 12 = 360, 6 × 12 = 72.\n3-qadam: Yig‘indi = 432. Tekshirish: 432 ÷ 12 = 36.",
+    "questionVariants": [
+      "36 × 12 nechchi bo‘ladi?",
+      "36 ni 12 ga ko‘paytiring"
+    ],
+    "correctAnswer": "432",
+    "images": [],
+    "tags": [
+      "arifmetika",
+      "ko‘paytirish",
+      "bo‘lish",
+      "hisoblash"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.720Z",
+    "updatedAt": "2026-12-03T13:25:27.720Z"
+  },
+  {
+    "id": "seed-arith-7",
+    "title": "Arifmetik hisob #7: 33 × 11 va bo‘lish",
+    "category": "QA",
+    "grade": 5,
+    "topic": "Arifmetika",
+    "content": "1-qadam: 33 ni o‘nlik va birliklarga ajratamiz: 30 + 3.\n2-qadam: 30 × 11 = 330, 3 × 11 = 33.\n3-qadam: Yig‘indi = 363. Tekshirish: 363 ÷ 11 = 33.",
+    "questionVariants": [
+      "33 × 11 nechchi bo‘ladi?",
+      "33 ni 11 ga ko‘paytiring"
+    ],
+    "correctAnswer": "363",
+    "images": [],
+    "tags": [
+      "arifmetika",
+      "ko‘paytirish",
+      "bo‘lish",
+      "hisoblash"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 5,
+    "lastUsedAt": "2026-12-04T05:53:14.707Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.720Z",
+    "updatedAt": "2026-12-03T13:25:27.720Z"
+  },
+  {
+    "id": "seed-arith-6",
+    "title": "Arifmetik hisob #6: 30 × 10 va bo‘lish",
+    "category": "QA",
+    "grade": 4,
+    "topic": "Arifmetika",
+    "content": "1-qadam: 30 ni o‘nlik va birliklarga ajratamiz: 30 + 0.\n2-qadam: 30 × 10 = 300, 0 × 10 = 0.\n3-qadam: Yig‘indi = 300. Tekshirish: 300 ÷ 10 = 30.",
+    "questionVariants": [
+      "30 × 10 nechchi bo‘ladi?",
+      "30 ni 10 ga ko‘paytiring"
+    ],
+    "correctAnswer": "300",
+    "images": [],
+    "tags": [
+      "arifmetika",
+      "ko‘paytirish",
+      "bo‘lish",
+      "hisoblash"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.720Z",
+    "updatedAt": "2026-12-03T13:25:27.720Z"
+  },
+  {
+    "id": "seed-arith-5",
+    "title": "Arifmetik hisob #5: 27 × 9 va bo‘lish",
+    "category": "QA",
+    "grade": 3,
+    "topic": "Arifmetika",
+    "content": "1-qadam: 27 ni o‘nlik va birliklarga ajratamiz: 20 + 7.\n2-qadam: 20 × 9 = 180, 7 × 9 = 63.\n3-qadam: Yig‘indi = 243. Tekshirish: 243 ÷ 9 = 27.",
+    "questionVariants": [
+      "27 × 9 nechchi bo‘ladi?",
+      "27 ni 9 ga ko‘paytiring"
+    ],
+    "correctAnswer": "243",
+    "images": [],
+    "tags": [
+      "arifmetika",
+      "ko‘paytirish",
+      "bo‘lish",
+      "hisoblash"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.720Z",
+    "updatedAt": "2026-12-03T13:25:27.720Z"
+  },
+  {
+    "id": "seed-arith-4",
+    "title": "Arifmetik hisob #4: 24 × 8 va bo‘lish",
+    "category": "QA",
+    "grade": 2,
+    "topic": "Arifmetika",
+    "content": "1-qadam: 24 ni o‘nlik va birliklarga ajratamiz: 20 + 4.\n2-qadam: 20 × 8 = 160, 4 × 8 = 32.\n3-qadam: Yig‘indi = 192. Tekshirish: 192 ÷ 8 = 24.",
+    "questionVariants": [
+      "24 × 8 nechchi bo‘ladi?",
+      "24 ni 8 ga ko‘paytiring"
+    ],
+    "correctAnswer": "192",
+    "images": [],
+    "tags": [
+      "arifmetika",
+      "ko‘paytirish",
+      "bo‘lish",
+      "hisoblash"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.720Z",
+    "updatedAt": "2026-12-03T13:25:27.720Z"
+  },
+  {
+    "id": "seed-arith-3",
+    "title": "Arifmetik hisob #3: 21 × 7 va bo‘lish",
+    "category": "QA",
+    "grade": 5,
+    "topic": "Arifmetika",
+    "content": "1-qadam: 21 ni o‘nlik va birliklarga ajratamiz: 20 + 1.\n2-qadam: 20 × 7 = 140, 1 × 7 = 7.\n3-qadam: Yig‘indi = 147. Tekshirish: 147 ÷ 7 = 21.",
+    "questionVariants": [
+      "21 × 7 nechchi bo‘ladi?",
+      "21 ni 7 ga ko‘paytiring"
+    ],
+    "correctAnswer": "147",
+    "images": [],
+    "tags": [
+      "arifmetika",
+      "ko‘paytirish",
+      "bo‘lish",
+      "hisoblash"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.720Z",
+    "updatedAt": "2026-12-03T13:25:27.720Z"
+  },
+  {
+    "id": "seed-arith-2",
+    "title": "Arifmetik hisob #2: 18 × 6 va bo‘lish",
+    "category": "QA",
+    "grade": 4,
+    "topic": "Arifmetika",
+    "content": "1-qadam: 18 ni o‘nlik va birliklarga ajratamiz: 10 + 8.\n2-qadam: 10 × 6 = 60, 8 × 6 = 48.\n3-qadam: Yig‘indi = 108. Tekshirish: 108 ÷ 6 = 18.",
+    "questionVariants": [
+      "18 × 6 nechchi bo‘ladi?",
+      "18 ni 6 ga ko‘paytiring"
+    ],
+    "correctAnswer": "108",
+    "images": [],
+    "tags": [
+      "arifmetika",
+      "ko‘paytirish",
+      "bo‘lish",
+      "hisoblash"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.719Z",
+    "updatedAt": "2026-12-03T13:25:27.719Z"
+  },
+  {
+    "id": "seed-arith-1",
+    "title": "Arifmetik hisob #1: 15 × 5 va bo‘lish",
+    "category": "QA",
+    "grade": 3,
+    "topic": "Arifmetika",
+    "content": "1-qadam: 15 ni o‘nlik va birliklarga ajratamiz: 10 + 5.\n2-qadam: 10 × 5 = 50, 5 × 5 = 25.\n3-qadam: Yig‘indi = 75. Tekshirish: 75 ÷ 5 = 15.",
+    "questionVariants": [
+      "15 × 5 nechchi bo‘ladi?",
+      "15 ni 5 ga ko‘paytiring"
+    ],
+    "correctAnswer": "75",
+    "images": [],
+    "tags": [
+      "arifmetika",
+      "ko‘paytirish",
+      "bo‘lish",
+      "hisoblash"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.719Z",
+    "updatedAt": "2026-12-03T13:25:27.719Z"
+  },
+  {
+    "id": "seed-rule-10",
+    "title": "Keng tarqalgan xato: (a + b)² ≠ a² + b²",
+    "category": "MISTAKE",
+    "grade": 7,
+    "topic": "Algebra",
+    "content": "O‘quvchilar ko‘pincha o‘rtadagi $$2ab$$ hadni unutishadi! Masalan: $$(3 + 4)^2 = 49$$, lekin $$3^2 + 4^2 = 25$$. To‘g‘ri shakl har doim $$2ab$$ ni o‘z ichiga oladi.",
+    "questionVariants": [
+      "Nima uchun (a+b)² = a² + b² xato?"
+    ],
+    "correctAnswer": "(a + b)² = a² + 2ab + b²",
+    "images": [],
+    "tags": [
+      "xato",
+      "kvadrat",
+      "ikkilangan ko‘paytma"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.719Z",
+    "updatedAt": "2026-12-03T13:25:27.719Z"
+  },
+  {
+    "id": "seed-rule-9",
+    "title": "Doira yuzi va aylana uzunligi",
+    "category": "FORMULA",
+    "grade": 6,
+    "topic": "Geometriya",
+    "content": "Radiusi $$r$$ bo‘lgan aylana uzunligi $$C = 2\\pi r = \\pi d$$, doira yuzi esa $$S = \\pi r^2$$ (bu yerda $$\\pi \\approx 3.14$$).",
+    "questionVariants": [
+      "Doira yuzi qanday topiladi?",
+      "Aylana uzunligi formulasi"
+    ],
+    "correctAnswer": "S = πr², C = 2πr",
+    "images": [],
+    "tags": [
+      "doira",
+      "aylana",
+      "radius",
+      "diametr",
+      "pi"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.719Z",
+    "updatedAt": "2026-12-03T13:25:27.719Z"
+  },
+  {
+    "id": "seed-rule-8",
+    "title": "Qisqa ko‘paytirish formulalari",
+    "category": "FORMULA",
+    "grade": 7,
+    "topic": "Algebra",
+    "content": "1) $$(a + b)^2 = a^2 + 2ab + b^2$$\n2) $$(a - b)^2 = a^2 - 2ab + b^2$$\n3) $$a^2 - b^2 = (a - b)(a + b)$$\n4) $$(a + b)^3 = a^3 + 3a^2b + 3ab^2 + b^3$$.",
+    "questionVariants": [
+      "Qisqa ko‘paytirish formulalarini yozing",
+      "(a+b)² nimaga teng?"
+    ],
+    "correctAnswer": "(a±b)² = a² ± 2ab + b²; a²-b² = (a-b)(a+b)",
+    "images": [],
+    "tags": [
+      "qisqa ko‘paytirish",
+      "kvadratlar ayirmasi",
+      "yig‘indi kvadrati"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.719Z",
+    "updatedAt": "2026-12-03T13:25:27.719Z"
+  },
+  {
+    "id": "seed-rule-7",
+    "title": "Mental arifmetika: 11 ga tez ko‘paytirish",
+    "category": "EXPLANATION",
+    "grade": 4,
+    "topic": "Mental arifmetika",
+    "content": "Ikki xonali $$\\overline{ab}$$ sonini 11 ga ko‘paytirish uchun a va b raqamlari yig‘indisini ularning o‘rtasiga yozing. Masalan: 43 × 11 -> 4 (4+3=7) 3 = 473. Agar yig‘indi ≥ 10 bo‘lsa, o‘nlik chap raqamga qo‘shiladi: 78 × 11 -> 7(15)8 -> 858.",
+    "questionVariants": [
+      "Ikki xonali sonni 11 ga qanday tez ko‘paytiramiz?"
+    ],
+    "correctAnswer": "Raqamlar yig‘indisini o‘rtaga yozish",
+    "images": [],
+    "tags": [
+      "mental",
+      "tez hisoblash",
+      "11 ga ko‘paytirish"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 4,
+    "lastUsedAt": "2026-12-04T05:53:13.361Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.718Z",
+    "updatedAt": "2026-12-03T13:25:27.718Z"
+  },
+  {
+    "id": "seed-rule-6",
+    "title": "Chiziqli funksiya va qiyalik (SAT Slope)",
+    "category": "FORMULA",
+    "grade": 9,
+    "topic": "SAT mavzulari",
+    "content": "$$y = mx + b$$ ko‘rinishidagi to‘g‘ri chiziqda $$m$$ — qiyalik (slope), $$b$$ — Oy o‘qi bilan kesishish nuqtasi. Ikki nuqta orqali qiyalik: $$m = \\frac{y_2 - y_1}{x_2 - x_1}$$. Parallel chiziqlarda $$m_1 = m_2$$, perpendikulyarda $$m_1 \\cdot m_2 = -1$$.",
+    "questionVariants": [
+      "Chiziqli funksiya qiyaligi qanday topiladi?",
+      "Slope formula nima?"
+    ],
+    "correctAnswer": "m = (y2 - y1) / (x2 - x1)",
+    "images": [],
+    "tags": [
+      "sat",
+      "slope",
+      "qiyalik",
+      "chiziqli funksiya"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.718Z",
+    "updatedAt": "2026-12-03T13:25:27.718Z"
+  },
+  {
+    "id": "seed-rule-5",
+    "title": "Sonning foizini topish formulasi",
+    "category": "FORMULA",
+    "grade": 6,
+    "topic": "Foizlar",
+    "content": "Berilgan A sonining p% ini topish uchun sonni p ga ko‘paytirib 100 ga bo‘lamiz: $$A \\cdot \\frac{p}{100}$$. Masalan, 200 ning 15% i: $$200 \\cdot \\frac{15}{100} = 30$$.",
+    "questionVariants": [
+      "Sonning p foizi qanday topiladi?",
+      "Foiz hisoblash formulasi"
+    ],
+    "correctAnswer": "N × p / 100",
+    "images": [],
+    "tags": [
+      "foiz",
+      "chegirma",
+      "nisbat"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.718Z",
+    "updatedAt": "2026-12-03T13:25:27.718Z"
+  },
+  {
+    "id": "seed-rule-4",
+    "title": "Kasrlarni ko‘paytirish va bo‘lish",
+    "category": "FORMULA",
+    "grade": 5,
+    "topic": "Kasrlar",
+    "content": "Kasrlarni ko‘paytirishda surat suratga, maxraj maxrajga ko‘paytiriladi: $$\\frac{a}{b} \\cdot \\frac{c}{d} = \\frac{ac}{bd}$$. Bo‘lishda ikkinchi kasr teskarisiga aylantirilib ko‘paytiriladi: $$\\frac{a}{b} : \\frac{c}{d} = \\frac{ad}{bc}$$.",
+    "questionVariants": [
+      "Kasrni kasrga qanday bo‘linadi?",
+      "Kasrlar qanday ko‘paytiriladi?"
+    ],
+    "correctAnswer": "(a/b) ÷ (c/d) = (a/b) × (d/c)",
+    "images": [],
+    "tags": [
+      "kasr ko‘paytirish",
+      "kasr bo‘lish",
+      "teskari kasr"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.718Z",
+    "updatedAt": "2026-12-03T13:25:27.718Z"
+  },
+  {
+    "id": "seed-rule-3",
+    "title": "Kasrlarni qo‘shish va ayirish qoidasi",
+    "category": "RULE",
+    "grade": 5,
+    "topic": "Kasrlar",
+    "content": "Maxrajlari har xil kasrlarni qo‘shish yoki ayirish uchun avval umumiy maxraj (EKUK) topiladi. So‘ngra suratlar qo‘shiladi yoki ayriladi, maxraj o‘zgarmaydi: $$\\frac{a}{b} \\pm \\frac{c}{d} = \\frac{ad \\pm bc}{bd}$$.",
+    "questionVariants": [
+      "Kasrlarni qanday qo‘shiladi?",
+      "Har xil maxrajli kasr qanday ayriladi?"
+    ],
+    "correctAnswer": "a/b + c/d = (ad + bc) / bd",
+    "images": [],
+    "tags": [
+      "kasr",
+      "ekuk",
+      "maxraj",
+      "surat"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.717Z",
+    "updatedAt": "2026-12-03T13:25:27.717Z"
+  },
+  {
+    "id": "seed-rule-2",
+    "title": "Pifagor teoremasi",
+    "category": "RULE",
+    "grade": 7,
+    "topic": "Geometriya",
+    "content": "To‘g‘ri burchakli uchburchakda gipotenuzaning kvadrati katetlar kvadratlari yig‘indisiga teng: $$c^2 = a^2 + b^2$$. Gipotenuzani topish: $$c = \\sqrt{a^2 + b^2}$$. Katet: $$a = \\sqrt{c^2 - b^2}$$. Pifagor uchliklari: (3,4,5), (5,12,13), (8,15,17).",
+    "questionVariants": [
+      "Pifagor teoremasi nima?",
+      "To‘g‘ri burchakli uchburchak gipotenuzasi qanday topiladi?"
+    ],
+    "correctAnswer": "c² = a² + b²",
+    "images": [],
+    "tags": [
+      "pifagor",
+      "uchburchak",
+      "gipotenuza",
+      "katet"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.717Z",
+    "updatedAt": "2026-12-03T13:25:27.717Z"
+  },
+  {
+    "id": "seed-rule-1",
+    "title": "Kvadrat tenglama ildizlari (Diskriminant va Viyet)",
+    "category": "FORMULA",
+    "grade": 8,
+    "topic": "Tenglamalar",
+    "content": "ax² + bx + c = 0 tenglamada Diskriminant $$D = b^2 - 4ac$$. Agar D > 0 bo‘lsa, ikkita haqiqiy ildiz: $$x_{1,2} = \\frac{-b \\pm \\sqrt{D}}{2a}$$. Agar D = 0 bo‘lsa, bitta ildiz: $$x = -\\frac{b}{2a}$$. Viyet teoremasi (a=1): $$x_1 + x_2 = -b$$, $$x_1 \\cdot x_2 = c$$.",
+    "questionVariants": [
+      "Kvadrat tenglama qanday yechiladi?",
+      "Diskriminant formulasi nima?"
+    ],
+    "correctAnswer": "D = b² - 4ac; x1,2 = (-b ± √D) / (2a)",
+    "images": [],
+    "tags": [
+      "kvadrat tenglama",
+      "diskriminant",
+      "viyet",
+      "ildiz"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.717Z",
+    "updatedAt": "2026-12-03T13:25:27.717Z"
+  },
+  {
+    "id": "rag-1796304327710-p9ak",
+    "title": "Zoroaster Kvadrat Qoidasi 1796304327709",
+    "category": "RULE",
+    "grade": 7,
+    "topic": "ZoroasterSuperFormula_1796304327709",
+    "content": "Zoroaster maxsus qoidasiga ko‘ra natija har doim 42 ga teng bo‘ladi.",
+    "questionVariants": [
+      "Zoroaster qoidasi bo‘yicha natija nechchi?"
+    ],
+    "correctAnswer": "42 (tasdiqlangan)",
+    "images": [],
+    "tags": [
+      "zoroaster",
+      "kvadrat",
+      "maxsus"
+    ],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 11,
+    "lastUsedAt": "2026-12-04T05:53:14.707Z",
+    "addedBy": "admin",
+    "createdAt": "2026-12-03T13:25:27.710Z",
+    "updatedAt": "2026-12-03T13:25:27.784Z"
+  },
+  {
+    "id": "rag-1795532459571-n1on",
     "title": "Mirzo",
     "category": "QA",
     "topic": "Mirzo lega",
     "content": "legenda",
+    "questionVariants": [],
+    "images": [],
+    "tags": [],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
     "addedBy": "admin",
-    "id": "rag-1795532459571-n1on",
-    "createdAt": "2026-11-24T15:00:59.571Z"
+    "createdAt": "2026-11-24T15:00:59.571Z",
+    "updatedAt": "2026-11-24T15:00:59.571Z"
   },
   {
+    "id": "rag-1795532439303-arwd",
     "title": "Mirzo",
     "category": "QA",
     "topic": "Mirzo",
     "content": "mirzo",
+    "questionVariants": [],
+    "images": [],
+    "tags": [],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
     "addedBy": "admin",
-    "id": "rag-1795532439303-arwd",
-    "createdAt": "2026-11-24T15:00:39.303Z"
+    "createdAt": "2026-11-24T15:00:39.303Z",
+    "updatedAt": "2026-11-24T15:00:39.303Z"
   },
   {
+    "id": "rag-1795531829320-zlsh",
     "title": "5 ga 6 ni qoshib javoblarni chiqarib ber",
     "category": "FORMULA",
     "topic": "5ga 6 qoshsa nechi chiqadi",
     "content": "javobi 11 chiqadi nimaga 5 ga 6 ni qoshsa 11 chiqadida kaneshna",
+    "questionVariants": [],
+    "images": [],
+    "tags": [],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
     "addedBy": "admin",
-    "id": "rag-1795531829320-zlsh",
-    "createdAt": "2026-11-24T14:50:29.320Z"
+    "createdAt": "2026-11-24T14:50:29.320Z",
+    "updatedAt": "2026-11-24T14:50:29.320Z"
   },
   {
+    "id": "rag-1795531766172-imx2",
     "title": "Salom",
     "category": "QA",
     "topic": "Salom",
     "content": "Salom yaxshimisiz Nima savol berasiz man javob berishga tayyorman",
+    "questionVariants": [],
+    "images": [],
+    "tags": [],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
     "addedBy": "admin",
-    "id": "rag-1795531766172-imx2",
-    "createdAt": "2026-11-24T14:49:26.172Z"
+    "createdAt": "2026-11-24T14:49:26.172Z",
+    "updatedAt": "2026-11-24T14:49:26.172Z"
   },
   {
     "id": "rag-1",
@@ -42,8 +5715,16 @@
     "grade": 8,
     "topic": "Algebra / Kvadrat tenglamalar",
     "content": "ax² + bx + c = 0 tenglamada Diskriminant D = b² - 4ac. Agar D > 0 bo‘lsa, ikkita haqiqiy ildiz: x1,2 = (-b ± √D) / (2a). Agar D = 0 bo‘lsa, yagona ildiz: x = -b / (2a). Agar D < 0 bo‘lsa, haqiqiy ildizlar yo‘q. Viyet teoremasi: x1 + x2 = -b/a, x1 * x2 = c/a.",
+    "questionVariants": [],
+    "images": [],
+    "tags": [],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
     "addedBy": "Bosh administrator",
-    "createdAt": "2026-11-24T09:31:11.353Z"
+    "createdAt": "2026-11-24T09:31:11.353Z",
+    "updatedAt": "2026-11-24T09:31:11.353Z"
   },
   {
     "id": "rag-2",
@@ -52,8 +5733,16 @@
     "grade": 7,
     "topic": "Geometriya / To‘g‘ri burchakli uchburchak",
     "content": "To‘g‘ri burchakli uchburchakda gipotenuzaning kvadrati katetlarning kvadratlari yig‘indisiga teng: c² = a² + b². Gipotenuzani topish: c = √(a² + b²). Katetni topish: a = √(c² - b²).",
+    "questionVariants": [],
+    "images": [],
+    "tags": [],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
     "addedBy": "Bosh administrator",
-    "createdAt": "2026-11-24T09:31:11.353Z"
+    "createdAt": "2026-11-24T09:31:11.353Z",
+    "updatedAt": "2026-11-24T09:31:11.353Z"
   },
   {
     "id": "rag-3",
@@ -62,7 +5751,15 @@
     "grade": 5,
     "topic": "Kasrlar",
     "content": "Maxrajlari har xil bo‘lgan kasrlarni qo‘shish yoki ayirish uchun avval ularni eng kichik umumiy maxrajga (EKUK) keltirish lozim, so‘ngra maxrajni o‘zgarishsiz qoldirib, suratlar qo‘shiladi yoki ayriladi: a/b + c/d = (a*d + b*c) / (b*d).",
+    "questionVariants": [],
+    "images": [],
+    "tags": [],
+    "language": "uz",
+    "isActive": true,
+    "usageCount": 0,
+    "lastUsedAt": null,
     "addedBy": "Bosh administrator",
-    "createdAt": "2026-11-24T09:31:11.353Z"
+    "createdAt": "2026-11-24T09:31:11.353Z",
+    "updatedAt": "2026-11-24T09:31:11.353Z"
   }
 ]

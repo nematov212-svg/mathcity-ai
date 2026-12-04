@@ -144,11 +144,11 @@ export function inspectAudioBuffer(
   if (baseMime.startsWith('audio/') && ALLOWED_MIME_TYPES.audio.includes(baseMime)) {
     const mappedExt =
       baseMime === 'audio/webm' ? 'webm'
-      : baseMime === 'audio/ogg' || baseMime === 'audio/opus' ? 'ogg'
-      : baseMime === 'audio/mp4' || baseMime === 'audio/m4a' || baseMime === 'audio/x-m4a' ? 'm4a'
-      : baseMime === 'audio/wav' || baseMime === 'audio/x-wav' ? 'wav'
-      : baseMime === 'audio/aac' ? 'aac'
-      : 'mp3';
+        : baseMime === 'audio/ogg' || baseMime === 'audio/opus' ? 'ogg'
+          : baseMime === 'audio/mp4' || baseMime === 'audio/m4a' || baseMime === 'audio/x-m4a' ? 'm4a'
+            : baseMime === 'audio/wav' || baseMime === 'audio/x-wav' ? 'wav'
+              : baseMime === 'audio/aac' ? 'aac'
+                : 'mp3';
     return { valid: true, mime: baseMime, ext: mappedExt, sizeBytes };
   }
 
@@ -572,7 +572,7 @@ export async function uploadToStorage(
   const filePath = path.join(uploadDir, sanitizedName);
   try {
     await fs.promises.writeFile(filePath, buffer);
-  } catch (_) {}
+  } catch (_) { }
 
   let provider: UploadedFileMetadata['storageProvider'] = 'LOCAL_PERSISTENT';
   if (isDatabaseHealthy()) {

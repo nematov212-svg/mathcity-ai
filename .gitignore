@@ -110,3 +110,7 @@ Thumbs.db
 
 # 11. Netlify local CLI/state
 .netlify/
+
+# 12. Runtime / Jest test generated uploads & settings
+backend/uploads/
+backend/data/platform_settings.json
