@@ -102,7 +102,12 @@ export function inspectAudioBuffer(
 
   // 1. WebM / EBML (MediaRecorder default in Chrome/Edge/Firefox)
   if (buffer[0] === 0x1a && buffer[1] === 0x45 && buffer[2] === 0xdf && buffer[3] === 0xa3) {
-    if (baseMime && !baseMime.startsWith('audio/') && baseMime !== 'video/webm') {
+    if (
+      baseMime &&
+      !baseMime.startsWith('audio/') &&
+      baseMime !== 'video/webm' &&
+      baseMime !== 'application/octet-stream'
+    ) {
       return { valid: false, sizeBytes, error: 'Noto‘g‘ri audio MIME turi.' };
     }
     return { valid: true, mime: 'audio/webm', ext: 'webm', sizeBytes };

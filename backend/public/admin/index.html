@@ -14533,11 +14533,13 @@
       if (!micBtn) return;
       let pressTimer = null;
       let holdStarted = false;
+      let suppressNextClick = false;
       let startX = 0;
 
       micBtn.addEventListener('pointerdown', (e) => {
         if (micBtn.disabled) return;
         holdStarted = false;
+        suppressNextClick = false;
         startX = e.clientX;
         pressTimer = setTimeout(() => {
           holdStarted = true;
@@ -14549,6 +14551,7 @@
         if (holdStarted && supportMediaRecorder && supportMediaRecorder.state === 'recording') {
           if (startX - e.clientX > 75) {
             holdStarted = false;
+            suppressNextClick = true;
             cancelAdminVoiceRecording();
           }
         }
@@ -14561,14 +14564,19 @@
         }
         if (holdStarted) {
           holdStarted = false;
+          suppressNextClick = true;
           if (supportMediaRecorder && supportMediaRecorder.state === 'recording' && !supportRecCancelled) {
             stopAdminVoiceRecording(true);
           }
+          setTimeout(() => { suppressNextClick = false; }, 120);
         }
       });
 
       micBtn.addEventListener('click', () => {
-        if (micBtn.disabled || holdStarted) return;
+        if (micBtn.disabled || holdStarted || suppressNextClick) {
+          suppressNextClick = false;
+          return;
+        }
         if (!supportMediaRecorder || supportMediaRecorder.state !== 'recording') {
           startAdminVoiceRecording(false);
         }

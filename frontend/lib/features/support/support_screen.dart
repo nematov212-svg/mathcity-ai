@@ -1161,6 +1161,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
         'audio': MultipartFile.fromBytes(
           bytes,
           filename: 'voice_${DateTime.now().millisecondsSinceEpoch}.$ext',
+          contentType: DioMediaType.parse(_voiceDraftMime),
         ),
         'duration': dur.toString(),
         'waveform': jsonEncode(wave),
@@ -1195,9 +1196,14 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
       }
     } catch (e) {
       if (mounted) {
+        String errText = 'Ovozli xabar yuborishda xatolik yuz berdi.';
+        if (e is DioException && e.response?.data is Map) {
+          final srv = e.response?.data['error']?.toString();
+          if (srv != null && srv.isNotEmpty) errText = srv;
+        }
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Ovozli xabar yuborishda xatolik yuz berdi.'),
+          SnackBar(
+            content: Text(errText),
             backgroundColor: Colors.redAccent,
             behavior: SnackBarBehavior.floating,
           ),
