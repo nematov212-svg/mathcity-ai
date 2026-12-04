@@ -15,11 +15,10 @@ import '../theme/app_theme.dart';
 /// - Lifecycle-aware: Automatically pauses ticking when app goes to background.
 /// - Obey user setting: Disables continuous movement when "Animatsiyalar" is turned off in Settings.
 /// - Strict performance budget: ~22-26 particles, RepaintBoundary, IgnorePointer, zero allocation inside paint().
-
 class AnimatedMathBackground extends ConsumerStatefulWidget {
   final bool? isDark;
   final bool isLeaderboard;
- 
+
   const AnimatedMathBackground({
     super.key,
     this.isDark,
