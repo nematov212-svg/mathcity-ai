@@ -1635,7 +1635,7 @@ class _DynamicAdPopupDialogState extends State<DynamicAdPopupDialog>
         ? screenSize.height * 0.88
         : screenSize.height * 0.78;
 
-    return BackdropFilter(
+    final dialogCore = BackdropFilter(
       filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
       child: SafeArea(
         child: Align(
@@ -1976,6 +1976,15 @@ class _DynamicAdPopupDialogState extends State<DynamicAdPopupDialog>
           ),
         ),
       ),
+    );
+    if (screenSize.width < 600) return dialogCore;
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape): () {
+          if (item.showCloseButton) _closeSelf(clicked: false);
+        },
+      },
+      child: Focus(autofocus: true, child: dialogCore),
     );
   }
 

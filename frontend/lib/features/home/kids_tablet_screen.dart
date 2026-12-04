@@ -16,7 +16,7 @@ class KidsTabletScreen extends ConsumerWidget {
     return Material(
       color: Colors.transparent,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 108),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

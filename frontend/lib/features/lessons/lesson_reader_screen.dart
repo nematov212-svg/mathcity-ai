@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/constants/app_colors.dart';
-import '../../core/responsive/screen_size.dart';
+import '../../core/responsive.dart';
 import '../../core/storage/storage_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/coin_badge.dart';
@@ -931,13 +931,17 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
                       )
                     : (context.isExpanded
                         ? _buildExpandedTwoPanel(colors, lesson)
-                        : Center(
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 760),
-                              child: SingleChildScrollView(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 24, vertical: 16),
-                                child: _buildCurrentStepContent(colors, lesson),
+                        : DecoratedBox(
+                            decoration: mathCityWideBackdropDecoration(
+                                Theme.of(context).brightness == Brightness.dark),
+                            child: Center(
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 680),
+                                child: SingleChildScrollView(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 24, vertical: 16),
+                                  child: _buildCurrentStepContent(colors, lesson),
+                                ),
                               ),
                             ),
                           )),
@@ -955,84 +959,121 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
   Widget _buildExpandedTwoPanel(AppThemeColors colors, LessonModel lesson) {
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1200),
+        constraints: const BoxConstraints(maxWidth: 1100),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Left Panel: Theory & Explanations
+              // Comfortable 760px reading/learning column
               Expanded(
-                flex: 5,
-                child: Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: colors.card,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: colors.border),
-                  ),
-                  child: SingleChildScrollView(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const Text('📖', style: TextStyle(fontSize: 20)),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Nazariya va Tushuntirish',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                                color: colors.ink,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const Divider(height: 24),
-                        _currentStep <= 2
-                            ? _buildCurrentStepContent(colors, lesson)
-                            : _buildStepTushuntirish(colors, lesson),
-                      ],
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child: Container(
+                    padding: const EdgeInsets.all(22),
+                    decoration: BoxDecoration(
+                      color: colors.card,
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(color: colors.border),
+                    ),
+                    child: SingleChildScrollView(
+                      child: _buildCurrentStepContent(colors, lesson),
                     ),
                   ),
                 ),
               ),
               const SizedBox(width: 20),
-              // Right Panel: Practice & Exercises
-              Expanded(
-                flex: 5,
+              // Side Progress & Steps Panel
+              SizedBox(
+                width: 260,
                 child: Container(
-                  padding: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
                     color: colors.card,
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(22),
                     border: Border.all(color: colors.border),
                   ),
-                  child: SingleChildScrollView(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const Text('🎯', style: TextStyle(fontSize: 20)),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Mashq va Test',
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Dars qadamlari',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900,
+                          color: colors.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      for (int s = 1; s <= 5; s++)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 9),
+                            decoration: BoxDecoration(
+                              color: s == _currentStep
+                                  ? const Color(0xFF6C3CE0)
+                                      .withValues(alpha: 0.14)
+                                  : colors.bg,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: s == _currentStep
+                                    ? const Color(0xFF6C3CE0)
+                                    : colors.border,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  s < _currentStep
+                                      ? Icons.check_circle_rounded
+                                      : (s == _currentStep
+                                          ? Icons.play_circle_filled_rounded
+                                          : Icons.circle_outlined),
+                                  size: 16,
+                                  color: s <= _currentStep
+                                      ? const Color(0xFF6C3CE0)
+                                      : colors.muted,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    '$s-qadam',
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: s == _currentStep
+                                          ? FontWeight.w900
+                                          : FontWeight.w700,
+                                      color: s == _currentStep
+                                          ? const Color(0xFF6C3CE0)
+                                          : colors.ink,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      const Divider(height: 20),
+                      Row(
+                        children: [
+                          const Text('🎯', style: TextStyle(fontSize: 16)),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'Jarayon: ${((_currentStep / 5) * 100).round()}%',
                               style: TextStyle(
-                                fontSize: 16,
+                                fontSize: 12.5,
                                 fontWeight: FontWeight.w800,
                                 color: colors.ink,
                               ),
                             ),
-                          ],
-                        ),
-                        const Divider(height: 24),
-                        _currentStep >= 3
-                            ? _buildCurrentStepContent(colors, lesson)
-                            : _buildStepMashq(colors, lesson),
-                      ],
-                    ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
               ),

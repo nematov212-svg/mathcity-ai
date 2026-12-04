@@ -15,8 +15,9 @@ extension ScreenSizeContext on BuildContext {
 
     // 0.5 qoidasi:
     // - Kenglik < 600 -> compact (hozirgi telefon dizayni).
-    // - Telefon landscape (kenglik 600+ lekin eng qisqa tomon < 500) ham compact hisoblansin.
-    if (size.width < Breakpoints.compact || size.shortestSide < 500) {
+    // - Telefon landscape (kenglik < 1024 lekin eng qisqa tomon < 500) ham compact hisoblansin.
+    if (size.width < Breakpoints.compact ||
+        (size.width < Breakpoints.medium && size.shortestSide < 500)) {
       return ScreenSize.compact;
     }
     if (size.width < Breakpoints.medium) {

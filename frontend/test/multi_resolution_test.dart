@@ -69,7 +69,7 @@ void main() {
     });
 
     testWidgets(
-        '3. AppResponsiveScaffold shows Sidebar on desktop and Rail on tablet',
+        '3. AppResponsiveScaffold keeps centered bottom nav on tablet and shows Sidebar on desktop',
         (tester) async {
       Widget buildTest(Size size) {
         return const ProviderScope(
@@ -90,14 +90,15 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       await tester.pumpWidget(buildTest(const Size(390, 844)));
       expect(find.text('PHONE_BODY'), findsOneWidget);
-      expect(find.text('M²'), findsNothing);
+      expect(find.text('MathCity AI'), findsNothing);
 
-      // Tablet: Navigation Rail present with mini logo M²
+      // Tablet: tabletBody with centered bottom navigation, no left rail
       tester.view.physicalSize = const Size(768, 1024);
       await tester.pumpWidget(buildTest(const Size(768, 1024)));
       await tester.pumpAndSettle();
-      expect(find.text('M²'), findsOneWidget);
       expect(find.text('TABLET_BODY'), findsOneWidget);
+      expect(find.text('Asosiy'), findsOneWidget);
+      expect(find.text('Darslar'), findsOneWidget);
 
       // Desktop: 260px Sidebar present with MathCity logo and Ziyo mascot
       tester.view.physicalSize = const Size(1280, 800);

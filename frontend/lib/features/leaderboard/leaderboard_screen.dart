@@ -366,9 +366,10 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
       );
     }
 
+    final isExpanded = context.isExpanded;
     final wideBody = Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 880),
+        constraints: BoxConstraints(maxWidth: isExpanded ? 1100 : 720),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           child: _buildLeaderboardStack(colors, isDark, isPhone: false),
@@ -557,6 +558,77 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                                       ? _leaderboard.length - 3
                                       : 0;
                                   final showFewBanner = _leaderboard.length < 5;
+
+                                  if (!isPhone) {
+                                    final currentStudent =
+                                        ref.watch(studentProvider).student;
+                                    return SingleChildScrollView(
+                                      padding: const EdgeInsets.fromLTRB(
+                                          16, 4, 16, 175),
+                                      physics:
+                                          const AlwaysScrollableScrollPhysics(
+                                              parent: BouncingScrollPhysics()),
+                                      child: Column(
+                                        children: [
+                                          _buildContestBanner(colors, isDark),
+                                          _buildTop3Podium(colors, isDark),
+                                          if (remainingCount > 0) ...[
+                                            const SizedBox(height: 8),
+                                            GridView.builder(
+                                              shrinkWrap: true,
+                                              physics:
+                                                  const NeverScrollableScrollPhysics(),
+                                              gridDelegate:
+                                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                                crossAxisCount: 2,
+                                                crossAxisSpacing: 12,
+                                                mainAxisSpacing: 10,
+                                                mainAxisExtent: 86,
+                                              ),
+                                              itemCount: remainingCount,
+                                              itemBuilder: (context, idx) {
+                                                final user =
+                                                    _leaderboard[3 + idx];
+                                                final isMyRow = (_myRank != null &&
+                                                        (user.id ==
+                                                                _myRank!.id ||
+                                                            user.userId ==
+                                                                _myRank!
+                                                                    .userId)) ||
+                                                    (currentStudent != null &&
+                                                        (user.id ==
+                                                                currentStudent
+                                                                    .id ||
+                                                            user.userId ==
+                                                                currentStudent
+                                                                    .id));
+                                                final isHighlighted =
+                                                    _highlightedUserIds
+                                                        .contains(user.id);
+                                                return AnimatedContainer(
+                                                  duration: const Duration(
+                                                      milliseconds: 450),
+                                                  curve: Curves.easeInOutCubic,
+                                                  child: _buildLeaderboardCard(
+                                                    user: user,
+                                                    isMyRow: isMyRow,
+                                                    isHighlighted:
+                                                        isHighlighted,
+                                                    colors: colors,
+                                                    isDark: isDark,
+                                                  ),
+                                                );
+                                              },
+                                            ),
+                                          ],
+                                          if (showFewBanner)
+                                            _buildFewUsersBanner(
+                                                colors, isDark),
+                                        ],
+                                      ),
+                                    );
+                                  }
+
                                   final totalCount = 2 +
                                       remainingCount +
                                       (showFewBanner ? 1 : 0);
@@ -630,7 +702,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
               return Positioned(
                 left: 16,
                 right: 16,
-                bottom: isPhone ? 92 : 20,
+                bottom: (isPhone || !context.isExpanded) ? 92 : 20,
                 child: Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 12),

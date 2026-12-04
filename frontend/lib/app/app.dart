@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/constants/app_strings.dart';
 import '../core/network/api_client.dart';
+import '../core/responsive.dart';
 import '../core/theme/app_theme.dart';
 import '../shared/providers/student_provider.dart';
 import '../shared/providers/support_provider.dart';
@@ -39,6 +40,7 @@ class _MathCityAppState extends ConsumerState<MathCityApp> {
       scaffoldMessengerKey: rootScaffoldMessengerKey,
       title: AppStrings.appTitle,
       debugShowCheckedModeBanner: false,
+      scrollBehavior: const MathCityScrollBehavior(),
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: themeMode,

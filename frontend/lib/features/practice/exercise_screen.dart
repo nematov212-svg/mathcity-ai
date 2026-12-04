@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/responsive.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/coin_badge.dart';
 import '../../core/widgets/xp_coin.dart';
@@ -776,11 +777,52 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
       ],
     );
 
-    if (screenWidth >= 600) {
-      content = Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: content,
+    Widget finalBody = content;
+    if (screenWidth >= 1024) {
+      final isDark = Theme.of(context).brightness == Brightness.dark;
+      finalBody = DecoratedBox(
+        decoration: mathCityWideBackdropDecoration(isDark),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1100),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 760),
+                        child: content,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 20),
+                  SizedBox(
+                    width: 260,
+                    child: _buildDesktopStepsPanel(
+                      colors: colors,
+                      totalQ: totalQ,
+                      progress: progress,
+                      totalCoins: totalCoins,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    } else if (screenWidth >= 600) {
+      final isDark = Theme.of(context).brightness == Brightness.dark;
+      finalBody = DecoratedBox(
+        decoration: mathCityWideBackdropDecoration(isDark),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: content,
+          ),
         ),
       );
     }
@@ -792,8 +834,136 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
       child: Scaffold(
         backgroundColor: colors.bg,
         body: SafeArea(
-          child: content,
+          child: finalBody,
         ),
+      ),
+    );
+  }
+
+  Widget _buildDesktopStepsPanel({
+    required AppThemeColors colors,
+    required int totalQ,
+    required double progress,
+    required int totalCoins,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: colors.border),
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Mini-test jarayoni',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w900,
+                color: colors.ink,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              '${_currentIndex + 1} / $totalQ savol • ${(progress * 100).round()}%',
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: colors.muted,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: _miniBadgeStat('To‘g‘ri', '$_correctCount', const Color(0xFF10B981)),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _miniBadgeStat('Xato', '$_wrongCount', const Color(0xFFEF4444)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: List.generate(totalQ, (idx) {
+                final isCurrent = idx == _currentIndex;
+                final isDone = idx < _currentIndex;
+                return Container(
+                  width: 34,
+                  height: 34,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: isCurrent
+                        ? const Color(0xFF6C55E0)
+                        : (isDone
+                            ? const Color(0xFF10B981).withValues(alpha: 0.16)
+                            : colors.bg),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: isCurrent
+                          ? const Color(0xFF6C55E0)
+                          : (isDone ? const Color(0xFF10B981) : colors.border),
+                    ),
+                  ),
+                  child: Text(
+                    '${idx + 1}',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: isCurrent
+                          ? Colors.white
+                          : (isDone ? const Color(0xFF10B981) : colors.muted),
+                    ),
+                  ),
+                );
+              }),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Klaviatura: 1–4 tanlash · Enter tasdiqlash · Esc chiqish',
+              style: TextStyle(
+                fontSize: 11,
+                color: colors.muted,
+                height: 1.4,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _miniBadgeStat(String label, String val, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        children: [
+          Text(
+            val,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w900,
+              color: color,
+            ),
+          ),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1102,7 +1272,7 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen>
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
+            constraints: const BoxConstraints(maxWidth: 480),
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
               child: Column(

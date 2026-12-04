@@ -62,11 +62,11 @@ void main() {
     // Coin badge exists
     expect(find.byType(CoinBadge), findsOneWidget);
 
-    // Choices exist
-    expect(find.text('8'), findsOneWidget);
+    // Choices exist (desktop side progress panel also displays step number '8')
+    expect(find.text('8'), findsAtLeastNWidgets(1));
 
     // Tap correct answer 8 to select it
-    await tester.tap(find.text('8'));
+    await tester.tap(find.text('8').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 150));
 

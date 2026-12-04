@@ -1642,10 +1642,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
         final Widget bodyWidget;
         if (isDesktop) {
           bodyWidget = SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1040),
+                constraints: const BoxConstraints(maxWidth: 1100),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1679,7 +1679,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
           );
         } else {
           bodyWidget = SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 108),
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 720),

@@ -899,7 +899,7 @@ class _ModuleLessonsScreenState extends ConsumerState<ModuleLessonsScreen> {
                                     crossAxisCount: context.isExpanded ? 3 : 2,
                                     crossAxisSpacing: 14,
                                     mainAxisSpacing: 14,
-                                    mainAxisExtent: 110,
+                                    mainAxisExtent: 184,
                                   ),
                                   itemCount: filteredLessons.length,
                                   itemBuilder: (context, idx) => _buildLessonCard(

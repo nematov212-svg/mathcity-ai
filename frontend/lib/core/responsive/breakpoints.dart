@@ -11,13 +11,14 @@ class Breakpoints {
   static const double medium = 1024.0;
 
   /// Content width constraints
-  static const double maxContentWidth = 1200.0;
-  static const double maxTextContentWidth = 720.0;
+  static const double maxContentWidth = 1100.0;
+  static const double maxTextContentWidth = 760.0;
+  static const double maxReadingTabletWidth = 680.0;
   static const double maxCardWidth = 720.0;
-  static const double maxDialogWidth = 520.0;
+  static const double maxDialogWidth = 480.0;
   static const double maxStoreDialogWidth = 720.0;
   static const double maxWizardDialogWidth = 640.0;
-  static const double maxTugOfWarWidth = 1280.0;
+  static const double maxTugOfWarWidth = 1100.0;
   static const double maxAuthCardWidth = 460.0;
-  static const double maxProDialogWidth = 560.0;
+  static const double maxProDialogWidth = 480.0;
 }

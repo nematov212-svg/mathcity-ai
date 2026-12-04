@@ -15,7 +15,7 @@ class KidsDesktopScreen extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1300),
+            constraints: const BoxConstraints(maxWidth: 1100),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -125,12 +125,52 @@ class KidsDesktopScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 32),
 
-                // 3-Column Keng Dashboard Layout (Figma 2:90)
+                // 2-Column Keng Dashboard Layout (Chap: Asosiy, O'ng: XP/Reyting/Vazifa kartalari)
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Column 1: Kunlik vazifalar & Streak
+                    // Left Column (Asosiy bloklar)
                     Expanded(
+                      flex: 6,
+                      child: Column(
+                        children: [
+                          _buildInteractiveBanner(
+                            icon: Icons.home_work_rounded,
+                            color: AppColors.kidsGreen,
+                            title: 'Uy qurish',
+                            description:
+                                'Kengaytirilgan reja asosida shahar binolarini va uylarni quring.',
+                            buttonText: 'Uy qurish',
+                            onTap: () => context.push('/kids/games/house-building'),
+                          ),
+                          const SizedBox(height: 20),
+                          _buildInteractiveBanner(
+                            icon: Icons.smart_toy_rounded,
+                            color: AppColors.kidsPrimary,
+                            title: 'Ziyo — AI Ustoz 🤖',
+                            description:
+                                'Katta ekranda interaktiv masalalar tahlili, ovozli savol-javob va qadam-baqadam yechimlar.',
+                            buttonText: 'Savol berish',
+                            onTap: () => context.push('/kids/ai-tutor'),
+                          ),
+                          const SizedBox(height: 20),
+                          _buildInteractiveBanner(
+                            icon: Icons.sports_esports_rounded,
+                            color: const Color(0xFFFF8A00),
+                            title: 'O‘yinlar markazi 🎮',
+                            description:
+                                'Koinot jangi, kasrlar to‘qnashuvi va tezkor poyga orqali ko‘paytirish jadvalini mustahkamlang.',
+                            buttonText: 'O‘yinlarni ochish',
+                            onTap: () => context.push('/kids/games'),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 24),
+
+                    // Right Column (XP / Vazifalar / Reyting kartalari)
+                    Expanded(
+                      flex: 4,
                       child: Column(
                         children: [
                           _buildDashboardCard(
@@ -162,88 +202,45 @@ class KidsDesktopScreen extends ConsumerWidget {
                                 children: ['D', 'S', 'Ch', 'P', 'J', 'Sh', 'Ya']
                                     .map((d) {
                                   final isToday = d == 'S';
-                                  return Column(
-                                    children: [
-                                      Text(
-                                        d,
-                                        style: const TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w700,
-                                          color: AppColors.kidsSecondaryText,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 8),
-                                      Container(
-                                        width: 36,
-                                        height: 36,
-                                        decoration: BoxDecoration(
-                                          color: isToday
-                                              ? AppColors.kidsOrange
-                                              : const Color(0xFFF3F0FF),
-                                          shape: BoxShape.circle,
-                                        ),
-                                        child: Center(
-                                          child: Icon(
-                                            Icons.local_fire_department_rounded,
-                                            size: 20,
-                                            color: isToday
-                                                ? Colors.white
-                                                : AppColors.kidsPrimary
-                                                    .withValues(alpha: 0.4),
+                                  return Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                                    child: Column(
+                                      children: [
+                                        Text(
+                                          d,
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.kidsSecondaryText,
                                           ),
                                         ),
-                                      ),
-                                    ],
+                                        const SizedBox(height: 8),
+                                        Container(
+                                          width: 34,
+                                          height: 34,
+                                          decoration: BoxDecoration(
+                                            color: isToday
+                                                ? AppColors.kidsOrange
+                                                : const Color(0xFFF3F0FF),
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: Center(
+                                            child: Icon(
+                                              Icons.local_fire_department_rounded,
+                                              size: 18,
+                                              color: isToday
+                                                  ? Colors.white
+                                                  : AppColors.kidsPrimary
+                                                      .withValues(alpha: 0.4),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   );
                                 }).toList(),
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 24),
-
-                    // Column 2: Mening shahrim & AI Ustoz
-                    Expanded(
-                      child: Column(
-                        children: [
-                          _buildInteractiveBanner(
-                            icon: Icons.home_work_rounded,
-                            color: AppColors.kidsGreen,
-                            title: 'Uy qurish',
-                            description:
-                                'Kengaytirilgan reja asosida shahar binolarini va uylarni quring.',
-                            buttonText: 'Uy qurish',
-                            onTap: () => context.push('/kids/games/house-building'),
-                          ),
-                          const SizedBox(height: 20),
-                          _buildInteractiveBanner(
-                            icon: Icons.smart_toy_rounded,
-                            color: AppColors.kidsPrimary,
-                            title: 'Ziyo — AI Ustoz 🤖',
-                            description:
-                                'Katta ekranda interaktiv masalalar tahlili, ovozli savol-javob va qadam-baqadam yechimlar.',
-                            buttonText: 'Savol berish',
-                            onTap: () => context.push('/kids/ai-tutor'),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 24),
-
-                    // Column 3: O'yinlar markazi & Shohsupa / Reyting
-                    Expanded(
-                      child: Column(
-                        children: [
-                          _buildInteractiveBanner(
-                            icon: Icons.sports_esports_rounded,
-                            color: const Color(0xFFFF8A00),
-                            title: 'O‘yinlar markazi 🎮',
-                            description:
-                                'Koinot jangi, kasrlar to‘qnashuvi va tezkor poyga orqali ko‘paytirish jadvalini mustahkamlang.',
-                            buttonText: 'O‘yinlarni ochish',
-                            onTap: () => context.push('/kids/games'),
                           ),
                           const SizedBox(height: 20),
                           _buildDashboardCard(

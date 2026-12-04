@@ -1475,6 +1475,156 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
     final textSecondary =
         isDark ? const Color(0xFFA9A4CF) : const Color(0xFF6B658E);
 
+    final chatContent = Column(
+      children: [
+        // Animated Gradient Header (drops from top, 500ms easeOutCubic)
+        SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, -0.35),
+            end: Offset.zero,
+          ).animate(
+            CurvedAnimation(
+              parent: _headerAnimController,
+              curve: Curves.easeOutCubic,
+            ),
+          ),
+          child: FadeTransition(
+            opacity: CurvedAnimation(
+              parent: _headerAnimController,
+              curve: Curves.easeOut,
+            ),
+            child: _buildSupportHeader(student),
+          ),
+        ),
+
+        // Message Stream with floating scroll-down button
+        Expanded(
+          child: Stack(
+            children: [
+              _buildBodyStream(isDark, textPrimary, textSecondary),
+              if (_showScrollDownBtn)
+                Positioned(
+                  right: 14,
+                  bottom: 12,
+                  child: GestureDetector(
+                    onTap: () {
+                      setState(() => _newBelowCount = 0);
+                      _scrollToBottom();
+                    },
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: cardBg,
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.16),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                            border: Border.all(
+                                color: _primaryColor.withOpacity(0.18)),
+                          ),
+                          child: const Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            color: _primaryColor,
+                            size: 26,
+                          ),
+                        ),
+                        if (_newBelowCount > 0)
+                          Positioned(
+                            top: -5,
+                            right: -3,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: _primaryColor,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                '$_newBelowCount',
+                                style: _nunito(10,
+                                    weight: FontWeight.w800,
+                                    color: Colors.white),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+
+        if (_uploadProgress != null)
+          LinearProgressIndicator(
+            value: _uploadProgress,
+            minHeight: 3,
+            backgroundColor: _primaryColor.withOpacity(0.12),
+            valueColor: const AlwaysStoppedAnimation<Color>(_primaryColor),
+          ),
+
+        // Reply quote preview bar
+        if (_replyingTo != null)
+          _buildReplyPreviewBar(isDark, textPrimary, textSecondary),
+
+        // Selected image banner
+        if (_selectedImageBytes != null)
+          _buildAttachmentPreview(isDark, textPrimary, textSecondary),
+
+        // Voice recorded draft preview (before sending)
+        if (_voiceDraftBytes != null)
+          _buildVoiceDraftPreviewBar(isDark, textPrimary),
+
+        // Emoji picker
+        if (_showEmojiPicker) _buildEmojiPickerPanel(isDark, cardBg),
+
+        // Quick Reply Chips + Bottom Composer
+        _buildQuickRepliesRow(isDark, textPrimary),
+        _buildBottomComposer(isDark, cardBg, textPrimary, textSecondary),
+      ],
+    );
+
+    final screenW = MediaQuery.of(context).size.width;
+    final bodyChild = screenW < 600
+        ? chatContent
+        : Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: screenW >= 1024 ? 760 : 680,
+              ),
+              child: Container(
+                margin:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(
+                  color: bgColor,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(
+                    color: _primaryColor.withOpacity(isDark ? 0.25 : 0.14),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.14),
+                      blurRadius: 24,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(24),
+                  child: chatContent,
+                ),
+              ),
+            ),
+          );
+
     return Scaffold(
       backgroundColor: bgColor,
       resizeToAvoidBottomInset: true,
@@ -1489,115 +1639,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen>
               ),
             ),
           ),
-          Column(
-            children: [
-              // Animated Gradient Header (drops from top, 500ms easeOutCubic)
-              SlideTransition(
-                position: Tween<Offset>(
-                  begin: const Offset(0, -0.35),
-                  end: Offset.zero,
-                ).animate(
-                  CurvedAnimation(
-                    parent: _headerAnimController,
-                    curve: Curves.easeOutCubic,
-                  ),
-                ),
-                child: FadeTransition(
-                  opacity: CurvedAnimation(
-                    parent: _headerAnimController,
-                    curve: Curves.easeOut,
-                  ),
-                  child: _buildSupportHeader(student),
-                ),
-              ),
-
-              // Message Stream with floating scroll-down button
-              Expanded(
-                child: Stack(
-                  children: [
-                    _buildBodyStream(isDark, textPrimary, textSecondary),
-                    if (_showScrollDownBtn)
-                      Positioned(
-                        right: 14,
-                        bottom: 12,
-                        child: GestureDetector(
-                          onTap: () {
-                            setState(() => _newBelowCount = 0);
-                            _scrollToBottom();
-                          },
-                          child: Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              Container(
-                                width: 42,
-                                height: 42,
-                                decoration: BoxDecoration(
-                                  color: cardBg,
-                                  shape: BoxShape.circle,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withOpacity(0.16),
-                                      blurRadius: 10,
-                                      offset: const Offset(0, 3),
-                                    ),
-                                  ],
-                                  border: Border.all(color: _primaryColor.withOpacity(0.18)),
-                                ),
-                                child: const Icon(Icons.keyboard_arrow_down_rounded, color: _primaryColor, size: 26),
-                              ),
-                              if (_newBelowCount > 0)
-                                Positioned(
-                                  top: -5,
-                                  right: -3,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: _primaryColor,
-                                      borderRadius: BorderRadius.circular(999),
-                                    ),
-                                    child: Text(
-                                      '$_newBelowCount',
-                                      style: _nunito(10, weight: FontWeight.w800, color: Colors.white),
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-
-              if (_uploadProgress != null)
-                LinearProgressIndicator(
-                  value: _uploadProgress,
-                  minHeight: 3,
-                  backgroundColor: _primaryColor.withOpacity(0.12),
-                  valueColor: const AlwaysStoppedAnimation<Color>(_primaryColor),
-                ),
-
-              // Reply quote preview bar
-              if (_replyingTo != null)
-                _buildReplyPreviewBar(isDark, textPrimary, textSecondary),
-
-              // Selected image banner
-              if (_selectedImageBytes != null)
-                _buildAttachmentPreview(isDark, textPrimary, textSecondary),
-
-              // Voice recorded draft preview (before sending)
-              if (_voiceDraftBytes != null)
-                _buildVoiceDraftPreviewBar(isDark, textPrimary),
-
-              // Emoji picker
-              if (_showEmojiPicker)
-                _buildEmojiPickerPanel(isDark, cardBg),
-
-              // Quick Reply Chips + Bottom Composer
-              _buildQuickRepliesRow(isDark, textPrimary),
-              _buildBottomComposer(isDark, cardBg, textPrimary, textSecondary),
-            ],
-          ),
+          bodyChild,
         ],
       ),
     );

@@ -614,18 +614,15 @@ class _LessonsScreenState extends ConsumerState<LessonsScreen> {
       );
     }
 
-    // Tablet (2-3 columns) & Desktop (3-4 columns)
+    // Tablet (2 columns) & Desktop (3 columns)
     final isExpanded = context.isExpanded;
-    final screenWidth = MediaQuery.of(context).size.width;
-    final int crossAxisCount = isExpanded
-        ? (screenWidth > 1300 ? 4 : 3)
-        : (screenWidth > 800 ? 3 : 2);
+    final int crossAxisCount = isExpanded ? 3 : 2;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+      padding: EdgeInsets.fromLTRB(24, 8, 24, isExpanded ? 32 : 108),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1200),
+          constraints: BoxConstraints(maxWidth: isExpanded ? 1100 : 720),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

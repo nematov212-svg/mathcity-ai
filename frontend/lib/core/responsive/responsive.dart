@@ -16,8 +16,8 @@ class ResponsiveBreakpoints {
   static const double tabletMax = 1023.99;
   static const double desktopMin = 1024.0;
 
-  static const double maxContentWidth = 1200.0;
-  static const double maxDialogWidth = 520.0;
+  static const double maxContentWidth = 1100.0;
+  static const double maxDialogWidth = 480.0;
   static const double maxCardWidth = 720.0;
 }
 

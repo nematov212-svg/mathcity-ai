@@ -1600,33 +1600,16 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
         final screenWidth = constraints.maxWidth;
         final isDesktop = screenWidth >= 1024;
 
-        Widget buildBodyContent({required bool wideMode}) {
-          return Row(
-            children: [
-              if (wideMode && isDesktop && _showDesktopSidebar)
-                _buildDesktopSidebar(colors, isDark),
-              Expanded(
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 860),
-                    child: _messages.isEmpty
-                        ? _buildWelcomingState(displayName, colors, isDark)
-                        : _buildMessageList(colors, isDark),
-                  ),
-                ),
-              ),
-            ],
-          );
-        }
-
-        final mainForeground = SafeArea(
+        final chatColumn = SafeArea(
           top: false,
           bottom: false,
           child: Column(
             children: [
               _buildGlassHeader(isDesktop, colors),
               Expanded(
-                child: buildBodyContent(wideMode: screenWidth >= 600),
+                child: _messages.isEmpty
+                    ? _buildWelcomingState(displayName, colors, isDark)
+                    : _buildMessageList(colors, isDark),
               ),
               if (_selectedImageBytes != null)
                 _buildSelectedImageBanner(colors, isDark),
@@ -1638,15 +1621,6 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
           ),
         );
 
-        final stackWithBackground = Stack(
-          children: [
-            Positioned.fill(
-              child: AnimatedMathBackground(isDark: isDark),
-            ),
-            mainForeground,
-          ],
-        );
-
         if (screenWidth < 600) {
           return Scaffold(
             backgroundColor: colors.bg,
@@ -1654,17 +1628,60 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
                     MediaQuery.of(context).viewInsets.bottom > 0)
                 ? null
                 : const MathCityBottomNav(currentIndex: 2),
-            body: stackWithBackground,
+            body: Stack(
+              children: [
+                Positioned.fill(
+                  child: AnimatedMathBackground(isDark: isDark),
+                ),
+                chatColumn,
+              ],
+            ),
           );
         }
+
+        // Tablet (600–1023 px): centered ~680 px chat column + bottom nav clearance
+        // Desktop (>= 1024 px): left history sidebar + right chat column inside maxWidth 1100 px
+        final wideBody = Stack(
+          children: [
+            Positioned.fill(
+              child: AnimatedMathBackground(isDark: isDark),
+            ),
+            if (isDesktop)
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1100),
+                  child: Row(
+                    children: [
+                      if (_showDesktopSidebar)
+                        _buildDesktopSidebar(colors, isDark),
+                      Expanded(child: chatColumn),
+                    ],
+                  ),
+                ),
+              )
+            else
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 680),
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      bottom: KidsNavShellScope.of(context) ? 84 : 0,
+                    ),
+                    child: chatColumn,
+                  ),
+                ),
+              ),
+          ],
+        );
 
         return AppResponsiveScaffold(
           currentNavIndex: 2,
           title: 'Ziyo — AI Ustoz',
           backgroundColor: colors.bg,
+          maxContentWidth: isDesktop ? 1100 : 680,
           phoneBody: const SizedBox.shrink(),
-          tabletBody: stackWithBackground,
-          desktopBody: stackWithBackground,
+          tabletBody: wideBody,
+          desktopBody: wideBody,
         );
       },
     );
@@ -1917,9 +1934,13 @@ class _ZiyoTutorScreenState extends ConsumerState<ZiyoTutorScreen>
           Expanded(
             child: _conversations.isEmpty
                 ? const Center(
-                    child: Text(
-                      'Saqlangan suhbatlar yo‘q',
-                      style: TextStyle(color: Color(0xFFC7D2FE), fontSize: 12),
+                    child: Padding(
+                      padding: EdgeInsets.all(20),
+                      child: Text(
+                        'Saqlangan suhbatlar yo‘q',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Color(0xFFC7D2FE), fontSize: 12),
+                      ),
                     ),
                   )
                 : ListView.builder(

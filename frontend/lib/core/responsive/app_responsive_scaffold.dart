@@ -3,9 +3,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../constants/app_colors.dart';
+import '../responsive.dart' show ResponsiveBody, mathCityWideBackdropDecoration;
 import '../widgets/coin_badge.dart';
+import '../widgets/kids_shell_layout.dart';
+import '../widgets/mathcity_bottom_nav.dart';
 import '../widgets/xp_bar.dart';
 import '../../shared/providers/student_provider.dart';
+import 'breakpoints.dart';
 import 'responsive.dart';
 
 /// Adaptive scaffold that provides:
@@ -58,6 +62,21 @@ class AppResponsiveScaffold extends ConsumerWidget {
           return phoneBody;
         }
 
+        final contentWidget = screenType == ScreenType.desktop
+            ? (desktopBody ?? tabletBody ?? phoneBody)
+            : (tabletBody ?? desktopBody ?? phoneBody);
+
+        // Prevent double sidebar/topbar when already wrapped inside KidsShellLayout
+        if (KidsNavShellScope.of(context)) {
+          return ResponsiveBody(
+            tabletMaxWidth: maxContentWidth ?? Breakpoints.maxCardWidth,
+            desktopMaxWidth: maxContentWidth ?? Breakpoints.maxContentWidth,
+            showWideBackdrop: false,
+            child: contentWidget,
+          );
+        }
+
+        final isDark = Theme.of(context).brightness == Brightness.dark;
         final student = ref.watch(studentProvider).student;
         final isMax = student?.isMax == true;
         final isPro = student?.isPro == true;
@@ -68,53 +87,57 @@ class AppResponsiveScaffold extends ConsumerWidget {
 
         final effectiveBg = backgroundColor ?? AppColors.kidsBackground;
         final effectiveMaxWidth =
-            maxContentWidth ?? ResponsiveBreakpoints.maxContentWidth;
-
-        final contentWidget = screenType == ScreenType.desktop
-            ? (desktopBody ?? tabletBody ?? phoneBody)
-            : (tabletBody ?? desktopBody ?? phoneBody);
+            maxContentWidth ?? Breakpoints.maxContentWidth;
 
         if (hideNavOnWide) {
           return Scaffold(
             backgroundColor: effectiveBg,
-            body: Center(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: effectiveMaxWidth),
-                child: contentWidget,
+            body: DecoratedBox(
+              decoration: mathCityWideBackdropDecoration(isDark),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: effectiveMaxWidth),
+                  child: contentWidget,
+                ),
               ),
             ),
           );
         }
 
         if (screenType == ScreenType.tablet) {
+          final isKeyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
           return Scaffold(
             backgroundColor: effectiveBg,
-            body: Row(
-              children: [
-                _buildTabletRail(context, isPro),
-                Expanded(
-                  child: Column(
-                    children: [
-                      _buildTopBar(context, name, coins, xp, level, isPro,
-                          isMax, isCompact: true),
-                      Expanded(
-                        child: Center(
-                          child: ConstrainedBox(
-                            constraints:
-                                BoxConstraints(maxWidth: effectiveMaxWidth),
-                            child: contentWidget,
-                          ),
-                        ),
-                      ),
-                    ],
+            extendBody: true,
+            body: DecoratedBox(
+              decoration: mathCityWideBackdropDecoration(isDark),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: effectiveMaxWidth < Breakpoints.maxCardWidth
+                        ? effectiveMaxWidth
+                        : Breakpoints.maxCardWidth,
                   ),
+                  child: contentWidget,
                 ),
-              ],
+              ),
             ),
+            bottomNavigationBar: (currentNavIndex < 0 || isKeyboardOpen)
+                ? null
+                : SafeArea(
+                    top: false,
+                    child: Align(
+                      alignment: Alignment.bottomCenter,
+                      heightFactor: 1.0,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 680),
+                        child: MathCityBottomNav(currentIndex: currentNavIndex),
+                      ),
+                    ),
+                  ),
           );
         }
 
-        // Desktop layout (>= 1024px)
         return Scaffold(
           backgroundColor: effectiveBg,
           body: Row(
@@ -297,111 +320,6 @@ class AppResponsiveScaffold extends ConsumerWidget {
     );
   }
 
-  Widget _buildTabletRail(BuildContext context, bool isPro) {
-    return Container(
-      width: 76,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border(
-          right: BorderSide(
-              color: AppColors.kidsBorder.withValues(alpha: 0.6), width: 1),
-        ),
-      ),
-      child: Column(
-        children: [
-          const SizedBox(height: 20),
-          // Mini Logo
-          MouseRegion(
-            cursor: SystemMouseCursors.click,
-            child: GestureDetector(
-              onTap: () => context.go('/kids/home'),
-              child: Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  gradient: AppColors.kidsPrimaryGradient,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Center(
-                  child: Text(
-                    'M²',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 28),
-          // Nav items
-          Expanded(
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              itemCount: navItems.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
-              itemBuilder: (context, index) {
-                final item = navItems[index];
-                final isSelected = index == currentNavIndex;
-                return Tooltip(
-                  message: item.label,
-                  child: MouseRegion(
-                    cursor: SystemMouseCursors.click,
-                    child: InkWell(
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        context.go(item.route);
-                      },
-                      borderRadius: BorderRadius.circular(16),
-                      child: Container(
-                        height: 52,
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? const Color(0xFFF3F0FF)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(16),
-                          border: isSelected
-                              ? Border.all(
-                                  color: AppColors.kidsPrimary
-                                      .withValues(alpha: 0.3))
-                              : null,
-                        ),
-                        child: Center(
-                          child: Icon(
-                            item.icon,
-                            color: isSelected
-                                ? AppColors.kidsPrimary
-                                : AppColors.kidsSecondaryText,
-                            size: 26,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-          // Bottom settings
-          Tooltip(
-            message: 'Sozlamalar',
-            child: MouseRegion(
-              cursor: SystemMouseCursors.click,
-              child: IconButton(
-                icon: const Icon(Icons.settings_outlined,
-                    color: AppColors.kidsSecondaryText),
-                onPressed: () => context.push('/settings'),
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-        ],
-      ),
-    );
-  }
-
   Widget _buildDesktopSidebar(
     BuildContext context,
     dynamic student,
@@ -504,6 +422,32 @@ class AppResponsiveScaffold extends ConsumerWidget {
                   ],
                 ),
               ),
+            ),
+          ),
+          const Divider(height: 1, color: AppColors.kidsBorder),
+          // Logo, XP va Coin yuqorida
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    CoinBadge(count: coins, size: 22),
+                    const Spacer(),
+                    Text(
+                      '$level-daraja',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.kidsSecondaryText,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                XPBar(currentXP: xp, level: level),
+              ],
             ),
           ),
           const Divider(height: 1, color: AppColors.kidsBorder),

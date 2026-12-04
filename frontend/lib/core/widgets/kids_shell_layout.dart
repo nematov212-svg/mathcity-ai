@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../responsive/adaptive_scaffold.dart';
-import '../responsive/screen_size.dart';
+import '../responsive.dart';
 import '../theme/app_theme.dart';
 import 'mathcity_bottom_nav.dart';
 
@@ -79,7 +78,40 @@ class KidsShellLayout extends StatelessWidget {
       );
     }
 
-    // Medium (planshet) va Expanded (kompyuter) uchun moslashuvchan karkas
+    // Planshet (600–1023 px): markazda max 720 px + yon taraf binafsha gradient + markazda cheklangan pastki navigatsiya
+    if (context.isMedium) {
+      final isDark = Theme.of(context).brightness == Brightness.dark;
+      return Scaffold(
+        backgroundColor: colors.bg,
+        extendBody: true,
+        body: DecoratedBox(
+          decoration: mathCityWideBackdropDecoration(isDark),
+          child: ResponsiveBody(
+            tabletMaxWidth: Breakpoints.maxCardWidth,
+            showWideBackdrop: false,
+            child: KidsNavShellScope(
+              hasShell: true,
+              child: child,
+            ),
+          ),
+        ),
+        bottomNavigationBar: isKeyboardOpen
+            ? null
+            : SafeArea(
+                top: false,
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  heightFactor: 1.0,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 680),
+                    child: MathCityBottomNav(currentIndex: currentIndex),
+                  ),
+                ),
+              ),
+      );
+    }
+
+    // Kompyuter (>= 1024 px): chap sidebar + markazda max 1100 px
     return AdaptiveScaffold(
       currentNavIndex: currentIndex,
       body: KidsNavShellScope(
