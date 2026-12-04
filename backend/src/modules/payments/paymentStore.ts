@@ -40,6 +40,9 @@ export interface PaymentTransaction {
   maskedCard: string;
   planName?: string;
   days?: number;
+  periodDays?: number;
+  source?: 'paid' | 'gift';
+  expiresAt?: string;
   settled: boolean;
   settlementBatchId?: string;
   errorMessage?: string;
@@ -291,6 +294,7 @@ class PaymentDataStore {
           if (seenTxKeys.has(txKey)) continue;
           seenTxKeys.add(txKey);
           const status = (p.status === 'CONFIRMED' ? 'SUCCESS' : p.status) as PaymentTransaction['status'];
+          const isGift = p.source === 'gift' || String(p.method || '').toUpperCase() === 'GIFT' || status === 'GIFT';
           this.transactions.set(p.id, {
             id: p.id,
             orderId: p.orderId || txKey,
@@ -299,10 +303,13 @@ class PaymentDataStore {
             transactionId: p.transactionId,
             planTier: p.planTier === 'MAX' ? 'MAX' : 'PRO',
             billingCycle: p.billingCycle === 'YEARLY' ? 'YEARLY' : 'MONTHLY',
-            amountUzs: Math.round(Number(p.amountUzs) || 0),
-            feeUzs: Math.round(Number(p.feeUzs) || 0),
-            netAmountUzs: Math.round(Number(p.netAmountUzs) || 0),
+            amountUzs: isGift ? 0 : Math.round(Number(p.amountUzs) || 0),
+            feeUzs: isGift ? 0 : Math.round(Number(p.feeUzs) || 0),
+            netAmountUzs: isGift ? 0 : Math.round(Number(p.netAmountUzs) || 0),
             status,
+            source: isGift ? 'gift' : 'paid',
+            periodDays: Number(p.periodDays) || (p.billingCycle === 'YEARLY' ? 365 : 30),
+            expiresAt: p.expiresAt ? new Date(p.expiresAt).toISOString() : undefined,
             paymentMethod: ((p.method || 'CLICK').toUpperCase()) as PaymentMethod,
             provider: ((p.provider || 'CLICK').toUpperCase()) as PaymentProvider,
             maskedCard: p.maskedCard || '',
@@ -438,12 +445,18 @@ class PaymentDataStore {
     if (!isDatabaseHealthy()) return;
     const txId = tx.transactionId || tx.clickTransId || tx.orderId || tx.id;
     const dbStatus = tx.status === 'SUCCESS' ? 'CONFIRMED' : tx.status;
+    const txSource = tx.source || (tx.paymentMethod === 'GIFT' || tx.status === 'GIFT' ? 'gift' : 'paid');
+    const txPeriodDays = tx.periodDays || tx.days || (tx.billingCycle === 'YEARLY' ? 365 : 30);
+    const txExpiresAt = tx.expiresAt ? new Date(tx.expiresAt) : null;
 
     try {
       await (prisma as any).paymentRecord?.upsert({
         where: { transactionId: txId },
         update: {
           status: dbStatus,
+          source: txSource,
+          periodDays: txPeriodDays,
+          expiresAt: txExpiresAt,
           amountUzs: Math.round(tx.amountUzs),
           feeUzs: Math.round(tx.feeUzs),
           netAmountUzs: Math.round(tx.netAmountUzs),
@@ -464,6 +477,9 @@ class PaymentDataStore {
           method: tx.paymentMethod,
           provider: tx.provider || tx.paymentMethod,
           status: dbStatus,
+          source: txSource,
+          periodDays: txPeriodDays,
+          expiresAt: txExpiresAt,
           transactionId: txId,
           orderId: tx.orderId,
           maskedCard: tx.maskedCard || null,
@@ -598,29 +614,39 @@ class PaymentDataStore {
 
     const order = this.orders.get(tx.orderId);
     const inferred = inferPlanDetails(tx, order);
-    const amountInt = Math.max(0, Math.round(tx.amountUzs));
+    const isGiftTx = tx.source === 'gift' || tx.paymentMethod === 'GIFT' || tx.status === 'GIFT';
+    const amountInt = isGiftTx ? 0 : Math.max(0, Math.round(tx.amountUzs));
     const commissionPct = platformConfigStore.getSettings().paymentCommissionPercent;
-    const isRealPaid = tx.status === 'SUCCESS' && tx.paymentMethod !== 'GIFT' && amountInt > 0;
+    const isRealPaid = !isGiftTx && tx.status === 'SUCCESS' && amountInt > 0;
     const feeInt =
-      tx.feeUzs !== undefined && tx.feeUzs >= 0
-        ? Math.round(tx.feeUzs)
-        : isRealPaid
-          ? Math.round((amountInt * commissionPct) / 100)
-          : 0;
+      isGiftTx
+        ? 0
+        : tx.feeUzs !== undefined && tx.feeUzs >= 0
+          ? Math.round(tx.feeUzs)
+          : isRealPaid
+            ? Math.round((amountInt * commissionPct) / 100)
+            : 0;
     const netInt = isRealPaid ? Math.max(0, amountInt - feeInt) : 0;
 
     const id = `tx_${randomUUID().slice(0, 8)}_${Date.now()}`;
     const createdIso = tx.createdAt || new Date().toISOString();
+    const resolvedTier = tx.planTier || inferred.planTier;
+    const resolvedCycle = tx.billingCycle || inferred.billingCycle;
+    const resolvedDays = tx.periodDays || tx.days || (resolvedCycle === 'YEARLY' ? 365 : 30);
     const transaction: PaymentTransaction = {
       ...tx,
       id,
       transactionId: dedupeKey || id,
-      planTier: tx.planTier || inferred.planTier,
-      billingCycle: tx.billingCycle || inferred.billingCycle,
-      planName: tx.planName || order?.plan || `MATHCITY_${tx.planTier || inferred.planTier}_${tx.billingCycle || inferred.billingCycle}`,
+      planTier: resolvedTier,
+      billingCycle: resolvedCycle,
+      planName: tx.planName || order?.plan || `MATHCITY_${resolvedTier}_${resolvedCycle}`,
       amountUzs: amountInt,
       feeUzs: feeInt,
       netAmountUzs: netInt,
+      source: isGiftTx ? 'gift' : 'paid',
+      periodDays: resolvedDays,
+      days: tx.days ?? resolvedDays,
+      expiresAt: tx.expiresAt,
       paidAt: tx.status === 'SUCCESS' ? tx.paidAt || createdIso : undefined,
       createdAt: createdIso,
     };
@@ -667,14 +693,30 @@ class PaymentDataStore {
   ): PaymentTransaction | null {
     for (const tx of this.transactions.values()) {
       if (tx.id === txIdOrKey || tx.transactionId === txIdOrKey || tx.clickTransId === txIdOrKey) {
+        const prevStatus = tx.status;
         tx.status = newStatus;
-        if (newStatus === 'REFUNDED' || newStatus === 'CANCELED' || newStatus === 'REVERSED') {
+        if (newStatus === 'SUCCESS' && prevStatus !== 'SUCCESS') {
+          const isRealPaid = tx.source !== 'gift' && tx.paymentMethod !== 'GIFT' && tx.amountUzs > 0;
+          if (isRealPaid) {
+            const pct = platformConfigStore.getSettings().paymentCommissionPercent;
+            tx.feeUzs = tx.feeUzs > 0 ? tx.feeUzs : Math.round((tx.amountUzs * pct) / 100);
+            tx.netAmountUzs = Math.max(0, tx.amountUzs - tx.feeUzs);
+            tx.paidAt = tx.paidAt || new Date().toISOString();
+            tx.settled = true;
+            this.accrueOwnerPayout(tx);
+          }
+        } else if (newStatus === 'REFUNDED' || newStatus === 'CANCELED' || newStatus === 'REVERSED') {
           tx.settled = false;
         }
         void this.persistPaymentRecordToDb(tx);
         supportSocketManager.sendToAdmins({
           type: 'revenue:updated',
-          data: { transactionId: tx.transactionId, status: newStatus, amountUzs: 0 },
+          data: {
+            transactionId: tx.transactionId,
+            status: newStatus,
+            amountUzs: newStatus === 'SUCCESS' ? tx.amountUzs : 0,
+            method: tx.paymentMethod,
+          },
         });
         return tx;
       }
@@ -829,7 +871,7 @@ class PaymentDataStore {
     const allTx = this.getAllTransactions();
 
     const isConfirmedPaid = (t: PaymentTransaction) =>
-      t.status === 'SUCCESS' && t.paymentMethod !== 'GIFT' && t.amountUzs > 0;
+      t.status === 'SUCCESS' && t.source !== 'gift' && t.paymentMethod !== 'GIFT' && t.amountUzs > 0;
 
     const txTime = (t: PaymentTransaction) => new Date(t.paidAt || t.createdAt).getTime();
 
@@ -991,6 +1033,275 @@ class PaymentDataStore {
       transactions: [...pro.list, ...max.list].sort(
         (a, b) => new Date(b.purchasedAt).getTime() - new Date(a.purchasedAt).getTime()
       ),
+    };
+  }
+
+  attachTransactionExpiry(txIdOrKey: string, expiresAt: string, periodDays?: number): void {
+    const tx = this.getTransactionById(txIdOrKey);
+    if (!tx) return;
+    tx.expiresAt = expiresAt;
+    if (periodDays && periodDays > 0) {
+      tx.periodDays = periodDays;
+      tx.days = periodDays;
+    }
+    void this.persistPaymentRecordToDb(tx);
+  }
+
+  getFinanceSummary(
+    params: {
+      range?: 'today' | '7d' | '30d' | 'month' | 'all' | 'custom';
+      granularity?: 'daily' | 'weekly' | 'monthly';
+      customFrom?: string;
+      customTo?: string;
+    } = {},
+    users: any[] = [],
+    getUserPlan?: (u: any) => 'FREE' | 'PRO' | 'MAX',
+    bonusGiftCount = 0
+  ) {
+    const range = params.range || 'all';
+    const granularity: 'daily' | 'weekly' | 'monthly' =
+      params.granularity === 'weekly' || params.granularity === 'monthly' ? params.granularity : 'daily';
+
+    const overview = this.getRevenueOverview(range, users, getUserPlan, params.customFrom, params.customTo);
+    const nowMs = Date.now();
+    const tashkentNow = new Date(nowMs + TASHKENT_OFFSET_MS);
+    const todayStartUtc =
+      Date.UTC(tashkentNow.getUTCFullYear(), tashkentNow.getUTCMonth(), tashkentNow.getUTCDate()) - TASHKENT_OFFSET_MS;
+    const thisMonthStartUtc =
+      Date.UTC(tashkentNow.getUTCFullYear(), tashkentNow.getUTCMonth(), 1) - TASHKENT_OFFSET_MS;
+    const lastMonthStartUtc =
+      Date.UTC(tashkentNow.getUTCFullYear(), tashkentNow.getUTCMonth() - 1, 1) - TASHKENT_OFFSET_MS;
+
+    const isPaid = (t: PaymentTransaction) =>
+      t.status === 'SUCCESS' && t.source !== 'gift' && t.paymentMethod !== 'GIFT' && t.amountUzs > 0;
+    const txTime = (t: PaymentTransaction) => new Date(t.paidAt || t.createdAt).getTime();
+
+    const allTx = this.getAllTransactions();
+    const allPaid = allTx.filter(isPaid);
+    const giftTxs = allTx.filter((t) => t.source === 'gift' || t.paymentMethod === 'GIFT' || t.status === 'GIFT');
+
+    const allTimeRevenueUzs = allPaid.reduce((s, t) => s + t.amountUzs, 0);
+    const todayRevenueUzs = allPaid.filter((t) => txTime(t) >= todayStartUtc).reduce((s, t) => s + t.amountUzs, 0);
+    const thisMonthRevenueUzs = allPaid
+      .filter((t) => txTime(t) >= thisMonthStartUtc)
+      .reduce((s, t) => s + t.amountUzs, 0);
+    const lastMonthRevenueUzs = allPaid
+      .filter((t) => txTime(t) >= lastMonthStartUtc && txTime(t) < thisMonthStartUtc)
+      .reduce((s, t) => s + t.amountUzs, 0);
+
+    const monthlyGrowthPercent =
+      lastMonthRevenueUzs > 0
+        ? Number((((thisMonthRevenueUzs - lastMonthRevenueUzs) / lastMonthRevenueUzs) * 100).toFixed(1))
+        : thisMonthRevenueUzs > 0
+          ? 100
+          : 0;
+
+    // User tier distribution (authoritative active state)
+    let activeProUsersCount = 0;
+    let activeMaxUsersCount = 0;
+    let freeUsersCount = 0;
+    for (const u of users) {
+      const p = getUserPlan ? getUserPlan(u) : u.plan || 'FREE';
+      if (p === 'MAX') activeMaxUsersCount++;
+      else if (p === 'PRO') activeProUsersCount++;
+      else freeUsersCount++;
+    }
+    const totalPaidUsersCount = activeProUsersCount + activeMaxUsersCount;
+
+    // Range-scoped confirmed paid transactions for charts & provider breakdown
+    let fromMs = 0;
+    let toMs = Number.MAX_SAFE_INTEGER;
+    if (range === 'today') fromMs = todayStartUtc;
+    else if (range === '7d') fromMs = nowMs - 7 * 86400000;
+    else if (range === '30d') fromMs = nowMs - 30 * 86400000;
+    else if (range === 'month') fromMs = thisMonthStartUtc;
+    else if (range === 'custom') {
+      if (params.customFrom) {
+        const pf = Date.parse(`${params.customFrom}T00:00:00+05:00`);
+        if (!Number.isNaN(pf)) fromMs = pf;
+      }
+      if (params.customTo) {
+        const pt = Date.parse(`${params.customTo}T23:59:59+05:00`);
+        if (!Number.isNaN(pt)) toMs = pt;
+      }
+    }
+
+    const rangedPaid = allPaid.filter((t) => {
+      const ms = txTime(t);
+      return (fromMs <= 0 || ms >= fromMs) && (toMs >= Number.MAX_SAFE_INTEGER || ms <= toMs);
+    });
+
+    // Provider breakdown (Click vs Payme vs Other)
+    let clickCount = 0;
+    let clickRev = 0;
+    let paymeCount = 0;
+    let paymeRev = 0;
+    let otherCount = 0;
+    let otherRev = 0;
+    for (const t of rangedPaid) {
+      const methodStr = `${t.paymentMethod || ''} ${t.provider || ''}`.toUpperCase();
+      if (methodStr.includes('PAYME')) {
+        paymeCount++;
+        paymeRev += t.amountUzs;
+      } else if (methodStr.includes('CLICK') || methodStr === 'UZCARD' || methodStr === 'HUMO' || methodStr === 'VISA' || methodStr === 'MASTERCARD') {
+        clickCount++;
+        clickRev += t.amountUzs;
+      } else {
+        otherCount++;
+        otherRev += t.amountUzs;
+      }
+    }
+    const rangedTotal = clickRev + paymeRev + otherRev;
+    const pct = (part: number) => (rangedTotal > 0 ? Math.round((part / rangedTotal) * 100) : 0);
+
+    // Revenue combo chart series (daily / weekly / monthly) in Tashkent UTC+5
+    const revenueSeries: Array<{
+      key: string;
+      label: string;
+      proRevenue: number;
+      maxRevenue: number;
+      totalRevenue: number;
+      count: number;
+    }> = [];
+    const monthNames = ['Yan', 'Fev', 'Mar', 'Apr', 'May', 'Iyun', 'Iyul', 'Avg', 'Sen', 'Okt', 'Noy', 'Dek'];
+
+    if (granularity === 'daily') {
+      const span = range === '30d' ? 30 : range === '7d' ? 7 : 14;
+      const bucketMap = new Map<string, { pro: number; max: number; count: number }>();
+      for (let i = span - 1; i >= 0; i--) {
+        const key = new Date(nowMs - i * 86400000 + TASHKENT_OFFSET_MS).toISOString().slice(0, 10);
+        const parts = key.split('-');
+        bucketMap.set(key, { pro: 0, max: 0, count: 0 });
+        revenueSeries.push({ key, label: `${parts[2]}/${parts[1]}`, proRevenue: 0, maxRevenue: 0, totalRevenue: 0, count: 0 });
+      }
+      for (const t of rangedPaid) {
+        const key = new Date(txTime(t) + TASHKENT_OFFSET_MS).toISOString().slice(0, 10);
+        const b = bucketMap.get(key);
+        if (b) {
+          b.count++;
+          if ((t.planTier || inferPlanDetails(t).planTier) === 'MAX') b.max += t.amountUzs;
+          else b.pro += t.amountUzs;
+        }
+      }
+      for (const pt of revenueSeries) {
+        const b = bucketMap.get(pt.key)!;
+        pt.proRevenue = b.pro;
+        pt.maxRevenue = b.max;
+        pt.totalRevenue = b.pro + b.max;
+        pt.count = b.count;
+      }
+    } else if (granularity === 'weekly') {
+      const weeks = 8;
+      const slots: Array<{ startMs: number; endMs: number; key: string; label: string; pro: number; max: number; count: number }> = [];
+      for (let i = weeks - 1; i >= 0; i--) {
+        const endMs = todayStartUtc + 86400000 - i * 7 * 86400000;
+        const startMs = endMs - 7 * 86400000;
+        const dStart = new Date(startMs + TASHKENT_OFFSET_MS);
+        const lbl = `${String(dStart.getUTCDate()).padStart(2, '0')}/${String(dStart.getUTCMonth() + 1).padStart(2, '0')}`;
+        slots.push({ startMs, endMs, key: `w_${i}`, label: lbl, pro: 0, max: 0, count: 0 });
+      }
+      for (const t of rangedPaid) {
+        const ms = txTime(t);
+        const slot = slots.find((s) => ms >= s.startMs && ms < s.endMs);
+        if (slot) {
+          slot.count++;
+          if ((t.planTier || inferPlanDetails(t).planTier) === 'MAX') slot.max += t.amountUzs;
+          else slot.pro += t.amountUzs;
+        }
+      }
+      for (const s of slots) {
+        revenueSeries.push({
+          key: s.key,
+          label: s.label,
+          proRevenue: s.pro,
+          maxRevenue: s.max,
+          totalRevenue: s.pro + s.max,
+          count: s.count,
+        });
+      }
+    } else {
+      const months = 6;
+      const mMap = new Map<string, { pro: number; max: number; count: number }>();
+      for (let i = months - 1; i >= 0; i--) {
+        const d = new Date(Date.UTC(tashkentNow.getUTCFullYear(), tashkentNow.getUTCMonth() - i, 1));
+        const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+        mMap.set(key, { pro: 0, max: 0, count: 0 });
+        revenueSeries.push({
+          key,
+          label: `${monthNames[d.getUTCMonth()]} ${String(d.getUTCFullYear()).slice(-2)}`,
+          proRevenue: 0,
+          maxRevenue: 0,
+          totalRevenue: 0,
+          count: 0,
+        });
+      }
+      for (const t of rangedPaid) {
+        const d = new Date(txTime(t) + TASHKENT_OFFSET_MS);
+        const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+        const b = mMap.get(key);
+        if (b) {
+          b.count++;
+          if ((t.planTier || inferPlanDetails(t).planTier) === 'MAX') b.max += t.amountUzs;
+          else b.pro += t.amountUzs;
+        }
+      }
+      for (const pt of revenueSeries) {
+        const b = mMap.get(pt.key)!;
+        pt.proRevenue = b.pro;
+        pt.maxRevenue = b.max;
+        pt.totalRevenue = b.pro + b.max;
+        pt.count = b.count;
+      }
+    }
+
+    const giftPlansCount = Math.max(giftTxs.length, bonusGiftCount);
+
+    return {
+      ...overview,
+      granularity,
+      totalRevenueUzs: overview.totalRevenueUzs,
+      allTimeRevenueUzs,
+      todayRevenueUzs,
+      thisMonthRevenueUzs,
+      lastMonthRevenueUzs,
+      monthlyGrowthPercent,
+      activeProUsersCount,
+      activeMaxUsersCount,
+      totalPaidUsersCount,
+      freeUsersCount,
+      totalUsersCount: totalPaidUsersCount + freeUsersCount,
+      proSalesCount: overview.pro.salesCount,
+      proRevenueUzs: overview.pro.revenueUzs,
+      maxSalesCount: overview.max.salesCount,
+      maxRevenueUzs: overview.max.revenueUzs,
+      giftPlansCount,
+      giftRevenueUzs: 0,
+      revenueSeries,
+      tierComparison: {
+        proCount: overview.pro.salesCount,
+        maxCount: overview.max.salesCount,
+        proRevenueUzs: overview.pro.revenueUzs,
+        maxRevenueUzs: overview.max.revenueUzs,
+        proPercent: overview.proSharePercent,
+        maxPercent: overview.maxSharePercent,
+      },
+      providerBreakdown: {
+        CLICK: { count: clickCount, revenueUzs: clickRev, percent: pct(clickRev) },
+        PAYME: { count: paymeCount, revenueUzs: paymeRev, percent: pct(paymeRev) },
+        OTHER: {
+          count: otherCount,
+          revenueUzs: otherRev,
+          percent: rangedTotal > 0 ? Math.max(0, 100 - pct(clickRev) - pct(paymeRev)) : 0,
+        },
+      },
+      pricingCatalog: {
+        proMonthlyUzs: 29000,
+        maxMonthlyUzs: 56000,
+        proYearlyUzs: 250000,
+        newUserDiscountPercent: 30,
+        discountedProMonthlyUzs: 20300,
+        discountedProYearlyUzs: 175000,
+      },
     };
   }
 

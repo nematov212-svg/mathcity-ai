@@ -235,6 +235,9 @@ server.listen(port, host, async () => {
           "method" TEXT NOT NULL DEFAULT 'CLICK',
           "provider" TEXT NOT NULL DEFAULT 'CLICK',
           "status" TEXT NOT NULL DEFAULT 'CONFIRMED',
+          "source" TEXT NOT NULL DEFAULT 'paid',
+          "period_days" INTEGER NOT NULL DEFAULT 30,
+          "expires_at" TIMESTAMP(3),
           "transaction_id" TEXT NOT NULL,
           "order_id" TEXT,
           "masked_card" TEXT,
@@ -246,6 +249,9 @@ server.listen(port, host, async () => {
       `);
       await prisma.$executeRawUnsafe(`CREATE UNIQUE INDEX IF NOT EXISTS "payments_transaction_id_key" ON "payments"("transaction_id");`);
       await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "payments_plan_tier_status_paid_at_idx" ON "payments"("plan_tier", "status", "paid_at");`);
+      await prisma.$executeRawUnsafe(`ALTER TABLE "payments" ADD COLUMN IF NOT EXISTS "source" TEXT NOT NULL DEFAULT 'paid';`).catch(() => {});
+      await prisma.$executeRawUnsafe(`ALTER TABLE "payments" ADD COLUMN IF NOT EXISTS "period_days" INTEGER NOT NULL DEFAULT 30;`).catch(() => {});
+      await prisma.$executeRawUnsafe(`ALTER TABLE "payments" ADD COLUMN IF NOT EXISTS "expires_at" TIMESTAMP(3);`).catch(() => {});
       await prisma.$executeRawUnsafe(`
         CREATE TABLE IF NOT EXISTS "platform_configs" (
           "key" TEXT NOT NULL,

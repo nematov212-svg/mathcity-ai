@@ -321,28 +321,38 @@ paymentsRouter.post('/click/complete', (req: Request, res: Response) => {
   const planType: 'MONTHLY' | 'YEARLY' = isYearly ? 'YEARLY' : 'MONTHLY';
 
   // Record authoritative transaction (idempotent by clickTransId)
-  paymentDataStore.recordTransaction({
+  const periodDays = isYearly ? 365 : 30;
+  const clickTx = paymentDataStore.recordTransaction({
     orderId: `order_${merchant_trans_id}`,
     transactionId: click_trans_id?.toString(),
     userId: user.id,
     clickTransId: click_trans_id?.toString(),
     planTier: targetTier,
     billingCycle: planType,
+    periodDays,
+    source: 'paid',
     amountUzs,
     feeUzs: -1, // computed inside recordTransaction from Admin commission %
     netAmountUzs: 0,
     status: 'SUCCESS',
     paymentMethod: 'CLICK',
+    provider: 'CLICK',
     maskedCard: 'Click Wallet / Karta',
     settled: false,
   });
 
+  let appliedTariff;
   try {
-    repository.applyTariff(user.id, targetTier, planType, {
+    appliedTariff = repository.applyTariff(user.id, targetTier, planType, {
       provider: 'CLICK',
       orderId: click_trans_id?.toString(),
       source: 'PAYMENT',
     });
+    paymentDataStore.attachTransactionExpiry(
+      clickTx.transactionId || clickTx.id,
+      appliedTariff.planExpiresAt,
+      appliedTariff.totalDays
+    );
   } catch (err: any) {
     return res.json({ error: -5, error_note: err?.message || 'Sizda Max faol, Pro kerak emas' });
   }
@@ -418,18 +428,22 @@ paymentsRouter.post('/confirm-order', authMiddleware, (req: AuthenticatedRequest
 
   // Record completed transaction (idempotent by order.id)
   const chosenProvider = (order.provider === 'PAYME' || provider === 'PAYME') ? 'PAYME' : 'CLICK';
-  paymentDataStore.recordTransaction({
+  const periodDays = billingCycle === 'YEARLY' ? 365 : 30;
+  const confirmedTx = paymentDataStore.recordTransaction({
     orderId: order.id,
     transactionId: order.id,
     userId: user.id,
     planTier: targetTier,
     billingCycle: billingCycle,
+    periodDays,
+    source: 'paid',
     amountUzs: order.amountUzs,
     feeUzs: -1,
     netAmountUzs: 0,
     status: 'SUCCESS',
     paymentMethod: chosenProvider,
-    maskedCard: '8600 **** **** 8821',
+    provider: chosenProvider,
+    maskedCard: chosenProvider === 'PAYME' ? 'Payme Karta' : '8600 **** **** 8821',
     settled: true,
   });
 
@@ -441,6 +455,11 @@ paymentsRouter.post('/confirm-order', authMiddleware, (req: AuthenticatedRequest
       orderId: order.id,
       source: 'PAYMENT',
     });
+    paymentDataStore.attachTransactionExpiry(
+      confirmedTx.transactionId || confirmedTx.id,
+      result.planExpiresAt,
+      result.totalDays
+    );
   } catch (err: any) {
     return res.status(409).json({
       success: false,
@@ -467,4 +486,277 @@ paymentsRouter.post('/confirm-order', authMiddleware, (req: AuthenticatedRequest
       message: `To‘lov muvaffaqiyatli yakunlandi va MathCity ${targetTier === 'MAX' ? 'Max' : 'Pro'} faollashtirildi!`,
     },
   });
+});
+
+// 6. Payme Merchant JSON-RPC Webhook (/api/payments/payme & /api/payments/payme/webhook)
+interface PaymeTxRecord {
+  id: string;
+  paycomId: string;
+  orderId: string;
+  userId: string;
+  amountTiyin: number;
+  state: number; // 1 = created, 2 = performed, -1 = canceled before, -2 = canceled after
+  createTime: number;
+  performTime: number;
+  cancelTime: number;
+  reason?: number;
+  planTier: 'PRO' | 'MAX';
+  billingCycle: 'MONTHLY' | 'YEARLY';
+}
+const paymeTxStore = new Map<string, PaymeTxRecord>();
+
+function verifyPaymeBasicAuth(req: Request): boolean {
+  const configuredKey = (process.env.PAYME_SECRET_KEY || process.env.PAYME_KEY || '').trim();
+  const authHeader = String(req.headers.authorization || '');
+  if (!configuredKey) {
+    // Development/sandbox mode: allow missing key or Paycom mock key
+    if (!authHeader) return true;
+  }
+  if (!authHeader.startsWith('Basic ')) return false;
+  try {
+    const decoded = Buffer.from(authHeader.slice(6), 'base64').toString('utf8');
+    const [, pass] = decoded.split(':');
+    if (!configuredKey) return Boolean(pass);
+    return pass === configuredKey;
+  } catch {
+    return false;
+  }
+}
+
+paymentsRouter.post(['/payme', '/payme/webhook'], (req: Request, res: Response) => {
+  const { id, method, params } = req.body || {};
+  const rpcErr = (code: number, messageUz: string, data?: string) =>
+    res.json({
+      jsonrpc: '2.0',
+      id: id ?? null,
+      error: { code, message: { uz: messageUz, ru: messageUz, en: messageUz }, data },
+    });
+
+  if (!verifyPaymeBasicAuth(req)) {
+    return rpcErr(-32504, 'Ruxsat etilmagan (Payme auth xatosi)');
+  }
+
+  const resolveOrderAndUser = (account: any) => {
+    const orderKey = String(account?.order_id || account?.user_id || params?.orderId || '').trim();
+    const order = orderKey ? paymentDataStore.getOrder(orderKey) : undefined;
+    const userId = order?.userId || String(account?.user_id || '').trim();
+    const user = userId ? repository.getUserById(userId) : undefined;
+    return { orderKey, order, user };
+  };
+
+  if (method === 'CheckPerformTransaction') {
+    const { order, user } = resolveOrderAndUser(params?.account);
+    if (!user) return rpcErr(-31050, 'Buyurtma yoki foydalanuvchi topilmadi', 'order_id');
+    const amountTiyin = Math.round(Number(params?.amount) || 0);
+    const expectedUzs = order ? order.amountUzs : Math.round(amountTiyin / 100);
+    if (order && amountTiyin !== expectedUzs * 100) {
+      return rpcErr(-31001, 'To‘lov summasi buyurtmaga mos emas', 'amount');
+    }
+    const isMaxOrder = order ? order.planType.includes('MAX') : expectedUzs >= 39000 && expectedUzs !== 175000 && expectedUzs !== 250000;
+    if (!isMaxOrder && repository.isUserMax(user)) {
+      return rpcErr(-31050, 'Foydalanuvchida allaqachon MAX tarifi faol', 'order_id');
+    }
+    return res.json({ jsonrpc: '2.0', id: id ?? null, result: { allow: true } });
+  }
+
+  if (method === 'CreateTransaction') {
+    const paycomId = String(params?.id || '').trim();
+    if (!paycomId) return rpcErr(-32602, 'Payme transaction id yetishmayapti');
+
+    const existing = paymeTxStore.get(paycomId);
+    if (existing) {
+      if (existing.state !== 1) return rpcErr(-31008, 'Tranzaksiya holati noto‘g‘ri');
+      return res.json({
+        jsonrpc: '2.0',
+        id: id ?? null,
+        result: { create_time: existing.createTime, transaction: existing.id, state: existing.state },
+      });
+    }
+
+    const { orderKey, order, user } = resolveOrderAndUser(params?.account);
+    if (!user) return rpcErr(-31050, 'Buyurtma topilmadi', 'order_id');
+    const amountTiyin = Math.round(Number(params?.amount) || 0);
+    if (order && amountTiyin !== order.amountUzs * 100) {
+      return rpcErr(-31001, 'Noto‘g‘ri summa', 'amount');
+    }
+    const amountUzs = order ? order.amountUzs : Math.round(amountTiyin / 100);
+    const isMaxOrder = order ? order.planType.includes('MAX') : amountUzs >= 39000 && amountUzs !== 175000 && amountUzs !== 250000;
+    const isYearly = order ? order.planType.includes('YEAR') : amountUzs >= 170000;
+
+    const rec: PaymeTxRecord = {
+      id: `payme_${paycomId}`,
+      paycomId,
+      orderId: order?.id || orderKey || `ord_payme_${paycomId}`,
+      userId: user.id,
+      amountTiyin,
+      state: 1,
+      createTime: Number(params?.time) || Date.now(),
+      performTime: 0,
+      cancelTime: 0,
+      planTier: isMaxOrder ? 'MAX' : 'PRO',
+      billingCycle: isYearly ? 'YEARLY' : 'MONTHLY',
+    };
+    paymeTxStore.set(paycomId, rec);
+
+    paymentDataStore.recordTransaction({
+      orderId: rec.orderId,
+      transactionId: `payme_${paycomId}`,
+      userId: user.id,
+      planTier: rec.planTier,
+      billingCycle: rec.billingCycle,
+      periodDays: isYearly ? 365 : 30,
+      source: 'paid',
+      amountUzs,
+      feeUzs: 0,
+      netAmountUzs: 0,
+      status: 'PENDING',
+      paymentMethod: 'PAYME',
+      provider: 'PAYME',
+      maskedCard: 'Payme Karta',
+      settled: false,
+    });
+
+    return res.json({
+      jsonrpc: '2.0',
+      id: id ?? null,
+      result: { create_time: rec.createTime, transaction: rec.id, state: rec.state },
+    });
+  }
+
+  if (method === 'PerformTransaction') {
+    const paycomId = String(params?.id || '').trim();
+    let rec = paymeTxStore.get(paycomId);
+
+    // Convenience: allow direct PerformTransaction webhook for existing orderId if CreateTransaction skipped
+    if (!rec && params?.account) {
+      const { orderKey, order, user } = resolveOrderAndUser(params.account);
+      if (user) {
+        const amountUzs = order ? order.amountUzs : Math.round((Number(params?.amount) || 2900000) / 100);
+        const isMaxOrder = order ? order.planType.includes('MAX') : amountUzs >= 39000 && amountUzs !== 175000 && amountUzs !== 250000;
+        const isYearly = order ? order.planType.includes('YEAR') : amountUzs >= 170000;
+        rec = {
+          id: `payme_${paycomId}`,
+          paycomId,
+          orderId: order?.id || orderKey,
+          userId: user.id,
+          amountTiyin: amountUzs * 100,
+          state: 1,
+          createTime: Date.now(),
+          performTime: 0,
+          cancelTime: 0,
+          planTier: isMaxOrder ? 'MAX' : 'PRO',
+          billingCycle: isYearly ? 'YEARLY' : 'MONTHLY',
+        };
+        paymeTxStore.set(paycomId, rec);
+      }
+    }
+
+    if (!rec) return rpcErr(-31003, 'Payme tranzaksiyasi topilmadi');
+    if (rec.state === 2) {
+      return res.json({
+        jsonrpc: '2.0',
+        id: id ?? null,
+        result: { transaction: rec.id, perform_time: rec.performTime, state: 2 },
+      });
+    }
+    if (rec.state !== 1) return rpcErr(-31008, 'Bekor qilingan tranzaksiyani bajarib bo‘lmaydi');
+
+    const user = repository.getUserById(rec.userId);
+    if (!user) return rpcErr(-31050, 'Foydalanuvchi topilmadi');
+
+    const amountUzs = Math.round(rec.amountTiyin / 100);
+    const periodDays = rec.billingCycle === 'YEARLY' ? 365 : 30;
+    let appliedTariff;
+    try {
+      appliedTariff = repository.applyTariff(user.id, rec.planTier, rec.billingCycle, {
+        provider: 'PAYME',
+        orderId: rec.orderId,
+        source: 'PAYMENT',
+      });
+    } catch (err: any) {
+      return rpcErr(-31008, err?.message || 'Tarifni faollashtirib bo‘lmadi');
+    }
+
+    rec.state = 2;
+    rec.performTime = Date.now();
+    paymentDataStore.updateOrderStatus(rec.orderId, 'PAID');
+    const updatedTx = paymentDataStore.updateTransactionStatus(rec.id, 'SUCCESS');
+    if (updatedTx) {
+      paymentDataStore.attachTransactionExpiry(rec.id, appliedTariff.planExpiresAt, appliedTariff.totalDays);
+    } else {
+      const tx = paymentDataStore.recordTransaction({
+        orderId: rec.orderId,
+        transactionId: rec.id,
+        userId: user.id,
+        planTier: rec.planTier,
+        billingCycle: rec.billingCycle,
+        periodDays,
+        source: 'paid',
+        expiresAt: appliedTariff.planExpiresAt,
+        amountUzs,
+        feeUzs: -1,
+        netAmountUzs: 0,
+        status: 'SUCCESS',
+        paymentMethod: 'PAYME',
+        provider: 'PAYME',
+        maskedCard: 'Payme Karta',
+        settled: true,
+      });
+      paymentDataStore.attachTransactionExpiry(tx.transactionId || tx.id, appliedTariff.planExpiresAt, appliedTariff.totalDays);
+    }
+
+    if (repository.isNewUserDiscountEligible(user).eligible || amountUzs < 29000 || (rec.planTier === 'MAX' && amountUzs < 56000)) {
+      repository.markNewUserDiscountUsed(user.id);
+    }
+
+    paymentDataStore.logAudit({
+      event: 'PAYME_PERFORM_SUCCESS',
+      userId: user.id,
+      orderId: rec.orderId,
+      details: { paycomId, amountUzs, planTier: rec.planTier, billingCycle: rec.billingCycle },
+    });
+
+    return res.json({
+      jsonrpc: '2.0',
+      id: id ?? null,
+      result: { transaction: rec.id, perform_time: rec.performTime, state: 2 },
+    });
+  }
+
+  if (method === 'CancelTransaction') {
+    const paycomId = String(params?.id || '').trim();
+    const rec = paymeTxStore.get(paycomId);
+    if (!rec) return rpcErr(-31003, 'Payme tranzaksiyasi topilmadi');
+    const wasPerformed = rec.state === 2;
+    rec.state = wasPerformed ? -2 : -1;
+    rec.cancelTime = rec.cancelTime || Date.now();
+    rec.reason = Number(params?.reason) || 1;
+    paymentDataStore.updateOrderStatus(rec.orderId, wasPerformed ? 'REFUNDED' : 'CANCELED');
+    paymentDataStore.updateTransactionStatus(rec.id, wasPerformed ? 'REFUNDED' : 'CANCELED');
+    return res.json({
+      jsonrpc: '2.0',
+      id: id ?? null,
+      result: { transaction: rec.id, cancel_time: rec.cancelTime, state: rec.state },
+    });
+  }
+
+  if (method === 'CheckTransaction') {
+    const paycomId = String(params?.id || '').trim();
+    const rec = paymeTxStore.get(paycomId);
+    if (!rec) return rpcErr(-31003, 'Payme tranzaksiyasi topilmadi');
+    return res.json({
+      jsonrpc: '2.0',
+      id: id ?? null,
+      result: {
+        create_time: rec.createTime,
+        perform_time: rec.performTime,
+        cancel_time: rec.cancelTime,
+        transaction: rec.id,
+        state: rec.state,
+        reason: rec.reason ?? null,
+      },
+    });
+  }
+
+  return rpcErr(-32601, 'Qo‘llab-quvvatlanmaydigan Payme metodi');
 });

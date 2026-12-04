@@ -868,7 +868,10 @@ model PaymentRecord {
   netAmountUzs  Int       @default(0) @map("net_amount_uzs")
   method        String    @default("CLICK")
   provider      String    @default("CLICK")
-  status        String    @default("CONFIRMED") // "CONFIRMED" | "PENDING" | "CANCELED" | "REFUNDED" | "FAILED"
+  status        String    @default("CONFIRMED") // "CONFIRMED" | "PENDING" | "CANCELED" | "REFUNDED" | "FAILED" | "GIFT"
+  source        String    @default("paid") // "paid" | "gift"
+  periodDays    Int       @default(30) @map("period_days")
+  expiresAt     DateTime? @map("expires_at")
   transactionId String    @unique @map("transaction_id")
   orderId       String?   @map("order_id")
   maskedCard    String?   @map("masked_card")

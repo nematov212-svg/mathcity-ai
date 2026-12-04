@@ -1093,6 +1093,26 @@ adminRouter.post(['/students/:id/grant-plan', '/users/:id/subscription'], adminA
     });
   }
 
+  paymentDataStore.recordTransaction({
+    orderId: `adm_grant_${user.id.slice(0, 6)}_${Date.now()}`,
+    userId: user.id,
+    planTier: targetPlan,
+    billingCycle: durationType,
+    periodDays: days,
+    source: 'gift',
+    expiresAt: result.planExpiresAt,
+    amountUzs: 0,
+    feeUzs: 0,
+    netAmountUzs: 0,
+    status: 'GIFT',
+    paymentMethod: 'GIFT',
+    provider: 'GIFT',
+    maskedCard: 'SOVG‘A (ADMIN)',
+    planName: `MATHCITY_${targetPlan}_GIFT`,
+    days,
+    settled: true,
+  });
+
   bonusStore.recordBonus({
     userId: user.id,
     studentName: user.displayName,
@@ -1889,11 +1909,17 @@ adminRouter.post(['/users/:id/gift-plan', '/students/:id/gift-plan'], adminAuth,
   const giftTx = paymentDataStore.recordTransaction({
     orderId: `gift_${user.id.slice(0, 6)}_${Date.now()}`,
     userId: user.id,
+    planTier: plan,
+    billingCycle: days >= 360 ? 'YEARLY' : 'MONTHLY',
+    periodDays: days,
+    source: 'gift',
+    expiresAt: result.planExpiresAt,
     amountUzs: 0,
     feeUzs: 0,
     netAmountUzs: 0,
     status: 'GIFT',
     paymentMethod: 'GIFT',
+    provider: 'GIFT',
     maskedCard: 'SOVG‘A (ADMIN)',
     planName: `MATHCITY_${plan}_GIFT`,
     days,
@@ -1987,24 +2013,19 @@ adminRouter.post(['/users/:id/gift-plan', '/students/:id/gift-plan'], adminAuth,
   });
 });
 
-// 4. Revoke Plan (PRO or MAX -> FREE, clear expiry, revert AI quota & perks, audit log, Support Chat system notice, real-time WS)
-adminRouter.post(['/users/:id/subscription/revoke', '/students/:id/revoke-plan'], adminAuth, async (req: AuthenticatedAdminRequest, res: Response) => {
-  const userId = String(req.params.id);
-  const user = await repository.ensureUserLoaded(userId);
-  if (!user) return res.status(404).json({ success: false, error: 'Foydalanuvchi topilmadi.' });
-
+async function revokeUserSubscriptionAndNotify(params: {
+  user: any;
+  reason: string;
+  adminId: string;
+  adminUsername: string;
+}) {
+  const { user, reason, adminId, adminUsername } = params;
   const previousPlan = repository.getUserPlan(user);
   if (previousPlan === 'FREE') {
-    return res.status(400).json({
-      success: false,
-      error: 'Foydalanuvchida faol Pro yoki Max tarifi yo‘q.',
-    });
+    throw new Error('Foydalanuvchida faol Pro yoki Max tarifi yo‘q.');
   }
 
   const cancelResult = repository.cancelSubscription(user.id);
-  const reason = (req.body?.reason || '').toString().trim() || 'Admin tomonidan bekor qilindi';
-  const adminId = req.adminUser?.id || 'admin';
-  const adminUsername = req.adminUser?.username || 'admin';
   const cancelledAt = cancelResult.cancelledAt || new Date().toISOString();
 
   adminStore.logAction({
@@ -2074,21 +2095,52 @@ adminRouter.post(['/users/:id/subscription/revoke', '/students/:id/revoke-plan']
     planExpiresAt: null,
   });
 
-  const aiQuota = aiQuotaStore.checkQuota(user.id, 'FREE');
-  const rewardPreview = repository.getExerciseRewardPreview(user);
+  supportSocketManager.sendToAdmins({
+    type: 'revenue:updated',
+    data: { kind: 'subscription_canceled', userId: user.id, previousPlan },
+  });
+
+  return {
+    previousPlan,
+    cancelledAt,
+    supportMsg,
+    aiQuota: aiQuotaStore.checkQuota(user.id, 'FREE'),
+    rewardPreview: repository.getExerciseRewardPreview(user),
+  };
+}
+
+// 4. Revoke Plan (PRO or MAX -> FREE, clear expiry, revert AI quota & perks, audit log, Support Chat system notice, real-time WS)
+adminRouter.post(['/users/:id/subscription/revoke', '/students/:id/revoke-plan'], adminAuth, async (req: AuthenticatedAdminRequest, res: Response) => {
+  const userId = String(req.params.id);
+  const user = await repository.ensureUserLoaded(userId);
+  if (!user) return res.status(404).json({ success: false, error: 'Foydalanuvchi topilmadi.' });
+
+  const reason = (req.body?.reason || '').toString().trim() || 'Admin tomonidan bekor qilindi';
+  const adminId = req.adminUser?.id || 'admin';
+  const adminUsername = req.adminUser?.username || 'admin';
+
+  let revoked;
+  try {
+    revoked = await revokeUserSubscriptionAndNotify({ user, reason, adminId, adminUsername });
+  } catch (err: any) {
+    return res.status(400).json({
+      success: false,
+      error: err?.message || 'Foydalanuvchida faol Pro yoki Max tarifi yo‘q.',
+    });
+  }
 
   return res.json({
     success: true,
     message: 'Foydalanuvchi obunasi muvaffaqiyatli bekor qilindi.',
     data: {
       userId: user.id,
-      previousPlan,
+      previousPlan: revoked.previousPlan,
       plan: 'FREE',
       planExpiresAt: null,
-      cancelledAt,
-      aiQuota,
-      rewardPreview,
-      supportMessage: supportMsg,
+      cancelledAt: revoked.cancelledAt,
+      aiQuota: revoked.aiQuota,
+      rewardPreview: revoked.rewardPreview,
+      supportMessage: revoked.supportMsg,
       message: 'Foydalanuvchi obunasi muvaffaqiyatli bekor qilindi.',
     },
   });
@@ -2213,12 +2265,17 @@ adminRouter.patch('/students/:id/unblock', adminAuth, (req: AuthenticatedAdminRe
 // ---------------------------------------------------------------------------
 // 3. FINANCE & SUBSCRIPTION MONITORING (Section 7)
 // ---------------------------------------------------------------------------
-adminRouter.get('/finance/overview', adminAuth, (req: Request, res: Response) => {
+function buildFinanceSummaryPayload(req: Request) {
+  repository.expireElapsedTariffs();
+
   const rawRange = String(req.query.range || 'all').toLowerCase();
   const range: 'today' | '7d' | '30d' | 'month' | 'all' | 'custom' =
     rawRange === 'today' || rawRange === '7d' || rawRange === '30d' || rawRange === 'month' || rawRange === 'custom'
       ? (rawRange as any)
       : 'all';
+  const rawGran = String(req.query.granularity || 'daily').toLowerCase();
+  const granularity: 'daily' | 'weekly' | 'monthly' =
+    rawGran === 'weekly' || rawGran === 'monthly' ? (rawGran as any) : 'daily';
   const customFrom = req.query.from ? String(req.query.from) : undefined;
   const customTo = req.query.to ? String(req.query.to) : undefined;
 
@@ -2226,69 +2283,203 @@ adminRouter.get('/finance/overview', adminAuth, (req: Request, res: Response) =>
   const proSubscribers = users.filter((u) => repository.isUserPro(u) && !repository.isUserMax(u)).length;
   const maxSubscribers = users.filter((u) => repository.isUserMax(u)).length;
   const transactions = paymentDataStore.getAllTransactions();
-  const successfulTx = transactions.filter((t) => t.status === 'SUCCESS' && t.paymentMethod !== 'GIFT' && t.amountUzs > 0);
+  const successfulTx = transactions.filter(
+    (t) => t.status === 'SUCCESS' && t.source !== 'gift' && t.paymentMethod !== 'GIFT' && t.amountUzs > 0
+  );
   const failedTx = transactions.filter((t) => t.status === 'FAILED');
 
-  const overview = paymentDataStore.getRevenueOverview(
-    range,
-    users,
-    (u) => repository.getUserPlan(u),
-    customFrom,
-    customTo
-  );
-  const ownerCard = paymentDataStore.getOwnerCard();
-  const payouts = paymentDataStore.getAllPayouts();
   const bonuses = bonusStore.getAllRecords();
-  const usageStats = bonusStore.getUsageWindowStats();
-  const cfg = platformConfigStore.getSettings();
-
-  const verifiedRevenueUzs = overview.totalRevenueUzs;
-  const totalFeesUzs = overview.totalFeesUzs;
-  const netProceedsUzs = overview.netRevenueUzs;
-  const avgCheckUzs = overview.totalSalesCount > 0 ? Math.round(verifiedRevenueUzs / overview.totalSalesCount) : 0;
-
   const adminGrantedPlans = bonuses.filter(
     (b) => (b.proDaysGranted && b.proDaysGranted > 0) || (b.maxDaysGranted && b.maxDaysGranted > 0)
   );
   const adminGrantedCoinsTotal = bonuses.reduce((sum, b) => sum + (b.coinsGranted || 0), 0);
 
+  const summary = paymentDataStore.getFinanceSummary(
+    { range, granularity, customFrom, customTo },
+    users,
+    (u) => repository.getUserPlan(u),
+    adminGrantedPlans.length
+  );
+  const ownerCard = paymentDataStore.getOwnerCard();
+  const payouts = paymentDataStore.getAllPayouts();
+  const usageStats = bonusStore.getUsageWindowStats();
+  const cfg = platformConfigStore.getSettings();
+
+  const verifiedRevenueUzs = summary.totalRevenueUzs;
+  const totalFeesUzs = summary.totalFeesUzs;
+  const netProceedsUzs = summary.netRevenueUzs;
+  const avgCheckUzs = summary.totalSalesCount > 0 ? Math.round(verifiedRevenueUzs / summary.totalSalesCount) : 0;
+
+  return {
+    ...summary,
+    verifiedRevenueUzs,
+    totalFeesUzs,
+    netProceedsUzs,
+    avgCheckUzs,
+    commissionPercent: cfg.paymentCommissionPercent,
+    proSubscribers,
+    maxSubscribers,
+    totalSubscribers: proSubscribers + maxSubscribers,
+    successfulTransactionsCount: successfulTx.length,
+    failedTransactionsCount: failedTx.length,
+    ownerMaskedCard: ownerCard.maskedCard,
+    ownerCard,
+    payouts,
+    nextPayoutDate: ownerCard.nextPayoutDate,
+    pendingPayoutUzs: payouts
+      .filter((p) => p.status === 'SCHEDULED' || p.status === 'PROCESSING')
+      .reduce((s, p) => s + p.netPayoutUzs, 0),
+    proPriceMonthlyUzs: 29000,
+    maxPriceMonthlyUzs: 56000,
+    planPriceUzs: 29000,
+    bonusLimits: {
+      dailyCoinLimit: cfg.bonusDailyLimitCoins,
+      monthlyCoinLimit: cfg.bonusMonthlyLimitCoins,
+      maxDaysLimit: cfg.bonusMaxDaysLimit,
+      dailyCoinsUsed: usageStats.dailyCoins,
+      monthlyCoinsUsed: usageStats.monthlyCoins,
+    },
+    adminGranted: {
+      label: 'Admin tomonidan berilgan',
+      plansCount: summary.giftPlansCount,
+      totalCoinsGranted: adminGrantedCoinsTotal,
+      recentBonusesCount: bonuses.length,
+    },
+  };
+}
+
+adminRouter.get('/finance/overview', adminAuth, (req: Request, res: Response) => {
+  return res.json({ success: true, data: buildFinanceSummaryPayload(req) });
+});
+
+adminRouter.get('/finance/summary', adminAuth, (req: Request, res: Response) => {
+  return res.json({ success: true, data: buildFinanceSummaryPayload(req) });
+});
+
+adminRouter.get('/finance/subscriptions', adminAuth, (req: Request, res: Response) => {
+  repository.expireElapsedTariffs();
+  const tierFilter = String(req.query.tier || 'ALL').toUpperCase();
+  const sourceFilter = String(req.query.source || 'ALL').toLowerCase();
+  const search = String(req.query.search || '').trim().toLowerCase();
+  const nowMs = Date.now();
+
+  const users = repository.getAllUsers();
+  const userMap = new Map<string, any>();
+  const activeSubscriptions: Array<Record<string, any>> = [];
+
+  for (const u of users) {
+    userMap.set(u.id, u);
+    const plan = repository.getUserPlan(u);
+    if (plan !== 'PRO' && plan !== 'MAX') continue;
+
+    const activeRecord = repository.getActiveTariffRecord(u.id);
+    const expStr = activeRecord?.expiresAt || u.planExpiresAt || u.subscription?.proExpiresAt || null;
+    const expMs = expStr ? new Date(expStr).getTime() : 0;
+    const msLeft = expMs > nowMs ? expMs - nowMs : 0;
+    const daysRemaining = Math.max(0, Math.ceil(msLeft / 86400000));
+    const hoursRemaining = Math.max(0, Math.ceil(msLeft / 3600000));
+    const rawSource = activeRecord?.source || 'PAYMENT';
+    const source: 'paid' | 'gift' =
+      rawSource === 'GIFT' || rawSource === 'ADMIN' || rawSource === 'BONUS' ? 'gift' : 'paid';
+    const period =
+      activeRecord?.period ||
+      ((u.subscription?.planName || '').toUpperCase().includes('YILLIK') ? 'YEARLY' : 'MONTHLY');
+
+    if (tierFilter !== 'ALL' && plan !== tierFilter) continue;
+    if (sourceFilter !== 'all' && sourceFilter !== source) continue;
+    if (search) {
+      const hay = `${u.displayName || ''} ${u.username || ''} ${u.email || ''}`.toLowerCase();
+      if (!hay.includes(search)) continue;
+    }
+
+    activeSubscriptions.push({
+      userId: u.id,
+      displayName: u.displayName || u.username || 'Foydalanuvchi',
+      username: u.username || '—',
+      email: u.email || '',
+      avatarUrl: u.avatarUrl || '',
+      plan,
+      period,
+      source,
+      activatedAt: activeRecord?.activatedAt || u.subscription?.proStartedAt || u.createdAt,
+      expiresAt: expStr,
+      daysRemaining,
+      hoursRemaining,
+    });
+  }
+
+  activeSubscriptions.sort((a, b) => {
+    const ta = a.expiresAt ? new Date(a.expiresAt).getTime() : Number.MAX_SAFE_INTEGER;
+    const tb = b.expiresAt ? new Date(b.expiresAt).getTime() : Number.MAX_SAFE_INTEGER;
+    return ta - tb;
+  });
+
+  // Collect recent tariff history entries across users (including CANCELED, EXPIRED, REPLACED)
+  const historyRows: Array<Record<string, any>> = [];
+  for (const u of users) {
+    const hist = repository.getUserTariffHistory(u.id);
+    for (const r of hist) {
+      const src: 'paid' | 'gift' =
+        r.source === 'GIFT' || r.source === 'ADMIN' || r.source === 'BONUS' ? 'gift' : 'paid';
+      historyRows.push({
+        id: r.id,
+        userId: u.id,
+        displayName: u.displayName || u.username || 'Foydalanuvchi',
+        username: u.username || '—',
+        plan: r.plan,
+        period: r.period,
+        status: r.status,
+        source: src,
+        activatedAt: r.activatedAt,
+        expiresAt: r.expiresAt,
+        reason: r.reason || null,
+      });
+    }
+  }
+  historyRows.sort(
+    (a, b) => new Date(b.activatedAt).getTime() - new Date(a.activatedAt).getTime()
+  );
+
   return res.json({
     success: true,
     data: {
-      ...overview,
-      verifiedRevenueUzs,
-      totalFeesUzs,
-      netProceedsUzs,
-      avgCheckUzs,
-      commissionPercent: cfg.paymentCommissionPercent,
-      proSubscribers,
-      maxSubscribers,
-      totalSubscribers: proSubscribers + maxSubscribers,
-      successfulTransactionsCount: successfulTx.length,
-      failedTransactionsCount: failedTx.length,
-      ownerMaskedCard: ownerCard.maskedCard,
-      ownerCard,
-      payouts,
-      nextPayoutDate: ownerCard.nextPayoutDate,
-      pendingPayoutUzs: payouts.filter((p) => p.status === 'SCHEDULED' || p.status === 'PROCESSING').reduce((s, p) => s + p.netPayoutUzs, 0),
-      proPriceMonthlyUzs: 29000,
-      maxPriceMonthlyUzs: 56000,
-      planPriceUzs: 29000,
-      bonusLimits: {
-        dailyCoinLimit: cfg.bonusDailyLimitCoins,
-        monthlyCoinLimit: cfg.bonusMonthlyLimitCoins,
-        maxDaysLimit: cfg.bonusMaxDaysLimit,
-        dailyCoinsUsed: usageStats.dailyCoins,
-        monthlyCoinsUsed: usageStats.monthlyCoins,
-      },
-      adminGranted: {
-        label: 'Admin tomonidan berilgan',
-        plansCount: adminGrantedPlans.length,
-        totalCoinsGranted: adminGrantedCoinsTotal,
-        recentBonusesCount: bonuses.length,
-      },
+      subscriptions: activeSubscriptions,
+      totalActive: activeSubscriptions.length,
+      proActiveCount: activeSubscriptions.filter((s) => s.plan === 'PRO').length,
+      maxActiveCount: activeSubscriptions.filter((s) => s.plan === 'MAX').length,
+      history: historyRows.slice(0, 40),
     },
   });
+});
+
+adminRouter.post('/finance/subscriptions/:userId/cancel', adminAuth, async (req: AuthenticatedAdminRequest, res: Response) => {
+  const userId = String(req.params.userId || '');
+  const user = await repository.ensureUserLoaded(userId);
+  if (!user) return res.status(404).json({ success: false, error: 'Foydalanuvchi topilmadi.' });
+
+  const reason = (req.body?.reason || '').toString().trim() || 'Moliya bo‘limidan admin bekor qildi';
+  const adminId = req.adminUser?.id || 'admin';
+  const adminUsername = req.adminUser?.username || 'admin';
+
+  try {
+    const revoked = await revokeUserSubscriptionAndNotify({ user, reason, adminId, adminUsername });
+    return res.json({
+      success: true,
+      message: 'Obuna bekor qilindi va tarixga yozildi.',
+      data: {
+        userId: user.id,
+        previousPlan: revoked.previousPlan,
+        plan: 'FREE',
+        cancelledAt: revoked.cancelledAt,
+        history: repository.getUserTariffHistory(user.id),
+      },
+    });
+  } catch (err: any) {
+    return res.status(400).json({
+      success: false,
+      error: err?.message || 'Foydalanuvchida faol Pro yoki Max tarifi yo‘q.',
+    });
+  }
 });
 
 // Real-Time PRO & MAX Revenue Analytics Endpoints
@@ -2476,8 +2667,19 @@ function buildEnrichedTransactions(req: Request) {
 
   let rows = allTx.map((t) => {
     const u = userMap.get(t.userId);
+    const isGift = t.source === 'gift' || t.paymentMethod === 'GIFT' || t.status === 'GIFT';
+    const pDays = t.periodDays || t.days || (t.billingCycle === 'YEARLY' ? 365 : 30);
+    const periodLabel = isGift
+      ? `Sovg‘a (${pDays} kun)`
+      : pDays >= 360 || t.billingCycle === 'YEARLY'
+        ? '1 yil'
+        : `${pDays} kun`;
     return {
       ...t,
+      source: isGift ? ('gift' as const) : ('paid' as const),
+      periodDays: pDays,
+      periodLabel,
+      expiresAt: t.expiresAt || u?.planExpiresAt || u?.subscription?.proExpiresAt || null,
       displayName: u?.displayName || u?.username || 'Foydalanuvchi',
       username: u?.username || '—',
       avatarUrl: u?.avatarUrl || '',
@@ -2490,12 +2692,25 @@ function buildEnrichedTransactions(req: Request) {
     if (fromMs > 0 && ms < fromMs) return false;
     if (toMs < Number.MAX_SAFE_INTEGER && ms > toMs) return false;
     if (tier !== 'ALL' && (r.planTier || 'PRO') !== tier) return false;
-    if (method !== 'ALL' && String(r.paymentMethod || '').toUpperCase() !== method) return false;
+    if (method !== 'ALL') {
+      const m = String(r.paymentMethod || '').toUpperCase();
+      if (method === 'GIFT') {
+        if (r.source !== 'gift' && m !== 'GIFT') return false;
+      } else if (method === 'CLICK') {
+        if (!m.includes('CLICK')) return false;
+      } else if (m !== method) {
+        return false;
+      }
+    }
     if (status !== 'ALL') {
       const s = String(r.status || '').toUpperCase();
       if (status === 'CONFIRMED' || status === 'SUCCESS') {
         if (s !== 'SUCCESS' && s !== 'CONFIRMED') return false;
-      } else if (s !== status) return false;
+      } else if (status === 'CANCEL_GROUP') {
+        if (s !== 'CANCELED' && s !== 'REFUNDED' && s !== 'REVERSED' && s !== 'FAILED') return false;
+      } else if (s !== status) {
+        return false;
+      }
     }
     if (search) {
       const hay = `${r.transactionId || r.id} ${r.orderId} ${r.displayName} ${r.username} ${r.maskedCard || ''}`.toLowerCase();
@@ -4093,11 +4308,30 @@ adminRouter.post('/finance/bonuses', adminAuth, (req: AuthenticatedAdminRequest,
     else proDaysAdded = numAmount;
 
     try {
-      repository.applyTariff(user.id, tariffPlan, numAmount >= 360 ? 'YEARLY' : 'MONTHLY', {
+      const bonusTariff = repository.applyTariff(user.id, tariffPlan, numAmount >= 360 ? 'YEARLY' : 'MONTHLY', {
         customDays: numAmount,
         adminGranted: true,
         source: 'BONUS',
         reason: cleanReason,
+      });
+      paymentDataStore.recordTransaction({
+        orderId: `bonus_${user.id.slice(0, 6)}_${Date.now()}`,
+        userId: user.id,
+        planTier: tariffPlan,
+        billingCycle: numAmount >= 360 ? 'YEARLY' : 'MONTHLY',
+        periodDays: numAmount,
+        source: 'gift',
+        expiresAt: bonusTariff.planExpiresAt,
+        amountUzs: 0,
+        feeUzs: 0,
+        netAmountUzs: 0,
+        status: 'GIFT',
+        paymentMethod: 'GIFT',
+        provider: 'GIFT',
+        maskedCard: 'SOVG‘A (BONUS)',
+        planName: `MATHCITY_${tariffPlan}_BONUS`,
+        days: numAmount,
+        settled: true,
       });
     } catch (tariffErr: any) {
       return res.status(400).json({

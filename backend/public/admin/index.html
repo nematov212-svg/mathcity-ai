@@ -2169,19 +2169,32 @@
              VIEW: MOLIYA VA KARTA (FINANCE)
              ===================================================================== -->
         <section id="view-finance" class="hidden space-y-6">
+          <!-- Header & Live Auto-Refresh Controls -->
           <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-2.5">
-                <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Moliya va To‘lovlar Monitoringi</h3>
+                <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Moliya va Karta</h3>
                 <span id="finLiveBadge"
                   class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                   <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                  <span>Jonli</span>
+                  <span>Jonli · <span id="finLastUpdatedAt">—</span></span>
                 </span>
               </div>
-              <p class="text-xs text-slate-500 mt-0.5">Pro: 29 000 UZS/oy · Max: 56 000 UZS/oy — real vaqt tushum, karta va bonuslar boshqaruvi</p>
+              <p class="text-xs text-slate-500 mt-1">
+                PRO: <b class="text-slate-700">29 000 so‘m/oy</b> (yillik <b class="text-slate-700">250 000 so‘m</b>) ·
+                MAX: <b class="text-slate-700">56 000 so‘m/oy</b> ·
+                Yangi foydalanuvchi 30% chegirma: <b class="text-indigo-600">20 300 / 175 000 so‘m</b>
+              </p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="finAutoRefreshBtn" onclick="toggleFinanceAutoRefresh()"
+                class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs flex items-center gap-1.5 transition">
+                <span>⏱ 30s avto: YOQIQ</span>
+              </button>
+              <button type="button" id="finManualRefreshBtn" onclick="loadFinance(false)"
+                class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs flex items-center gap-1.5 transition shadow-xs">
+                <span>🔄 Yangilash</span>
+              </button>
               <button type="button" onclick="openBonusGrantModal()"
                 class="brand-purple text-white font-bold px-4 py-2.5 min-h-[44px] rounded-xl text-xs shadow-sm flex items-center gap-1.5 transition hover:opacity-95">
                 <span>+ Bonus berish</span>
@@ -2218,40 +2231,155 @@
             </div>
           </div>
 
-          <!-- KPI Stats Cards + Skeleton State -->
-          <div id="finKpiSkeleton" class="hidden grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            <div class="bg-white p-5 rounded-2xl border border-slate-200 animate-pulse h-28"></div>
-            <div class="bg-white p-5 rounded-2xl border border-slate-200 animate-pulse h-28"></div>
-            <div class="bg-white p-5 rounded-2xl border border-slate-200 animate-pulse h-28"></div>
-            <div class="bg-white p-5 rounded-2xl border border-slate-200 animate-pulse h-28"></div>
+          <!-- KPI Skeleton State -->
+          <div id="finKpiSkeleton" class="hidden grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 animate-pulse h-32"></div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 animate-pulse h-32"></div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 animate-pulse h-32"></div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 animate-pulse h-32"></div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 animate-pulse h-32"></div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 animate-pulse h-32"></div>
           </div>
 
-          <div id="finKpiCards" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-              <div class="flex items-center justify-between text-xs text-slate-500 font-bold uppercase mb-1">
-                <span>Muvaffaqiyatli xaridlar</span>
+          <!-- KPI Cards Grid (Animated Count-Up, Real Paid Revenue Only) -->
+          <div id="finKpiCards" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+            <!-- 1. Total Revenue (Paid only) -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm transition-all duration-300 hover:shadow-md">
+              <div class="flex items-center justify-between text-[11px] text-slate-500 font-bold uppercase mb-1">
+                <span>Jami daromad (Haqiqiy to‘lovlar)</span>
+                <span id="fin-success-count" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700">0 ta</span>
+              </div>
+              <div id="fin-gross-revenue" class="text-2xl font-black text-slate-900">0 so‘m</div>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold mt-1.5">
+                <span class="text-emerald-600">Sof: <b id="fin-net-proceeds">0 so‘m</b></span>
+                <span id="fin-avg-check" class="text-slate-500">O‘rtacha chek: 0 so‘m</span>
+              </div>
+              <div id="fin-fee-subtitle" class="text-[11px] text-slate-400 font-medium mt-1">2% komissiya (0 so‘m) chegirilgan</div>
+            </div>
+
+            <!-- 2. This Month & Today Revenue + Growth % -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm transition-all duration-300 hover:shadow-md">
+              <div class="flex items-center justify-between text-[11px] text-slate-500 font-bold uppercase mb-1">
+                <span>Shu oy daromadi</span>
                 <span id="fin-delta-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700">+0%</span>
               </div>
-              <div id="fin-success-count" class="text-2xl font-black text-slate-900">0</div>
-              <div id="fin-avg-check" class="text-xs text-slate-500 font-semibold mt-1">O‘rtacha chek: 0 UZS</div>
-              <div id="fin-tier-share" class="text-[11px] text-indigo-600 font-bold mt-1.5">PRO: 0% · MAX: 0%</div>
-            </div>
-            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-              <div class="text-xs text-slate-500 font-bold uppercase mb-1">Umumiy tushum (Gross)</div>
-              <div id="fin-gross-revenue" class="text-2xl font-black text-slate-900">0 UZS</div>
-              <div id="fin-tier-split-uzs" class="text-xs text-slate-500 font-semibold mt-1">Pro: 0 · Max: 0</div>
-            </div>
-            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-              <div class="text-xs text-slate-500 font-bold uppercase mb-1">Sof daromad (Net)</div>
-              <div id="fin-net-proceeds" class="text-2xl font-black text-emerald-600">0 UZS</div>
-              <div id="fin-fee-subtitle" class="text-xs text-slate-500 font-semibold mt-1">2% komissiya (0 UZS) chegirilgan</div>
-            </div>
-            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-              <div class="text-xs text-slate-500 font-bold uppercase mb-1">Kutilayotgan & Qaytarilgan</div>
-              <div class="flex items-baseline gap-3">
-                <span id="fin-pending-count" class="text-xl font-black text-amber-600">0 kutilmoqda</span>
+              <div id="fin-month-revenue" class="text-2xl font-black text-slate-900">0 so‘m</div>
+              <div class="flex items-center justify-between text-xs font-semibold mt-1.5">
+                <span class="text-indigo-600">Bugungi: <b id="fin-today-revenue">0 so‘m</b></span>
+                <span id="fin-last-month-revenue" class="text-slate-400">O‘tgan oy: 0 so‘m</span>
               </div>
-              <div id="fin-refunded-summary" class="text-xs text-rose-600 font-semibold mt-1">Qaytarilgan: 0 ta (0 UZS)</div>
+              <div class="text-[11px] text-slate-400 mt-1">O‘tgan oyga nisbatan o‘sish ko‘rsatkichi</div>
+            </div>
+
+            <!-- 3. PRO Sales & Active PRO Users -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm transition-all duration-300 hover:shadow-md">
+              <div class="flex items-center justify-between text-[11px] text-slate-500 font-bold uppercase mb-1">
+                <span>PRO sotuvlari & Faol PRO</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-100 text-indigo-700">PRO</span>
+              </div>
+              <div id="fin-pro-revenue" class="text-2xl font-black text-indigo-600">0 so‘m</div>
+              <div class="flex items-center justify-between text-xs font-semibold mt-1.5">
+                <span>Sotuv: <b id="fin-pro-sales" class="text-slate-900">0 ta</b></span>
+                <span>Faol PRO: <b id="fin-active-pro" class="text-indigo-700">0 ta</b></span>
+              </div>
+              <div id="fin-tier-share" class="text-[11px] text-slate-400 mt-1">PRO ulushi: 0% · MAX ulushi: 0%</div>
+            </div>
+
+            <!-- 4. MAX Sales & Active MAX Users -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm transition-all duration-300 hover:shadow-md">
+              <div class="flex items-center justify-between text-[11px] text-slate-500 font-bold uppercase mb-1">
+                <span>MAX sotuvlari & Faol MAX</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-purple-100 text-purple-700">MAX</span>
+              </div>
+              <div id="fin-max-revenue" class="text-2xl font-black text-purple-600">0 so‘m</div>
+              <div class="flex items-center justify-between text-xs font-semibold mt-1.5">
+                <span>Sotuv: <b id="fin-max-sales" class="text-slate-900">0 ta</b></span>
+                <span>Faol MAX: <b id="fin-active-max" class="text-purple-700">0 ta</b></span>
+              </div>
+              <div id="fin-tier-split-uzs" class="text-[11px] text-slate-400 mt-1">Pro: 0 so‘m · Max: 0 so‘m</div>
+            </div>
+
+            <!-- 5. Paid vs Free Users & Pending/Refunded -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm transition-all duration-300 hover:shadow-md">
+              <div class="flex items-center justify-between text-[11px] text-slate-500 font-bold uppercase mb-1">
+                <span>Pullik vs Bepul foydalanuvchilar</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">Foydalanuvchilar</span>
+              </div>
+              <div class="flex items-baseline gap-4">
+                <div><span id="fin-paid-users" class="text-2xl font-black text-emerald-600">0</span> <span class="text-xs font-bold text-slate-500">pullik</span></div>
+                <div><span id="fin-free-users" class="text-2xl font-black text-slate-700">0</span> <span class="text-xs font-bold text-slate-500">bepul</span></div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold mt-1.5">
+                <span id="fin-pending-count" class="text-amber-600">0 kutilmoqda</span>
+                <span id="fin-refunded-summary" class="text-rose-600">Qaytarilgan: 0 ta</span>
+              </div>
+            </div>
+
+            <!-- 6. Admin Gifts Counter (STRICTLY 0 so'm, excluded from revenue) -->
+            <div class="bg-gradient-to-br from-amber-50 to-orange-50/60 p-5 rounded-2xl border border-amber-200 shadow-sm transition-all duration-300 hover:shadow-md">
+              <div class="flex items-center justify-between text-[11px] text-amber-800 font-bold uppercase mb-1">
+                <span>🎁 Admin sovg‘a qilgan tariflar</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-200/80 text-amber-900">Sovg‘a</span>
+              </div>
+              <div class="flex items-baseline justify-between gap-2">
+                <div id="fin-gift-count" class="text-2xl font-black text-amber-900">0 ta</div>
+                <span class="text-sm font-black text-amber-700">0 so‘m</span>
+              </div>
+              <div class="text-xs font-semibold text-amber-800/80 mt-1.5">Daromadga qo‘shilmaydi (alohida hisoblagich)</div>
+              <div id="fin-gift-coins-sub" class="text-[11px] text-amber-700/80 mt-1">Admin bonuslar tarixida qayd etiladi</div>
+            </div>
+          </div>
+
+          <!-- Charts Section: Combo Bar+Line Chart + PRO/MAX Donut + Provider Breakdown -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Revenue Combo Chart -->
+            <div class="lg:col-span-6 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between gap-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 class="text-sm font-extrabold text-slate-900">Daromad dinamikasi (Ustun + Chiziq)</h4>
+                  <p class="text-[11px] text-slate-400">Haqiqiy tasdiqlangan to‘lovlar bo‘yicha</p>
+                </div>
+                <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-[11px] font-bold">
+                  <button type="button" onclick="setFinanceChartGranularity('daily')" id="fin-gran-daily"
+                    class="px-2.5 py-1.5 rounded-lg bg-white text-indigo-700 shadow-xs transition">Kunlik</button>
+                  <button type="button" onclick="setFinanceChartGranularity('weekly')" id="fin-gran-weekly"
+                    class="px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">Haftalik</button>
+                  <button type="button" onclick="setFinanceChartGranularity('monthly')" id="fin-gran-monthly"
+                    class="px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">Oylik</button>
+                </div>
+              </div>
+              <div id="finRevenueChartHost" class="relative h-56 w-full flex items-center justify-center text-xs text-slate-400">
+                Yuklanmoqda...
+              </div>
+              <div class="flex flex-wrap items-center gap-4 text-[11px] font-semibold text-slate-500 pt-1 border-t border-slate-100">
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-indigo-500"></span> PRO</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-purple-500"></span> MAX</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-0.5 bg-amber-500"></span> Jami chiziqli trend</span>
+              </div>
+            </div>
+
+            <!-- PRO vs MAX Comparison Donut -->
+            <div class="lg:col-span-3 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between gap-3">
+              <div>
+                <h4 class="text-sm font-extrabold text-slate-900">PRO vs MAX ulushi</h4>
+                <p class="text-[11px] text-slate-400">Daromad va sotuvlar nisbati</p>
+              </div>
+              <div id="finTierDonutHost" class="flex flex-col items-center justify-center py-2">
+                <div class="text-xs text-slate-400">Yuklanmoqda...</div>
+              </div>
+              <div id="finTierDonutLegend" class="space-y-1.5 text-xs border-t border-slate-100 pt-2"></div>
+            </div>
+
+            <!-- Click / Payme Payment Methods Share -->
+            <div class="lg:col-span-3 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between gap-3">
+              <div>
+                <h4 class="text-sm font-extrabold text-slate-900">To‘lov usullari</h4>
+                <p class="text-[11px] text-slate-400">Click va Payme bo‘yicha ulush</p>
+              </div>
+              <div id="finProviderBreakdownHost" class="space-y-3 py-1">
+                <div class="text-xs text-slate-400">Yuklanmoqda...</div>
+              </div>
+              <div class="text-[11px] text-slate-400 border-t border-slate-100 pt-2">Faqat haqiqiy to‘lovlar hisoblanadi</div>
             </div>
           </div>
 
@@ -2295,7 +2423,7 @@
                 </div>
                 <div class="sm:text-right">
                   <div class="text-[11px] text-slate-500 font-bold uppercase">Yig‘ilgan navbatdagi o‘tkazma</div>
-                  <div id="finPendingPayoutUzs" class="text-lg font-black text-emerald-600">0 UZS</div>
+                  <div id="finPendingPayoutUzs" class="text-lg font-black text-emerald-600">0 so‘m</div>
                 </div>
               </div>
               <div id="finPayoutsList" class="space-y-2 max-h-36 overflow-y-auto text-xs">
@@ -2308,7 +2436,7 @@
           <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
             <div class="p-4 border-b border-slate-200 space-y-3">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <span class="font-extrabold text-sm text-slate-900">Tranzaksiyalar tarixi</span>
+                <span class="font-extrabold text-sm text-slate-900">Tranzaksiyalar jadvali</span>
                 <span id="finTxTotalBadge" class="text-xs font-bold text-slate-500">0 ta tranzaksiya</span>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 text-xs">
@@ -2321,18 +2449,19 @@
                 </select>
                 <select id="finTxMethod" onchange="loadFinanceTransactions(1)" class="border border-slate-300 rounded-xl px-3 py-2 min-h-[44px] font-semibold">
                   <option value="ALL">Barcha usullar</option>
-                  <option value="CLICK">CLICK</option>
-                  <option value="PAYME">PAYME</option>
-                  <option value="UZCARD">UZCARD</option>
-                  <option value="HUMO">HUMO</option>
-                  <option value="VISA">VISA</option>
+                  <option value="CLICK">Click</option>
+                  <option value="PAYME">Payme</option>
+                  <option value="GIFT">Admin sovg‘a</option>
+                  <option value="UZCARD">Uzcard</option>
+                  <option value="HUMO">Humo</option>
+                  <option value="VISA">Visa</option>
                 </select>
                 <select id="finTxStatus" onchange="loadFinanceTransactions(1)" class="border border-slate-300 rounded-xl px-3 py-2 min-h-[44px] font-semibold">
                   <option value="ALL">Barcha holatlar</option>
-                  <option value="SUCCESS">Tasdiqlangan</option>
+                  <option value="SUCCESS">To‘langan</option>
                   <option value="PENDING">Kutilmoqda</option>
-                  <option value="REFUNDED">Qaytarilgan</option>
-                  <option value="FAILED">Muvaffaqiyatsiz</option>
+                  <option value="CANCEL_GROUP">Bekor / Qaytarilgan</option>
+                  <option value="GIFT">Sovg‘a (0 so‘m)</option>
                 </select>
                 <select id="finTxSort" onchange="loadFinanceTransactions(1)" class="border border-slate-300 rounded-xl px-3 py-2 min-h-[44px] font-semibold">
                   <option value="createdAt:desc">Yangi → Eski</option>
@@ -2348,12 +2477,13 @@
               <table class="w-full text-left text-xs">
                 <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold">
                   <tr>
-                    <th class="px-4 py-3">Tranzaksiya ID</th>
+                    <th class="px-4 py-3">Sana & ID</th>
                     <th class="px-4 py-3">Foydalanuvchi</th>
-                    <th class="px-4 py-3">Tarif & Summa</th>
-                    <th class="px-4 py-3">Usul & Karta</th>
+                    <th class="px-4 py-3">Tarif</th>
+                    <th class="px-4 py-3">Muddat</th>
+                    <th class="px-4 py-3">Summa</th>
+                    <th class="px-4 py-3">Usul</th>
                     <th class="px-4 py-3">Holat</th>
-                    <th class="px-4 py-3">Sana</th>
                   </tr>
                 </thead>
                 <tbody id="financeTableBody" class="divide-y divide-slate-100 font-medium text-slate-700"></tbody>
@@ -2375,12 +2505,58 @@
             </div>
           </div>
 
+          <!-- Active Subscriptions & Tariff Cancellation Section -->
+          <div id="finSubscriptionsSection" class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+            <div class="p-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div>
+                <h4 class="text-sm font-extrabold text-slate-900">👑 Faol obunalar ro‘yxati</h4>
+                <p class="text-[11px] text-slate-400 mt-0.5">Tariflar qo‘shilmaydi: MAX tanlansa PRO o‘rniga almashadi (30 kun) · Muddat tugagach avtomatik bepul tarifga qaytadi</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <input type="text" id="finSubSearch" oninput="debounceFinSubSearch()" placeholder="@username qidirish..."
+                  class="border border-slate-300 rounded-xl px-3 py-2 min-h-[44px] font-medium">
+                <select id="finSubTierFilter" onchange="loadFinanceSubscriptions()" class="border border-slate-300 rounded-xl px-3 py-2 min-h-[44px] font-semibold">
+                  <option value="ALL">Barcha tariflar</option>
+                  <option value="PRO">Faqat PRO</option>
+                  <option value="MAX">Faqat MAX</option>
+                </select>
+                <span id="finSubCountBadge" class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 font-bold text-[11px]">0 ta faol</span>
+              </div>
+            </div>
+
+            <div class="hidden md:block overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold">
+                  <tr>
+                    <th class="px-4 py-3">Foydalanuvchi</th>
+                    <th class="px-4 py-3">Tarif</th>
+                    <th class="px-4 py-3">Manba</th>
+                    <th class="px-4 py-3">Tugash sanasi</th>
+                    <th class="px-4 py-3">Qolgan muddat</th>
+                    <th class="px-4 py-3 text-right">Boshqaruv</th>
+                  </tr>
+                </thead>
+                <tbody id="finSubscriptionsBody" class="divide-y divide-slate-100 font-medium text-slate-700"></tbody>
+              </table>
+            </div>
+            <div id="finSubscriptionsMobile" class="md:hidden divide-y divide-slate-100"></div>
+
+            <!-- Recent Cancelled / Expired / Replaced History -->
+            <div class="p-4 bg-slate-50 border-t border-slate-200 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-slate-700">So‘nggi obuna o‘zgarishlari tarixi</span>
+                <span id="finSubHistCount" class="text-[11px] font-semibold text-slate-400">0 ta yozuv</span>
+              </div>
+              <div id="finSubHistoryList" class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs"></div>
+            </div>
+          </div>
+
           <!-- Admin Bonuses Section (Separated from Cash Revenue) -->
           <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
             <div class="p-4 border-b border-slate-200 flex flex-wrap justify-between items-center gap-3 font-bold text-xs text-slate-800">
               <div>
                 <span class="text-sm font-extrabold text-slate-900">🎁 Admin tomonidan berilgan bonuslar</span>
-                <p class="text-[11px] text-slate-400 font-normal mt-0.5">Rag‘batlantirish uchun berilgan bonuslar tushumga qo‘shilmaydi (0 UZS)</p>
+                <p class="text-[11px] text-slate-400 font-normal mt-0.5">Rag‘batlantirish uchun berilgan bonuslar tushumga qo‘shilmaydi (0 so‘m)</p>
               </div>
               <div class="flex flex-wrap items-center gap-2">
                 <span id="finBonusLimitBadge" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 font-bold text-[10px]">Kunlik limit: 0 / 5 000</span>
@@ -2501,6 +2677,30 @@
               <button type="button" onclick="submitOwnerCardUpdate()"
                 class="w-full brand-purple text-white font-bold py-3 min-h-[44px] rounded-xl shadow-md">
                 Kartani xavfsiz saqlash
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="financeCancelSubModal" class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-3">
+          <div class="w-full max-w-md bg-white rounded-3xl p-6 space-y-4 shadow-2xl border border-slate-200 mc-modal-card">
+            <div class="flex items-center justify-between">
+              <h4 class="text-base font-extrabold text-slate-900">⚠️ Tarifni bekor qilish</h4>
+              <button type="button" onclick="closeCancelSubModal()" class="w-11 h-11 rounded-xl bg-slate-100 font-bold">✕</button>
+            </div>
+            <p class="text-xs text-slate-500" id="cancelSubTargetInfo">Foydalanuvchi bepul (FREE) tarifga o‘tkaziladi va amal tarixga yoziladi.</p>
+            <input type="hidden" id="cancelSubUserId">
+            <div class="text-xs space-y-2">
+              <label class="block font-bold text-slate-700">Bekor qilish sababi</label>
+              <textarea id="cancelSubReasonInput" rows="2" placeholder="Masalan: Foydalanuvchi so‘roviga ko‘ra bekor qilindi"
+                class="w-full border border-slate-300 rounded-xl px-3 py-2 font-medium"></textarea>
+            </div>
+            <div class="flex items-center gap-2 pt-1">
+              <button type="button" onclick="closeCancelSubModal()"
+                class="flex-1 py-2.5 min-h-[44px] rounded-xl bg-slate-100 font-bold text-slate-700 text-xs">Bekor</button>
+              <button type="button" onclick="confirmCancelFinanceSubscription()" id="confirmCancelSubBtn"
+                class="flex-1 py-2.5 min-h-[44px] rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-sm">
+                Ha, bekor qilish
               </button>
             </div>
           </div>
@@ -6076,7 +6276,7 @@
       revenueBackupInterval = setInterval(() => {
         if (!currentToken) return;
         if (currentView === 'overview') loadDashboardData(true);
-        if (currentView === 'finance') loadFinance(true);
+        if (currentView === 'finance' && finAutoRefreshEnabled) loadFinance(true);
         if (currentView === 'house') loadHouseCatalog(true);
       }, 30000);
       // 5-second backup polling for Support Chat (even if WS drops)
@@ -7809,42 +8009,61 @@
     let currentFinanceFilter = 'ALL';
 
     let currentFinancePeriod = 'all';
+    let currentFinanceGranularity = 'daily';
+    let finAutoRefreshEnabled = true;
     let currentFinancePage = 1;
     let currentFinanceTotalPages = 1;
     let currentFinanceTxList = [];
     let finSearchTimer = null;
+    let finSubSearchTimer = null;
     let finBonusUserTimer = null;
     let finHighlightTxId = null;
 
     function formatUzsInt(n) {
       const val = Math.round(Number(n) || 0);
-      return val.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' UZS';
+      return val.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' so‘m';
     }
 
     function animateAdminNumber(el, targetVal, suffix = '') {
       if (!el) return;
       const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const target = Math.round(Number(targetVal) || 0);
+      const formatNum = (v) => v.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + suffix;
       if (reduced) {
-        el.textContent = target.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + suffix;
+        el.textContent = formatNum(target);
         return;
       }
       const start = Number(el.dataset.lastVal || 0);
       el.dataset.lastVal = String(target);
       if (start === target) {
-        el.textContent = target.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + suffix;
+        el.textContent = formatNum(target);
         return;
       }
-      const dur = 380;
+      const dur = 450;
       const t0 = performance.now();
       const step = (now) => {
         const p = Math.min(1, (now - t0) / dur);
         const eased = 1 - Math.pow(1 - p, 3);
         const cur = Math.round(start + (target - start) * eased);
-        el.textContent = cur.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + suffix;
+        el.textContent = formatNum(cur);
         if (p < 1) requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
+    }
+
+    function toggleFinanceAutoRefresh() {
+      finAutoRefreshEnabled = !finAutoRefreshEnabled;
+      const btn = document.getElementById('finAutoRefreshBtn');
+      if (btn) {
+        if (finAutoRefreshEnabled) {
+          btn.className = 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs flex items-center gap-1.5 transition';
+          btn.innerHTML = '<span>⏱ 30s avto: YOQIQ</span>';
+          loadFinance(true);
+        } else {
+          btn.className = 'bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 font-bold px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs flex items-center gap-1.5 transition';
+          btn.innerHTML = '<span>⏸ 30s avto: O‘CHIQ</span>';
+        }
+      }
     }
 
     function setFinancePeriod(period) {
@@ -7864,9 +8083,23 @@
       }
     }
 
+    function setFinanceChartGranularity(gran) {
+      currentFinanceGranularity = (gran === 'weekly' || gran === 'monthly') ? gran : 'daily';
+      ['daily', 'weekly', 'monthly'].forEach(g => {
+        const btn = document.getElementById(`fin-gran-${g}`);
+        if (btn) {
+          btn.className = g === currentFinanceGranularity
+            ? 'px-2.5 py-1.5 rounded-lg bg-white text-indigo-700 shadow-xs transition font-bold'
+            : 'px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition font-bold';
+        }
+      });
+      loadFinance(true);
+    }
+
     function getFinanceQueryParams(extra = {}) {
       const params = new URLSearchParams();
       params.set('range', currentFinancePeriod || 'all');
+      params.set('granularity', currentFinanceGranularity || 'daily');
       if (currentFinancePeriod === 'custom') {
         const f = document.getElementById('finDateFrom')?.value;
         const t = document.getElementById('finDateTo')?.value;
@@ -7884,6 +8117,11 @@
       finSearchTimer = setTimeout(() => loadFinanceTransactions(1), 280);
     }
 
+    function debounceFinSubSearch() {
+      clearTimeout(finSubSearchTimer);
+      finSubSearchTimer = setTimeout(() => loadFinanceSubscriptions(), 280);
+    }
+
     async function loadFinance(silent = false) {
       const skel = document.getElementById('finKpiSkeleton');
       const kpiWrap = document.getElementById('finKpiCards');
@@ -7894,7 +8132,7 @@
 
       try {
         const qs = getFinanceQueryParams();
-        const res = await apiFetch(`/api/admin/finance/overview?${qs}`, {
+        const res = await apiFetch(`/api/admin/finance/summary?${qs}`, {
           headers: { 'Authorization': `Bearer ${currentToken}` }
         });
         const json = await res.json();
@@ -7902,32 +8140,69 @@
           const d = json.data;
           const cntEl = document.getElementById('fin-success-count');
           if (cntEl) cntEl.dataset.loaded = '1';
+
+          // 1. Real paid revenue & net
           animateAdminNumber(cntEl, d.totalSalesCount ?? d.successfulTransactionsCount ?? 0, ' ta');
-          animateAdminNumber(document.getElementById('fin-gross-revenue'), d.verifiedRevenueUzs || 0, ' UZS');
-          animateAdminNumber(document.getElementById('fin-net-proceeds'), d.netProceedsUzs || 0, ' UZS');
+          animateAdminNumber(document.getElementById('fin-gross-revenue'), d.verifiedRevenueUzs ?? d.totalRevenueUzs ?? 0, ' so‘m');
+          animateAdminNumber(document.getElementById('fin-net-proceeds'), d.netProceedsUzs || 0, ' so‘m');
 
-          const avgEl = document.getElementById('fin-avg-check');
-          if (avgEl) avgEl.textContent = `O‘rtacha chek: ${formatUzsInt(d.avgCheckUzs || 0)}`;
-          const shareEl = document.getElementById('fin-tier-share');
-          if (shareEl) shareEl.textContent = `PRO: ${d.proSharePercent || 0}% · MAX: ${d.maxSharePercent || 0}%`;
-          const splitEl = document.getElementById('fin-tier-split-uzs');
-          if (splitEl) splitEl.textContent = `Pro: ${formatUzsInt(d.pro?.revenueUzs || 0)} · Max: ${formatUzsInt(d.max?.revenueUzs || 0)}`;
-          const feeEl = document.getElementById('fin-fee-subtitle');
-          if (feeEl) feeEl.textContent = `${d.commissionPercent ?? 2}% komissiya (${formatUzsInt(d.totalFeesUzs || 0)}) chegirilgan`;
-
+          // 2. Monthly & Today revenue + MoM growth %
+          animateAdminNumber(document.getElementById('fin-month-revenue'), d.thisMonthRevenueUzs || 0, ' so‘m');
+          animateAdminNumber(document.getElementById('fin-today-revenue'), d.todayRevenueUzs || 0, ' so‘m');
+          const lastMoEl = document.getElementById('fin-last-month-revenue');
+          if (lastMoEl) lastMoEl.textContent = `O‘tgan oy: ${formatUzsInt(d.lastMonthRevenueUzs || 0)}`;
           const deltaBadge = document.getElementById('fin-delta-badge');
           if (deltaBadge) {
-            const g = Number(d.growthPercent || 0);
+            const g = Number(d.monthlyGrowthPercent ?? d.growthPercent ?? 0);
             deltaBadge.textContent = `${g >= 0 ? '+' : ''}${g}%`;
             deltaBadge.className = g >= 0
               ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700'
               : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700';
           }
 
+          // 3. PRO & MAX sales + active users
+          animateAdminNumber(document.getElementById('fin-pro-revenue'), d.proRevenueUzs ?? d.pro?.revenueUzs ?? 0, ' so‘m');
+          animateAdminNumber(document.getElementById('fin-pro-sales'), d.proSalesCount ?? d.pro?.salesCount ?? 0, ' ta');
+          animateAdminNumber(document.getElementById('fin-active-pro'), d.activeProUsersCount ?? d.proSubscribers ?? 0, ' ta');
+
+          animateAdminNumber(document.getElementById('fin-max-revenue'), d.maxRevenueUzs ?? d.max?.revenueUzs ?? 0, ' so‘m');
+          animateAdminNumber(document.getElementById('fin-max-sales'), d.maxSalesCount ?? d.max?.salesCount ?? 0, ' ta');
+          animateAdminNumber(document.getElementById('fin-active-max'), d.activeMaxUsersCount ?? d.maxSubscribers ?? 0, ' ta');
+
+          // 4. Paid vs Free & Gifts (0 so'm)
+          animateAdminNumber(document.getElementById('fin-paid-users'), d.totalPaidUsersCount ?? d.totalSubscribers ?? 0, '');
+          animateAdminNumber(document.getElementById('fin-free-users'), d.freeUsersCount ?? 0, '');
+          animateAdminNumber(document.getElementById('fin-gift-count'), d.giftPlansCount ?? d.adminGranted?.plansCount ?? 0, ' ta');
+          const giftSubEl = document.getElementById('fin-gift-coins-sub');
+          if (giftSubEl && d.adminGranted) {
+            giftSubEl.textContent = `Jami berilgan bonus coinlar: ${(d.adminGranted.totalCoinsGranted || 0).toLocaleString()} coin`;
+          }
+
+          const avgEl = document.getElementById('fin-avg-check');
+          if (avgEl) avgEl.textContent = `O‘rtacha chek: ${formatUzsInt(d.avgCheckUzs || 0)}`;
+          const shareEl = document.getElementById('fin-tier-share');
+          if (shareEl) shareEl.textContent = `PRO: ${d.proSharePercent || 0}% · MAX: ${d.maxSharePercent || 0}%`;
+          const splitEl = document.getElementById('fin-tier-split-uzs');
+          if (splitEl) splitEl.textContent = `Pro: ${formatUzsInt(d.proRevenueUzs ?? d.pro?.revenueUzs ?? 0)} · Max: ${formatUzsInt(d.maxRevenueUzs ?? d.max?.revenueUzs ?? 0)}`;
+          const feeEl = document.getElementById('fin-fee-subtitle');
+          if (feeEl) feeEl.textContent = `${d.commissionPercent ?? 2}% komissiya (${formatUzsInt(d.totalFeesUzs || 0)}) chegirilgan`;
+
           const pendEl = document.getElementById('fin-pending-count');
           if (pendEl) pendEl.textContent = `${d.pendingCount || 0} kutilmoqda (${formatUzsInt(d.pendingAmountUzs || 0)})`;
           const refEl = document.getElementById('fin-refunded-summary');
           if (refEl) refEl.textContent = `Qaytarilgan: ${d.refundedCount || 0} ta (${formatUzsInt(d.refundedAmountUzs || 0)})`;
+
+          // Render Charts
+          renderFinanceRevenueComboChart(d.revenueSeries || d.dailyChart || []);
+          renderFinanceTierDonut(d.tierComparison || {
+            proCount: d.pro?.salesCount || 0,
+            maxCount: d.max?.salesCount || 0,
+            proRevenueUzs: d.pro?.revenueUzs || 0,
+            maxRevenueUzs: d.max?.revenueUzs || 0,
+            proPercent: d.proSharePercent || 0,
+            maxPercent: d.maxSharePercent || 0,
+          });
+          renderFinanceProviderBreakdown(d.providerBreakdown || {});
 
           // Owner Card & Payouts
           const card = d.ownerCard || {};
@@ -7953,15 +8228,175 @@
             const lb = document.getElementById('finBonusLimitBadge');
             if (lb) lb.textContent = `Kunlik limit: ${(d.bonusLimits.dailyCoinsUsed || 0).toLocaleString()} / ${(d.bonusLimits.dailyCoinLimit || 5000).toLocaleString()} coin`;
           }
+
+          const updEl = document.getElementById('finLastUpdatedAt');
+          if (updEl) updEl.textContent = new Date().toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         }
       } catch (err) {
-        console.error('loadFinance overview error:', err);
+        console.error('loadFinance summary error:', err);
       } finally {
         if (skel) skel.classList.add('hidden');
         if (kpiWrap) kpiWrap.classList.remove('hidden');
       }
 
-      await Promise.all([loadFinanceTransactions(currentFinancePage), loadBonusHistory()]);
+      await Promise.all([
+        loadFinanceTransactions(currentFinancePage),
+        loadFinanceSubscriptions(),
+        loadBonusHistory(),
+      ]);
+    }
+
+    function renderFinanceRevenueComboChart(series) {
+      const host = document.getElementById('finRevenueChartHost');
+      if (!host) return;
+      if (!Array.isArray(series) || series.length === 0) {
+        host.innerHTML = '<div class="text-slate-400">Tanlangan oraliqda daromad ma’lumotlari yo‘q</div>';
+        return;
+      }
+      const hasAnyRevenue = series.some(s => (Number(s.totalRevenue) || 0) > 0);
+      const maxVal = Math.max(...series.map(s => Number(s.totalRevenue) || 0), 1);
+
+      const W = 560;
+      const H = 190;
+      const padL = 8;
+      const padR = 8;
+      const padT = 16;
+      const padB = 28;
+      const chartW = W - padL - padR;
+      const chartH = H - padT - padB;
+      const slotW = chartW / series.length;
+      const barW = Math.max(8, Math.min(28, slotW * 0.54));
+
+      const points = [];
+      const barsHtml = series.map((pt, idx) => {
+        const pro = Number(pt.proRevenue) || 0;
+        const maxR = Number(pt.maxRevenue) || 0;
+        const tot = Number(pt.totalRevenue) || (pro + maxR);
+        const cx = padL + idx * slotW + slotW / 2;
+        const barX = cx - barW / 2;
+
+        const totH = tot > 0 ? Math.max(4, Math.round((tot / maxVal) * chartH)) : 2;
+        const maxH = tot > 0 && maxR > 0 ? Math.max(2, Math.round((maxR / maxVal) * chartH)) : 0;
+        const proH = Math.max(0, totH - maxH);
+
+        const proY = padT + chartH - proH;
+        const maxY = proY - maxH;
+        const topY = padT + chartH - totH;
+        points.push({ x: cx, y: topY, label: pt.label, pro, maxR, tot, count: pt.count || 0 });
+
+        const tip = `${escapeHtml(pt.label)}: ${formatUzsInt(tot)} (PRO: ${formatUzsInt(pro)}, MAX: ${formatUzsInt(maxR)}, ${pt.count || 0} ta)`;
+        return `
+          <g class="group cursor-pointer">
+            <title>${tip}</title>
+            <rect x="${barX.toFixed(1)}" y="${proY.toFixed(1)}" width="${barW.toFixed(1)}" height="${proH.toFixed(1)}" rx="3" fill="#5b4cf0" opacity="0.88" />
+            ${maxH > 0 ? `<rect x="${barX.toFixed(1)}" y="${maxY.toFixed(1)}" width="${barW.toFixed(1)}" height="${maxH.toFixed(1)}" rx="3" fill="#9333ea" opacity="0.92" />` : ''}
+            <text x="${cx.toFixed(1)}" y="${(H - 8).toFixed(1)}" text-anchor="middle" font-size="9.5" fill="currentColor" class="text-slate-400 font-semibold">${escapeHtml(pt.label)}</text>
+          </g>
+        `;
+      }).join('');
+
+      const polyPts = points.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+      const dotsHtml = points.map(p => `
+        <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.2" fill="#f59e0b" stroke="#ffffff" stroke-width="1.5">
+          <title>${escapeHtml(p.label)}: ${formatUzsInt(p.tot)}</title>
+        </circle>
+      `).join('');
+
+      const emptyBanner = !hasAnyRevenue
+        ? '<div class="absolute inset-0 flex items-center justify-center pointer-events-none"><span class="px-3 py-1 rounded-full bg-slate-100/90 text-slate-500 text-[11px] font-bold">Tanlangan davrda pullik sotuvlar yo‘q</span></div>'
+        : '';
+
+      host.innerHTML = `
+        <div class="relative w-full h-full">
+          <svg viewBox="0 0 ${W} ${H}" class="w-full h-full overflow-visible">
+            <line x1="${padL}" y1="${padT + chartH}" x2="${W - padR}" y2="${padT + chartH}" stroke="rgba(148,163,184,0.35)" stroke-width="1" />
+            <line x1="${padL}" y1="${padT + chartH / 2}" x2="${W - padR}" y2="${padT + chartH / 2}" stroke="rgba(148,163,184,0.18)" stroke-dasharray="3 3" stroke-width="1" />
+            ${barsHtml}
+            ${points.length > 1 ? `<polyline fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${polyPts}" />` : ''}
+            ${dotsHtml}
+          </svg>
+          ${emptyBanner}
+        </div>
+      `;
+    }
+
+    function renderFinanceTierDonut(comp) {
+      const host = document.getElementById('finTierDonutHost');
+      const legend = document.getElementById('finTierDonutLegend');
+      if (!host || !legend) return;
+
+      const proRev = Number(comp.proRevenueUzs) || 0;
+      const maxRev = Number(comp.maxRevenueUzs) || 0;
+      const tot = proRev + maxRev;
+      const proPct = tot > 0 ? Math.round((proRev / tot) * 100) : 0;
+      const maxPct = tot > 0 ? Math.max(0, 100 - proPct) : 0;
+
+      const r = 46;
+      const c = 2 * Math.PI * r;
+      const proDash = tot > 0 ? (proPct / 100) * c : 0;
+      const maxDash = tot > 0 ? c - proDash : 0;
+
+      host.innerHTML = `
+        <div class="relative w-32 h-32 flex items-center justify-center">
+          <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90">
+            <circle cx="60" cy="60" r="${r}" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="14" />
+            ${tot > 0 ? `
+              <circle cx="60" cy="60" r="${r}" fill="none" stroke="#5b4cf0" stroke-width="14"
+                stroke-dasharray="${proDash.toFixed(1)} ${c.toFixed(1)}" stroke-dashoffset="0" />
+              <circle cx="60" cy="60" r="${r}" fill="none" stroke="#9333ea" stroke-width="14"
+                stroke-dasharray="${maxDash.toFixed(1)} ${c.toFixed(1)}" stroke-dashoffset="${(-proDash).toFixed(1)}" />
+            ` : ''}
+          </svg>
+          <div class="absolute text-center">
+            <div class="text-sm font-black text-slate-900">${(comp.proCount || 0) + (comp.maxCount || 0)} ta</div>
+            <div class="text-[10px] font-bold text-slate-400">sotuv</div>
+          </div>
+        </div>
+      `;
+
+      legend.innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="inline-flex items-center gap-1.5 font-bold text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span> PRO (${proPct}%)</span>
+          <span class="font-extrabold text-slate-900">${formatUzsInt(proRev)}</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="inline-flex items-center gap-1.5 font-bold text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-purple-600"></span> MAX (${maxPct}%)</span>
+          <span class="font-extrabold text-slate-900">${formatUzsInt(maxRev)}</span>
+        </div>
+      `;
+    }
+
+    function renderFinanceProviderBreakdown(pb) {
+      const host = document.getElementById('finProviderBreakdownHost');
+      if (!host) return;
+      const items = [
+        { key: 'CLICK', label: 'Click (Uzcard / Humo)', color: 'bg-sky-500', data: pb.CLICK || { count: 0, revenueUzs: 0, percent: 0 } },
+        { key: 'PAYME', label: 'Payme', color: 'bg-teal-500', data: pb.PAYME || { count: 0, revenueUzs: 0, percent: 0 } },
+      ];
+      if (pb.OTHER && (pb.OTHER.count > 0 || pb.OTHER.revenueUzs > 0)) {
+        items.push({ key: 'OTHER', label: 'Boshqa usullar', color: 'bg-slate-400', data: pb.OTHER });
+      }
+      const totalAll = items.reduce((s, x) => s + (Number(x.data.revenueUzs) || 0), 0);
+      if (totalAll === 0) {
+        host.innerHTML = '<div class="py-8 text-center text-xs text-slate-400">Hozircha to‘lov usullari bo‘yicha ma’lumot yo‘q</div>';
+        return;
+      }
+
+      host.innerHTML = items.map(it => {
+        const pct = Number(it.data.percent) || 0;
+        return `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-slate-800">${escapeHtml(it.label)} <span class="text-slate-400">(${it.data.count || 0} ta)</span></span>
+              <span class="font-extrabold text-slate-900">${pct}%</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+              <div class="${it.color} h-full rounded-full transition-all duration-500" style="width: ${Math.max(pct, it.data.count > 0 ? 4 : 0)}%"></div>
+            </div>
+            <div class="text-[11px] font-semibold text-slate-500">${formatUzsInt(it.data.revenueUzs || 0)}</div>
+          </div>
+        `;
+      }).join('');
     }
 
     function renderPayoutsHistory(payouts) {
@@ -8041,19 +8476,27 @@
     }
 
     function txStatusBadgeHtml(t) {
-      if (t.status === 'GIFT' || t.paymentMethod === 'GIFT') {
+      if (t.status === 'GIFT' || t.source === 'gift' || t.paymentMethod === 'GIFT') {
         return '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">🎁 Sovg‘a</span>';
       }
       if (t.status === 'SUCCESS' || t.status === 'CONFIRMED') {
-        return '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Tasdiqlangan</span>';
+        return '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">To‘langan</span>';
       }
       if (t.status === 'REFUNDED' || t.status === 'REVERSED' || t.status === 'CANCELED') {
-        return '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Qaytarilgan</span>';
+        return '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Bekor</span>';
       }
       if (t.status === 'FAILED') {
-        return '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Xato</span>';
+        return '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Bekor / Xato</span>';
       }
       return '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700">Kutilmoqda</span>';
+    }
+
+    function formatMethodLabel(t) {
+      const m = String(t.paymentMethod || 'CLICK').toUpperCase();
+      if (t.source === 'gift' || m === 'GIFT') return 'Admin sovg‘a';
+      if (m.includes('PAYME')) return 'Payme';
+      if (m.includes('CLICK')) return 'Click';
+      return m;
     }
 
     function renderFinanceTable() {
@@ -8062,7 +8505,7 @@
       if (!tbody || !mobileHost) return;
 
       if (!currentFinanceTxList || currentFinanceTxList.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" class="px-5 py-8 text-center text-slate-400">Ko‘rsatilgan filtr bo‘yicha tranzaksiyalar topilmadi.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" class="px-5 py-10 text-center text-slate-400">Tanlangan filtr bo‘yicha tranzaksiyalar topilmadi.</td></tr>';
         mobileHost.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">Tranzaksiyalar topilmadi.</div>';
         return;
       }
@@ -8071,28 +8514,33 @@
         const txKey = escapeHtml(t.transactionId || t.id);
         const flashCls = finHighlightTxId === (t.transactionId || t.id) ? 'bg-emerald-50/90' : '';
         const dateStr = new Date(t.paidAt || t.createdAt || Date.now()).toLocaleString('uz-UZ', { dateStyle: 'short', timeStyle: 'short' });
-        const cycleLbl = t.billingCycle === 'YEARLY' ? 'Yillik' : 'Oylik';
+        const periodLbl = t.periodLabel || (t.billingCycle === 'YEARLY' ? '1 yil' : '30 kun');
         const tierBadge = (t.planTier || 'PRO') === 'MAX'
           ? '<span class="px-2 py-0.5 rounded-md bg-purple-100 text-purple-700 text-[10px] font-extrabold">MAX</span>'
           : '<span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-700 text-[10px] font-extrabold">PRO</span>';
+        const isGift = t.source === 'gift' || t.paymentMethod === 'GIFT' || t.status === 'GIFT';
 
         return `
           <tr onclick="openFinanceTxDrawer('${txKey}')" class="hover:bg-slate-50 cursor-pointer transition ${flashCls}">
-            <td class="px-4 py-3.5 font-mono text-[11px] font-bold text-slate-700">${txKey}</td>
+            <td class="px-4 py-3.5">
+              <div class="text-slate-700 font-semibold">${dateStr}</div>
+              <div class="font-mono text-[10px] text-slate-400">${txKey}</div>
+            </td>
             <td class="px-4 py-3.5">
               <div class="font-bold text-slate-900">${escapeHtml(t.displayName || 'O‘quvchi')}</div>
               <div class="text-[11px] text-slate-400">@${escapeHtml(t.username || '—')}</div>
             </td>
+            <td class="px-4 py-3.5">${tierBadge}</td>
+            <td class="px-4 py-3.5 text-slate-600 font-semibold">${escapeHtml(periodLbl)}</td>
             <td class="px-4 py-3.5">
-              <div class="flex items-center gap-1.5 font-extrabold text-slate-900">${tierBadge} <span>${formatUzsInt(t.amountUzs || 0)}</span></div>
-              <div class="text-[10px] text-slate-400">${cycleLbl} · Sof: ${formatUzsInt(t.netAmountUzs || 0)}</div>
+              <div class="font-extrabold ${isGift ? 'text-amber-700' : 'text-slate-900'}">${formatUzsInt(t.amountUzs || 0)}</div>
+              ${!isGift ? `<div class="text-[10px] text-slate-400">Sof: ${formatUzsInt(t.netAmountUzs || 0)}</div>` : ''}
             </td>
             <td class="px-4 py-3.5">
-              <div class="font-bold text-slate-700">${escapeHtml(t.paymentMethod || 'CLICK')}</div>
+              <div class="font-bold text-slate-700">${escapeHtml(formatMethodLabel(t))}</div>
               <div class="text-[10px] text-slate-400 font-mono">${escapeHtml(t.maskedCard || '—')}</div>
             </td>
             <td class="px-4 py-3.5">${txStatusBadgeHtml(t)}</td>
-            <td class="px-4 py-3.5 text-slate-500 text-[11px]">${dateStr}</td>
           </tr>
         `;
       }).join('');
@@ -8100,6 +8548,7 @@
       mobileHost.innerHTML = currentFinanceTxList.map(t => {
         const txKey = escapeHtml(t.transactionId || t.id);
         const dateStr = new Date(t.paidAt || t.createdAt || Date.now()).toLocaleString('uz-UZ', { dateStyle: 'short', timeStyle: 'short' });
+        const periodLbl = t.periodLabel || (t.billingCycle === 'YEARLY' ? '1 yil' : '30 kun');
         return `
           <div onclick="openFinanceTxDrawer('${txKey}')" class="p-4 space-y-2 cursor-pointer active:bg-slate-50">
             <div class="flex items-center justify-between gap-2">
@@ -8107,8 +8556,8 @@
               ${txStatusBadgeHtml(t)}
             </div>
             <div class="flex items-center justify-between text-xs">
-              <span class="font-extrabold text-indigo-700">${escapeHtml(t.planTier || 'PRO')} · ${formatUzsInt(t.amountUzs || 0)}</span>
-              <span class="text-slate-500 font-semibold">${escapeHtml(t.paymentMethod || 'CLICK')}</span>
+              <span class="font-extrabold text-indigo-700">${escapeHtml(t.planTier || 'PRO')} (${escapeHtml(periodLbl)}) · ${formatUzsInt(t.amountUzs || 0)}</span>
+              <span class="text-slate-500 font-semibold">${escapeHtml(formatMethodLabel(t))}</span>
             </div>
             <div class="flex items-center justify-between text-[11px] text-slate-400 font-mono">
               <span class="truncate max-w-[180px]">${txKey}</span>
@@ -8117,6 +8566,157 @@
           </div>
         `;
       }).join('');
+    }
+
+    async function loadFinanceSubscriptions() {
+      const tier = document.getElementById('finSubTierFilter')?.value || 'ALL';
+      const search = document.getElementById('finSubSearch')?.value || '';
+      const params = new URLSearchParams({ tier, search });
+      const tbody = document.getElementById('finSubscriptionsBody');
+      const mobile = document.getElementById('finSubscriptionsMobile');
+      const histHost = document.getElementById('finSubHistoryList');
+      if (!tbody) return;
+
+      try {
+        const res = await apiFetch(`/api/admin/finance/subscriptions?${params.toString()}`, {
+          headers: { 'Authorization': `Bearer ${currentToken}` }
+        });
+        const json = await res.json();
+        if (!json.success || !json.data) return;
+
+        const subs = json.data.subscriptions || [];
+        const history = json.data.history || [];
+        const badge = document.getElementById('finSubCountBadge');
+        if (badge) badge.textContent = `${subs.length} ta faol (PRO: ${json.data.proActiveCount || 0} · MAX: ${json.data.maxActiveCount || 0})`;
+
+        if (subs.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" class="px-5 py-8 text-center text-slate-400">Faol PRO/MAX obunalar topilmadi.</td></tr>';
+          if (mobile) mobile.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">Faol obunalar yo‘q.</div>';
+        } else {
+          tbody.innerHTML = subs.map(s => {
+            const planBadge = s.plan === 'MAX'
+              ? '<span class="px-2 py-0.5 rounded-md bg-purple-100 text-purple-700 text-[10px] font-extrabold">MAX</span>'
+              : '<span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-700 text-[10px] font-extrabold">PRO</span>';
+            const sourceBadge = s.source === 'gift'
+              ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">🎁 Sovg‘a (0 so‘m)</span>'
+              : '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">💳 Pullik to‘lov</span>';
+            const expDate = s.expiresAt ? new Date(s.expiresAt).toLocaleDateString('uz-UZ', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+            const leftCls = s.daysRemaining <= 3 ? 'text-rose-600 font-extrabold' : 'text-emerald-700 font-bold';
+            const safeName = escapeHtml((s.displayName || 'O‘quvchi').replace(/'/g, ''));
+            const safeUser = escapeHtml((s.username || '—').replace(/'/g, ''));
+            return `
+              <tr class="hover:bg-slate-50 transition">
+                <td class="px-4 py-3.5">
+                  <div class="font-bold text-slate-900">${escapeHtml(s.displayName)}</div>
+                  <div class="text-[11px] text-slate-400">@${escapeHtml(s.username)}</div>
+                </td>
+                <td class="px-4 py-3.5">${planBadge} <span class="text-[11px] text-slate-500 ml-1">${s.period === 'YEARLY' ? 'Yillik' : 'Oylik'}</span></td>
+                <td class="px-4 py-3.5">${sourceBadge}</td>
+                <td class="px-4 py-3.5 font-semibold text-slate-700">${expDate}</td>
+                <td class="px-4 py-3.5 ${leftCls}">${s.daysRemaining} kun qoldi</td>
+                <td class="px-4 py-3.5 text-right">
+                  <button type="button" onclick="openCancelSubModal('${escapeHtml(s.userId)}', '${safeName}', '${safeUser}', '${escapeHtml(s.plan)}')"
+                    class="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-[11px] transition">
+                    Tarifni bekor qilish
+                  </button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+
+          if (mobile) {
+            mobile.innerHTML = subs.map(s => {
+              const expDate = s.expiresAt ? new Date(s.expiresAt).toLocaleDateString('uz-UZ', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+              const safeName = escapeHtml((s.displayName || 'O‘quvchi').replace(/'/g, ''));
+              const safeUser = escapeHtml((s.username || '—').replace(/'/g, ''));
+              return `
+                <div class="p-4 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-bold text-xs text-slate-900">${escapeHtml(s.displayName)} (@${escapeHtml(s.username)})</span>
+                    <span class="px-2 py-0.5 rounded-md ${s.plan === 'MAX' ? 'bg-purple-100 text-purple-700' : 'bg-indigo-100 text-indigo-700'} text-[10px] font-extrabold">${escapeHtml(s.plan)}</span>
+                  </div>
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="text-slate-500">Tugaydi: <b>${expDate}</b> (${s.daysRemaining} kun)</span>
+                    <span class="text-[11px] font-bold">${s.source === 'gift' ? '🎁 Sovg‘a' : '💳 To‘lov'}</span>
+                  </div>
+                  <button type="button" onclick="openCancelSubModal('${escapeHtml(s.userId)}', '${safeName}', '${safeUser}', '${escapeHtml(s.plan)}')"
+                    class="w-full py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs">
+                    Tarifni bekor qilish
+                  </button>
+                </div>
+              `;
+            }).join('');
+          }
+        }
+
+        // Render recent tariff history
+        const histCount = document.getElementById('finSubHistCount');
+        if (histCount) histCount.textContent = `${history.length} ta yozuv`;
+        if (histHost) {
+          if (history.length === 0) {
+            histHost.innerHTML = '<div class="text-slate-400">Hozircha obuna o‘zgarishlari tarixi yo‘q.</div>';
+          } else {
+            histHost.innerHTML = history.slice(0, 8).map(h => {
+              const stCls = h.status === 'ACTIVE'
+                ? 'bg-emerald-100 text-emerald-700'
+                : (h.status === 'CANCELED' ? 'bg-rose-100 text-rose-700' : (h.status === 'REPLACED' ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-200 text-slate-600'));
+              const stTxt = h.status === 'ACTIVE' ? 'Faol' : (h.status === 'CANCELED' ? 'Bekor qilingan' : (h.status === 'REPLACED' ? 'Almashtirilgan' : 'Muddati tugagan'));
+              return `
+                <div class="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="font-bold text-slate-800 truncate">@${escapeHtml(h.username)} · ${escapeHtml(h.plan)} (${h.source === 'gift' ? 'Sovg‘a' : 'To‘lov'})</div>
+                    <div class="text-[10px] text-slate-400 truncate">${new Date(h.activatedAt).toLocaleString('uz-UZ', { dateStyle: 'short', timeStyle: 'short' })}${h.reason ? ' · ' + escapeHtml(h.reason) : ''}</div>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${stCls}">${stTxt}</span>
+                </div>
+              `;
+            }).join('');
+          }
+        }
+      } catch (err) {
+        console.error('loadFinanceSubscriptions error:', err);
+      }
+    }
+
+    function openCancelSubModal(userId, displayName, username, plan) {
+      document.getElementById('cancelSubUserId').value = userId;
+      document.getElementById('cancelSubReasonInput').value = '';
+      const info = document.getElementById('cancelSubTargetInfo');
+      if (info) {
+        info.textContent = `${displayName} (@${username}) — faol ${plan} tarifi bepul (FREE) ga tushiriladi va tarixga yoziladi.`;
+      }
+      document.getElementById('financeCancelSubModal')?.classList.remove('hidden');
+    }
+
+    function closeCancelSubModal() {
+      document.getElementById('financeCancelSubModal')?.classList.add('hidden');
+    }
+
+    async function confirmCancelFinanceSubscription() {
+      const userId = document.getElementById('cancelSubUserId')?.value;
+      const reason = (document.getElementById('cancelSubReasonInput')?.value || '').trim() || 'Admin moliya panelidan bekor qildi';
+      const btn = document.getElementById('confirmCancelSubBtn');
+      if (!userId) return;
+      if (btn) btn.disabled = true;
+      try {
+        const res = await apiFetch(`/api/admin/finance/subscriptions/${encodeURIComponent(userId)}/cancel`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
+          body: JSON.stringify({ reason }),
+        });
+        const json = await res.json();
+        if (json.success) {
+          showToast('Tarif bekor qilindi va tarixga yozildi ✅');
+          closeCancelSubModal();
+          await loadFinance(true);
+        } else {
+          showToast(json.error || 'Bekor qilib bo‘lmadi', 'error');
+        }
+      } catch (err) {
+        showToast('Xatolik: ' + err.message, 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     }
 
     async function openFinanceTxDrawer(txId) {
