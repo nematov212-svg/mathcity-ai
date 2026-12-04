@@ -178,7 +178,7 @@ class PopupManager with WidgetsBindingObserver {
       }
 
       final resp = await ApiClient().dio.get(
-            '/ads/active',
+            '/announcements/active',
             queryParameters: queryParams,
           );
       if (resp.statusCode == 200 && resp.data is Map) {
