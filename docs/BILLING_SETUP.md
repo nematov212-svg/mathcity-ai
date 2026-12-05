@@ -81,17 +81,21 @@ Server `user_discounts` va server vaqtidan boshlangan 168 soatni yagona manba si
 
 ## PostgreSQL migration holati
 
-Toza, bo‘sh DB’da `prisma migrate deploy` `20261202150000_add_house_store_finance_card_bonuses` migration’ida `"payments"` jadvali yo‘qligi sabab to‘xtaydi. Keyingi migration’lar `payments` va `announcements` kabi avvaldan mavjud jadvallarni kutadi. Bu migration chain muammosi; production jadvali `db push` orqali yaratilganmi yoki migration tarixi to‘liq emasmi — **noma’lum**, chunki production tekshirilmadi.
+Migration chain muammosining sababi: eski migration’lar `"payments"` va `"announcements"` jadvallarini o‘zgartiradi, lekin tarixiy migration’larda ularni yaratish yo‘q edi. Eski migration SQL fayllarini o‘zgartirmasdan, `20261120000000_ensure_legacy_finance_tables` nomli yangi oldingi migration qo‘shildi. U yo‘q jadvallarni hozirgi Prisma-mapped ustunlar bilan yaratadi; mavjud jadvallar va ularning ma’lumotlariga `IF NOT EXISTS` orqali tegmaydi.
+
+Yangi migration’dan keyin disposable PostgreSQL’da toza, bo‘sh bazaga barcha **18 migration** `npx prisma migrate deploy` orqali muvaffaqiyatli qo‘llandi va `npx prisma migrate status` “Database schema is up to date!” qaytardi. Alohida disposable bazada joriy Prisma sxemasi bilan yaratilgan (db push) `"payments"` hamda `"announcements"` jadvallariga mavjud namunaviy yozuvlar qo‘shilib, yangi migration SQL’i qayta bajarildi; ikkala yozuv ham saqlanib qoldi. Bu faqat sxema bilan moslik testi bo‘lib, production tarixi `db push` bilan yaratilganini isbotlamaydi.
+
+Production schema `db push` bilan yaratilganmi yoki migration tarixi to‘liq emasmi — **noma’lum**. Production DB’ga ulanilmadi, undagi `_prisma_migrations` yoki jadval holati tekshirilmadi. Yangi migration uchun jadval o‘chiradigan rollback qo‘shilmadi: rollback mavjud production ma’lumotlarini yo‘qotishi mumkin. Eski migration fayllarini tahrirlash, bo‘sh bazadagi deploy muvaffaqiyatini sun’iy jadval yoki migration history bilan ko‘rsatish mumkin emas.
 
 Production uchun:
 
 1. Yangi migration’dan oldin backup oling va uni alohida DB’ga restore qilib ko‘ring.
 2. Faqat restore qilingan staging DB’da `npx prisma migrate status` natijasini saqlang; `_prisma_migrations` va schema’ni tekshiring.
-3. Migration kutgan har bir table/column/index’ni amaldagisi bilan solishtiring. Nomiga qarab `migrate resolve` ishlatmang.
-4. Repair yoki forward-only migration bo‘lsa, backup nusxada deploy va application smoke test’ni takrorlang. Eski migration SQL fayllarini o‘zgartirmang; `db push` bilan production schema’ni majburlamang.
+3. Migration kutgan har bir table/column/index’ni amaldagisi bilan solishtiring. Nomiga qarab `migrate resolve` ishlatmang. Yangi migration faqat jadvallar yetishmayotganini qoplaydi; joriy production sxemasi to‘liq mosligi restore’da isbotlanishi kerak.
+4. Backup nusxada barcha pending migration’larni deploy qilib, application smoke test’ni takrorlang. Eski migration SQL fayllarini o‘zgartirmang; `db push` bilan production schema’ni majburlamang.
 5. Faqat owner roziligi, tiklanishi tekshirilgan backup va muvaffaqiyatli rehearsal’dan so‘ng production uchun alohida change window belgilang.
 
-Billing migration Play testlaridan oldin disposable local database’da sinovdan o‘tkazilgan va rollback SQL ishlatilgan; ammo bu eski migration chain toza DB’dan o‘tadi degani emas. Joriy toza DB xatosini yashirish uchun production’da jadval qo‘lda yaratish yoki migration tarixini soxtalashtirish mumkin emas.
+Google Play migration rollback SQL’i avvalgi disposable DB testida tekshirilgan, ammo rollback barcha Play billing jadvallaridagi ma’lumotlarni o‘chiradi; faqat bo‘sh/test bazada ishlating. Prisma migration’larda avtomatik rollback yo‘q. Yangi legacy-table migration’ining rollback’i ataylab berilmagan, chunki `payments` va `announcements` jadvallarini tushirish ma’lumot yo‘qotadi.
 
 Rollback fayli: `backend/prisma/migrations/20261205200000_google_play_billing/rollback.sql`. U Play billing jadvallarini o‘chirib, ulardagi ma’lumotlarni yo‘qotishi mumkin; faqat disposable/test DB’da ishlating. Prisma migration’larda avtomatik rollback yo‘q.
 
@@ -99,6 +103,7 @@ Rollback fayli: `backend/prisma/migrations/20261205200000_google_play_billing/ro
 
 - Android `play` flavor `com.mathcityai.mathcity_ai` package ID va `targetSdk=36` bilan quriladi; `standalone` flavor Click/Payme uchun ajratilgan.
 - `frontend/android/key.properties` va release keystore repo’dan tashqarida bo‘lishi kerak; maxfiy qiymatlarni ulashmang.
+- Mahalliy Play release AAB muvaffaqiyatli yig‘ildi: `frontend/build/app/outputs/bundle/release/app-release.aab` (73,659,782 bayt). Standalone release APK: `frontend/build/app/outputs/flutter-apk/app-standalone-release.apk` (84,027,296 bayt). Lokal `key.properties` ishlatilgan; signing qiymatlari tekshiruv hisobotiga chiqarilmadi. Play Console App Signing, upload va real store qabul qilishi **tekshirilmagan**.
 - Google Play service account, Publisher API ruxsatlari, subscriptions/base plans/offers, regional UZS pricing, Pub/Sub RTDN va test purchase hozircha **Bajarilmadi**.
 - Google billing bo‘yicha amaldagi qadamlarda Play Console’dagi `ProductDetails` narxi backend offer bilan mosligi, subscription renewal/cancel shartlari, Data Safety, Families/target audience, account deletion va AI/privacy ma’lumotlarini tekshirish shart.
 - O‘zbekistonda merchant registration, UZS regional price, payout currency va eligibility **TASDIQLANMAGAN**.

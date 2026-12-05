@@ -438,7 +438,7 @@ class _AddPaymentScreenState extends ConsumerState<AddPaymentScreen> {
                       const SizedBox(width: 6),
                       Flexible(
                         child: Text(
-                          '256-bit SSL va PCI-DSS xavfsiz to‘lov shifrlanishi',
+                          'Karta ma’lumotlari provayder tomonidan qayta ishlanadi',
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,

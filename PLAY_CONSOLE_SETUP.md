@@ -71,12 +71,12 @@ Ushbu ro‘yxat Developer hisob ochilgandan keyingi ishlar uchun. Hozircha Googl
 
 ## 8. Maxfiylik, Data Safety, bolalar va AI
 
-- Privacy policy URL amalda ochilishini va barcha bayonotlar real backend/SDK/saqlash oqimiga mosligini tekshiring. Hozirgi privacy sahifasidagi barcha ma’lumot oqimi, retention, region, account deletion hamda bolalar haqidagi bandlar mustaqil ravishda to‘liq audit qilinmagan.
-- Google Play Data Safety formasini har bir SDK va server integratsiyasi bilan taqqoslab to‘ldiring. Foydalanuvchi ma’lumotlari, AI’ga yuboriladigan matn/rasm/ovoz, auth, hosting, support, diagnostics, billing token/order metadata, retention va o‘chirishni hisobga oling.
-- **Terms of Service topilmadi; ishlab chiqish va yuridik tasdiq bilan yozilmaguncha nashrni to‘xtating.** Subscription renewal, narx, to‘lov, bekor qilish va refund shartlari unda va xarid ekranida bir xil bo‘lsin.
+- `frontend/web/privacy.html` va ilova ichidagi maxfiylik matnini production server, real SDK va media storage sozlamalari bilan taqqoslang. Kodga asoslangan dastlabki inventory [DATA_SAFETY_REPORT.md](./DATA_SAFETY_REPORT.md)-da; retention, region va provider’larning production sozlamalari tasdiqlanmagan.
+- Data Safety formasini barcha bevosita va transitive SDK hamda server integratsiyalari bilan taqqoslab to‘ldiring. AI matn/rasm/ovoz, auth, hosting, support, billing metadata, retention va deletion’ni hisobga oling. Hisobot Play Console shaklini to‘ldirish o‘rnini bosmaydi.
+- O‘zbek, rus va ingliz tillaridagi Terms of Service loyihasi ilova va `frontend/web/terms.html` sahifasiga qo‘shildi. U yuridik ko‘rikdan o‘tmagan va ro‘yxatdan o‘tish/xarid oldidan shartlarga aniq rozilik oqimi **Bajarilmadi**. Renewal, narx, bekor qilish va refund shartlarini legal review’dan keyin xarid UI bilan moslang.
 - Maqsadli yosh guruhini haqiqatga mos belgilang; Families Policy, ota-ona roziligi, bolalar ma’lumotlari va target audience deklaratsiyalarini Play Console’da tekshiring.
 - AI javoblarini xabar qilish, zararli natijaga munosabat, moderation/escalation va bolalarga mos xavfsizlik bo‘yicha inson ko‘rigidan o‘tkazing; ushbu siyosat auditi hali to‘liq emas.
-- Hisobni o‘chirish yo‘li ilovadan tashqari veb-sahifada ham topilishini va server bazasidan amalda o‘chishini sinang. Endpoint’lar o‘zgartirildi, ammo Play Console muvofiqlik ko‘rigi alohida bajarilishi kerak.
+- `frontend/web/account-deletion.html` tashqi so‘rov yo‘li sifatida qo‘shildi, lekin sahifa deploy qilinmagan, support email ishlashi tekshirilmagan va media/AI log/legacy payment/backup o‘chirilishi to‘liq tasdiqlanmagan. Amalda ochilishini, so‘rovni qabul qilish jarayonini va o‘chirish natijasini tekshirmasdan Play Console’da tayyor deb belgilang.
 
 ## 9. Test track, purchase va release
 

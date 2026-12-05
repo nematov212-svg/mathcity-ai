@@ -35,18 +35,21 @@
 ## Database va migration
 
 - Izolyatsiyalangan PostgreSQL test klasteri `127.0.0.1:55439` manzilida ishlatildi; production ulanishi ishlatilmadi.
-- Toza, bo‘sh DB’da `prisma migrate deploy` avvalgi `20261202150000_add_house_store_finance_card_bonuses` migration’ida `"payments"` jadvali yo‘qligi sabab to‘xtaydi. Keyingi migration’lar eski `payments`/`announcements` jadvallarini kutadi.
-- Tarixiy migration fayllari tahrir qilinmadi. Alohida disposable DB’da zarur eski jadval tuzilmalari bilan qolgan chain va Play migration’ni apply/rollback/redeploy qilish avval sinovdan o‘tkazilgan; bu pristine DB deploy muvaffaqiyatli degani emas.
+- Sabab: mavjud migration’lar `"payments"` va `"announcements"` jadvallarini o‘zgartiradi, ammo ularni yaratmaydi. `20261120000000_ensure_legacy_finance_tables` nomli yangi forward migration ushbu jadvallarni oldindan yaratadi; eski migration fayllari o‘zgartirilmadi.
+- Toza disposable DB’da `npx prisma migrate deploy` barcha **18 migration**ni qo‘lladi; `npx prisma migrate status` “Database schema is up to date!” qaytardi.
+- Ikkinchi disposable DB’da joriy Prisma sxemasi bilan yaratilgan jadvalga namunaviy `payments` va `announcements` yozuvlari qo‘shildi. Yangi migration SQL’i mavjud sxemada takroran ishladi va ikkala yozuv saqlanib qoldi.
+- Google Play migration’ining rollback SQL’i toza test DB’da bajarildi; uch Play jadvali yo‘qligi tasdiqlanib, migration SQL’i qayta qo‘llandi. Bu rollback testidir; Prisma migration history o‘zgartirilmadi.
 - Repo holatidan production schema `db push` bilan yaratilganmi yoki migration tarixi buzilganmi aniqlab bo‘lmaydi; **noma’lum**. Production DB `migrate status`, backup yoki schema inspection qilinmadi.
 - Play/billing DB testlari `BILLING_TEST_DATABASE_URL` orqali ishlatildi, skip qilinmadi: 2 suite, 7 test passed. Shu jumladan parallel verification/idempotency va Play `ON_HOLD` entitlement regression.
-- Production uchun xavfsiz backup, `prisma migrate status`, schema compare, staging rehearsal va kerak bo‘lsa verified `migrate resolve` tartibi [BILLING_SETUP.md](./docs/BILLING_SETUP.md)-da.
+- Production uchun xavfsiz backup, `prisma migrate status`, schema compare, staging rehearsal va zarur bo‘lsa tekshirilgan `migrate resolve` tartibi [BILLING_SETUP.md](./docs/BILLING_SETUP.md)-da.
 
 ## Auth, user data va maxfiylik
 
 - Login, security/isolation va billing authorization testlari to‘liq backend suite’ga kirdi.
-- Hisobni o‘chirish endpoint’lari database delete tugashini kutib muvaffaqiyat qaytaradi; DB unavailable bo‘lsa production request muvaffaqiyatli deb ko‘rsatilmaydi. Play Console’ning account deletion declaration/link tekshiruvi **Bajarilmadi**.
-- Maxfiylik sahifasidagi tasdiqlanmagan COPPA/GDPR/PCI, storage-region va 48 soatlik o‘chirish kafolati kabi da’volar ehtiyotkor matn bilan almashtirildi. Hali ham ma’lumot oqimi, retention, uchinchi tomon SDK’lari va qonuniy muvofiqlikni mutaxassis bilan to‘liq tekshirish kerak.
-- Terms of Service hujjati topilmadi; **Bajarilmadi**. Google Play Data Safety, Families/target audience, bolalar roziligi va AI safety declarations ham Play Console’da topshirilmadi.
+- Ilova va veb uchun maxfiylik matni schema, AI, media, provider va account deletion kodida ko‘rilgan oqimlarga moslab qayta yozildi; aniqlanmagan storage va retention holatlari alohida ko‘rsatildi.
+- O‘zbek, rus va ingliz tillarida foydalanish shartlari loyihasi ilova hamda veb sahifaga qo‘shildi. Hujjat yuridik ko‘rikdan o‘tmagan va ro‘yxatdan o‘tish/xarid oldidan shartlarga aniq rozilik oqimi **Bajarilmadi**.
+- Kodga asoslangan [Data Safety hisoboti](./DATA_SAFETY_REPORT.md) qo‘shildi. Google Play Data Safety shakli, Families/target audience va AI safety deklaratsiyalari Play Console’da topshirilmadi.
+- Ilova ichidagi hisob o‘chirish oqimi bor, lekin tashqi deletion sahifasi va support email hali production’da tekshirilmagan. `AiQueryLog` va `PaymentRecord` foydalanuvchiga DB relation/FK bilan bog‘lanmagan; tashqi media hamda backup o‘chirilishi tasdiqlanmadi. “Barcha ma’lumotlar butunlay o‘chadi” deb va’da berib bo‘lmaydi.
 - `frontend/android/key.properties` va keystore ignore qoidalari tekshirildi. Hisobotga signing qiymatlari kiritilmagan.
 
 ## Test va build natijalari
@@ -58,12 +61,13 @@
 | Account deletion/auth/admin regression (yakuniy error mapping’dan keyin) | **3 suite, 42 test passed** |
 | `npm run build` | **Passed** (`tsc`) |
 | `cd frontend && flutter analyze --no-pub` | **Passed**, issues 0 |
-| `cd frontend && flutter test --no-pub` | **450 test passed; 0 failed** |
+| `cd frontend && flutter test --no-pub` | **451 test passed; 0 failed** |
 | `flutter build appbundle --release --flavor play` | **Passed**, `frontend/build/app/outputs/bundle/release/app-release.aab`, 73.7 MB |
 | `flutter build apk --release --flavor standalone` | **Passed**, `frontend/build/app/outputs/flutter-apk/app-standalone-release.apk`, 84.0 MB |
+| `cd frontend && flutter build web --release` | **Passed**; `privacy.html`, `terms.html`, `account-deletion.html` included. Wasm dry-run reports existing `flutter_secure_storage_web`/`flutter_tts_web` incompatibilities; JavaScript web build succeeds. |
 | Play `applicationId` | Gradle config’da `com.mathcityai.mathcity_ai` |
 
-Flutter test natijasi Home goldens va dars testidagi avvalgi 4 xatodan keyin deterministik Home fixture hamda `Material` surface tuzatishlaridan so‘ng to‘liq o‘tdi. Responsive va flavor testlari bor, ammo barcha qurilma, OS versiyasi, dark/light mode va real billing holatlari to‘liq qamrab olingan deb bo‘lmaydi.
+Flutter testlari 451/451 o‘tdi. Foydalanish shartlari havolasi qo‘shilgach 768 px login golden’ida faqat footer o‘zgarishi vizual tekshirildi va shu golden yangilandi. Responsive va flavor testlari bor, ammo barcha qurilma, OS versiyasi, dark/light mode va real billing holatlari to‘liq qamrab olingan deb bo‘lmaydi.
 
 ## Bajarilmagan yoki tasdiqlanmagan ishlar
 
@@ -71,8 +75,11 @@ Flutter test natijasi Home goldens va dars testidagi avvalgi 4 xatodan keyin det
 - O‘zbekistondagi Google Play merchant eligibility, UZS regional price, Play payout currency va haqiqiy xarid.
 - Play purchase/renewal/cancellation/refund/revocation/grace/account hold’ni Play Console bilan end-to-end sinash.
 - Click/Payme merchant sandbox callback, Payme custom account fields va provider-dan late settlement reconciliation.
-- Toza DB migration chain: legacy `payments` jadvali yo‘qligidan deploy e’tirozga uchraydi. Eski migration’larni yashirincha tuzatish bajarilmadi.
-- Terms of Service, to‘liq Data Safety/Families/AI privacy audit va Play Console policy submission.
+- Production DB migration va backup/staging rehearsal; production tarixi `db push`mi yoki incomplete migration history’mi — **noma’lum**. Production’ga ataylab ulanilmadi.
+- Terms loyihasining yuridik ko‘rigi va foydalanuvchidan aniq rozilik olish oqimi.
+- Data Safety/Families/AI safety bo‘yicha production va SDK’lar kesimidagi yakuniy audit hamda Play Console deklaratsiyasi.
+- Tashqi account-deletion email oqimi, `AiQueryLog`/legacy `PaymentRecord`, tashqi media va backup retention/o‘chirish tartibi.
+- Release build Play Console’da tekshirilmagan; lokal build muvaffaqiyati haqiqiy store upload yoki xaridni tasdiqlamaydi.
 - Production deploy, production DB migration, Play Store upload va release.
 
 Play Console’dan keyingi qadamlar [PLAY_CONSOLE_SETUP.md](./PLAY_CONSOLE_SETUP.md)-da berilgan. Sozlash tugamaguncha barcha billing flags o‘chiq qolishi kerak.

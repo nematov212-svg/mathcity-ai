@@ -11,11 +11,12 @@ Production database, production deploy, Play Console, Google Cloud va haqiqiy xa
 | Play account hold | Tuzatildi va DB’da test qilindi | `ON_HOLD` obunasi `PRO` entitlement’ni saqlab qolmasligi regression test bilan tasdiqlandi. |
 | Flutter billing UI | Kod va widget test bajarildi | Play flavor’da Click/Payme tashqi to‘lov CTA yo‘q; standalone provayder UI testi saqlangan. Pending holat faollik bermaydi. |
 | Billing persistence | Izolyatsiyalangan PostgreSQL test bajarildi | Quote/tranzaksiya va Play xaridi DB’da saqlanadi; 2 suite / 7 test passed. |
-| Toza migration | **Bajarilmadi** | Bo‘sh DB deploy eski migration’da `"payments"` jadvali yo‘qligi sabab to‘xtaydi. Hisobot va xavfsiz yo‘l `BILLING_REPORT.md`, `docs/BILLING_SETUP.md`da. |
-| Flutter test/analyze | Bajarildi | `flutter test`: 450 passed, 0 failed. `flutter analyze --no-pub`: issues 0. |
+| Toza migration | Bajarildi, production uchun alohida tasdiq kerak | Yangi oldingi migration qo‘shildi; disposable DB’da 18/18 migration deploy va status tekshiruvi o‘tdi. Joriy db-push sxemasida mavjud yozuvlar saqlanishi ham sinovdan o‘tdi. Production tarixi noma’lum va DB’ga ulanilmadi. |
+| Flutter test/analyze | Bajarildi | `flutter test --no-pub`: **451 test passed, 0 failed**. Terms havolasi qo‘shilgach 768 px login golden’dagi footer o‘zgarishi ko‘zdan kechirilib, faqat shu golden yangilandi. `flutter analyze --no-pub`: issues 0. |
 | Backend test/build | Bajarildi | DB bilan `npm test`: 49 suite, 1,284 test passed; yakuniy account deletion error handling’dan keyin 3 suite/42 test passed; `npm run build` passed. |
-| Play/Standalone build | Bajarildi | AAB 73.7 MB va standalone release APK 84.0 MB chiqdi. |
-| Maxfiylik/huquqiy hujjatlar | Qisman | Asossiz da’volar ehtiyotkorlashtirildi. To‘liq Data Safety/Families/AI privacy audit va Terms of Service **Bajarilmadi**. |
+| Web build | Bajarildi | `flutter build web --release` o‘tdi; maxfiylik, foydalanish shartlari va hisobni o‘chirish HTML sahifalari `build/web` ichida. Wasm dry-run’da `flutter_secure_storage_web`/`flutter_tts_web` mos kelmasligi haqida ogohlantirish chiqdi; JavaScript web build muvaffaqiyatli. |
+| Play/Standalone build | Bajarildi | Play AAB: `frontend/build/app/outputs/bundle/release/app-release.aab` (73,659,782 bytes). Standalone release APK: `frontend/build/app/outputs/flutter-apk/app-standalone-release.apk` (84,027,296 bytes). |
+| Maxfiylik/huquqiy hujjatlar | Qisman | Kodga asoslangan Data Safety hisoboti va o‘zbek/rus/ingliz tillarida Terms loyihasi qo‘shildi. Yuridik tasdiq, Data Safety shakli, Families/AI safety ko‘rigi va tashqi account-deletion email oqimi **Bajarilmadi**. |
 | Play Console/real xarid | **Bajarilmadi** | Developer hisobi yo‘q; account, merchant, bank, service account, Pub/Sub, product/offer va test purchase operator tomonidan keyin bajariladi. |
 
-Rasmiy Google Play Developer API, Billing/RTDN, Data Safety, payments policy, target API, Families va tester talablari bo‘yicha manba va qadamlar [PLAY_CONSOLE_SETUP.md](./PLAY_CONSOLE_SETUP.md)-da.
+Rasmiy Google Play Developer API, Billing/RTDN, Data Safety, payments policy, target API, Families va tester talablari bo‘yicha manba va qadamlar [PLAY_CONSOLE_SETUP.md](./PLAY_CONSOLE_SETUP.md)-da. Build muvaffaqiyati release signing, Play Console upload yoki haqiqiy xaridni tasdiqlamaydi; UZS merchant eligibility **TASDIQLANMAGAN**.

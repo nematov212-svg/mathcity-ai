@@ -1811,7 +1811,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                             ),
                           ),
                           GestureDetector(
-                            onTap: () {},
+                            onTap: () => context.push('/terms'),
                             child: const Text(
                               'Shartlar',
                               style: TextStyle(
