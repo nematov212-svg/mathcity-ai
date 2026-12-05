@@ -68,7 +68,7 @@
 | `cd frontend && flutter build web --release` | **Passed**; `privacy.html`, `terms.html`, `account-deletion.html` included. Wasm dry-run reports existing `flutter_secure_storage_web`/`flutter_tts_web` incompatibilities; JavaScript web build succeeds. |
 | Play `applicationId` | Gradle config’da `com.mathcityai.mathcity_ai` |
 
-Toza `main` worktree’da Flutter baseline 444 passed / 4 failed bo‘ldi: Home 360, 390 va 430 px golden’lari hamda LessonReader mini-test. Feature branch’da to‘liq suite **451/451** o‘tdi. Foydalanish shartlari havolasi qo‘shilgach 768 px login golden’ida faqat footer o‘zgarishi vizual tekshirildi va shu golden yangilandi. Responsive va flavor testlari bor, ammo barcha qurilma, OS versiyasi, dark/light mode va real billing holatlari to‘liq qamrab olingan deb bo‘lmaydi.
+Toza `main` worktree’da Flutter baseline 444 passed / 4 failed bo‘ldi: Home 360, 390 va 430 px golden’lari hamda LessonReader mini-test. Feature branch’da to‘liq suite **451/451** o‘tdi. Mini-test assertion’i natijadagi `3` to‘g‘ri va `0` noto‘g‘ri javobni har bir label’ining stat kartasi ichida aniq tekshiradi. Foydalanish shartlari havolasi qo‘shilgach 768 px login golden’ida faqat footer o‘zgarishi vizual tekshirildi va shu golden yangilandi. Responsive va flavor testlari bor, ammo barcha qurilma, OS versiyasi, dark/light mode va real billing holatlari to‘liq qamrab olingan deb bo‘lmaydi.
 
 ## Bajarilmagan yoki tasdiqlanmagan ishlar
 
