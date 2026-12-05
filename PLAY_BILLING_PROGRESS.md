@@ -15,9 +15,9 @@ Production DB, Play Console, Google Cloud loyiha va haqiqiy xaridlarga ulanilmad
 | 6. Flutter | Kod bajarildi; qurilmada sinov bajarilmadi | Play flavor store products, localized UZS narx tekshiruvi, purchase verification, restore va app-resume sync ulanadi. |
 | 7. Admin | Kod bajarildi; DB/UI runtime sinovi bajarilmadi | Google Play tasdiqlangan xaridlar ro‘yxati alohida ko‘rsatiladi; u Click/Payme cash revenue hisobiga qo‘shilmaydi. |
 | 8. Xavfsizlik | Kod bajarildi; tashqi tekshiruv bajarilmadi | AES-256-GCM token, HMAC fingerprints/account ID, auth/rate limit, default-off flags va fake local activation olib tashlandi. |
-| 9. Testlash | Qisman, to‘liq natija olindi | `npm test`: 48 suite o‘tdi, 1 suite skip; 1,276 test o‘tdi, 6 skip. PostgreSQL integration/race testi `BILLING_TEST_DATABASE_URL` yo‘qligi sabab skip. `flutter test`: 440 passed, 8 failed; 7 responsive golden diff va 1 lesson-result assertion. |
+| 9. Testlash | Yakuniy natija olindi | `npm test`: 49 suite, 1,284 test — barcha o‘tdi. Izolyatsiyalangan PostgreSQL bilan billing va Play testlari 7 test ham o‘tdi. `flutter test`: 446 o‘tdi, 4 yiqildi. Ikkala 1280/768 profile va Pro goldenlari yangilandi. |
 | 10. Console hujjati | Kod bajarildi; operator tasdig‘i kutilmoqda | [BILLING_SETUP.md](./docs/BILLING_SETUP.md) Play operator sozlamalari va **TASDIQLANMAGAN** holatlarini o‘z ichiga oladi. |
-| 11. Build | Bajarildi | `npm run build`, `flutter analyze --no-pub`, standalone debug APK va Play release AAB buildlari o‘tdi. `flutter test`dagi 8 muvaffaqiyatsizlik ochiq qolmoqda. |
+| 11. Build | Bajarildi | Backend `npm run build` va `flutter analyze --no-pub` o‘tdi. Play AAB 70 MB, standalone APK 176 MB qurildi. `flutter test`da main'da ham bor 4 eski yiqilish qolmoqda. |
 | 12. Yakuniy hisobot | Bajarildi | `BILLING_REPORT.md` va `docs/BILLING_SETUP.md`da bajarilgan, bajarilmagan va TASDIQLANMAGAN ishlar ajratildi. |
 
 Qabul qilingan xavfsiz defaultlar:

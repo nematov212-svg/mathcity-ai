@@ -50,15 +50,20 @@
 
 ## Tests and build
 
-- Latest full `npm test`: **48 passed, 1 skipped suite (49 total); 1,276 passed, 6 skipped tests (1,282 total); 0 failed.** The opt-in PostgreSQL integration suite was skipped because `BILLING_TEST_DATABASE_URL` was not set.
-- Focused Google Play tests: the token-protection unit test passed; the PostgreSQL persistence/race test was skipped because no isolated test database URL was available.
-- Focused subscription/replay-protection suites: **2 suites passed; 22 tests passed** after updating them to use verified Click callbacks or assert that client-claimed purchases are rejected.
+- `main` baseline `flutter test`: 444 o‘tdi, 4 yiqildi. Main’da yiqilganlar: 360/390/430px home goldenlari va `grade2_part2_and_test_lock_test.dart`dagi dars natijasi assertioni.
+- Feature branch oldingi to‘liq Flutter natijasi 440 o‘tdi, 8 yiqildi edi. Pro va profilning 768/1280 goldenlari Play/profil o‘zgarishiga mos yangilandi; keyingi to‘liq natija: **446 o‘tdi, 4 yiqildi (450 jami)**. 4 yiqilishning barchasi main baseline bilan bir xil.
+- Qolgan 4 yiqilish: 3 ta home phone golden (360/390/430) va 1 ta dars mini-test assertion/framework assertioni. Ular main’da ham bor; feature o‘zgarishi deb tasdiqlanmagan.
+- Latest full `npm test` with isolated PostgreSQL URL: **49 suites passed, 1,284 tests passed, 0 failed**.
+- Isolated database suites: `billingPersistence.test.ts` va `googlePlayBilling.test.ts` — **2 suites, 7 tests passed**.
+- Focused login and subscription security suites: auth/login va security suites — **2 suites, 23 tests passed**.
 - `npm run build`: passed (`tsc`).
 - `cd frontend && flutter analyze --no-pub`: passed with no issues.
-- Full `cd frontend && flutter test`: **440 passed, 8 failed (448 total)**. Seven failures are responsive golden image diffs (home/profile/Pro screens); one lesson-reader test did not find its expected `To‘g‘ri: 3` result. These failures remain unresolved; generated `frontend/test/failures/` images were removed. The three provider tests that initially failed because lifecycle binding was not initialized now pass.
-- Android standalone debug APK and Play release AAB builds passed earlier in this work. No Play Store upload or device purchase was run.
-- Admin inline JavaScript syntax check: 7 script blocks parsed successfully.
-- The new PostgreSQL expiry and catalog persistence tests are present but were **not executed** in this pass because the opt-in test database was unavailable. Earlier isolated-PostgreSQL results cover the then-existing settlement and Payme-timeout tests only; they do not verify these new cases.
+- Play AAB: `frontend/build/app/outputs/bundle/release/app-release.aab` — **70 MB**.
+- Standalone APK: `frontend/build/app/outputs/flutter-apk/app-standalone-debug.apk` — **176 MB**.
+- Play flavor applicationId: `com.mathcityai.mathcity_ai`.
+- Admin and support: admin 401 session handling tested; 2 admin/support suites passed with 27 tests.
+- Generated `frontend/test/failures/` rasmlari tozalandi; `backend/data/rag_knowledge.json` testdan oldingi holatga tiklandi.
+- No Play Store upload or device purchase was run.
 
 ## Google Play Billing
 
@@ -67,15 +72,24 @@
 - RTDN requests validate the configured Pub/Sub OIDC claims and trigger server-side reconciliation; an RTDN message itself is not treated as proof of entitlement. Reconciliation uses a PostgreSQL advisory lock.
 - Flutter has separate `play` and `standalone` Android flavors. The Play flow compares the Play product/offer and first localized UZS price phase against the server catalog, then sends purchase tokens to the backend for verification. Client-side optimistic subscription activation was removed. Restore and app-resume synchronization are included.
 - Verified purchase reporting appears separately in the admin finance panel and is not included in Click/Payme cash revenue.
+- Play flavor widget testi Click/Payme matni va provayder oynasi yo‘qligini, standalone flavor esa mavjud oqimni tekshiradi.
+- O‘zbekiston uchun Google Play merchant/so‘tish va UZS billing qo‘llab-quvvatlanishi Play Console/merchant hisobida tekshirilmadi; rasmiy target API hujjati `API 36` talabi tasdiqlaydi, ammo O‘zbekiston/UZS sotish imkoniyati **TASDIQLANMAGAN**.
 - **Not verified:** no Play Console account, Google Publisher API credentials, Pub/Sub delivery, isolated PostgreSQL database, license-tester purchase, or real device purchase was available. The additive Play migration was not deployed or rolled back. Product/base-plan/offer IDs, local UZS prices, offer phases, and country/account availability require owner/operator confirmation in Play Console. The Developer API response does not universally prove the initial amount charged for every offer configuration.
 - Keep Play billing disabled until the migration is tested on an isolated database, Console and Cloud configuration are confirmed, and license-tester flows (purchase, pending/declined, restore, duplicate verify, acknowledgement retry, RTDN, expiry, and account mismatch) pass.
 
+## Login 401 tekshiruvi
+
+- `git diff main` bo‘yicha login route va auth/rate-limit o‘zgarishlari login oqimiga test muvofiqligida tekshirildi. Google Play entitlement qo‘shilishiga ulash faqat Bearer user middleware’da; `/api/auth/login` route to‘g‘ri/noto‘g‘ri parolni shu billing entitlement funksiyasiga o'tkazmaydi.
+- To‘g‘ri va noto‘g‘ri parol supertestlari o‘tdi. Noto‘g‘ri login javobiga `code: INVALID_CREDENTIALS`, majburiy identifier’ga `LOGIN_IDENTIFIER_REQUIRED`, 429ga `AUTH_RATE_LIMITED` qo‘shildi. Parollar javobda qaytarilmaydi.
+- Admin 401 javoblari uchun panel 15 daqiqalik JWT tugaganda sessiyani tozalaydi, polling/WebSocket'ni to‘xtatadi va qayta login ochadi.
+
 ## Migration history and local migration test
 
-- Used only a temporary isolated PostgreSQL cluster on `127.0.0.1:55441`; it was stopped after testing. No production connection string was used.
+- Temporary isolated PostgreSQL cluster: `127.0.0.1:55439`; it was stopped and `/tmp` data removed after testing. No production connection string was used.
 - A fresh `prisma migrate deploy` stopped at the pre-existing `20261202150000_add_house_store_finance_card_bonuses` migration because the earlier chain does not create `"payments"`.
 - On that isolated DB only, the failed migration was marked rolled back and minimal legacy `"payments"` and `"announcements"` tables were created so the remaining chain could be tested. `prisma migrate deploy` then applied all 16 migrations, including the billing migration.
-- The billing persistence integration tests passed against that DB. `rollback.sql` ran, and a query confirmed all six billing tables were absent.
+- The Play migration was rolled back with `20261205200000_google_play_billing/rollback.sql`, then redeployed.
+- Database-backed billing and Play tests ran without skips: **2 suites, 7 tests passed**. Billing race write-conflict retry was added and verified.
 - The repository evidence confirms a migration-chain gap: an earlier tracked migration does not create `"payments"`/`"announcements"`, while a later migration assumes `"payments"` exists. No production database was inspected, so it is **unknown** whether production was initialized with `prisma db push` or instead has incomplete/altered migration history. Neither cause can be asserted from this repository alone.
 - Result: the billing migration and rollback work after the legacy-schema workaround; **a pristine empty-database migration still fails before reaching billing**. Do not edit historical migrations or apply a guessed baseline. The production-safe backup/status/schema comparison/rehearsal procedure is in [BILLING_SETUP.md](./docs/BILLING_SETUP.md).
 
