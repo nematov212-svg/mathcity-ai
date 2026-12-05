@@ -7,18 +7,18 @@ Production DB, Play Console, Google Cloud loyiha va haqiqiy xaridlarga ulanilmad
 | Bosqich | Holat | Natija |
 |---|---|---|
 | 0. Audit | Bajarildi | Mavjud to‘lov va entitlement yo‘llari, Android sozlamalari, jadvallar, admin moliya paneli va Google rasmiy API hujjatlari tekshirildi. Topilmalar quyida. |
-| 1. Android flavor | Kutilmoqda | `play` va `standalone` build yo‘llari, package/signing saqlanadi. |
-| 2. Database | Kutilmoqda | Mavjud billing jadvallarini kengaytiruvchi migration va `rollback.sql`. |
-| 3. Backend | Kutilmoqda | Google server-side verification, entitlement va acknowledge. |
-| 4. RTDN | Kutilmoqda | Pub/Sub OIDC, idempotency va reconciliation. |
-| 5. Chegirma | Kutilmoqda | Mavjud 168 soatlik manbadan foydalanish, offer intent snapshoti. |
-| 6. Flutter | Kutilmoqda | Play xarid oqimi, server narxlari, restore va hisob sinxronlash. |
-| 7. Admin | Kutilmoqda | Google Play tushum/obuna/anomaliya va import hisobotlari. |
-| 8. Xavfsizlik | Kutilmoqda | Token saqlash, auth/rate limit, idempotency va flaglar. |
-| 9. Testlash | Kutilmoqda | Mock Google API, DB, Flutter va regression testlari. |
-| 10. Console hujjati | Kutilmoqda | O‘zbekcha operator qo‘llanma va **TASDIQLANMAGAN** bandlar. |
-| 11. Build | Kutilmoqda | Play AAB va standalone build mavjud konfiguratsiya bilan. |
-| 12. Yakuniy hisobot | Kutilmoqda | Haqiqiy natija, cheklov va bajarilmagan ishlar. |
+| 1. Android flavor | Kod bajarildi | `play` va `standalone` flavorlar, Play `targetSdk=36`, Play release signing guard qo‘shildi. |
+| 2. Database | Kod bajarildi; DB tekshiruvi bajarilmadi | Play purchase, purchase intent va event jadvallari uchun additive migration yozildi; lokal/test DB URL yo‘qligi sabab deploy va rollback sinovdan o‘tmadi. |
+| 3. Backend | Kod bajarildi; integratsiya tekshiruvi bajarilmadi | Server-side subscription verification, quote/offer matching, atomik entitlement va provider acknowledge yozildi. Google API credential/Console bilan tekshirilmadi. |
+| 4. RTDN | Kod bajarildi; provider sinovi bajarilmadi | Pub/Sub OIDC claim validation, dedupe eventlar va advisory-lock bilan periodic reconciliation kiritildi. Real Pub/Sub delivery sinovdan o‘tmadi. |
+| 5. Chegirma | Kod bajarildi; Play Console tasdiqlashi kutilmoqda | Mavjud PricingService 168-soat qoidasi bilan intent snapshot; faqat sozlangan Play offer chegirmasi ishlatiladi. Haqiqiy offer sozlamasi tasdiqlanmagan. |
+| 6. Flutter | Kod bajarildi; qurilmada sinov bajarilmadi | Play flavor store products, localized UZS narx tekshiruvi, purchase verification, restore va app-resume sync ulanadi. |
+| 7. Admin | Kod bajarildi; DB/UI runtime sinovi bajarilmadi | Google Play tasdiqlangan xaridlar ro‘yxati alohida ko‘rsatiladi; u Click/Payme cash revenue hisobiga qo‘shilmaydi. |
+| 8. Xavfsizlik | Kod bajarildi; tashqi tekshiruv bajarilmadi | AES-256-GCM token, HMAC fingerprints/account ID, auth/rate limit, default-off flags va fake local activation olib tashlandi. |
+| 9. Testlash | Qisman, to‘liq natija olindi | `npm test`: 48 suite o‘tdi, 1 suite skip; 1,276 test o‘tdi, 6 skip. PostgreSQL integration/race testi `BILLING_TEST_DATABASE_URL` yo‘qligi sabab skip. `flutter test`: 440 passed, 8 failed; 7 responsive golden diff va 1 lesson-result assertion. |
+| 10. Console hujjati | Kod bajarildi; operator tasdig‘i kutilmoqda | [BILLING_SETUP.md](./docs/BILLING_SETUP.md) Play operator sozlamalari va **TASDIQLANMAGAN** holatlarini o‘z ichiga oladi. |
+| 11. Build | Bajarildi | `npm run build`, `flutter analyze --no-pub`, standalone debug APK va Play release AAB buildlari o‘tdi. `flutter test`dagi 8 muvaffaqiyatsizlik ochiq qolmoqda. |
+| 12. Yakuniy hisobot | Bajarildi | `BILLING_REPORT.md` va `docs/BILLING_SETUP.md`da bajarilgan, bajarilmagan va TASDIQLANMAGAN ishlar ajratildi. |
 
 Qabul qilingan xavfsiz defaultlar:
 - `PLAY_BILLING_ENABLED=false`, `PLAY_ALLOW_TEST_PURCHASES=false`.

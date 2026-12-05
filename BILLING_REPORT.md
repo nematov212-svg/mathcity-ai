@@ -2,7 +2,7 @@
 
 ## Scope and safeguards
 
-- Work remains on `feature/click-payme-billing`.
+- Current branch: `feature/google-play-billing`, based on `feature/click-payme-billing`.
 - No production database, merchant account, or live payment was accessed.
 - No push or merge was performed.
 - `BILLING_CLICK_ENABLED` and `BILLING_PAYME_ENABLED` default to `false`.
@@ -50,13 +50,25 @@
 
 ## Tests and build
 
-- Full `npm test`: **47 passed, 1 skipped suite (48 total); 1,275 passed, 5 skipped tests (1,280 total); 0 failed.** `billingPersistence.test.ts` is an opt-in PostgreSQL suite and skipped because `BILLING_TEST_DATABASE_URL` was not set.
-- Focused Click/Payme/finance/persistence run: **3 passed, 1 skipped suite (4 total); 15 passed, 5 skipped tests (20 total); 0 failed.**
+- Latest full `npm test`: **48 passed, 1 skipped suite (49 total); 1,276 passed, 6 skipped tests (1,282 total); 0 failed.** The opt-in PostgreSQL integration suite was skipped because `BILLING_TEST_DATABASE_URL` was not set.
+- Focused Google Play tests: the token-protection unit test passed; the PostgreSQL persistence/race test was skipped because no isolated test database URL was available.
+- Focused subscription/replay-protection suites: **2 suites passed; 22 tests passed** after updating them to use verified Click callbacks or assert that client-claimed purchases are rejected.
 - `npm run build`: passed (`tsc`).
-- `cd frontend && flutter analyze --no-pub`: passed, no issues.
+- `cd frontend && flutter analyze --no-pub`: passed with no issues.
+- Full `cd frontend && flutter test`: **440 passed, 8 failed (448 total)**. Seven failures are responsive golden image diffs (home/profile/Pro screens); one lesson-reader test did not find its expected `To‘g‘ri: 3` result. These failures remain unresolved; generated `frontend/test/failures/` images were removed. The three provider tests that initially failed because lifecycle binding was not initialized now pass.
+- Android standalone debug APK and Play release AAB builds passed earlier in this work. No Play Store upload or device purchase was run.
 - Admin inline JavaScript syntax check: 7 script blocks parsed successfully.
-- Four targeted Flutter widget-test files previously reported **105 passing tests**; not rerun in this pass.
 - The new PostgreSQL expiry and catalog persistence tests are present but were **not executed** in this pass because the opt-in test database was unavailable. Earlier isolated-PostgreSQL results cover the then-existing settlement and Payme-timeout tests only; they do not verify these new cases.
+
+## Google Play Billing
+
+- Added backend catalog, purchase-intent, verify, restore, sync, and RTDN routes under `/api/subscriptions/google-play`. `PLAY_BILLING_ENABLED` and `PLAY_ALLOW_TEST_PURCHASES` default to `false`.
+- The server checks Google Play subscription state, package, product/base plan/offer, account association, and expiry before granting entitlement. Purchase tokens are encrypted with AES-256-GCM; token lookup uses a separate HMAC fingerprint. Entitlement projection, purchase/event records, and subscription history are written transactionally.
+- RTDN requests validate the configured Pub/Sub OIDC claims and trigger server-side reconciliation; an RTDN message itself is not treated as proof of entitlement. Reconciliation uses a PostgreSQL advisory lock.
+- Flutter has separate `play` and `standalone` Android flavors. The Play flow compares the Play product/offer and first localized UZS price phase against the server catalog, then sends purchase tokens to the backend for verification. Client-side optimistic subscription activation was removed. Restore and app-resume synchronization are included.
+- Verified purchase reporting appears separately in the admin finance panel and is not included in Click/Payme cash revenue.
+- **Not verified:** no Play Console account, Google Publisher API credentials, Pub/Sub delivery, isolated PostgreSQL database, license-tester purchase, or real device purchase was available. The additive Play migration was not deployed or rolled back. Product/base-plan/offer IDs, local UZS prices, offer phases, and country/account availability require owner/operator confirmation in Play Console. The Developer API response does not universally prove the initial amount charged for every offer configuration.
+- Keep Play billing disabled until the migration is tested on an isolated database, Console and Cloud configuration are confirmed, and license-tester flows (purchase, pending/declined, restore, duplicate verify, acknowledgement retry, RTDN, expiry, and account mismatch) pass.
 
 ## Migration history and local migration test
 
