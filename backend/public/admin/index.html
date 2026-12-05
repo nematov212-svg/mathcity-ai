@@ -22,7 +22,7 @@
   <style>
     :root,
     :root[data-theme="light"] {
-      --mc-primary: #5b4cf0;
+      --mc-primary: #6c5ce7;
       --mc-secondary: #7c3aed;
       --mc-gold: #ffc01f;
       --mc-bg: #f1f2fb;
@@ -32,7 +32,7 @@
       --mc-text: #101535;
       --mc-muted: #6b7194;
       --mc-border: #e8eaf6;
-      --mc-grad: linear-gradient(135deg, #7c6bff 0%, #5b4cf0 100%);
+      --mc-grad: linear-gradient(135deg, #7c6ff7 0%, #6c5ce7 100%);
       --mc-grad-gold: linear-gradient(135deg, #ffd147 0%, #f59e0b 100%);
       --mc-shadow: 0 14px 36px rgba(91, 76, 240, 0.08);
       --mc-shadow-sm: 0 6px 16px rgba(91, 76, 240, 0.10);
@@ -663,6 +663,264 @@
       transition: height 0.12s ease, background-color 0.12s ease;
     }
 
+    /* Support Chat UX - isolated UI layer */
+    #adminApp {
+      height: 100vh;
+      height: 100dvh;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    #adminApp > main,
+    #adminApp > main > section,
+    #view-support {
+      min-height: 0;
+    }
+
+    #view-support {
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .mc-support-shell {
+      height: calc(100dvh - 142px);
+      min-height: 0;
+    }
+
+    #supportMessagesContainer,
+    #supportThreadsList,
+    #supportUserCardCol,
+    #supportDrawerProfileContent {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(108, 92, 231, 0.38) transparent;
+    }
+
+    #supportMessagesContainer {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      scroll-behavior: smooth;
+      overscroll-behavior: contain;
+      padding: 14px 18px 18px;
+    }
+
+    #supportMessagesContainer .mc-bubble-user,
+    #supportMessagesContainer .mc-bubble-admin {
+      transition: transform 180ms ease, box-shadow 180ms ease;
+      border-radius: 18px;
+    }
+
+    #supportMessagesContainer .mc-bubble-user:hover,
+    #supportMessagesContainer .mc-bubble-admin:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(91, 76, 240, 0.16);
+    }
+
+    #supportMessagesContainer .mc-bubble-user.mc-tail {
+      border-bottom-left-radius: 6px;
+    }
+
+    #supportMessagesContainer .mc-bubble-admin.mc-tail {
+      border-bottom-right-radius: 6px;
+    }
+
+    #supportMessagesContainer .mc-bubble-user img,
+    #supportMessagesContainer .mc-bubble-admin img {
+      max-width: 260px;
+      max-height: 260px;
+    }
+
+    .mc-support-date-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      margin: 10px 0;
+      color: var(--mc-muted);
+    }
+
+    .mc-support-date-divider::before,
+    .mc-support-date-divider::after {
+      content: "";
+      height: 1px;
+      flex: 1;
+      background: var(--mc-border);
+    }
+
+    .mc-support-date-divider span {
+      padding: 4px 10px;
+      border: 1px solid var(--mc-border);
+      border-radius: 999px;
+      background: var(--mc-panel);
+      font-size: 10.5px;
+      font-weight: 800;
+    }
+
+    .mc-thread-row {
+      transition: background 180ms ease, border-color 180ms ease, transform 180ms ease;
+    }
+
+    .mc-thread-row:hover {
+      transform: translateX(2px);
+      background: var(--mc-panel-soft);
+    }
+
+    .mc-thread-row.mc-thread-active {
+      position: relative;
+    }
+
+    .mc-thread-row.mc-thread-active::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 10px;
+      bottom: 10px;
+      width: 3px;
+      border-radius: 999px;
+      background: var(--mc-grad);
+    }
+
+    .mc-thread-row [class*="bg-red-500"] {
+      animation: mcUnreadBounce 1.8s ease-in-out infinite;
+    }
+
+    @keyframes mcUnreadBounce {
+      0%, 86%, 100% { transform: scale(1); }
+      92% { transform: scale(1.18); }
+    }
+
+    .mc-msg-enter {
+      animation: mcMsgEnter 200ms ease-out;
+    }
+
+    .mc-voice-play-btn.mc-is-playing {
+      animation: mcVoicePulse 1.35s ease-out infinite;
+    }
+
+    @keyframes mcVoicePulse {
+      0% { box-shadow: 0 0 0 0 rgba(108, 92, 231, 0.42); }
+      70% { box-shadow: 0 0 0 8px rgba(108, 92, 231, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(108, 92, 231, 0); }
+    }
+
+    button, .mc-nav-btn, .mc-thread-row {
+      transition: transform 150ms ease, box-shadow 150ms ease, background 150ms ease, color 150ms ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .mc-chat-switch-enter {
+      animation: mcChatSwitch 150ms ease-out;
+    }
+
+    @keyframes mcChatSwitch {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .mc-skeleton {
+      background: linear-gradient(90deg, var(--mc-panel-muted) 25%, var(--mc-panel-soft) 45%, var(--mc-panel-muted) 65%);
+      background-size: 220% 100%;
+      animation: mcShimmer 1.35s linear infinite;
+      border-radius: 12px;
+    }
+
+    @keyframes mcShimmer {
+      to { background-position: -220% 0; }
+    }
+
+    /* Collapsible main sidebar */
+    .mc-sidebar {
+      transition: width 300ms cubic-bezier(0.4, 0, 0.2, 1), transform 300ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .mc-sidebar.mc-sidebar-collapsed {
+      width: 72px !important;
+    }
+
+    .mc-sidebar.mc-sidebar-collapsed .mc-nav-label,
+    .mc-sidebar.mc-sidebar-collapsed .mc-section-title,
+    .mc-sidebar.mc-sidebar-collapsed .mc-admin-meta,
+    .mc-sidebar.mc-sidebar-collapsed .mc-nav-count,
+    .mc-sidebar.mc-sidebar-collapsed .mc-admin-card > div:not(.mc-admin-avatar-wrap) {
+      opacity: 0;
+      width: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .mc-sidebar.mc-sidebar-collapsed .mc-logo-img {
+      width: 42px;
+    }
+
+    .mc-sidebar.mc-sidebar-collapsed .mc-logo-wrap {
+      padding-inline: 8px;
+    }
+
+    .mc-sidebar.mc-sidebar-collapsed .mc-nav-btn,
+    .mc-sidebar.mc-sidebar-collapsed .mc-nav-left {
+      justify-content: center;
+      position: relative;
+    }
+
+    .mc-sidebar.mc-sidebar-collapsed .mc-nav-btn {
+      padding-inline: 8px;
+    }
+
+    .mc-sidebar.mc-sidebar-collapsed [data-tooltip]::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      left: calc(100% + 10px);
+      top: 50%;
+      transform: translateY(-50%) translateX(-4px);
+      opacity: 0;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 80;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: #101535;
+      color: white;
+      font-size: 11px;
+      font-weight: 700;
+      box-shadow: var(--mc-shadow-sm);
+      transition: 150ms ease;
+    }
+
+    .mc-sidebar.mc-sidebar-collapsed [data-tooltip]:hover::after {
+      opacity: 1;
+      transform: translateY(-50%) translateX(0);
+    }
+
+    .mc-sidebar-toggle {
+      position: absolute;
+      right: -13px;
+      top: 18px;
+      z-index: 70;
+      width: 26px;
+      height: 26px;
+      border: 1px solid var(--mc-border);
+      border-radius: 50%;
+      background: var(--mc-panel);
+      color: var(--mc-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--mc-shadow-sm);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
     @keyframes mcFlashReply {
       0%, 100% { box-shadow: 0 0 0 0 rgba(91, 76, 240, 0); }
       35% { box-shadow: 0 0 0 4px rgba(91, 76, 240, 0.35); border-radius: 18px; }
@@ -1245,6 +1503,10 @@
       <!-- Brand Logo (Centered 116px logo.png with bottom border) -->
       <div class="mc-logo-wrap">
         <img src="assets/logos/mathcity_logo.png" alt="MathCity AI" class="mc-logo-img" />
+        <button type="button" id="sidebarCollapseBtn" onclick="toggleAdminSidebarCollapse()"
+          class="mc-sidebar-toggle hidden md:flex" title="Yon panelni yopish (Ctrl+B)" aria-label="Yon panelni yopish">
+          <span id="sidebarCollapseIcon">«</span>
+        </button>
       </div>
 
       <!-- Navigation Links -->
@@ -6155,6 +6417,52 @@
       }
     }
 
+    function toggleAdminSidebarCollapse(forceCollapsed) {
+      if (window.innerWidth < 768) {
+        toggleMobileSidebar(typeof forceCollapsed === 'boolean' ? !forceCollapsed : undefined);
+        return;
+      }
+      const sidebar = document.getElementById('adminSidebar');
+      if (!sidebar) return;
+      const collapsed = typeof forceCollapsed === 'boolean'
+        ? forceCollapsed
+        : !sidebar.classList.contains('mc-sidebar-collapsed');
+      sidebar.classList.toggle('mc-sidebar-collapsed', collapsed);
+      const icon = document.getElementById('sidebarCollapseIcon');
+      if (icon) icon.textContent = collapsed ? '»' : '«';
+      try { localStorage.setItem('mc_admin_sidebar_collapsed', collapsed ? '1' : '0'); } catch (_) {}
+    }
+
+    function initAdminSidebarCollapse() {
+      const sidebar = document.getElementById('adminSidebar');
+      if (!sidebar) return;
+      sidebar.querySelectorAll('.mc-nav-btn').forEach(btn => {
+        const label = btn.querySelector('.mc-nav-label');
+        if (label && !btn.dataset.tooltip) btn.dataset.tooltip = label.textContent.trim();
+      });
+      let saved = null;
+      try { saved = localStorage.getItem('mc_admin_sidebar_collapsed'); } catch (_) {}
+      const initialCollapsed = window.innerWidth < 1024
+        ? true
+        : saved === '1';
+      if (window.innerWidth >= 768) toggleAdminSidebarCollapse(initialCollapsed);
+      window.addEventListener('resize', () => {
+        if (window.innerWidth < 768) {
+          sidebar.classList.remove('mc-sidebar-collapsed');
+          toggleMobileSidebar(false);
+        } else if (window.innerWidth < 1024) {
+          toggleAdminSidebarCollapse(true);
+        }
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        toggleAdminSidebarCollapse();
+      }
+    });
+
     function toggleMobileTopbarOverflow(forceOpen) {
       const menu = document.getElementById('mobileTopbarOverflow');
       if (!menu) return;
@@ -6228,6 +6536,7 @@
     window.addEventListener('DOMContentLoaded', () => {
       const savedTheme = localStorage.getItem('mathcity_admin_theme');
       applyAdminTheme(savedTheme === 'dark' || savedTheme === 'light' ? savedTheme : null, false);
+      initAdminSidebarCollapse();
       updateGradeOptionsForQuestion();
       const adminMain = document.getElementById('adminApp');
       if (adminMain) {
@@ -13279,6 +13588,12 @@
     }
 
     async function openSupportChat(userId, username, displayName, plan, threadId = null, isOnline = false) {
+      const chatCol = document.getElementById('supportChatCol');
+      if (chatCol) {
+        chatCol.classList.remove('mc-chat-switch-enter');
+        void chatCol.offsetWidth;
+        chatCol.classList.add('mc-chat-switch-enter');
+      }
       // Save unsent draft for previous user before switching
       const prevInput = document.getElementById('supportReplyInput');
       if (supportActiveUserId && prevInput) {
@@ -13871,7 +14186,10 @@
       if (supportActiveAudio && supportActiveAudioMsgId !== exceptMsgId) {
         try { supportActiveAudio.pause(); } catch (_) {}
         const oldBtn = document.querySelector(`[data-voice-play-btn="${CSS.escape(String(supportActiveAudioMsgId || ''))}"]`);
-        if (oldBtn) oldBtn.innerHTML = '<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+        if (oldBtn) {
+          oldBtn.innerHTML = '<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+          oldBtn.classList.remove('mc-is-playing');
+        }
         supportActiveAudio = null;
         supportActiveAudioMsgId = null;
       }
@@ -13884,17 +14202,20 @@
       const wave = Array.isArray(m.waveform) && m.waveform.length > 0
         ? m.waveform
         : [0.3,0.55,0.8,0.45,0.9,0.7,0.35,0.65,0.85,0.5,0.75,0.95,0.6,0.4,0.8,0.55,0.7,0.5,0.85,0.6,0.4,0.65,0.45,0.3];
+      const normalizedWave = Array.from({ length: 36 }, (_, i) =>
+        wave.length ? wave[i % wave.length] : (0.35 + ((i * 17) % 10) / 18)
+      );
       const isListened = isAdmin || supportListenedVoiceIds.has(msgId);
       const barBase = isAdmin ? 'rgba(255,255,255,0.35)' : 'rgba(91,76,240,0.22)';
-      const barsHtml = wave.slice(0, 28).map((amp, i) => {
+      const barsHtml = normalizedWave.map((amp, i) => {
         const h = Math.max(4, Math.min(24, Math.round((amp > 1 ? amp / 100 : amp) * 24)));
-        return `<span data-wave-bar="${i}" onclick="seekVoiceBubble(event, '${escapeHtml(msgId)}', ${i}, ${Math.min(28, wave.length)})" class="mc-voice-bar cursor-pointer" style="height:${h}px; background:${barBase};"></span>`;
+        return `<span data-wave-bar="${i}" onclick="seekVoiceBubble(event, '${escapeHtml(msgId)}', ${i}, 36)" class="mc-voice-bar cursor-pointer" style="height:${h}px; background:${barBase};"></span>`;
       }).join('');
 
       return `
         <div class="flex items-center gap-2.5 min-w-[210px] sm:min-w-[240px]" data-voice-player="${escapeHtml(msgId)}" data-voice-url="${escapeHtml(audioUrl)}" data-voice-dur="${duration}">
           <button type="button" data-voice-play-btn="${escapeHtml(msgId)}" onclick="togglePlayVoiceBubble('${escapeHtml(msgId)}')"
-            class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition ${isAdmin ? 'bg-white text-indigo-600' : 'brand-purple text-white'} shadow-xs">
+            class="mc-voice-play-btn w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition ${isAdmin ? 'bg-white text-indigo-600' : 'brand-purple text-white'} shadow-xs">
             <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
           </button>
           <div class="flex-1 min-w-0">
@@ -13945,9 +14266,11 @@
           supportActiveAudio.playbackRate = supportAudioSpeed;
           supportActiveAudio.play().catch(() => {});
           if (btn) btn.innerHTML = '<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
+          btn?.classList.add('mc-is-playing');
         } else {
           supportActiveAudio.pause();
           if (btn) btn.innerHTML = '<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+          btn?.classList.remove('mc-is-playing');
         }
         return;
       }
@@ -13962,15 +14285,37 @@
       const btn = document.querySelector(`[data-voice-play-btn="${CSS.escape(String(msgId))}"]`);
       const timeEl = document.querySelector(`[data-voice-time="${CSS.escape(String(msgId))}"]`);
       if (btn) btn.innerHTML = '<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
+      if (btn) btn.classList.add('mc-is-playing');
+
+      const refreshDuration = () => {
+        let dur = Number(audio.duration);
+        if (!Number.isFinite(dur) || dur <= 0) dur = totalDur || 0;
+        if (timeEl) timeEl.textContent = dur > 0 ? formatAudioClock(Math.max(0, dur - audio.currentTime)) : '0:00';
+      };
+      audio.onloadedmetadata = () => {
+        if (!Number.isFinite(audio.duration) || audio.duration <= 0) {
+          try {
+            audio.currentTime = 1e10;
+            audio.ontimeupdate = null;
+            audio.addEventListener('timeupdate', () => {
+              audio.currentTime = 0;
+              refreshDuration();
+            }, { once: true });
+          } catch (_) {}
+        } else {
+          refreshDuration();
+        }
+      };
 
       audio.ontimeupdate = () => {
         const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : (totalDur || 1);
         const ratio = Math.min(1, Math.max(0, audio.currentTime / dur));
         updateVoiceBarsProgress(msgId, ratio, isAdmin);
-        if (timeEl) timeEl.textContent = `${formatAudioClock(audio.currentTime)} / ${formatAudioClock(dur)}`;
+        if (timeEl) timeEl.textContent = formatAudioClock(Math.max(0, dur - audio.currentTime));
       };
       audio.onended = () => {
         if (btn) btn.innerHTML = '<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+        if (btn) btn.classList.remove('mc-is-playing');
         updateVoiceBarsProgress(msgId, 0, isAdmin);
         if (timeEl) timeEl.textContent = formatAudioClock(totalDur || audio.duration || 0);
         supportActiveAudio = null;
@@ -13979,6 +14324,7 @@
       audio.onerror = () => {
         showToast('Ovozli faylni ijro etib bo‘lmadi', 'error');
         if (btn) btn.innerHTML = '<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+        if (btn) btn.classList.remove('mc-is-playing');
       };
       audio.play().catch(() => {});
     }
@@ -14055,8 +14401,8 @@
           if (sep.key && sep.key !== supportLastRenderedDateKey) {
             supportLastRenderedDateKey = sep.key;
             const sepEl = document.createElement('div');
-            sepEl.className = 'flex justify-center my-2.5';
-            sepEl.innerHTML = `<span class="mc-surface px-3.5 py-1 rounded-full text-[11px] font-bold mc-text-muted shadow-xs">${escapeHtml(sep.label)}</span>`;
+            sepEl.className = 'mc-support-date-divider';
+            sepEl.innerHTML = `<span>${escapeHtml(sep.label)}</span>`;
             frag.appendChild(sepEl);
           }
 
