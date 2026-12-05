@@ -71,6 +71,21 @@ Official references:
 - [ ] Confirm Click's four service mappings and run sandbox Prepare → Complete callbacks.
 - [ ] Confirm Payme's account fields, endpoint, and Basic-auth key in the sandbox.
 - [ ] Verify amount mismatch, duplicate callbacks, cancellation, and timeout behavior.
-- [ ] Resolve the earlier migration-chain requirement for `payments` before targeting a pristine database.
+- [ ] Resolve the tracked migration-chain gap on a restored staging copy before targeting production.
 - [ ] Keep provider flags off until the sandbox flow succeeds and the owner/operator approves.
 - [ ] Enable one provider at a time; monitor callback events and billing transactions.
+
+## Migration history mismatch and production-safe handling
+
+The tracked migration chain is not currently deployable to a pristine database: the initial migration does not create the legacy `payments` and `announcements` tables, while a later migration attempts to alter them. This is a repository migration-history defect. It does **not** establish how the production schema was originally created. Since production was not inspected, whether it was initialized with `prisma db push` or has missing migration history is **unknown**.
+
+Do not edit migrations that may already have been applied, run `db push` against production, or mark migrations applied based only on their names. Before any production migration:
+
+1. Take a verified PostgreSQL backup and test restoring it to an isolated staging database.
+2. On the restored copy, record `npx prisma migrate status` and inspect `_prisma_migrations`.
+3. Compare the restored schema with the Prisma schema and each migration's expected objects. Confirm whether `payments` and `announcements` exist and whether their columns/indexes match the later migrations.
+4. Rehearse the chosen repair on the restored copy. If the schema already contains a migration's complete effects, use `prisma migrate resolve --applied <migration>` only for that verified migration. If required objects are absent or only partly applied, use a reviewed forward-only migration/repair in staging; do not baseline or resolve unverified migrations.
+5. Run `prisma migrate deploy` on the restored copy and verify the resulting schema and application smoke tests. Review any rollback SQL separately: it drops billing tables/data and is not an automatic Prisma rollback.
+6. Only after owner approval and a successful rehearsal, schedule the equivalent change with a fresh backup and a recovery plan. Do not connect this procedure to production during sandbox work.
+
+For a disposable empty database, the current clean deploy failure is expected until the migration chain is repaired in a separately reviewed change. Do not work around it by manually fabricating the legacy tables in production.

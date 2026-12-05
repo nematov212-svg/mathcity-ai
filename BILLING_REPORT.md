@@ -35,9 +35,10 @@
 - Added `payment_quotes`, `payment_transactions`, `payment_events`, `subscription_plans`, `user_discounts`, and `subscription_history`. `(provider, providerTransactionId)` is unique.
 - Production billing routes fail closed when the database is unavailable. The legacy `paymentDataStore` and in-memory Payme records remain only for test-mode fallback and existing non-provider/admin flows; they are not the production source of truth for provider callbacks.
 - Existing users are backfilled with `discountEligible = false`. New eligibility is persisted and expires after 168 hours from the server-side start time. Pricing displays use the four configured UZS amounts: Pro monthly 29,000; Pro yearly 348,000; Max monthly 56,000; Max yearly 672,000. The 30% amounts are 20,300; 243,600; 39,200; and 470,400.
+- The `discountAndPricingSystem.test.ts` 14-day case is not a second waiting policy: it verifies that a 14-day discount duration is rejected because the supported duration is fixed at 168 hours. It was kept unchanged; the unrelated time-based feature was not altered.
 - The username lookup endpoint returns exactly: `MathCity AI foydalanuvchisi topilmadi. Username'ni tekshirib, qayta urinib ko‘ring.`
-- Subscription expiry runs on the existing periodic scheduler and emits subscription update events. Payme transaction timeout is also scheduled. There is no verified provider-status query/polling API implemented for delayed Click or Payme callbacks; **provider reconciliation is not completed**.
-- The existing admin finance UI is present and was not removed. A new `/api/admin/finance/billing` API provides billing summary, filters, and transaction/event details, but the existing UI is not wired to that API. The requested billing-specific admin UI expansion is **not completed**.
+- Subscription expiry and pending-payment timeout run on the periodic scheduler. They lock the relevant user/quote/transaction rows and update the database atomically; repeats and concurrent scheduler runs do not duplicate expiry. Click pending quotes expire from their locked quote deadline; Payme uses its 12-hour timeout and reason 4. These local expiry jobs do not query provider systems for late settlement state. External provider-status reconciliation is **not implemented**.
+- The existing admin finance UI remains intact and is now extended with a provider billing panel connected to `/api/admin/finance/billing`. It displays today/month/year/total revenue, active PRO/MAX counts, Click/Payme breakdown, discounted/regular purchases, active/expired discount counts, and searchable/filterable/paginated transaction details including user ID, plan, ordinary price, discount, amount paid, provider IDs, date, subscription expiry, and status. No commission is inferred for Click or Payme.
 - Flutter source includes the username copy button, four-plan Pro display, checkout/status synchronization, app-resume refresh, and `subscription_updated` handling. No device or live provider checkout was performed.
 
 ## Audit against `main`
@@ -49,31 +50,31 @@
 
 ## Tests and build
 
-- `npm test`: **47 passed, 1 skipped suite (48 total); 1,273 passed, 2 skipped tests (1,275 total); 0 failed.** The opt-in PostgreSQL suite is skipped in the normal run unless `BILLING_TEST_DATABASE_URL` is set.
-- Focused Click/Payme/finance/v6 regression run: **4 suites passed; 29 tests passed**.
-- `backend/tests/billingPersistence.test.ts` against isolated local PostgreSQL: **1 suite passed; 2 tests passed**, including concurrent duplicate settlement (one completed payment and one active subscription/history) and Payme timeout expiry.
+- Full `npm test`: **47 passed, 1 skipped suite (48 total); 1,275 passed, 5 skipped tests (1,280 total); 0 failed.** `billingPersistence.test.ts` is an opt-in PostgreSQL suite and skipped because `BILLING_TEST_DATABASE_URL` was not set.
+- Focused Click/Payme/finance/persistence run: **3 passed, 1 skipped suite (4 total); 15 passed, 5 skipped tests (20 total); 0 failed.**
 - `npm run build`: passed (`tsc`).
 - `cd frontend && flutter analyze --no-pub`: passed, no issues.
-- Four targeted Flutter widget-test files: **105 tests passed**.
-- Test run modified `backend/data/rag_knowledge.json`; it was restored afterward.
+- Admin inline JavaScript syntax check: 7 script blocks parsed successfully.
+- Four targeted Flutter widget-test files previously reported **105 passing tests**; not rerun in this pass.
+- The new PostgreSQL expiry and catalog persistence tests are present but were **not executed** in this pass because the opt-in test database was unavailable. Earlier isolated-PostgreSQL results cover the then-existing settlement and Payme-timeout tests only; they do not verify these new cases.
 
-## Local migration test
+## Migration history and local migration test
 
 - Used only a temporary isolated PostgreSQL cluster on `127.0.0.1:55441`; it was stopped after testing. No production connection string was used.
 - A fresh `prisma migrate deploy` stopped at the pre-existing `20261202150000_add_house_store_finance_card_bonuses` migration because the earlier chain does not create `"payments"`.
 - On that isolated DB only, the failed migration was marked rolled back and minimal legacy `"payments"` and `"announcements"` tables were created so the remaining chain could be tested. `prisma migrate deploy` then applied all 16 migrations, including the billing migration.
 - The billing persistence integration tests passed against that DB. `rollback.sql` ran, and a query confirmed all six billing tables were absent.
-- Result: the billing migration and rollback work after the legacy-schema workaround; **a pristine empty-database migration still fails before reaching billing** and needs separate migration-chain repair.
+- The repository evidence confirms a migration-chain gap: an earlier tracked migration does not create `"payments"`/`"announcements"`, while a later migration assumes `"payments"` exists. No production database was inspected, so it is **unknown** whether production was initialized with `prisma db push` or instead has incomplete/altered migration history. Neither cause can be asserted from this repository alone.
+- Result: the billing migration and rollback work after the legacy-schema workaround; **a pristine empty-database migration still fails before reaching billing**. Do not edit historical migrations or apply a guessed baseline. The production-safe backup/status/schema comparison/rehearsal procedure is in [BILLING_SETUP.md](./docs/BILLING_SETUP.md).
 
 ## Not completed / operator confirmation required
 
 - Click Shop API's detailed protocol rules and catalog-service configuration: **TASDIQLANMAGAN**; verify with Click and a sandbox Prepare/Complete callback.
 - Payme custom `account.username`/`account.order_id` fields and response compatibility: **TASDIQLANMAGAN**; confirm with Payme and a sandbox callback.
 - No Click or Payme sandbox payment was performed; merchant credentials/cabinet access were unavailable.
-- Provider delayed-payment reconciliation is not implemented.
-- Billing-specific admin UI integration is not implemented.
+- External provider-side delayed-payment reconciliation is not implemented; the scheduled jobs only expire locally pending records according to stored deadlines/protocol timeout.
 - Completed Payme refunds remain a Payme merchant-cabinet operation; app-side refund requires owner approval.
-- Clean empty-database migration deployment remains blocked by earlier migrations.
+- Clean empty-database migration deployment remains blocked by the earlier `payments`/`announcements` migration gap.
 - Production deployment, migration, and flags were deliberately not attempted.
 
 ## Safe enablement sequence
