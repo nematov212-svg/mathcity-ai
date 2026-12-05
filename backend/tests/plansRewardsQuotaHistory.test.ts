@@ -3,6 +3,7 @@ import { app } from '../src/app.js';
 import { repository } from '../src/utils/repository.js';
 import { aiQuotaStore, getTashkentTodayStartMs } from '../src/modules/ai_teacher/aiQuotaStore.js';
 import { platformConfigStore } from '../src/modules/admin/platformConfigStore.js';
+import { activatePlanViaClick } from './helpers/clickBillingTestHelper.js';
 
 describe('MathCity AI — Unified Plans, Authoritative Rewards, AI Quota & History Drawer Tests (a-g)', () => {
   let adminToken = '';
@@ -51,17 +52,8 @@ describe('MathCity AI — Unified Plans, Authoritative Rewards, AI Quota & Histo
     userMaxId = maxU.id;
 
     // Grant PRO and MAX authoritatively on server
-    const proUpgrade = await request(app)
-      .post('/api/subscriptions/purchase')
-      .set('Authorization', `Bearer ${userProToken}`)
-      .send({ platform: 'web', plan: 'PRO', planType: 'MONTHLY' });
-    expect(proUpgrade.status).toBe(200);
-
-    const maxUpgrade = await request(app)
-      .post('/api/subscriptions/purchase')
-      .set('Authorization', `Bearer ${userMaxToken}`)
-      .send({ platform: 'web', plan: 'MAX', planType: 'MONTHLY' });
-    expect(maxUpgrade.status).toBe(200);
+    await activatePlanViaClick(app, userProToken, 'PRO');
+    await activatePlanViaClick(app, userMaxToken, 'MAX');
   });
 
   describe('(a, b, g) Plan Transitions, Pro->Max Proration, Max->Pro Block, Expiry & Leaderboard', () => {
@@ -96,37 +88,27 @@ describe('MathCity AI — Unified Plans, Authoritative Rewards, AI Quota & Histo
 
     it('Rejects MAX -> PRO downgrade with explicit message', async () => {
       const res = await request(app)
-        .post('/api/subscriptions/purchase')
+        .post('/api/payments/create-order')
         .set('Authorization', `Bearer ${userMaxToken}`)
-        .send({ platform: 'web', plan: 'PRO', planType: 'MONTHLY' });
-      expect(res.status).toBe(409);
-      expect(res.body.error).toContain('Sizda Max faol, Pro kerak emas');
+        .send({ provider: 'CLICK', tier: 'PRO', planType: 'MONTHLY' });
+      expect(res.status).toBe(400);
+      expect(res.body.error).toContain('MAX');
     });
 
     it('Replaces active PRO cleanly with fresh 30-day MAX (no Pro days carryover)', async () => {
       const tempPro = await registerUser('pro_to_max');
-      await request(app)
-        .post('/api/subscriptions/purchase')
-        .set('Authorization', `Bearer ${tempPro.token}`)
-        .send({ platform: 'web', plan: 'PRO', planType: 'MONTHLY' });
+      await activatePlanViaClick(app, tempPro.token, 'PRO');
 
-      const upRes = await request(app)
-        .post('/api/subscriptions/purchase')
-        .set('Authorization', `Bearer ${tempPro.token}`)
-        .send({ platform: 'web', plan: 'MAX', planType: 'MONTHLY' });
-      expect(upRes.status).toBe(200);
-      expect(upRes.body.data.plan).toBe('MAX');
+      const upRes = await activatePlanViaClick(app, tempPro.token, 'MAX');
+      expect(upRes.plan).toBe('MAX');
       // Fresh 30 days from activation; Pro's remaining days are NOT added
-      expect(upRes.body.data.proDaysRemaining).toBe(30);
-      expect(upRes.body.data.totalDays).toBe(30);
+      expect(upRes.proDaysRemaining).toBe(30);
+      expect(upRes.totalDays).toBe(30);
     });
 
     it('Auto-reverts expired plan to FREE and emits 3-day / 1-day warning before expiry', async () => {
       const expUser = await registerUser('expiry_check');
-      await request(app)
-        .post('/api/subscriptions/purchase')
-        .set('Authorization', `Bearer ${expUser.token}`)
-        .send({ platform: 'web', plan: 'PRO', planType: 'MONTHLY' });
+      await activatePlanViaClick(app, expUser.token, 'PRO');
 
       // Set expiry to 2 days from now -> warning must show
       const in2Days = new Date(Date.now() + 2 * 86400000).toISOString();
@@ -220,10 +202,7 @@ describe('MathCity AI — Unified Plans, Authoritative Rewards, AI Quota & Histo
       // Fresh users for clean quota checks
       const qFree = await registerUser('q_free');
       const qMax = await registerUser('q_max');
-      await request(app)
-        .post('/api/subscriptions/purchase')
-        .set('Authorization', `Bearer ${qMax.token}`)
-        .send({ platform: 'web', plan: 'MAX' });
+      await activatePlanViaClick(app, qMax.token, 'MAX');
 
       const maxQuota = await request(app)
         .get('/api/ai/quota')
@@ -250,10 +229,7 @@ describe('MathCity AI — Unified Plans, Authoritative Rewards, AI Quota & Histo
       expect(blocked.body.code).toBe('AI_QUOTA_EXCEEDED');
 
       // Mid-day FREE -> PRO preserves 5 used out of 50 limit -> 45 remaining
-      await request(app)
-        .post('/api/subscriptions/purchase')
-        .set('Authorization', `Bearer ${qFree.token}`)
-        .send({ platform: 'web', plan: 'PRO' });
+      await activatePlanViaClick(app, qFree.token, 'PRO');
       const midDayPro = await request(app)
         .get('/api/ai/quota')
         .set('Authorization', `Bearer ${qFree.token}`);
@@ -275,10 +251,7 @@ describe('MathCity AI — Unified Plans, Authoritative Rewards, AI Quota & Histo
 
     it('PRO blocks 51st message with AI_PRO_LIMIT_EXCEEDED, resets next Tashkent day, and validation errors do NOT consume quota', async () => {
       const proUser = await registerUser('pro_50_limit');
-      await request(app)
-        .post('/api/subscriptions/purchase')
-        .set('Authorization', `Bearer ${proUser.token}`)
-        .send({ platform: 'web', plan: 'PRO', planType: 'MONTHLY' });
+      await activatePlanViaClick(app, proUser.token, 'PRO');
 
       // Send 1 invalid empty payload -> must return 400 and NOT consume quota
       const invalidRes = await request(app)
@@ -321,10 +294,7 @@ describe('MathCity AI — Unified Plans, Authoritative Rewards, AI Quota & Histo
       expect(res51.body.error).toContain("Bugungi 50 ta limit tugadi");
 
       // Upgrading to MAX immediately unlocks unlimited AI Ustoz without waiting for midnight
-      await request(app)
-        .post('/api/subscriptions/purchase')
-        .set('Authorization', `Bearer ${proUser.token}`)
-        .send({ platform: 'web', plan: 'MAX', planType: 'MONTHLY' });
+      await activatePlanViaClick(app, proUser.token, 'MAX');
       const unlockedMaxQuota = await request(app)
         .get('/api/ai/quota')
         .set('Authorization', `Bearer ${proUser.token}`);
@@ -348,10 +318,7 @@ describe('MathCity AI — Unified Plans, Authoritative Rewards, AI Quota & Histo
 
     it('MAX allows 200+ AI Ustoz messages via API without ever blocking', async () => {
       const maxUnlim = await registerUser('max_200_plus');
-      await request(app)
-        .post('/api/subscriptions/purchase')
-        .set('Authorization', `Bearer ${maxUnlim.token}`)
-        .send({ platform: 'web', plan: 'MAX', planType: 'MONTHLY' });
+      await activatePlanViaClick(app, maxUnlim.token, 'MAX');
 
       for (let i = 0; i < 205; i++) {
         expect(aiQuotaStore.consumeQuota(maxUnlim.id, 'MAX', 'TEXT')).toBe(true);

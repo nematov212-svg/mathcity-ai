@@ -3,12 +3,13 @@ import jwt from 'jsonwebtoken';
 import { config } from '../config/env.js';
 import { repository, UserAccount } from '../utils/repository.js';
 import { calculateAge } from '../utils/age.js';
+import { resolveAndProjectUserEntitlement } from '../billing/googlePlay.billing.js';
 
 export interface AuthenticatedRequest extends Request {
   user?: UserAccount;
 }
 
-export function authMiddleware(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+export async function authMiddleware(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -20,44 +21,57 @@ export function authMiddleware(req: AuthenticatedRequest, res: Response, next: N
 
   const token = authHeader.split(' ')[1];
 
+  let user: UserAccount | undefined;
   try {
     const decoded = jwt.verify(token, config.jwtSecret) as any;
     const uid = decoded.userId || decoded.sub || decoded.id;
-    const user = repository.getUserById(uid);
-
-    if (!user) {
-      return res.status(401).json({
-        success: false,
-        error: 'Foydalanuvchi hisobi topilmadi.',
-      });
-    }
-
-    if (user.isBlocked) {
-      return res.status(403).json({
-        success: false,
-        errorCode: 'ACCOUNT_BLOCKED',
-        error: 'Hisobingiz administrator tomonidan bloklangan.',
-      });
-    }
-
-    // Dynamic age calculation for completed profiles with dateOfBirth
-    if (user.dateOfBirth) {
-      const dobDate = new Date(user.dateOfBirth);
-      if (!isNaN(dobDate.getTime())) {
-        const currentAge = calculateAge(dobDate);
-        user.age = currentAge;
-        user.mode = 'KIDS';
-      }
-    }
-
-    req.user = user;
-    next();
+    user = repository.getUserById(uid) || undefined;
   } catch (err) {
     return res.status(401).json({
       success: false,
       error: 'Token yaroqsiz yoki muddati o‘tgan.',
     });
   }
+
+  if (!user) {
+    return res.status(401).json({
+      success: false,
+      error: 'Foydalanuvchi hisobi topilmadi.',
+    });
+  }
+
+  if (user.isBlocked) {
+    return res.status(403).json({
+      success: false,
+      errorCode: 'ACCOUNT_BLOCKED',
+      error: 'Hisobingiz administrator tomonidan bloklangan.',
+    });
+  }
+
+  try {
+    await resolveAndProjectUserEntitlement(user.id);
+  } catch (err) {
+    console.error(
+      '[Entitlement] Failed to resolve authenticated user plan:',
+      err instanceof Error ? err.message : 'unknown error'
+    );
+    return res.status(503).json({
+      success: false,
+      error: 'Obuna holatini hozir tekshirib bo‘lmadi. Keyinroq qayta urinib ko‘ring.',
+    });
+  }
+
+  // Dynamic age calculation for completed profiles with dateOfBirth
+  if (user.dateOfBirth) {
+    const dobDate = new Date(user.dateOfBirth);
+    if (!isNaN(dobDate.getTime())) {
+      user.age = calculateAge(dobDate);
+      user.mode = 'KIDS';
+    }
+  }
+
+  req.user = user;
+  next();
 }
 
 /**
@@ -66,7 +80,7 @@ export function authMiddleware(req: AuthenticatedRequest, res: Response, next: N
  * If missing, invalid, or expired, safely sets req.user = undefined and continues with next().
  * Never sends 401 Unauthorized so public/guest screens can load without console errors.
  */
-export function optionalAuthMiddleware(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+export async function optionalAuthMiddleware(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -76,36 +90,45 @@ export function optionalAuthMiddleware(req: AuthenticatedRequest, res: Response,
 
   const token = authHeader.split(' ')[1];
 
+  let user: UserAccount | undefined;
   try {
     const decoded = jwt.verify(token, config.jwtSecret) as any;
     const uid = decoded.userId || decoded.sub || decoded.id;
-    const user = repository.getUserById(uid);
-
-    if (user) {
-      if (user.isBlocked) {
-        return res.status(403).json({
-          success: false,
-          errorCode: 'ACCOUNT_BLOCKED',
-          error: 'Hisobingiz administrator tomonidan bloklangan.',
-        });
-      }
-
-      if (user.dateOfBirth) {
-        const dobDate = new Date(user.dateOfBirth);
-        if (!isNaN(dobDate.getTime())) {
-          const currentAge = calculateAge(dobDate);
-          user.age = currentAge;
-          user.mode = 'KIDS';
-        }
-      }
-      req.user = user;
-    } else {
-      req.user = undefined;
-    }
+    user = repository.getUserById(uid) || undefined;
   } catch (_) {
-    req.user = undefined;
+    user = undefined;
   }
 
+  if (user) {
+    if (user.isBlocked) {
+      return res.status(403).json({
+        success: false,
+        errorCode: 'ACCOUNT_BLOCKED',
+        error: 'Hisobingiz administrator tomonidan bloklangan.',
+      });
+    }
+    try {
+      await resolveAndProjectUserEntitlement(user.id);
+    } catch (err) {
+      console.error(
+        '[Entitlement] Failed to resolve optional authenticated user plan:',
+        err instanceof Error ? err.message : 'unknown error'
+      );
+      return res.status(503).json({
+        success: false,
+        error: 'Obuna holatini hozir tekshirib bo‘lmadi. Keyinroq qayta urinib ko‘ring.',
+      });
+    }
+    if (user.dateOfBirth) {
+      const dobDate = new Date(user.dateOfBirth);
+      if (!isNaN(dobDate.getTime())) {
+        user.age = calculateAge(dobDate);
+        user.mode = 'KIDS';
+      }
+    }
+  }
+
+  req.user = user;
   next();
 }
 

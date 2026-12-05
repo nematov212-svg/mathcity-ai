@@ -2342,12 +2342,40 @@ adminRouter.get('/finance/billing', adminAuth, async (req: Request, res: Respons
       },
     ];
   }
+  const googlePlayWhere: Prisma.GooglePlayPurchaseWhereInput = {};
+  if (tier === 'PRO' || tier === 'MAX') googlePlayWhere.plan = { is: { tier } };
+  if (status.startsWith('SUBSCRIPTION_STATE_')) {
+    googlePlayWhere.subscriptionState = status;
+  }
+  if (discount === 'discounted') {
+    googlePlayWhere.intents = { some: { discountAmountUzs: { gt: 0 } } };
+  }
+  if (discount === 'regular') {
+    googlePlayWhere.intents = { some: { discountAmountUzs: 0 } };
+  }
+  if (search) {
+    googlePlayWhere.OR = [
+      { latestOrderId: { contains: search, mode: 'insensitive' } },
+      { productId: { contains: search, mode: 'insensitive' } },
+      {
+        user: {
+          is: {
+            OR: [
+              { username: { contains: search, mode: 'insensitive' } },
+              { id: { contains: search, mode: 'insensitive' } },
+            ],
+          },
+        },
+      },
+    ];
+  }
   const completed: Prisma.PaymentTransactionWhereInput = { status: 'COMPLETED' };
   const now = new Date();
   const todayStart = new Date(now);
   todayStart.setUTCHours(0, 0, 0, 0);
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   const yearStart = new Date(Date.UTC(now.getUTCFullYear(), 0, 1));
+  const canReadGooglePlayBilling = config.playBillingEnabled;
   const [
     revenue,
     todayRevenue,
@@ -2363,6 +2391,9 @@ adminRouter.get('/finance/billing', adminAuth, async (req: Request, res: Respons
     activeProUsers,
     activeMaxUsers,
     transactions,
+    googlePlayPurchases,
+    googlePlayPurchaseCount,
+    activeGooglePlayPurchases,
   ] = await Promise.all([
     prisma.paymentTransaction.aggregate({
       where: completed,
@@ -2438,6 +2469,46 @@ adminRouter.get('/finance/billing', adminAuth, async (req: Request, res: Respons
       skip: offset,
       take: limit,
     }),
+    canReadGooglePlayBilling ? prisma.googlePlayPurchase.findMany({
+      where: googlePlayWhere,
+      include: {
+        user: { select: { id: true, username: true } },
+        plan: { select: { tier: true, billingCycle: true } },
+        intents: {
+          select: {
+            basePriceUzs: true,
+            discountPercent: true,
+            discountAmountUzs: true,
+            finalPriceUzs: true,
+          },
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+        },
+        events: {
+          select: { eventType: true, createdAt: true, processedAt: true },
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: limit,
+      skip: offset,
+    }) : Promise.resolve([]),
+    canReadGooglePlayBilling
+      ? prisma.googlePlayPurchase.count({ where: googlePlayWhere })
+      : Promise.resolve(0),
+    canReadGooglePlayBilling ? prisma.googlePlayPurchase.count({
+      where: {
+        subscriptionState: {
+          in: [
+            'SUBSCRIPTION_STATE_ACTIVE',
+            'SUBSCRIPTION_STATE_IN_GRACE_PERIOD',
+            'SUBSCRIPTION_STATE_CANCELED',
+          ],
+        },
+        expiresAt: { gt: now },
+      },
+    }) : Promise.resolve(0),
   ]);
   return res.json({
     success: true,
@@ -2507,6 +2578,28 @@ adminRouter.get('/finance/billing', adminAuth, async (req: Request, res: Respons
         discountExpiresAt: transaction.quote?.discountExpiresAt,
         events: transaction.events,
       })),
+      googlePlay: {
+        cashRevenueIncluded: false,
+        verifiedPurchaseCount: googlePlayPurchaseCount,
+        activePurchaseCount: activeGooglePlayPurchases,
+        purchases: googlePlayPurchases.map((purchase) => ({
+          id: purchase.id,
+          userId: purchase.userId,
+          username: purchase.user.username,
+          plan: purchase.plan.tier,
+          billingCycle: purchase.plan.billingCycle,
+          productId: purchase.productId,
+          latestOrderId: purchase.latestOrderId,
+          state: purchase.subscriptionState,
+          acknowledgementState: purchase.acknowledgementState,
+          startedAt: purchase.startedAt,
+          expiresAt: purchase.expiresAt,
+          lastVerifiedAt: purchase.lastVerifiedAt,
+          testPurchase: purchase.testPurchase,
+          quote: purchase.intents[0] || null,
+          latestEvent: purchase.events[0] || null,
+        })),
+      },
       pagination: { offset, limit, total: transactionCount },
     },
   });

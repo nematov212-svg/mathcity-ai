@@ -201,7 +201,7 @@ describe('MathCity AI — Security, Authorization & Data Isolation Tests', () =>
   });
 
   describe('4. Subscription Security & Purchase Replay Protection (Phase 10)', () => {
-    it('prevents purchase token reuse across multiple students', async () => {
+    it('rejects client-claimed purchase tokens without granting subscriptions', async () => {
       const uniqueToken = 'google_play_token_xyz_998877';
 
       // Student A claims purchase token
@@ -214,8 +214,8 @@ describe('MathCity AI — Security, Authorization & Data Isolation Tests', () =>
           purchaseToken: uniqueToken,
         });
 
-      expect(resA.status).toBe(200);
-      expect(resA.body.data.status).toBe('PRO_ACTIVE');
+      expect(resA.status).toBe(410);
+      expect(repository.getUserPlan(repository.getUserById(studentAId)!)).toBe('FREE');
 
       // Student B attempts to replay the same purchase token to steal Pro entitlement
       const resB = await request(app)
@@ -228,9 +228,9 @@ describe('MathCity AI — Security, Authorization & Data Isolation Tests', () =>
         });
 
       // Rejected with Conflict/Forbidden
-      expect(resB.status).toBe(409);
+      expect(resB.status).toBe(410);
       expect(resB.body.success).toBe(false);
-      expect(resB.body.error).toContain('ishlatilgan');
+      expect(repository.getUserPlan(repository.getUserById(studentBId)!)).toBe('FREE');
     });
   });
 

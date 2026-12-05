@@ -2827,6 +2827,33 @@
             </div>
           </div>
 
+          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+            <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="text-sm font-extrabold text-slate-900">Google Play tasdiqlangan obunalari</h4>
+                <p class="text-[11px] text-slate-500">Google Play server tekshiruvi; bu ro‘yxat naqd tushum yoki payout hisoblanmaydi.</p>
+              </div>
+              <div class="flex gap-4 text-xs">
+                <span>Faol Play xaridlari: <b id="playBillingActiveCount">0</b></span>
+                <span>Tasdiqlangan xaridlar: <b id="playBillingPurchaseCount">0</b></span>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full min-w-[1250px] text-left text-[11px]">
+                <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wide font-bold">
+                  <tr>
+                    <th class="px-3 py-3">Foydalanuvchi / ID</th><th class="px-3 py-3">Tarif</th>
+                    <th class="px-3 py-3">Play mahsulot</th><th class="px-3 py-3">Order ID</th>
+                    <th class="px-3 py-3">Narx taklifi (tushum emas)</th><th class="px-3 py-3">Holat</th>
+                    <th class="px-3 py-3">Obuna tugashi</th><th class="px-3 py-3">Oxirgi tekshiruv</th>
+                    <th class="px-3 py-3">Oxirgi hodisa</th>
+                  </tr>
+                </thead>
+                <tbody id="googlePlayBillingTableBody" class="divide-y divide-slate-100 text-slate-700"></tbody>
+              </table>
+            </div>
+          </div>
+
           <!-- Active Subscriptions & Tariff Cancellation Section -->
           <div id="finSubscriptionsSection" class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
             <div class="p-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -8495,6 +8522,43 @@
               <td class="px-3 py-3">${escapeHtml(statusLabels[transaction.status] || transaction.status || '—')}</td>
             </tr>`;
           }).join('') : '<tr><td colspan="10" class="px-3 py-8 text-center text-slate-400">Tranzaksiya topilmadi.</td></tr>';
+        }
+
+        const playData = data.googlePlay || {};
+        setBillingValue('playBillingActiveCount', String(playData.activePurchaseCount || 0));
+        setBillingValue('playBillingPurchaseCount', String(playData.verifiedPurchaseCount || 0));
+        const playTbody = document.getElementById('googlePlayBillingTableBody');
+        if (playTbody) {
+          const playPurchases = playData.purchases || [];
+          playTbody.innerHTML = playPurchases.length ? playPurchases.map((purchase) => {
+            const quote = purchase.quote || {};
+            const discountText = Number(quote.discountPercent) > 0
+              ? `-${Number(quote.discountPercent)}% · `
+              : '';
+            const quoteText = quote.finalPriceUzs != null
+              ? `${discountText}${formatUzsInt(quote.finalPriceUzs)} · tushum emas`
+              : '—';
+            const state = String(purchase.state || '—').replace('SUBSCRIPTION_STATE_', '');
+            const expiresAt = purchase.expiresAt
+              ? new Date(purchase.expiresAt).toLocaleString('uz-UZ')
+              : '—';
+            const checkedAt = purchase.lastVerifiedAt
+              ? new Date(purchase.lastVerifiedAt).toLocaleString('uz-UZ')
+              : '—';
+            const eventName = purchase.latestEvent?.eventType || '—';
+            const testLabel = purchase.testPurchase ? ' · TEST' : '';
+            return `<tr>
+              <td class="px-3 py-3"><b>${escapeHtml(purchase.username || '—')}</b><span class="block text-slate-400 break-all">${escapeHtml(purchase.userId || '')}</span></td>
+              <td class="px-3 py-3 whitespace-nowrap">${escapeHtml(`${purchase.plan || '—'} ${purchase.billingCycle || ''}`.trim())}</td>
+              <td class="px-3 py-3 max-w-xs break-all">${escapeHtml(purchase.productId || '—')}</td>
+              <td class="px-3 py-3 max-w-xs break-all">${escapeHtml(purchase.latestOrderId || '—')}</td>
+              <td class="px-3 py-3 whitespace-nowrap">${escapeHtml(quoteText)}</td>
+              <td class="px-3 py-3 whitespace-nowrap">${escapeHtml(state + testLabel)}</td>
+              <td class="px-3 py-3 whitespace-nowrap">${escapeHtml(expiresAt)}</td>
+              <td class="px-3 py-3 whitespace-nowrap">${escapeHtml(checkedAt)}</td>
+              <td class="px-3 py-3">${escapeHtml(eventName)}</td>
+            </tr>`;
+          }).join('') : '<tr><td colspan="9" class="px-3 py-8 text-center text-slate-400">Google Play tasdiqlangan xaridlari topilmadi.</td></tr>';
         }
 
         const pagination = data.pagination || {};

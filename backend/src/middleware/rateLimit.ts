@@ -124,3 +124,16 @@ export const generalRateLimiter = createRateLimiter({
   maxRequests: 300,
   message: 'Serverga haddan tashqari ko‘p so‘rov yuborildi.',
 });
+
+export const googlePlayBillingRateLimiter = createRateLimiter({
+  windowMs: 60 * 1000,
+  maxRequests: 12,
+  message: 'Google Play billing so‘rovlari limiti oshdi. Birozdan so‘ng qayta urinib ko‘ring.',
+});
+
+export const googlePlayRtdnRateLimiter = createRateLimiter({
+  windowMs: 60 * 1000,
+  maxRequests: 60,
+  message: 'Google Play bildirishnomalari limiti oshdi.',
+  keyGenerator: (req) => req.ip || 'anonymous-rtdn',
+});

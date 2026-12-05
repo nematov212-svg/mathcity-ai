@@ -76,38 +76,41 @@ model User {
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
-  studentProfile         StudentProfile?
-  subscription           Subscription?
-  coinWallet             CoinWallet?
-  studentXP              StudentXP?
-  exerciseAttempts       ExerciseAttempt[]
-  rewardedQuestions      RewardedQuestion[]
-  lessonProgress         LessonProgress[]
-  testAttempts           TestAttempt[]
-  gameSessions           GameSession[]
-  ownedBuildings         OwnedBuilding[]
-  dailyTasks             StudentDailyTask[]
-  achievements           StudentAchievement[]
-  aiMessages             AIMessage[]
-  aiConversations        AIConversation[]
-  aiUsage                AIUsage?
-  sessions               AuthSession[]
-  purchaseEvents         PurchaseEvent[]
-  mediaAttachments       MediaAttachment[]
-  auditLogs              AdminAuditLog[]
-  ownedGameCars          UserGameCar[]
-  gameDriftScores        GameDriftScore[]
-  dailyActivities        DailyActivity[]
-  newUserDiscountUsedAt  DateTime?                   @map("new_user_discount_used_at")
-  announcementDismissals UserAnnouncementDismissal[]
-  supportThread          SupportThread?
-  supportMessages        SupportMessage[]
-  smsLogs                SmsLog[]
-  discounts              UserDiscount[]
-  paymentTransactions    PaymentTransaction[]
-  paymentEvents          PaymentEvent[]
-  paymentQuotes          PaymentQuote[]
-  subscriptionHistory    SubscriptionHistory[]
+  studentProfile            StudentProfile?
+  subscription              Subscription?
+  coinWallet                CoinWallet?
+  studentXP                 StudentXP?
+  exerciseAttempts          ExerciseAttempt[]
+  rewardedQuestions         RewardedQuestion[]
+  lessonProgress            LessonProgress[]
+  testAttempts              TestAttempt[]
+  gameSessions              GameSession[]
+  ownedBuildings            OwnedBuilding[]
+  dailyTasks                StudentDailyTask[]
+  achievements              StudentAchievement[]
+  aiMessages                AIMessage[]
+  aiConversations           AIConversation[]
+  aiUsage                   AIUsage?
+  sessions                  AuthSession[]
+  purchaseEvents            PurchaseEvent[]
+  mediaAttachments          MediaAttachment[]
+  auditLogs                 AdminAuditLog[]
+  ownedGameCars             UserGameCar[]
+  gameDriftScores           GameDriftScore[]
+  dailyActivities           DailyActivity[]
+  newUserDiscountUsedAt     DateTime?                   @map("new_user_discount_used_at")
+  announcementDismissals    UserAnnouncementDismissal[]
+  supportThread             SupportThread?
+  supportMessages           SupportMessage[]
+  smsLogs                   SmsLog[]
+  discounts                 UserDiscount[]
+  paymentTransactions       PaymentTransaction[]
+  paymentEvents             PaymentEvent[]
+  paymentQuotes             PaymentQuote[]
+  subscriptionHistory       SubscriptionHistory[]
+  googlePlayPurchases       GooglePlayPurchase[]
+  googlePlayPurchaseIntents GooglePlayPurchaseIntent[]
+  googlePlayEvents          GooglePlayEvent[]
 
   @@map("users")
 }
@@ -896,17 +899,19 @@ model PaymentRecord {
 }
 
 model SubscriptionPlan {
-  id              String                @id
-  tier            Plan
-  billingCycle    String
-  basePriceUzs    Int
-  discountPercent Int                   @default(30)
-  isActive        Boolean               @default(true)
-  createdAt       DateTime              @default(now())
-  updatedAt       DateTime              @updatedAt
-  transactions    PaymentTransaction[]
-  quotes          PaymentQuote[]
-  history         SubscriptionHistory[]
+  id                        String                     @id
+  tier                      Plan
+  billingCycle              String
+  basePriceUzs              Int
+  discountPercent           Int                        @default(30)
+  isActive                  Boolean                    @default(true)
+  createdAt                 DateTime                   @default(now())
+  updatedAt                 DateTime                   @updatedAt
+  transactions              PaymentTransaction[]
+  quotes                    PaymentQuote[]
+  history                   SubscriptionHistory[]
+  googlePlayPurchases       GooglePlayPurchase[]
+  googlePlayPurchaseIntents GooglePlayPurchaseIntent[]
 
   @@unique([tier, billingCycle])
   @@map("subscription_plans")
@@ -1006,6 +1011,77 @@ model PaymentQuote {
 
   @@index([userId, expiresAt])
   @@map("payment_quotes")
+}
+
+model GooglePlayPurchaseIntent {
+  id                String              @id @default(uuid())
+  userId            String              @map("user_id")
+  user              User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planId            String              @map("plan_id")
+  plan              SubscriptionPlan    @relation(fields: [planId], references: [id], onDelete: Restrict)
+  productId         String              @map("product_id")
+  basePlanId        String              @map("base_plan_id")
+  offerId           String?             @map("offer_id")
+  discountPercent   Int                 @default(0) @map("discount_percent")
+  basePriceUzs      Int                 @map("base_price_uzs")
+  discountAmountUzs Int                 @default(0) @map("discount_amount_uzs")
+  finalPriceUzs     Int                 @map("final_price_uzs")
+  discountExpiresAt DateTime?           @map("discount_expires_at")
+  status            String              @default("PENDING")
+  expiresAt         DateTime            @map("expires_at")
+  purchaseId        String?             @unique @map("purchase_id")
+  purchase          GooglePlayPurchase? @relation(fields: [purchaseId], references: [id], onDelete: SetNull)
+  createdAt         DateTime            @default(now()) @map("created_at")
+  updatedAt         DateTime            @updatedAt @map("updated_at")
+
+  @@index([userId, status, expiresAt])
+  @@map("google_play_purchase_intents")
+}
+
+model GooglePlayPurchase {
+  id                   String                     @id @default(uuid())
+  userId               String                     @map("user_id")
+  user                 User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planId               String                     @map("plan_id")
+  plan                 SubscriptionPlan           @relation(fields: [planId], references: [id], onDelete: Restrict)
+  tokenHash            String                     @unique @map("token_hash")
+  encryptedToken       String                     @map("encrypted_token")
+  productId            String                     @map("product_id")
+  basePlanId           String                     @map("base_plan_id")
+  offerId              String?                    @map("offer_id")
+  subscriptionState    String                     @map("subscription_state")
+  acknowledgementState String                     @map("acknowledgement_state")
+  latestOrderId        String?                    @unique @map("latest_order_id")
+  startedAt            DateTime?                  @map("started_at")
+  expiresAt            DateTime                   @map("expires_at")
+  testPurchase         Boolean                    @default(false) @map("test_purchase")
+  metadata             Json?
+  lastVerifiedAt       DateTime                   @map("last_verified_at")
+  createdAt            DateTime                   @default(now()) @map("created_at")
+  updatedAt            DateTime                   @updatedAt @map("updated_at")
+  intents              GooglePlayPurchaseIntent[]
+  events               GooglePlayEvent[]
+
+  @@index([userId, subscriptionState, expiresAt])
+  @@index([lastVerifiedAt])
+  @@map("google_play_purchases")
+}
+
+model GooglePlayEvent {
+  id          String              @id @default(uuid())
+  userId      String?             @map("user_id")
+  user        User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  purchaseId  String?             @map("purchase_id")
+  purchase    GooglePlayPurchase? @relation(fields: [purchaseId], references: [id], onDelete: SetNull)
+  messageId   String?             @unique @map("message_id")
+  eventType   String              @map("event_type")
+  payload     Json
+  processedAt DateTime?           @map("processed_at")
+  createdAt   DateTime            @default(now()) @map("created_at")
+
+  @@index([eventType, createdAt])
+  @@index([userId, createdAt])
+  @@map("google_play_events")
 }
 
 model HouseStoreItem {

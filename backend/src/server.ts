@@ -11,6 +11,7 @@ import { ragKnowledgeStore } from './modules/admin/ragKnowledgeStore.js';
 import { aiAnalyticsStore } from './modules/admin/aiAnalyticsStore.js';
 import { bonusStore } from './modules/admin/bonusStore.js';
 import { paymentDataStore } from './modules/payments/paymentStore.js';
+import { reconcileGooglePlayPurchasesWithLock } from './billing/googlePlay.billing.js';
 import {
   expireElapsedSubscriptions,
   expirePendingBillingTransactions,
@@ -320,6 +321,10 @@ server.listen(port, host, async () => {
       const expiredPaymentCount = await expirePendingBillingTransactions();
       if (expiredPaymentCount > 0) {
         console.log(`⏱️ Billing: ${expiredPaymentCount} ta muddati o‘tgan Click/Payme tranzaksiya bekor qilindi.`);
+      }
+      const reconciledGooglePlayCount = await reconcileGooglePlayPurchasesWithLock();
+      if (reconciledGooglePlayCount > 0) {
+        console.log(`🔄 Google Play: ${reconciledGooglePlayCount} ta xarid holati qayta tekshirildi.`);
       }
       let expiredUserIds: string[];
       if (isDatabaseHealthy()) {
