@@ -74,7 +74,7 @@ subscriptionsRouter.post('/purchase', authMiddleware, (req: AuthenticatedRequest
     const isMax = targetTier === 'MAX';
     const priceMonthlyUzs = isMax
       ? (planType === 'YEARLY' ? 672000 : 56000)
-      : (planType === 'YEARLY' ? 250000 : 29000);
+      : (planType === 'YEARLY' ? 348000 : 29000);
 
     const txId = orderId || purchaseToken || `sub_${platform}_${user.id}_${Date.now()}`;
     const method = platform === 'app_store' ? 'APPLE' : (platform === 'google_play' ? 'GOOGLE' : 'CLICK');

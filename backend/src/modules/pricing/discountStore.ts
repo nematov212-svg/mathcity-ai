@@ -103,9 +103,9 @@ export function calculatePricing(user?: UserAccount, nowMs: number = Date.now())
 
   const basePrices = {
     monthly: 29000,
-    yearly: 250000,
+    yearly: 348000,
     proMonthly: 29000,
-    proYearly: 250000,
+    proYearly: 348000,
     maxMonthly: 56000,
     maxYearly: 672000,
   };
@@ -114,19 +114,19 @@ export function calculatePricing(user?: UserAccount, nowMs: number = Date.now())
   const isYearlyDiscounted = isEligible && settings.applicablePlans.includes('yearly');
 
   const monthlyFinalPrice = isMonthlyDiscounted
-    ? Math.round(basePrices.monthly * (1 - settings.discountPercent / 100))
+    ? basePrices.monthly - Math.floor(basePrices.monthly * settings.discountPercent / 100)
     : basePrices.monthly;
 
   const yearlyFinalPrice = isYearlyDiscounted
-    ? Math.round(basePrices.yearly * (1 - settings.discountPercent / 100))
+    ? basePrices.yearly - Math.floor(basePrices.yearly * settings.discountPercent / 100)
     : basePrices.yearly;
 
   const maxMonthlyFinalPrice = isMonthlyDiscounted
-    ? Math.round(basePrices.maxMonthly * (1 - settings.discountPercent / 100)) // 39 200
+    ? basePrices.maxMonthly - Math.floor(basePrices.maxMonthly * settings.discountPercent / 100)
     : basePrices.maxMonthly; // 56 000
 
   const maxYearlyFinalPrice = isYearlyDiscounted
-    ? Math.round(basePrices.maxYearly * (1 - settings.discountPercent / 100)) // 470 400
+    ? basePrices.maxYearly - Math.floor(basePrices.maxYearly * settings.discountPercent / 100)
     : basePrices.maxYearly; // 672 000
 
   return {
@@ -185,16 +185,16 @@ export function calculatePricing(user?: UserAccount, nowMs: number = Date.now())
       yearlyPrice: yearlyFinalPrice,
       baseMonthlyPrice: basePrices.proMonthly,
       baseYearlyPrice: basePrices.proYearly,
-      discountedMonthlyPrice: Math.round(basePrices.proMonthly * (1 - settings.discountPercent / 100)),
-      discountedYearlyPrice: Math.round(basePrices.proYearly * (1 - settings.discountPercent / 100)),
+      discountedMonthlyPrice: basePrices.proMonthly - Math.floor(basePrices.proMonthly * settings.discountPercent / 100),
+      discountedYearlyPrice: basePrices.proYearly - Math.floor(basePrices.proYearly * settings.discountPercent / 100),
     },
     max: {
       monthlyPrice: maxMonthlyFinalPrice,
       yearlyPrice: maxYearlyFinalPrice,
       baseMonthlyPrice: basePrices.maxMonthly,
       baseYearlyPrice: basePrices.maxYearly,
-      discountedMonthlyPrice: Math.round(basePrices.maxMonthly * (1 - settings.discountPercent / 100)),
-      discountedYearlyPrice: Math.round(basePrices.maxYearly * (1 - settings.discountPercent / 100)),
+      discountedMonthlyPrice: basePrices.maxMonthly - Math.floor(basePrices.maxMonthly * settings.discountPercent / 100),
+      discountedYearlyPrice: basePrices.maxYearly - Math.floor(basePrices.maxYearly * settings.discountPercent / 100),
     },
     hasDiscount: isEligible,
     discountPercent: isEligible ? settings.discountPercent : 0,

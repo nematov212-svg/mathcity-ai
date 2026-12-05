@@ -78,8 +78,8 @@ class PricingNotifier extends StateNotifier<PricingState> {
       yearlyPlan: const PricingPlan(
         id: 'yearly',
         name: '1 yillik',
-        basePrice: 250000,
-        finalPrice: 175000,
+        basePrice: 348000,
+        finalPrice: 243600,
         discountPercent: 30,
         isDiscounted: true,
         savings: 75000,
@@ -134,8 +134,8 @@ class PricingNotifier extends StateNotifier<PricingState> {
           yearlyPlan: const PricingPlan(
             id: 'yearly',
             name: '1 yillik',
-            basePrice: 250000,
-            finalPrice: 175000,
+            basePrice: 348000,
+            finalPrice: 243600,
             discountPercent: 30,
             isDiscounted: true,
             savings: 75000,

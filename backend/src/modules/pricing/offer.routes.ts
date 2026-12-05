@@ -10,7 +10,7 @@ export const offerRouter = Router();
  * Authoritative single source of truth for "Maxsus taklif • 30% chegirma".
  * Rules:
  * 1. Discount applies strictly to new users within 7 days of registration (user.createdAt).
- * 2. After 7 days: eligible = false, expiresAt = null, regular prices (Monthly 29 000, Yearly 250 000).
+ * 2. After 7 days: eligible = false, expiresAt = null, regular prices (Monthly 29 000, Yearly 348 000).
  * 3. If user purchased Pro or already used discount: eligible = false.
  * 4. Calculated purely on server to prevent client clock tampering.
  */
@@ -20,16 +20,16 @@ offerRouter.get('/', optionalAuthMiddleware, (req: AuthenticatedRequest, res: Re
   const settings = discountStore.getSettings();
 
   const baseMonthlyPrice = 29000;
-  const baseYearlyPrice = 250000;
+  const baseYearlyPrice = 348000;
   const baseMaxMonthlyPrice = 56000;
   const baseMaxYearlyPrice = 672000;
   const discountPercent = settings.enabled ? (settings.discountPercent || 30) : 0;
 
-  const discountedMonthlyPrice = Math.round(baseMonthlyPrice * (1 - discountPercent / 100)); // 20300
-  const discountedYearlyPrice = Math.round(baseYearlyPrice * (1 - discountPercent / 100)); // 175000
+  const discountedMonthlyPrice = baseMonthlyPrice - Math.floor(baseMonthlyPrice * discountPercent / 100);
+  const discountedYearlyPrice = baseYearlyPrice - Math.floor(baseYearlyPrice * discountPercent / 100);
 
-  const discountedMaxMonthlyPrice = Math.round(baseMaxMonthlyPrice * (1 - discountPercent / 100)); // 39200
-  const discountedMaxYearlyPrice = Math.round(baseMaxYearlyPrice * (1 - discountPercent / 100)); // 470400
+  const discountedMaxMonthlyPrice = baseMaxMonthlyPrice - Math.floor(baseMaxMonthlyPrice * discountPercent / 100);
+  const discountedMaxYearlyPrice = baseMaxYearlyPrice - Math.floor(baseMaxYearlyPrice * discountPercent / 100);
 
   const elig = repository.isNewUserDiscountEligible(user, nowMs);
   const eligible = elig.eligible && settings.enabled;

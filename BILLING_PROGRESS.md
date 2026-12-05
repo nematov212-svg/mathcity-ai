@@ -10,7 +10,10 @@
 |---|---|---|
 | 0 Audit | doing | Repository and existing billing behavior inspected; billing fixes in progress |
 | 1 Database | done | Additive billing Prisma models, unique provider constraints, rollback script, and existing-user discount backfill |
-| 2 Pricing and discount | doing | Centralize required integer prices and 168-hour server eligibility |
+| 2 Pricing and discount | done | Added integer-only pricing service, exact 8 prices/discounts, and 168-hour boundary tests |
+| 3 Username | doing | Existing case-insensitive username lookup present; provider lookup/rate limiting pending hardening |
+| 4 Click | doing | Production flag and exact order amount added; service mapping/documentation pending |
+| 5 Payme | doing | Added production flag, auth-key requirement, username account lookup, and GetStatement; live provider verification pending |
 | 3 Username | todo | |
 | 4 Click | todo | |
 | 5 Payme | todo | |

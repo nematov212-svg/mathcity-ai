@@ -99,7 +99,7 @@ function inferPlanDetails(
   const raw = `${tx.planTier || ''} ${tx.planName || ''} ${order?.plan || ''} ${order?.planType || ''}`.toUpperCase();
   const amt = Math.round(Number(tx.amountUzs) || 0);
   const planTier: 'PRO' | 'MAX' =
-    raw.includes('MAX') || (amt >= 39000 && amt !== 175000 && amt !== 250000) ? 'MAX' : 'PRO';
+    raw.includes('MAX') || (amt >= 39000 && amt !== 243600 && amt !== 348000) ? 'MAX' : 'PRO';
   const billingCycle: 'MONTHLY' | 'YEARLY' =
     raw.includes('YEAR') || amt >= 170000 ? 'YEARLY' : 'MONTHLY';
   return { planTier, billingCycle };
@@ -1297,10 +1297,10 @@ class PaymentDataStore {
       pricingCatalog: {
         proMonthlyUzs: 29000,
         maxMonthlyUzs: 56000,
-        proYearlyUzs: 250000,
+        proYearlyUzs: 348000,
         newUserDiscountPercent: 30,
         discountedProMonthlyUzs: 20300,
-        discountedProYearlyUzs: 175000,
+        discountedProYearlyUzs: 243600,
       },
     };
   }

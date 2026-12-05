@@ -323,7 +323,7 @@ class StudentNotifier extends StateNotifier<StudentState> {
         final price = (data['priceMonthlyUzs'] as num?)?.toInt() ??
             (resolvedMax
                 ? (planType == 'YEARLY' ? 672000 : 56000)
-                : (planType == 'YEARLY' ? 250000 : 29000));
+                : (planType == 'YEARLY' ? 348000 : 29000));
         if (state.student != null) {
           final updated = state.student!.copyWith(
             plan: resolvedPlan,
@@ -388,7 +388,7 @@ class StudentNotifier extends StateNotifier<StudentState> {
                     : 'MathCity Pro 1 Oylik'),
             priceMonthlyUzs: isMax
                 ? (planType == 'YEARLY' ? 672000 : 56000)
-                : (planType == 'YEARLY' ? 250000 : 29000),
+                : (planType == 'YEARLY' ? 348000 : 29000),
             trialDaysRemaining: 0,
             proExpiresAt: expiry.toIso8601String(),
             coinMultiplier: isMax ? 5 : 2,

@@ -15,7 +15,7 @@ promotionsRouter.get('/new-user', optionalAuthMiddleware, (req: AuthenticatedReq
   const settings = discountStore.getSettings();
   const discountPercent = settings.enabled ? (settings.discountPercent || 30) : 0;
   const baseMonthly = 29000;
-  const baseYearly = 250000;
+  const baseYearly = 348000;
   const discountedMonthly = Math.round(baseMonthly * (1 - (settings.discountPercent || 30) / 100));
   const discountedYearly = Math.round(baseYearly * (1 - (settings.discountPercent || 30) / 100));
 

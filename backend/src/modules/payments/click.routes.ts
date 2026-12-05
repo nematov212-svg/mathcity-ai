@@ -13,10 +13,13 @@ export const paymentsRouter = Router();
 const CLICK_SERVICE_ID = process.env.CLICK_SERVICE_ID || '';
 const CLICK_MERCHANT_ID = process.env.CLICK_MERCHANT_ID || '';
 const CLICK_SECRET_KEY = process.env.CLICK_SECRET_KEY || '';
+const BILLING_CLICK_ENABLED = process.env.BILLING_CLICK_ENABLED === 'true';
+const BILLING_PAYME_ENABLED = process.env.BILLING_PAYME_ENABLED === 'true';
 
 // Helper: Check if merchant onboarding is live
 function isMerchantLive(): boolean {
   return (
+    BILLING_CLICK_ENABLED &&
     CLICK_SERVICE_ID.trim().length > 0 &&
     CLICK_MERCHANT_ID.trim().length > 0 &&
     CLICK_SECRET_KEY.trim().length > 0 &&
@@ -43,6 +46,15 @@ const createOrderSchema = z.object({
 
 paymentsRouter.post('/create-order', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
   const parse = createOrderSchema.safeParse(req.body);
+  const requestedProvider = parse.success ? parse.data.provider : 'CLICK';
+  const isPaymeRequest = requestedProvider === 'PAYME';
+  if ((isPaymeRequest && !BILLING_PAYME_ENABLED) || (!isPaymeRequest && !BILLING_CLICK_ENABLED)) {
+    return res.status(503).json({
+      success: false,
+      error: 'To‘lov integratsiyasi hozircha yoqilmagan.',
+      providerEnabled: false,
+    });
+  }
   const user = req.user!;
   const rawPlanType = parse.success ? parse.data.planType.toUpperCase() : 'MONTHLY';
   const explicitTier = parse.success
@@ -143,6 +155,9 @@ paymentsRouter.post('/create-order', authMiddleware, (req: AuthenticatedRequest,
 
 // Backward compatible endpoint for create-invoice
 paymentsRouter.post('/click/create-invoice', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
+  if (!BILLING_CLICK_ENABLED) {
+    return res.status(503).json({ success: false, error: 'Click to‘lov integratsiyasi hozircha yoqilmagan.' });
+  }
   const user = req.user!;
   const amountUzs = 29000;
   const serviceId = CLICK_SERVICE_ID || '32840';
@@ -170,6 +185,9 @@ paymentsRouter.post('/click/create-invoice', authMiddleware, (req: Authenticated
 // 2. Click Prepare Callback (Action 0)
 // Called authoritatively by Click server
 paymentsRouter.post('/click/prepare', (req: Request, res: Response) => {
+  if (!BILLING_CLICK_ENABLED) {
+    return res.json({ error: -9, error_note: 'Click integration disabled' });
+  }
   const {
     click_trans_id,
     service_id,
@@ -195,14 +213,13 @@ paymentsRouter.post('/click/prepare', (req: Request, res: Response) => {
     return res.json({ error: -4, error_note: 'Action mismatch' });
   }
 
-  // Student existence check
-  const user = repository.getUserById(merchant_trans_id);
+  const order = paymentDataStore.getOrder(String(merchant_trans_id));
+  const user = order ? repository.getUserById(order.userId) : undefined;
   if (!user) {
     return res.json({ error: -5, error_note: 'Foydalanuvchi topilmadi' });
   }
 
-  // Amount verification (must be 29,000 UZS)
-  if (parseFloat(amount) < 29000) {
+  if (!order || Math.round(parseFloat(amount)) !== order.amountUzs) {
     return res.json({ error: -2, error_note: 'Noto‘g‘ri to‘lov summasi' });
   }
 
@@ -239,6 +256,9 @@ paymentsRouter.post('/click/prepare', (req: Request, res: Response) => {
 // 3. Click Complete Callback (Action 1)
 // Called authoritatively by Click server upon genuine user payment completion
 paymentsRouter.post('/click/complete', (req: Request, res: Response) => {
+  if (!BILLING_CLICK_ENABLED) {
+    return res.json({ error: -9, error_note: 'Click integration disabled' });
+  }
   const {
     click_trans_id,
     service_id,
@@ -290,10 +310,14 @@ paymentsRouter.post('/click/complete', (req: Request, res: Response) => {
     });
   }
 
-  // User check
-  const user = repository.getUserById(merchant_trans_id);
+  const order = paymentDataStore.getOrder(String(merchant_trans_id));
+  const user = order ? repository.getUserById(order.userId) : undefined;
   if (!user) {
     return res.json({ error: -5, error_note: 'Foydalanuvchi topilmadi' });
+  }
+
+  if (!order || Math.round(parseFloat(amount)) !== order.amountUzs) {
+    return res.json({ error: -2, error_note: 'Noto‘g‘ri to‘lov summasi' });
   }
 
   // MD5 signature check
@@ -315,15 +339,15 @@ paymentsRouter.post('/click/complete', (req: Request, res: Response) => {
 
   // Calculate fees dynamically (configurable from Admin Settings, default 2%)
   const amountUzs = Math.round(parseFloat(amount));
-  const isMaxTier = amountUzs >= 39000 && amountUzs !== 175000 && amountUzs !== 250000;
-  const isYearly = amountUzs >= 170000;
+  const isMaxTier = order.planType.includes('MAX');
+  const isYearly = order.planType.includes('YEAR');
   const targetTier: 'PRO' | 'MAX' = isMaxTier ? 'MAX' : 'PRO';
   const planType: 'MONTHLY' | 'YEARLY' = isYearly ? 'YEARLY' : 'MONTHLY';
 
   // Record authoritative transaction (idempotent by clickTransId)
   const periodDays = isYearly ? 365 : 30;
   const clickTx = paymentDataStore.recordTransaction({
-    orderId: `order_${merchant_trans_id}`,
+    orderId: order.id,
     transactionId: click_trans_id?.toString(),
     userId: user.id,
     clickTransId: click_trans_id?.toString(),
@@ -394,96 +418,22 @@ paymentsRouter.get('/status/:orderId', authMiddleware, (req: AuthenticatedReques
 
 // 5. Payment Order Confirmation / Verification Endpoint (Post-Checkout Callback/Verify)
 paymentsRouter.post('/confirm-order', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
-  const { orderId, provider } = req.body;
+  const { orderId } = req.body;
   const user = req.user!;
   const order = paymentDataStore.getOrder(orderId);
 
   if (!order || order.userId !== user.id) {
     return res.status(404).json({ success: false, error: 'To‘lov buyurtmasi topilmadi.' });
   }
-
-  // Strict check on confirmation: re-verify eligibility if discounted amount was used
-  const isMaxOrder = order.planType?.includes('MAX') || false;
-  const isYearlyOrder = order.planType?.includes('YEAR') || false;
-  const targetTier = isMaxOrder ? 'MAX' : 'PRO';
-  const billingCycle = isYearlyOrder ? 'YEARLY' : 'MONTHLY';
-  const basePrice = isMaxOrder ? (isYearlyOrder ? 672000 : 56000) : (isYearlyOrder ? 250000 : 29000);
-
-  if (order.isDiscountApplied || order.amountUzs < basePrice) {
-    const createdAtMs = new Date(user.createdAt).getTime();
-    const orderCreatedAtMs = new Date(order.createdAt).getTime();
-    const isOrderWithin7Days = (orderCreatedAtMs - createdAtMs) <= 7 * 24 * 3600 * 1000;
-    const isNowWithin7Days = (Date.now() - createdAtMs) <= (7 * 24 * 3600 * 1000 + 3600 * 1000); // 1h grace for active checkout
-
-    if (!isOrderWithin7Days || !isNowWithin7Days || user.newUserDiscountUsedAt || (user.subscription && user.subscription.status === 'PRO_ACTIVE' && !isMaxOrder)) {
-      return res.status(400).json({
-        success: false,
-        error: 'Chegirma muddati tugagan yoki ushbu hisob uchun amal qilmaydi. Chegirmali narx bilan tasdiqlab bo‘lmaydi.',
-      });
-    }
-  }
-
-  // Update order status to PAID
-  paymentDataStore.updateOrderStatus(order.id, 'PAID');
-
-  // Record completed transaction (idempotent by order.id)
-  const chosenProvider = (order.provider === 'PAYME' || provider === 'PAYME') ? 'PAYME' : 'CLICK';
-  const periodDays = billingCycle === 'YEARLY' ? 365 : 30;
-  const confirmedTx = paymentDataStore.recordTransaction({
-    orderId: order.id,
-    transactionId: order.id,
-    userId: user.id,
-    planTier: targetTier,
-    billingCycle: billingCycle,
-    periodDays,
-    source: 'paid',
-    amountUzs: order.amountUzs,
-    feeUzs: -1,
-    netAmountUzs: 0,
-    status: 'SUCCESS',
-    paymentMethod: chosenProvider,
-    provider: chosenProvider,
-    maskedCard: chosenProvider === 'PAYME' ? 'Payme Karta' : '8600 **** **** 8821',
-    settled: true,
-  });
-
-  // Activate Plan on user account via unified applyTariff
-  let result;
-  try {
-    result = repository.applyTariff(user.id, targetTier, billingCycle, {
-      provider: chosenProvider,
-      orderId: order.id,
-      source: 'PAYMENT',
-    });
-    paymentDataStore.attachTransactionExpiry(
-      confirmedTx.transactionId || confirmedTx.id,
-      result.planExpiresAt,
-      result.totalDays
-    );
-  } catch (err: any) {
-    return res.status(409).json({
-      success: false,
-      error: err?.message || 'Sizda Max faol, Pro kerak emas',
-    });
-  }
-  if (order.isDiscountApplied || repository.isNewUserDiscountEligible(user).eligible) {
-    repository.markNewUserDiscountUsed(user.id);
-  }
-
   return res.json({
     success: true,
     data: {
       orderId: order.id,
-      status: 'PAID',
-      isProActive: true,
-      plan: targetTier,
-      planName: targetTier === 'MAX'
-        ? (billingCycle === 'YEARLY' ? 'MathCity Max 1 Yillik' : 'MathCity Max 1 Oylik')
-        : (billingCycle === 'YEARLY' ? 'MathCity Pro 1 Yillik' : 'MathCity Pro 1 Oylik'),
-      proExpiresAt: result.planExpiresAt,
-      proDaysRemaining: result.daysRemaining,
-      proratedDaysAdded: result.proratedDaysAdded,
-      message: `To‘lov muvaffaqiyatli yakunlandi va MathCity ${targetTier === 'MAX' ? 'Max' : 'Pro'} faollashtirildi!`,
+      status: order.status,
+      activated: order.status === 'PAID',
+      message: order.status === 'PAID'
+        ? 'To‘lov provayder tomonidan tasdiqlangan.'
+        : 'To‘lov hali provayder tomonidan tasdiqlanmagan.',
     },
   });
 });
@@ -506,12 +456,14 @@ interface PaymeTxRecord {
 const paymeTxStore = new Map<string, PaymeTxRecord>();
 
 function verifyPaymeBasicAuth(req: Request): boolean {
-  const configuredKey = (process.env.PAYME_SECRET_KEY || process.env.PAYME_KEY || '').trim();
+  const configuredKey = (
+    process.env.PAYME_TEST_KEY ||
+    process.env.PAYME_SECRET_KEY ||
+    process.env.PAYME_KEY ||
+    ''
+  ).trim();
   const authHeader = String(req.headers.authorization || '');
-  if (!configuredKey) {
-    // Development/sandbox mode: allow missing key or Paycom mock key
-    if (!authHeader) return true;
-  }
+  if (!configuredKey) return false;
   if (!authHeader.startsWith('Basic ')) return false;
   try {
     const decoded = Buffer.from(authHeader.slice(6), 'base64').toString('utf8');
@@ -532,6 +484,10 @@ paymentsRouter.post(['/payme', '/payme/webhook'], (req: Request, res: Response) 
       error: { code, message: { uz: messageUz, ru: messageUz, en: messageUz }, data },
     });
 
+  if (!BILLING_PAYME_ENABLED) {
+    return rpcErr(-32504, 'Payme to‘lov integratsiyasi hozircha yoqilmagan');
+  }
+
   if (!verifyPaymeBasicAuth(req)) {
     return rpcErr(-32504, 'Ruxsat etilmagan (Payme auth xatosi)');
   }
@@ -540,7 +496,12 @@ paymentsRouter.post(['/payme', '/payme/webhook'], (req: Request, res: Response) 
     const orderKey = String(account?.order_id || account?.user_id || params?.orderId || '').trim();
     const order = orderKey ? paymentDataStore.getOrder(orderKey) : undefined;
     const userId = order?.userId || String(account?.user_id || '').trim();
-    const user = userId ? repository.getUserById(userId) : undefined;
+    const username = String(account?.username || '').trim();
+    const user = userId
+      ? repository.getUserById(userId)
+      : username
+        ? repository.getUserByUsernameOrEmail(username)
+        : undefined;
     return { orderKey, order, user };
   };
 
@@ -552,7 +513,7 @@ paymentsRouter.post(['/payme', '/payme/webhook'], (req: Request, res: Response) 
     if (order && amountTiyin !== expectedUzs * 100) {
       return rpcErr(-31001, 'To‘lov summasi buyurtmaga mos emas', 'amount');
     }
-    const isMaxOrder = order ? order.planType.includes('MAX') : expectedUzs >= 39000 && expectedUzs !== 175000 && expectedUzs !== 250000;
+    const isMaxOrder = order ? order.planType.includes('MAX') : expectedUzs >= 39000 && expectedUzs !== 243600 && expectedUzs !== 348000;
     if (!isMaxOrder && repository.isUserMax(user)) {
       return rpcErr(-31050, 'Foydalanuvchida allaqachon MAX tarifi faol', 'order_id');
     }
@@ -580,7 +541,7 @@ paymentsRouter.post(['/payme', '/payme/webhook'], (req: Request, res: Response) 
       return rpcErr(-31001, 'Noto‘g‘ri summa', 'amount');
     }
     const amountUzs = order ? order.amountUzs : Math.round(amountTiyin / 100);
-    const isMaxOrder = order ? order.planType.includes('MAX') : amountUzs >= 39000 && amountUzs !== 175000 && amountUzs !== 250000;
+    const isMaxOrder = order ? order.planType.includes('MAX') : amountUzs >= 39000 && amountUzs !== 243600 && amountUzs !== 348000;
     const isYearly = order ? order.planType.includes('YEAR') : amountUzs >= 170000;
 
     const rec: PaymeTxRecord = {
@@ -632,7 +593,7 @@ paymentsRouter.post(['/payme', '/payme/webhook'], (req: Request, res: Response) 
       const { orderKey, order, user } = resolveOrderAndUser(params.account);
       if (user) {
         const amountUzs = order ? order.amountUzs : Math.round((Number(params?.amount) || 2900000) / 100);
-        const isMaxOrder = order ? order.planType.includes('MAX') : amountUzs >= 39000 && amountUzs !== 175000 && amountUzs !== 250000;
+        const isMaxOrder = order ? order.planType.includes('MAX') : amountUzs >= 39000 && amountUzs !== 243600 && amountUzs !== 348000;
         const isYearly = order ? order.planType.includes('YEAR') : amountUzs >= 170000;
         rec = {
           id: `payme_${paycomId}`,
@@ -756,6 +717,26 @@ paymentsRouter.post(['/payme', '/payme/webhook'], (req: Request, res: Response) 
         reason: rec.reason ?? null,
       },
     });
+  }
+
+  if (method === 'GetStatement') {
+    const from = Number(params?.from) || 0;
+    const to = Number(params?.to) || Date.now();
+    const transactions = Array.from(paymeTxStore.values())
+      .filter((rec) => rec.createTime >= from && rec.createTime <= to)
+      .map((rec) => ({
+        id: rec.paycomId,
+        time: rec.createTime,
+        amount: rec.amountTiyin,
+        account: { order_id: rec.orderId },
+        create_time: rec.createTime,
+        perform_time: rec.performTime,
+        cancel_time: rec.cancelTime,
+        transaction: rec.id,
+        state: rec.state,
+        reason: rec.reason ?? null,
+      }));
+    return res.json({ jsonrpc: '2.0', id: id ?? null, result: { transactions } });
   }
 
   return rpcErr(-32601, 'Qo‘llab-quvvatlanmaydigan Payme metodi');

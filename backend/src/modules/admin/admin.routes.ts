@@ -671,7 +671,7 @@ adminRouter.get('/reports/plans', adminAuth, async (req: Request, res: Response)
         revenueUzs: proRevenueUzs,
         activeSubscribers: activeProSubscribers,
         priceMonthlyUzs: 29000,
-        priceYearlyUzs: 250000,
+        priceYearlyUzs: 348000,
       },
       max: {
         salesCount: maxSalesCount,
