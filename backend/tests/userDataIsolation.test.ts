@@ -163,8 +163,8 @@ describe('Task 8 — Complete User Data Isolation Tests', () => {
   });
 
   describe('4. MathCity Pro Subscription Isolation', () => {
-    it('User 1 activating Pro leaves User 2 strictly on Free status', async () => {
-      // Activate Pro for User 1 through the signed Click Shop callback.
+    it('User 1 Click Complete activates Pro without affecting User 2', async () => {
+      // Only the signed provider Complete callback can activate the paid plan.
       const orderRes = await request(app)
         .post('/api/payments/create-order')
         .set('Authorization', `Bearer ${tokenUser1}`)
@@ -213,13 +213,6 @@ describe('Task 8 — Complete User Data Isolation Tests', () => {
       });
 
       expect(completeRes.body.error).toBe(0);
-
-      const confirmRes = await request(app)
-        .post('/api/payments/confirm-order')
-        .set('Authorization', `Bearer ${tokenUser1}`)
-        .send({ orderId });
-      expect(confirmRes.status).toBe(200);
-      expect(confirmRes.body.data.isProActive).toBe(true);
 
       // User 1 must be PRO_ACTIVE
       const sub1 = repository.getSubscription(user1Id);

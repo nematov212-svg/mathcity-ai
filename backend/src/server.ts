@@ -1,7 +1,7 @@
 import http from 'http';
 import { app } from './app.js';
 import { config } from './config/env.js';
-import { checkDatabaseConnection, disconnectDatabase, onDatabaseConnected, prisma } from './db/client.js';
+import { checkDatabaseConnection, disconnectDatabase, onDatabaseConnected, prisma, isDatabaseHealthy } from './db/client.js';
 import { repository } from './utils/repository.js';
 import { backupPostgresDatabase } from './db/backupPostgres.js';
 import { supportSocketManager } from './modules/support/support.socket.js';
@@ -11,7 +11,10 @@ import { ragKnowledgeStore } from './modules/admin/ragKnowledgeStore.js';
 import { aiAnalyticsStore } from './modules/admin/aiAnalyticsStore.js';
 import { bonusStore } from './modules/admin/bonusStore.js';
 import { paymentDataStore } from './modules/payments/paymentStore.js';
-import { expirePendingPaymeTransactions } from './billing/billing.persistence.js';
+import {
+  expireElapsedSubscriptions,
+  expirePendingBillingTransactions,
+} from './billing/billing.persistence.js';
 import { exec } from 'child_process';
 import util from 'util';
 
@@ -314,38 +317,51 @@ server.listen(port, host, async () => {
   // Background subscription scheduler: automatically transitions expired Pro and Max to FREE
   setInterval(async () => {
     try {
-      const expiredPaymeCount = await expirePendingPaymeTransactions();
-      if (expiredPaymeCount > 0) {
-        console.log(`⏱️ Payme: ${expiredPaymeCount} ta 12 soatlik muddati o‘tgan tranzaksiya bekor qilindi.`);
+      const expiredPaymentCount = await expirePendingBillingTransactions();
+      if (expiredPaymentCount > 0) {
+        console.log(`⏱️ Billing: ${expiredPaymentCount} ta muddati o‘tgan Click/Payme tranzaksiya bekor qilindi.`);
       }
-      const allUsers = repository.getAllUsers();
-      const now = new Date();
-      for (const u of allUsers) {
-        const expiryStr = u.planExpiresAt || u.subscription?.proExpiresAt;
-        if ((u.plan === 'PRO' || u.plan === 'MAX' || u.subscription?.status === 'PRO_ACTIVE') && expiryStr) {
-          if (new Date(expiryStr) <= now) {
-            repository.getUserPlan(u); // marks tariff_history EXPIRED, reverts to FREE, persists DB
-            supportSocketManager.sendToUser(u.id, {
-              type: 'plan_updated',
-              plan: 'FREE',
-              isProActive: false,
-              isMaxActive: false,
-              message: 'Obuna muddati tugaganligi sababli tarifingiz Bepul (FREE) ga qaytdi.',
-            });
-            supportSocketManager.sendToUser(u.id, {
-              type: 'subscription_updated',
-              data: {
-                plan: 'FREE',
-                status: 'PRO_EXPIRED',
-                planExpiresAt: null,
-                proExpiresAt: null,
-              },
-            });
-            console.log(`⏱️ Foydalanuvchi ${u.id} (${u.username || 'user'}) tarifi muddati tugadi, avtomatik bepul (FREE) tarifiga o‘tkazildi.`);
-          }
+      let expiredUserIds: string[];
+      if (isDatabaseHealthy()) {
+        expiredUserIds = await expireElapsedSubscriptions();
+        for (const userId of expiredUserIds) {
+          const user = repository.getUserById(userId) || await repository.ensureUserLoaded(userId);
+          if (user) repository.getUserPlan(user);
         }
+      } else {
+        const now = Date.now();
+        expiredUserIds = repository.getAllUsers()
+          .filter((user) => {
+            const expiresAt = user.planExpiresAt || user.subscription?.proExpiresAt;
+            return Boolean(
+              (user.plan === 'PRO' || user.plan === 'MAX' || user.subscription?.status === 'PRO_ACTIVE') &&
+              expiresAt &&
+              new Date(expiresAt).getTime() <= now
+            );
+          })
+          .map((user) => user.id);
+        repository.expireElapsedTariffs();
       }
-      repository.expireElapsedTariffs();
+      for (const userId of expiredUserIds) {
+        const user = repository.getUserById(userId);
+        supportSocketManager.sendToUser(userId, {
+          type: 'plan_updated',
+          plan: 'FREE',
+          isProActive: false,
+          isMaxActive: false,
+          message: 'Obuna muddati tugaganligi sababli tarifingiz Bepul (FREE) ga qaytdi.',
+        });
+        supportSocketManager.sendToUser(userId, {
+          type: 'subscription_updated',
+          data: {
+            plan: 'FREE',
+            status: 'PRO_EXPIRED',
+            planExpiresAt: null,
+            proExpiresAt: null,
+          },
+        });
+        console.log(`⏱️ Foydalanuvchi ${userId} (${user?.username || 'user'}) tarifi muddati tugadi, avtomatik bepul (FREE) tarifiga o‘tkazildi.`);
+      }
     } catch (err: any) {
       console.error('Subscription scheduler error:', err?.message);
     }

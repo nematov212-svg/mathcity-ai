@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import type { UserAccount } from '../utils/repository.js';
 import { prisma, isDatabaseHealthy } from '../db/client.js';
 import { discountStore } from '../modules/pricing/discountStore.js';
@@ -12,6 +13,16 @@ export interface BillingPrice {
   final_amount: number;
   discount_expires_at: string | null;
   currency: 'UZS';
+}
+
+export interface BillingUserContext {
+  id: string;
+  createdAt: string | Date;
+  plan?: string;
+  discountEligible?: boolean;
+  discountExpiresAt?: string | Date | null;
+  newUserDiscountUsedAt?: string | Date | null;
+  subscription: { status: string };
 }
 
 const BASE_PRICES: Record<BillingPlanId, number> = {
@@ -82,16 +93,18 @@ export function calculatePricing(
 }
 
 export async function getAuthoritativeBillingPrice(
-  user: UserAccount,
+  user: BillingUserContext | UserAccount,
   planId: string,
-  now = new Date()
+  now = new Date(),
+  transaction?: Prisma.TransactionClient
 ): Promise<BillingPrice> {
   const normalizedPlanId = normalizePlanId(planId);
   const discountSettings = discountStore.getSettings();
   const billingCycle = normalizedPlanId.endsWith('_yearly') ? 'yearly' : 'monthly';
-  const databaseAvailable = isDatabaseHealthy();
+  const databaseAvailable = Boolean(transaction) || isDatabaseHealthy();
+  const database = transaction ?? prisma;
   const plan = databaseAvailable
-    ? await prisma.subscriptionPlan.findUnique({ where: { id: normalizedPlanId } })
+    ? await database.subscriptionPlan.findUnique({ where: { id: normalizedPlanId } })
     : null;
   if (databaseAvailable && !plan) throw new Error(`Billing plan ${normalizedPlanId} is not configured`);
   const basePrice = plan?.basePriceUzs ?? BASE_PRICES[normalizedPlanId];
@@ -100,8 +113,8 @@ export async function getAuthoritativeBillingPrice(
   let discountExpiresAt: string | null = null;
   let eligible = false;
   if (databaseAvailable) {
-    const discount = await prisma.userDiscount.findUnique({ where: { userId: user.id } });
-    const priorPaidTransaction = await prisma.paymentTransaction.findFirst({
+    const discount = await database.userDiscount.findUnique({ where: { userId: user.id } });
+    const priorPaidTransaction = await database.paymentTransaction.findFirst({
       where: { userId: user.id, status: { in: ['COMPLETED', 'SUCCESS'] } },
       select: { id: true },
     });
@@ -138,7 +151,7 @@ export async function getAuthoritativeBillingPrice(
     );
     if (eligible) {
       discountPercent = 30;
-      discountExpiresAt = user.discountExpiresAt!;
+      discountExpiresAt = new Date(user.discountExpiresAt!).toISOString();
     }
   }
 

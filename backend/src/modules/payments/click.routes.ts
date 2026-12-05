@@ -12,6 +12,7 @@ import {
   cancelPaymeTransaction,
   cancelClickTransaction,
   createPaymeTransaction,
+  createPaymeCatalogTransaction,
   expirePaymeTransactionIfDue,
   getClickPreparedTransaction,
   getPaymeStatement,
@@ -36,6 +37,12 @@ const usernameLookupRateLimiter = createRateLimiter({
 });
 
 const USERNAME_NOT_FOUND = "MathCity AI foydalanuvchisi topilmadi. Username'ni tekshirib, qayta urinib ko‘ring.";
+const PAYME_CATALOG_PLAN_IDS: BillingPlanId[] = [
+  'pro_monthly',
+  'pro_yearly',
+  'max_monthly',
+  'max_yearly',
+];
 type ClickQuote = {
   id: string;
   userId: string;
@@ -105,6 +112,18 @@ function getPaymeMerchantKey(): string {
 
 const isPaymeBillingEnabled = () =>
   process.env.BILLING_PAYME_ENABLED === 'true' && getPaymeMerchantKey().length > 0;
+
+async function findPaymeCatalogPrice(user: Awaited<ReturnType<typeof repository.getUserByUsernameAsync>>, amountTiyin: number) {
+  if (!user || !Number.isSafeInteger(amountTiyin) || amountTiyin <= 0 || amountTiyin % 100 !== 0) {
+    return null;
+  }
+  const prices = await Promise.all(PAYME_CATALOG_PLAN_IDS.map(async (planId) => ({
+    planId,
+    price: await getAuthoritativeBillingPrice(user, planId),
+  })));
+  const matches = prices.filter(({ price }) => price.final_amount * 100 === amountTiyin);
+  return matches.length === 1 ? matches[0] : null;
+}
 
 // Helper: Check if merchant onboarding is live
 function isMerchantLive(): boolean {
@@ -935,13 +954,21 @@ async function handlePersistentPayme(
     if (!Number.isSafeInteger(amountTiyin) || amountTiyin <= 0) {
       return rpcErr(-31001, 'To‘lov summasi noto‘g‘ri', 'amount');
     }
-    if (!quote || quote.provider !== 'PAYME' || quote.expiresAt <= new Date() || quote.status !== 'PENDING') {
-      return rpcErr(-31050, 'Buyurtma muddati tugagan yoki faol emas', 'order_id');
+    let planId: string;
+    if (orderId) {
+      if (!quote || quote.provider !== 'PAYME' || quote.expiresAt <= new Date() || quote.status !== 'PENDING') {
+        return rpcErr(-31050, 'Buyurtma muddati tugagan yoki faol emas', 'order_id');
+      }
+      if (amountTiyin !== quote.finalAmountUzs * 100) {
+        return rpcErr(-31001, 'To‘lov summasi narxga mos emas', 'amount');
+      }
+      planId = quote.planId;
+    } else {
+      const catalogPrice = await findPaymeCatalogPrice(user, amountTiyin);
+      if (!catalogPrice) return rpcErr(-31001, 'To‘lov summasi tarif narxiga mos emas', 'amount');
+      planId = catalogPrice.planId;
     }
-    if (amountTiyin !== quote.finalAmountUzs * 100) {
-      return rpcErr(-31001, 'To‘lov summasi narxga mos emas', 'amount');
-    }
-    if (repository.isUserMax(user) && !quote.planId.startsWith('max_')) {
+    if (repository.isUserMax(user) && !planId.startsWith('max_')) {
       return rpcErr(-31050, 'Foydalanuvchida MAX tarifi faol', 'username');
     }
     return res.json({ jsonrpc: '2.0', id: id ?? null, result: { allow: true } });
@@ -956,20 +983,79 @@ async function handlePersistentPayme(
     if (createTime > Date.now() || Date.now() - createTime > 12 * 60 * 60 * 1000) {
       return rpcErr(-31008, 'Payme tranzaksiyasi 12 soatlik muddati o‘tgan');
     }
-    if (!quote || !user || quote.provider !== 'PAYME') {
-      return rpcErr(-31050, quote ? USERNAME_NOT_FOUND : 'Buyurtma topilmadi', quote ? 'username' : 'order_id');
-    }
-    if (!Number.isSafeInteger(amountTiyin) || amountTiyin !== quote.finalAmountUzs * 100) {
+    if (!user) return rpcErr(-31050, USERNAME_NOT_FOUND, 'username');
+    if (!Number.isSafeInteger(amountTiyin) || amountTiyin <= 0 || amountTiyin % 100 !== 0) {
       return rpcErr(-31001, 'To‘lov summasi narxga mos emas', 'amount');
     }
-    try {
-      const transaction = await createPaymeTransaction({
-        paycomId,
-        quoteId: quote.id,
-        amountTiyin,
-        createTime,
-        username,
+    const existing = await getProviderTransaction('PAYME', paycomId);
+    if (existing) {
+      if (
+        existing.userId !== user.id ||
+        existing.amountUzs * 100 !== amountTiyin ||
+        (orderId && existing.quoteId !== orderId)
+      ) {
+        return rpcErr(-31001, 'Payme tranzaksiya ma’lumotlari mos kelmadi');
+      }
+      const metadata = existing.metadata && typeof existing.metadata === 'object' && !Array.isArray(existing.metadata)
+        ? existing.metadata as Record<string, unknown>
+        : {};
+      return res.json({
+        jsonrpc: '2.0',
+        id: id ?? null,
+        result: {
+          create_time: Number(metadata.createTime) || existing.createdAt.getTime(),
+          transaction: existing.id,
+          state: Number(metadata.state) || (existing.status === 'COMPLETED' ? 2 : existing.status === 'CANCELED' ? -1 : 1),
+          perform_time: Number(metadata.performTime) || 0,
+          cancel_time: Number(metadata.cancelTime) || 0,
+          reason: typeof metadata.reason === 'number' ? metadata.reason : null,
+        },
       });
+    }
+
+    try {
+      let transaction: Awaited<ReturnType<typeof createPaymeTransaction>>;
+      if (orderId) {
+        if (!quote || quote.provider !== 'PAYME' || quote.expiresAt <= new Date() || quote.status !== 'PENDING') {
+          return rpcErr(-31050, 'Buyurtma muddati tugagan yoki faol emas', 'order_id');
+        }
+        if (amountTiyin !== quote.finalAmountUzs * 100) {
+          return rpcErr(-31001, 'To‘lov summasi narxga mos emas', 'amount');
+        }
+        if (repository.isUserMax(user) && !quote.planId.startsWith('max_')) {
+          return rpcErr(-31050, 'Foydalanuvchida MAX tarifi faol', 'username');
+        }
+        transaction = await createPaymeTransaction({
+          paycomId,
+          quoteId: quote.id,
+          amountTiyin,
+          createTime,
+          username,
+        });
+      } else {
+        const catalogPrice = await findPaymeCatalogPrice(user, amountTiyin);
+        if (!catalogPrice) return rpcErr(-31001, 'To‘lov summasi tarif narxiga mos emas', 'amount');
+        if (repository.isUserMax(user) && !catalogPrice.planId.startsWith('max_')) {
+          return rpcErr(-31050, 'Foydalanuvchida MAX tarifi faol', 'username');
+        }
+        const quoteId = `payme_catalog_${crypto.randomUUID()}`;
+        transaction = await createPaymeCatalogTransaction({
+          paycomId,
+          userId: user.id,
+          username: user.username || username,
+          planId: catalogPrice.planId,
+          quoteId,
+          amountTiyin,
+          createTime,
+          baseAmountUzs: catalogPrice.price.base_price,
+          discountAmountUzs: catalogPrice.price.discount_amount,
+          finalAmountUzs: catalogPrice.price.final_amount,
+          discountExpiresAt: catalogPrice.price.discount_expires_at
+            ? new Date(catalogPrice.price.discount_expires_at)
+            : null,
+          expiresAt: new Date(createTime + 12 * 60 * 60 * 1000),
+        });
+      }
       const metadata = transaction.metadata && typeof transaction.metadata === 'object' && !Array.isArray(transaction.metadata)
         ? transaction.metadata as Record<string, unknown>
         : {};
@@ -990,7 +1076,9 @@ async function handlePersistentPayme(
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Tranzaksiyani yaratib bo‘lmadi';
       return rpcErr(
-        message.includes('amount') ? -31001 : message.includes('Open Payme transaction') ? -31099 : -31008,
+        message.includes('amount') ? -31001 :
+          message.includes('Open Payme transaction') ? -31099 :
+            message.includes('username') ? -31050 : -31008,
         message
       );
     }
@@ -1209,22 +1297,31 @@ const paymeCallbackHandler = async (req: Request, res: Response) => {
   };
 
   if (method === 'CheckPerformTransaction') {
-    const { order, user, usernameMismatch } = resolveOrderAndUser(params?.account);
+    const { orderKey, order, user, usernameMismatch } = resolveOrderAndUser(params?.account);
     if (!user) return rpcErr(-31050, USERNAME_NOT_FOUND, 'username');
     if (usernameMismatch) return rpcErr(-31050, USERNAME_NOT_FOUND, 'username');
-    if (!order || order.provider !== 'PAYME' || order.status !== 'PENDING') {
-      return rpcErr(-31050, 'Buyurtma topilmadi yoki faol emas', 'order_id');
-    }
     const amountTiyin = Number(params?.amount);
     if (!Number.isSafeInteger(amountTiyin) || amountTiyin <= 0) {
       return rpcErr(-31001, 'To‘lov summasi noto‘g‘ri', 'amount');
     }
-    if (amountTiyin !== order.amountUzs * 100) {
-      return rpcErr(-31001, 'To‘lov summasi buyurtmaga mos emas', 'amount');
+    let planId: string;
+    if (orderKey) {
+      if (!order || order.provider !== 'PAYME' || order.status !== 'PENDING') {
+        return rpcErr(-31050, 'Buyurtma topilmadi yoki faol emas', 'order_id');
+      }
+      if (amountTiyin !== order.amountUzs * 100) {
+        return rpcErr(-31001, 'To‘lov summasi buyurtmaga mos emas', 'amount');
+      }
+      planId = order.planType.includes('MAX')
+        ? (order.planType.includes('YEAR') ? 'max_yearly' : 'max_monthly')
+        : (order.planType.includes('YEAR') ? 'pro_yearly' : 'pro_monthly');
+    } else {
+      const catalogPrice = await findPaymeCatalogPrice(user, amountTiyin);
+      if (!catalogPrice) return rpcErr(-31001, 'To‘lov summasi tarif narxiga mos emas', 'amount');
+      planId = catalogPrice.planId;
     }
-    const isMaxOrder = order.planType.includes('MAX');
-    if (!isMaxOrder && repository.isUserMax(user)) {
-      return rpcErr(-31050, 'Foydalanuvchida allaqachon MAX tarifi faol', 'order_id');
+    if (repository.isUserMax(user) && !planId.startsWith('max_')) {
+      return rpcErr(-31050, 'Foydalanuvchida allaqachon MAX tarifi faol', 'username');
     }
     return res.json({ jsonrpc: '2.0', id: id ?? null, result: { allow: true } });
   }
@@ -1234,12 +1331,17 @@ const paymeCallbackHandler = async (req: Request, res: Response) => {
     if (!paycomId) return rpcErr(-32602, 'Payme transaction id yetishmayapti');
 
     const amountTiyin = Number(params?.amount);
-    const requestOrderKey = String(
-      params?.account?.order_id || params?.account?.user_id || params?.orderId || ''
-    ).trim();
+    const requestOrderKey = String(params?.account?.order_id || '').trim();
+    const { order: requestedOrder, user, usernameMismatch } = resolveOrderAndUser(params?.account);
+    if (!user) return rpcErr(-31050, USERNAME_NOT_FOUND, 'username');
+    if (usernameMismatch) return rpcErr(-31050, USERNAME_NOT_FOUND, 'username');
     const existing = paymeTxStore.get(paycomId);
     if (existing) {
-      if (existing.orderId !== requestOrderKey || existing.amountTiyin !== amountTiyin) {
+      if (
+        existing.userId !== user.id ||
+        existing.amountTiyin !== amountTiyin ||
+        (requestOrderKey && existing.orderId !== requestOrderKey)
+      ) {
         return rpcErr(-31001, 'Payme tranzaksiya ma’lumotlari mos kelmadi');
       }
       return res.json({
@@ -1262,16 +1364,45 @@ const paymeCallbackHandler = async (req: Request, res: Response) => {
     if (createTime > Date.now() || Date.now() - createTime > 12 * 60 * 60 * 1000) {
       return rpcErr(-31008, 'Payme tranzaksiyasi 12 soatlik muddati o‘tgan');
     }
-    const { order, user, usernameMismatch } = resolveOrderAndUser(params?.account);
-    if (!user) return rpcErr(-31050, USERNAME_NOT_FOUND, 'username');
-    if (usernameMismatch) return rpcErr(-31050, USERNAME_NOT_FOUND, 'username');
-    if (!order || order.provider !== 'PAYME' || order.status !== 'PENDING') {
-      return rpcErr(-31050, 'Buyurtma topilmadi yoki faol emas', 'order_id');
+    let order = requestedOrder;
+    let catalogPrice: Awaited<ReturnType<typeof findPaymeCatalogPrice>> = null;
+    let catalogPlanId: BillingPlanId | null = null;
+    if (requestOrderKey) {
+      if (!order || order.provider !== 'PAYME' || order.status !== 'PENDING') {
+        return rpcErr(-31050, 'Buyurtma topilmadi yoki faol emas', 'order_id');
+      }
+      catalogPlanId = order.planType.includes('MAX')
+        ? (order.planType.includes('YEAR') ? 'max_yearly' : 'max_monthly')
+        : (order.planType.includes('YEAR') ? 'pro_yearly' : 'pro_monthly');
+    } else {
+      catalogPrice = await findPaymeCatalogPrice(user, amountTiyin);
+      if (!catalogPrice) return rpcErr(-31001, 'To‘lov summasi tarif narxiga mos emas', 'amount');
+      catalogPlanId = catalogPrice.planId;
+    }
+    if (repository.isUserMax(user) && !catalogPlanId?.startsWith('max_')) {
+      return rpcErr(-31050, 'Foydalanuvchida allaqachon MAX tarifi faol', 'username');
     }
     if (Array.from(paymeTxStore.values()).some((tx) =>
       tx.userId === user.id && tx.state === 1 && Date.now() - tx.createTime <= 12 * 60 * 60 * 1000
     )) {
       return rpcErr(-31099, 'Foydalanuvchida ochiq Payme tranzaksiyasi mavjud');
+    }
+    if (!order && catalogPrice && catalogPlanId) {
+      const planType = catalogPlanId === 'max_yearly' ? 'MAX_YEARLY' :
+        catalogPlanId === 'max_monthly' ? 'MAX_MONTHLY' :
+          catalogPlanId === 'pro_yearly' ? 'YEARLY' : 'MONTHLY';
+      order = paymentDataStore.createOrder(
+        user.id,
+        catalogPrice.price.final_amount,
+        '',
+        'PAYME',
+        planType,
+        catalogPrice.price.discount_available,
+        `payme_catalog_${crypto.randomUUID()}`,
+      );
+    }
+    if (!order || order.provider !== 'PAYME' || order.status !== 'PENDING') {
+      return rpcErr(-31050, 'Buyurtma topilmadi yoki faol emas', 'order_id');
     }
     const createdAtMs = new Date(order.createdAt).getTime();
     if (!Number.isFinite(createdAtMs) || Date.now() - createdAtMs > 12 * 60 * 60 * 1000) {

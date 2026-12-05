@@ -2,6 +2,7 @@ import request from 'supertest';
 import { app } from '../src/app.js';
 import { repository } from '../src/utils/repository.js';
 import { paymentDataStore } from '../src/modules/payments/paymentStore.js';
+import { discountStore } from '../src/modules/pricing/discountStore.js';
 
 describe('Payme Merchant JSON-RPC methods', () => {
   let token: string;
@@ -13,11 +14,13 @@ describe('Payme Merchant JSON-RPC methods', () => {
   const paymeKey = 'billing-test-key';
   const paymeAuth = `Basic ${Buffer.from(`Paycom:${paymeKey}`).toString('base64')}`;
   const previousEnvironment = new Map<string, string | undefined>();
+  const previousDiscountSettings = discountStore.getSettings();
 
   const paymeRequest = () =>
     request(app).post('/api/billing/payme').set('Authorization', paymeAuth);
 
   beforeAll(async () => {
+    discountStore.updateSettings({ enabled: true, applicablePlans: ['monthly', 'yearly'] });
     for (const [key, value] of Object.entries({
       BILLING_PAYME_ENABLED: 'true',
       PAYME_TEST_KEY: paymeKey,
@@ -122,6 +125,25 @@ describe('Payme Merchant JSON-RPC methods', () => {
       "MathCity AI foydalanuvchisi topilmadi. Username'ni tekshirib, qayta urinib ko‘ring."
     );
     expect(missingUsername.body.data).toBeUndefined();
+
+    const catalogMismatch = await paymeRequest().send({
+      jsonrpc: '2.0',
+      id: 20,
+      method: 'CheckPerformTransaction',
+      params: { amount: amountTiyin + 100, account: { username } },
+    });
+    expect(catalogMismatch.body.error.code).toBe(-31001);
+
+    const missingCatalogUsername = await paymeRequest().send({
+      jsonrpc: '2.0',
+      id: 21,
+      method: 'CheckPerformTransaction',
+      params: { amount: amountTiyin, account: { username: 'missing_catalog_user' } },
+    });
+    expect(missingCatalogUsername.body.error.code).toBe(-31050);
+    expect(missingCatalogUsername.body.error.message.uz).toBe(
+      "MathCity AI foydalanuvchisi topilmadi. Username'ni tekshirib, qayta urinib ko‘ring."
+    );
 
     const unquotedCreate = await paymeRequest().send({
       jsonrpc: '2.0',
@@ -242,6 +264,72 @@ describe('Payme Merchant JSON-RPC methods', () => {
     expect(paymentDataStore.getTransactionById(`payme_${paycomId}`)?.status).toBe('SUCCESS');
   });
 
+  it('creates quote-less username catalog transactions for all four discounted and regular prices', async () => {
+    const planCases = [
+      { planId: 'pro_monthly', base: 29000, discount: 20300, tier: 'PRO' },
+      { planId: 'pro_yearly', base: 348000, discount: 243600, tier: 'PRO' },
+      { planId: 'max_monthly', base: 56000, discount: 39200, tier: 'MAX' },
+      { planId: 'max_yearly', base: 672000, discount: 470400, tier: 'MAX' },
+    ] as const;
+
+    const registerCatalogUser = async (label: string) => {
+      const catalogUsername = `pmcat_${label}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const response = await request(app).post('/api/auth/register').send({
+        displayName: 'Payme Catalog User',
+        username: catalogUsername,
+        loginOrEmail: `${catalogUsername}@mathcity.ai`,
+        password: 'Password123!',
+        confirmPassword: 'Password123!',
+      });
+      expect(response.status).toBe(201);
+      return {
+        id: response.body.data.user.id as string,
+        username: catalogUsername,
+      };
+    };
+
+    for (const planCase of planCases) {
+      for (const priceKind of ['discount', 'regular'] as const) {
+        const catalogUser = await registerCatalogUser(`${planCase.planId}_${priceKind}`);
+        if (priceKind === 'regular') {
+          await repository.markNewUserDiscountUsed(catalogUser.id);
+        }
+        const expectedUzs = priceKind === 'discount' ? planCase.discount : planCase.base;
+        const transactionId = `payme_catalog_${planCase.planId}_${priceKind}_${Date.now()}`;
+        const account = { username: catalogUser.username.toUpperCase() };
+
+        const check = await paymeRequest().send({
+          jsonrpc: '2.0',
+          id: 30,
+          method: 'CheckPerformTransaction',
+          params: { amount: expectedUzs * 100, account },
+        });
+        expect(check.body.result.allow).toBe(true);
+
+        const create = await paymeRequest().send({
+          jsonrpc: '2.0',
+          id: 31,
+          method: 'CreateTransaction',
+          params: { id: transactionId, time: Date.now(), amount: expectedUzs * 100, account },
+        });
+        expect(create.body.result.state).toBe(1);
+
+        const perform = await paymeRequest().send({
+          jsonrpc: '2.0',
+          id: 32,
+          method: 'PerformTransaction',
+          params: { id: transactionId },
+        });
+        expect(perform.body.result.state).toBe(2);
+        expect(repository.getUserPlan(repository.getUserById(catalogUser.id)!)).toBe(planCase.tier);
+        expect(
+          repository.getUserTariffHistory(catalogUser.id).filter((entry) => entry.status === 'ACTIVE')
+        ).toHaveLength(1);
+        expect(paymentDataStore.getTransactionById(`payme_${transactionId}`)?.amountUzs).toBe(expectedUzs);
+      }
+    }
+  });
+
   it('cancels a created transaction before it is performed', async () => {
     const order = await request(app)
       .post('/api/payments/create-order')
@@ -272,6 +360,10 @@ describe('Payme Merchant JSON-RPC methods', () => {
   });
 
   afterAll(() => {
+    discountStore.updateSettings({
+      enabled: previousDiscountSettings.enabled,
+      applicablePlans: previousDiscountSettings.applicablePlans,
+    });
     for (const [key, value] of previousEnvironment) {
       if (value === undefined) delete process.env[key];
       else process.env[key] = value;

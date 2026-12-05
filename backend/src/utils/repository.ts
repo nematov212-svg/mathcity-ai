@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
 import { prisma, isDatabaseHealthy } from '../db/client.js';
+import { expireUserSubscriptionIfDue } from '../billing/billing.persistence.js';
 import { config } from '../config/env.js';
 import { platformConfigStore } from '../modules/admin/platformConfigStore.js';
 import { supportSocketManager } from '../modules/support/support.socket.js';
@@ -641,8 +642,16 @@ class DataRepository {
           user.subscription.status = 'PRO_EXPIRED';
           user.subscription.proExpiresAt = undefined;
         }
-        this.markUserActiveTariffsInactive(user.id, 'EXPIRED');
-        this.persistUserToDatabase(user).catch(() => { });
+        this.markUserActiveTariffsInactive(user.id, 'EXPIRED', false);
+        if (isDatabaseHealthy()) {
+          void expireUserSubscriptionIfDue(user.id).catch((error) => {
+            console.error('[Billing] Failed to expire subscription atomically:', error);
+          });
+        } else {
+          this.persistUserToDatabase(user).catch((error) => {
+            console.error('[Billing] Failed to persist in-memory subscription expiry:', error);
+          });
+        }
       }
       return 'FREE';
     }
@@ -659,7 +668,8 @@ class DataRepository {
 
   private markUserActiveTariffsInactive(
     userId: string,
-    newStatus: 'REPLACED' | 'EXPIRED' | 'CANCELED'
+    newStatus: 'REPLACED' | 'EXPIRED' | 'CANCELED',
+    persistToDatabase = true
   ): void {
     const history = this.tariffHistory.get(userId);
     if (history) {
@@ -669,7 +679,7 @@ class DataRepository {
         }
       }
     }
-    if (isDatabaseHealthy() && (prisma as any).tariffHistory) {
+    if (persistToDatabase && isDatabaseHealthy() && (prisma as any).tariffHistory) {
       void (prisma as any).tariffHistory
         .updateMany({
           where: { userId, status: 'ACTIVE' },

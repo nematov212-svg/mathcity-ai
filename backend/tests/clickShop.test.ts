@@ -202,6 +202,8 @@ describe('Click Shop API', () => {
     );
     const preparedResponse = await request(app).post('/api/payments/click/prepare').send(prepare);
     expect(preparedResponse.body.error).toBe(0);
+    expect(preparedResponse.body.merchant_prepare_id).toEqual(expect.any(String));
+    expect(preparedResponse.body.merchant_prepare_id).not.toBe(user.username);
 
     const complete = completePayload(
       clickTransactionId,
@@ -221,6 +223,42 @@ describe('Click Shop API', () => {
     );
     const legacyResponse = await request(app).post('/api/payments/click/prepare').send(legacyUserId);
     expect(legacyResponse.body.error).toBe(-5);
+  });
+
+  it('resolves each username catalog plan from its configured service ID', async () => {
+    const catalogCases = [
+      { plan: 'pro_monthly', service: serviceIds.pro_monthly, planType: 'MONTHLY', tier: 'PRO', amount: 29000 },
+      { plan: 'pro_yearly', service: serviceIds.pro_yearly, planType: 'YEARLY', tier: 'PRO', amount: 348000 },
+      { plan: 'max_monthly', service: serviceIds.max_monthly, planType: 'MAX_MONTHLY', tier: 'MAX', amount: 56000 },
+      { plan: 'max_yearly', service: serviceIds.max_yearly, planType: 'MAX_YEARLY', tier: 'MAX', amount: 672000 },
+    ] as const;
+
+    for (const testCase of catalogCases) {
+      const user = await registerUser(`catalog-${testCase.plan}`);
+      await repository.markNewUserDiscountUsed(user.id);
+      const clickTransactionId = `click-catalog-${crypto.randomUUID()}`;
+      const prepared = await request(app).post('/api/payments/click/prepare').send(
+        preparePayload(clickTransactionId, user.username.toUpperCase(), testCase.amount, testCase.service),
+      );
+      expect(prepared.body.error).toBe(0);
+      expect(prepared.body.merchant_prepare_id).toEqual(expect.any(String));
+      expect(prepared.body.merchant_prepare_id).not.toBe(user.username);
+
+      const completed = await request(app).post('/api/payments/click/complete').send(
+        completePayload(
+          clickTransactionId,
+          user.username.toUpperCase(),
+          prepared.body.merchant_prepare_id,
+          testCase.amount,
+          testCase.service,
+        ),
+      );
+      expect(completed.body.error).toBe(0);
+      expect(repository.getUserPlan(repository.getUserById(user.id)!)).toBe(testCase.tier);
+      const activeTariff = repository.getUserTariffHistory(user.id).find((entry) => entry.status === 'ACTIVE');
+      expect(activeTariff?.plan).toBe(testCase.tier);
+      expect(activeTariff?.period).toBe(testCase.plan.endsWith('yearly') ? 'YEARLY' : 'MONTHLY');
+    }
   });
 
   it('cancels failed provider payments and handles concurrent completion idempotently', async () => {
