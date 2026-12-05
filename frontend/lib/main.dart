@@ -18,13 +18,21 @@ void main() async {
 
   // Central error handling to prevent uncaught promise or Dart runtime crashes
   FlutterError.onError = (FlutterErrorDetails details) {
-    FlutterError.presentError(details);
-    debugPrint('🚨 [FlutterError] ${details.exceptionAsString()}');
+    if (kDebugMode) {
+      FlutterError.presentError(details);
+    } else {
+      debugPrint('[FlutterError] ${details.exception.runtimeType}');
+    }
   };
 
   PlatformDispatcher.instance.onError = (error, stack) {
-    debugPrint(
-        '🚨 [PlatformDispatcher] Kutilmagan asinxron xato: $error\n$stack');
+    if (kDebugMode) {
+      debugPrint(
+        '🚨 [PlatformDispatcher] Kutilmagan asinxron xato: $error\n$stack',
+      );
+    } else {
+      debugPrint('[PlatformDispatcher] ${error.runtimeType}');
+    }
     return true; // Mark as handled to prevent uncaught app termination
   };
 
@@ -32,8 +40,13 @@ void main() async {
   try {
     await AuthService.init();
   } catch (e, stack) {
-    debugPrint(
-        '⚠️ [AuthService.init] Google Sign-In initsializatsiya ogohlantirishi: $e\n$stack');
+    if (kDebugMode) {
+      debugPrint(
+        '⚠️ [AuthService.init] Google Sign-In ogohlantirishi: $e\n$stack',
+      );
+    } else {
+      debugPrint('[AuthService.init] ${e.runtimeType}');
+    }
   }
 
   // Warm up backend in background (especially useful for Render free-tier instance cold start)

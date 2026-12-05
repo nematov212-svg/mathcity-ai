@@ -255,7 +255,9 @@ describe('2-sinf Matematika 2-qism, Progress, XP & Test Save/Resume Suite', () =
       .post('/api/lessons/lesson-g2-p2-01/test/submit')
       .set('Authorization', `Bearer ${tokenA}`)
       .send({ attemptId: start2.body.data.attemptId, answers: ans12 });
+    expect(sub2.body.data.correctCount).toBe(12);
     expect(sub2.body.data.percent).toBe(60);
+    expect(sub2.body.data.isPassed).toBe(true);
     expect(sub2.body.data.bestPercent).toBe(80);
     expect(sub2.body.data.xpAwarded).toBe(0);
     expect(sub2.body.data.coinsAwarded).toBe(0);

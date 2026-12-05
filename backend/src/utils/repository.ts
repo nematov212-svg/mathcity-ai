@@ -4,6 +4,7 @@ import { config } from '../config/env.js';
 import { platformConfigStore } from '../modules/admin/platformConfigStore.js';
 import { supportSocketManager } from '../modules/support/support.socket.js';
 import { aiQuotaStore } from '../modules/ai_teacher/aiQuotaStore.js';
+import { gradeTestAnswers } from '../modules/lessons/gradeTestAnswers.js';
 
 import {
   initialLessons,
@@ -2771,35 +2772,13 @@ class DataRepository {
       ? lesson.test
       : (lesson.questions || []);
 
-    const totalCount = questions.length || 20;
-    let correctCount = 0;
-
-    const reviews = questions.map((q, idx) => {
-      let selectedOption: number = -1;
-      if (Array.isArray(answers)) {
-        selectedOption = answers[idx] ?? -1;
-      } else if (typeof answers === 'object' && answers !== null) {
-        selectedOption = answers[q.id] ?? answers[String(idx)] ?? answers[String(idx + 1)] ?? -1;
-      }
-
-      const correctOption = q.correctIndex ?? 0;
-      const isCorrect = selectedOption === correctOption;
-      if (isCorrect) correctCount++;
-
-      return {
-        id: q.id || `q-${lesson.id}-${idx + 1}`,
-        order: q.order || idx + 1,
-        text: q.text || (q as any).prompt,
-        options: q.options,
-        selectedOption,
-        correctOption,
-        isCorrect,
-        explanation: q.explanation || '',
-      };
-    });
-
-    const percent = Math.round((correctCount / totalCount) * 100);
-    const isPassed = percent >= 60;
+    const {
+      correctCount,
+      totalCount,
+      percent,
+      isPassed,
+      reviews,
+    } = gradeTestAnswers(lesson.id, questions, answers);
 
     // Progress update
     const key = `${userId}:${lesson.id}`;

@@ -65,26 +65,12 @@ class ApiClient {
           final statusCode = error.response?.statusCode;
           final reqOptions = error.requestOptions;
 
-          // Safe diagnostic logging for Auth endpoints (only log unexpected server 5xx errors)
-          if (reqOptions.path.contains('/auth/') &&
+          if (kDebugMode &&
+              reqOptions.path.contains('/auth/') &&
               (statusCode == null || statusCode >= 500)) {
-            final responseBody = error.response?.data;
-            final reqData = reqOptions.data;
-            Map<String, dynamic>? sanitizedFields;
-            if (reqData is Map) {
-              sanitizedFields = {};
-              reqData.forEach((key, val) {
-                if (val is String) {
-                  sanitizedFields![key.toString()] =
-                      '<string len=${val.length}>';
-                } else {
-                  sanitizedFields![key.toString()] =
-                      val?.runtimeType.toString() ?? 'null';
-                }
-              });
-            }
             debugPrint(
-                '⚠️ [API Client] ${reqOptions.path} server xatoligi (HTTP $statusCode): $responseBody | Yuborilgan maydonlar: $sanitizedFields');
+              '[API Client] Auth so‘rovi xatosi: ${reqOptions.path} (HTTP $statusCode)',
+            );
           }
 
           // If 401 Unauthorized occurs on token refresh, clear stored session
@@ -123,8 +109,11 @@ class ApiClient {
           final isPaymentEndpoint = reqOptions.path.contains('payment') ||
               reqOptions.path.contains('click') ||
               reqOptions.path.contains('payme');
+          final isLessonTestRequest = reqOptions.path.contains('/test/save') ||
+              reqOptions.path.contains('/test/submit');
 
-          final isColdStartError = !is4xxClientError &&
+          final isColdStartError = !isLessonTestRequest &&
+              !is4xxClientError &&
               !hasStructuredJsonBody &&
               !isPaymentEndpoint &&
               (is5xxServerError || isTimeout);
@@ -137,8 +126,11 @@ class ApiClient {
             isServerWakingUp.value = true;
             serverStatusMessage.value =
                 'Server uyg‘onmoqda, iltimos kuting... ($nextRetry/3)';
-            debugPrint(
-                '⏳ [API Client] Server uyg‘onmoqda... Qayta urinish: $nextRetry/3');
+            if (kDebugMode) {
+              debugPrint(
+                '⏳ [API Client] Server uyg‘onmoqda... Qayta urinish: $nextRetry/3',
+              );
+            }
 
             // Exponential backoff: 2s, 4s, 8s
             final delaySeconds = 2 * (1 << (retryCount));
@@ -218,9 +210,11 @@ class ApiClient {
     } catch (e) {
       _authToken = null;
       await StorageService.clearAuthToken();
-      if (e is! DioException || e.response?.statusCode != 401) {
+      if (kDebugMode && (e is! DioException || e.response?.statusCode != 401)) {
+        final statusCode = e is DioException ? e.response?.statusCode : null;
         debugPrint(
-            'ℹ️ [API Client] Avtomatik token yangilash muvaffaqiyatsiz bo‘ldi: $e');
+          '[API Client] Token yangilanmadi (HTTP $statusCode).',
+        );
       }
     }
 

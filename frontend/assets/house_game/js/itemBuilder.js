@@ -20,7 +20,6 @@ class ItemBuilder {
         opacity: options.opacity !== undefined ? options.opacity : 1.0,
         emissive: options.emissive || 0x000000,
         emissiveIntensity: options.emissiveIntensity || 1.0,
-        flatShading: true,
       });
       this.materialsCache.set(key, mat);
     }

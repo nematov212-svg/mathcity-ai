@@ -15,8 +15,11 @@ import '../../core/widgets/xp_coin.dart';
 import '../../core/network/api_client.dart';
 import '../../core/widgets/promo_dialog_controller.dart';
 import '../../shared/models/lesson_model.dart';
+import '../../shared/models/module_model.dart';
 import '../../shared/providers/student_provider.dart';
+import 'course_lesson_sequence.dart';
 import 'widgets/math_markdown_view.dart';
+import 'widgets/test_result_widgets.dart';
 import 'widgets/web_back_guard.dart';
 
 class LessonReaderScreen extends ConsumerStatefulWidget {
@@ -38,6 +41,7 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
 
   // Quiz & Test state
   List<Map<String, dynamic>> _quizQuestions = [];
+  List<Map<String, dynamic>> _lessonTestAnswerKey = [];
   final Map<int, String> _selectedAnswers = {};
   final Map<int, int> _selectedAnswerIndices = {};
   final Map<int, int> _practiceSelected = {};
@@ -48,15 +52,20 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
   int _correctCount = 0;
   bool _quizSubmitted = false;
   bool _isSavingProgress = false;
+  bool _testSaveEndpointMissing = false;
   bool _isLockDialogOpen = false;
+  bool _isResolvingNextLesson = false;
+  bool _courseFinished = false;
+  CourseLessonTarget? _nextCourseTarget;
+  String? _nextLessonResolutionError;
+  List<GlobalKey> _questionReviewKeys = [];
   Timer? _saveTestDebounce;
   final WebBackGuard _webBackGuard = WebBackGuard();
 
   bool get _isInActiveMiniTest =>
       _lesson != null && _currentStep == 4 && !_quizSubmitted;
 
-  String get _currentUserId =>
-      ref.read(studentProvider).student?.id ?? 'guest';
+  String get _currentUserId => ref.read(studentProvider).student?.id ?? 'guest';
 
   String _sanitizeText(String raw) {
     return raw
@@ -85,7 +94,8 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
         context: context,
         barrierDismissible: false,
         builder: (dialogCtx) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: const Row(
             children: [
               Icon(Icons.lock_clock_rounded, color: Color(0xFF6C3CE0)),
@@ -100,7 +110,8 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
           ),
           content: const Text(
             'Test tugamaguncha chiqib bo‘lmaydi. Davom eting!',
-            style: TextStyle(fontSize: 14, height: 1.4, fontWeight: FontWeight.w600),
+            style: TextStyle(
+                fontSize: 14, height: 1.4, fontWeight: FontWeight.w600),
           ),
           actions: [
             SizedBox(
@@ -188,7 +199,15 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
           ref.read(studentProvider.notifier).updateCoins(coinsAwarded);
         }
       }
-    } catch (_) {}
+    } catch (error) {
+      if (kDebugMode) {
+        final statusCode =
+            error is DioException ? error.response?.statusCode : null;
+        debugPrint(
+          '[LessonReader] Dars qadamini saqlash xatosi (HTTP $statusCode).',
+        );
+      }
+    }
   }
 
   void _applySavedAnswersMap(Map<dynamic, dynamic> rawMap) {
@@ -197,7 +216,8 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
       final q = _quizQuestions[i];
       final qId = q['id']?.toString() ?? '$i';
       final rawVal = rawMap[qId] ?? rawMap['$i'] ?? rawMap['${i + 1}'];
-      final optIdx = rawVal is int ? rawVal : int.tryParse(rawVal?.toString() ?? '');
+      final optIdx =
+          rawVal is int ? rawVal : int.tryParse(rawVal?.toString() ?? '');
       if (optIdx != null && optIdx >= 0) {
         final opts = List<String>.from(q['options'] ?? []);
         if (optIdx < opts.length) {
@@ -222,7 +242,7 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
 
   void _persistActiveTestProgress() {
     final lesson = _lesson;
-    if (lesson == null || _quizSubmitted) return;
+    if (lesson == null || _quizSubmitted || _testSaveEndpointMissing) return;
     final answersMap = _buildAnswersByQId();
     final attemptId = _testAttemptId;
     StorageService.saveActiveLessonTest(
@@ -236,20 +256,94 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
     _saveTestDebounce?.cancel();
     _saveTestDebounce = Timer(const Duration(milliseconds: 350), () async {
       if (!mounted || _quizSubmitted || _lesson == null) return;
+      await _saveTestAttemptProgress(answersMap, _testAttemptId);
+    });
+  }
+
+  bool _isRetryableTestRequestError(Object error) {
+    if (error is! DioException) return false;
+    final statusCode = error.response?.statusCode;
+    return statusCode == null ||
+        statusCode == 408 ||
+        statusCode == 429 ||
+        statusCode >= 500;
+  }
+
+  Future<void> _saveTestAttemptProgress(
+    Map<String, int> answers,
+    String? attemptId, {
+    bool manualRetry = false,
+  }) async {
+    final lesson = _lesson;
+    if (lesson == null || !mounted) return;
+    if (manualRetry) _testSaveEndpointMissing = false;
+    if (_testSaveEndpointMissing) return;
+
+    for (var attempt = 0; attempt < 3; attempt++) {
       try {
-        final res = await ApiClient().dio.post(
-          '/lessons/${_lesson!.id}/test/save',
-          data: {
-            'attemptId': _testAttemptId,
-            'answers': answersMap,
-          },
-        );
-        final returnedAttemptId = res.data?['data']?['attemptId']?.toString();
+        final response = await ApiClient().dio.post(
+              '/lessons/${lesson.id}/test/save',
+              data: {'attemptId': attemptId, 'answers': answers},
+              options: Options(
+                connectTimeout: const Duration(seconds: 12),
+                receiveTimeout: const Duration(seconds: 12),
+                sendTimeout: const Duration(seconds: 12),
+              ),
+            );
+        if (response.data?['success'] != true) {
+          throw StateError('Test javoblarini saqlash amalga oshmadi.');
+        }
+        final returnedAttemptId =
+            response.data?['data']?['attemptId']?.toString();
         if (returnedAttemptId != null && returnedAttemptId.isNotEmpty) {
           _testAttemptId = returnedAttemptId;
         }
-      } catch (_) {}
-    });
+        _testSaveEndpointMissing = false;
+        return;
+      } catch (error) {
+        if (kDebugMode) {
+          final statusCode =
+              error is DioException ? error.response?.statusCode : null;
+          debugPrint(
+            '[LessonReader] Test javoblarini saqlash xatosi (HTTP $statusCode).',
+          );
+        }
+        final statusCode =
+            error is DioException ? error.response?.statusCode : null;
+        if (statusCode == 404) _testSaveEndpointMissing = true;
+        if (attempt == 2 || !_isRetryableTestRequestError(error)) {
+          _showTestSaveFailure(
+            onRetry: () => unawaited(
+              _saveTestAttemptProgress(
+                answers,
+                attemptId,
+                manualRetry: true,
+              ),
+            ),
+          );
+          return;
+        }
+        await Future.delayed(Duration(milliseconds: 500 * (1 << attempt)));
+      }
+    }
+  }
+
+  void _showTestSaveFailure({required VoidCallback onRetry}) {
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: const Text('Natija saqlanmadi, qayta urinib ko‘ring'),
+          duration: const Duration(seconds: 12),
+          action: SnackBarAction(
+            label: 'Qayta yuborish',
+            onPressed: onRetry,
+          ),
+        ),
+      );
   }
 
   Future<void> _startTestAttempt({bool forceNew = false}) async {
@@ -273,7 +367,8 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
         final qList = (data['questions'] as List<dynamic>? ?? [])
             .map((q) => {
                   'id': q['id']?.toString() ?? '',
-                  'prompt': _sanitizeText((q['text'] ?? q['prompt'] ?? '').toString()),
+                  'prompt': _sanitizeText(
+                      (q['text'] ?? q['prompt'] ?? '').toString()),
                   'options': List<String>.from(q['options'] ?? [])
                       .map(_sanitizeText)
                       .toList(),
@@ -309,7 +404,13 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
           return;
         }
       }
-    } catch (_) {}
+    } catch (error) {
+      if (kDebugMode) {
+        debugPrint(
+          '[LessonReader] Test urinishini boshlash xatosi (${error.runtimeType}).',
+        );
+      }
+    }
 
     if (mounted) {
       _testAttemptId ??= (localSaved?['attemptId']?.toString()) ??
@@ -336,7 +437,8 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
     final totalQ = _quizQuestions.length;
     int firstUnanswered = -1;
     for (int i = 0; i < totalQ; i++) {
-      if (!_selectedAnswerIndices.containsKey(i) || _selectedAnswerIndices[i] == -1) {
+      if (!_selectedAnswerIndices.containsKey(i) ||
+          _selectedAnswerIndices[i] == -1) {
         firstUnanswered = i;
         break;
       }
@@ -368,16 +470,8 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
         answersMap[qId] = _selectedAnswerIndices[i] ?? 0;
       }
 
-      final res = await ApiClient().dio.post(
-        '/lessons/${_lesson!.id}/test/submit',
-        data: {
-          'attemptId': _testAttemptId ?? 'att_offline',
-          'answers': answersMap,
-        },
-      );
-
-      if (res.data != null && res.data['success'] == true) {
-        final resultData = res.data['data'] as Map<String, dynamic>;
+      final resultData = await _submitTestToBackend(answersMap);
+      if (resultData != null) {
         final xpAwarded = resultData['xpAwarded'] as int? ?? 0;
         final coinsAwarded = resultData['coinsAwarded'] as int? ?? 0;
         final correctCount = resultData['correctCount'] as int? ?? 0;
@@ -394,6 +488,8 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
           userId: _currentUserId,
           lessonId: _lesson!.id,
         );
+        _testSaveEndpointMissing = false;
+        ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
 
         if (mounted) {
           setState(() {
@@ -403,34 +499,54 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
             _isSavingProgress = false;
           });
           _syncBackGuard();
+          final passed = resultData['isPassed'] as bool? ??
+              ((resultData['percent'] as num?)?.toInt() ?? 0) >= 60;
+          if (passed) {
+            unawaited(_resolveNextCourseLesson(_lesson!));
+          }
         }
         return;
       }
-    } catch (_) {}
+    } catch (error) {
+      if (kDebugMode) {
+        debugPrint(
+          '[LessonReader] Test natijasini qayta ishlash xatosi (${error.runtimeType}).',
+        );
+      }
+    }
 
-    // Offline / Test fallback
+    // Keep an offline result visible, but do not grant rewards or mark progress.
     _saveTestDebounce?.cancel();
-    await StorageService.clearActiveLessonTest(
-      userId: _currentUserId,
-      lessonId: _lesson!.id,
-    );
     if (mounted) {
       int correct = 0;
       final reviews = <Map<String, dynamic>>[];
+      final localQuestionsById = {
+        for (final question in _lessonTestAnswerKey)
+          question['id']?.toString() ?? '': question,
+      };
       for (int i = 0; i < _quizQuestions.length; i++) {
         final q = _quizQuestions[i];
         final selected = _selectedAnswerIndices[i] ?? 0;
         final opts = List<String>.from(q['options'] ?? []);
-        final correctAns = q['correctAnswer'] ?? (opts.isNotEmpty ? opts[0] : '');
-        final isCorr = opts.isNotEmpty && opts[selected] == correctAns;
+        final questionId = q['id']?.toString() ?? '';
+        final answerKey = localQuestionsById[questionId] ??
+            (i < _lessonTestAnswerKey.length
+                ? _lessonTestAnswerKey[i]
+                : const <String, dynamic>{});
+        final correctAnswer = answerKey['correctAnswer']?.toString() ?? '';
+        final correctOption = opts.indexOf(correctAnswer);
+        final isCorr = selected >= 0 &&
+            selected < opts.length &&
+            correctOption >= 0 &&
+            selected == correctOption;
         if (isCorr) correct++;
         reviews.add({
           'text': q['prompt'],
           'options': opts,
           'selectedOption': selected,
-          'correctOption': opts.indexOf(correctAns),
+          'correctOption': correctOption,
           'isCorrect': isCorr,
-          'explanation': q['explanation'] ?? '',
+          'explanation': answerKey['explanation'] ?? '',
         });
       }
       final pct = totalQ > 0 ? ((correct / totalQ) * 100).round() : 100;
@@ -444,17 +560,136 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
           'correctCount': correct,
           'incorrectCount': totalQ - correct,
           'totalCount': totalQ,
-          'xpAwarded': ((_lesson!.rewardXP * pct) / 100).round(),
-          'coinsAwarded': pct >= 60 ? _lesson!.rewardCoins : 0,
+          'xpAwarded': 0,
+          'coinsAwarded': 0,
           'questions': reviews,
+          'saveFailed': true,
         };
       });
       _syncBackGuard();
-      _recordStep(5);
+      _showTestSaveFailure(
+        onRetry: () => unawaited(_submitTestAttempt()),
+      );
+    }
+  }
+
+  Future<Map<String, dynamic>?> _submitTestToBackend(
+    Map<String, int> answers,
+  ) async {
+    final lesson = _lesson;
+    if (lesson == null) return null;
+
+    for (var attempt = 0; attempt < 3; attempt++) {
+      try {
+        final response = await ApiClient().dio.post(
+              '/lessons/${lesson.id}/test/submit',
+              data: {
+                'attemptId': _testAttemptId ?? 'att_offline',
+                'answers': answers,
+              },
+              options: Options(
+                connectTimeout: const Duration(seconds: 12),
+                receiveTimeout: const Duration(seconds: 12),
+                sendTimeout: const Duration(seconds: 12),
+              ),
+            );
+        if (response.data?['success'] == true &&
+            response.data?['data'] is Map<String, dynamic>) {
+          return response.data['data'] as Map<String, dynamic>;
+        }
+        return null;
+      } catch (error) {
+        if (kDebugMode) {
+          final statusCode =
+              error is DioException ? error.response?.statusCode : null;
+          debugPrint(
+            '[LessonReader] Test natijasini yuborish xatosi (HTTP $statusCode).',
+          );
+        }
+        if (attempt == 2 || !_isRetryableTestRequestError(error)) return null;
+        await Future.delayed(Duration(milliseconds: 500 * (1 << attempt)));
+      }
+    }
+    return null;
+  }
+
+  Future<void> _resolveNextCourseLesson(LessonModel currentLesson) async {
+    if (!mounted) return;
+    setState(() {
+      _isResolvingNextLesson = true;
+      _courseFinished = false;
+      _nextCourseTarget = null;
+      _nextLessonResolutionError = null;
+    });
+
+    try {
+      final response = await ApiClient().dio.get(
+        '/modules',
+        queryParameters: {'grade': currentLesson.grade},
+      );
+      final rawModules = response.data?['data'];
+      if (response.data?['success'] != true || rawModules is! List) {
+        throw StateError('Kurs mavzularini yuklab bo‘lmadi.');
+      }
+
+      final modules = rawModules
+          .whereType<Map>()
+          .map((item) => ModuleModel.fromJson(Map<String, dynamic>.from(item)))
+          .toList();
+      final target = await findNextCourseLesson(
+        modules: modules,
+        currentLesson: currentLesson,
+        loadModuleLessons: (moduleId) async {
+          final lessonsResponse = await ApiClient().dio.get(
+                '/modules/${Uri.encodeComponent(moduleId)}/lessons',
+              );
+          final rawLessons = lessonsResponse.data?['data'];
+          if (lessonsResponse.data?['success'] != true || rawLessons is! List) {
+            throw StateError('Mavzu darslarini yuklab bo‘lmadi.');
+          }
+          return rawLessons
+              .whereType<Map>()
+              .map((item) =>
+                  LessonModel.fromJson(Map<String, dynamic>.from(item)))
+              .toList();
+        },
+      );
+
+      if (!mounted) return;
+      setState(() {
+        _nextCourseTarget = target;
+        _courseFinished = target == null;
+        _isResolvingNextLesson = false;
+      });
+    } catch (error) {
+      if (kDebugMode) {
+        debugPrint('[LessonReader] Keyingi darsni aniqlashda xatolik: $error');
+      }
+      if (!mounted) return;
+      setState(() {
+        _isResolvingNextLesson = false;
+        _nextLessonResolutionError =
+            'Keyingi darsni aniqlab bo‘lmadi. Internetni tekshirib qayta urinib ko‘ring.';
+      });
+    }
+  }
+
+  void _navigateToNextCourseLesson() {
+    if (_courseFinished) {
+      context.pushReplacement('/kids/lesson-complete');
+      return;
+    }
+    final target = _nextCourseTarget;
+    if (target != null) {
+      context.pushReplacement(
+        '/kids/lesson/${Uri.encodeComponent(target.lesson.id)}',
+      );
     }
   }
 
   void _retryTest() {
+    _saveTestDebounce?.cancel();
+    _testAttemptId = null;
     setState(() {
       _selectedAnswerIndices.clear();
       _selectedAnswers.clear();
@@ -462,6 +697,12 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
       _testResult = null;
       _unansweredHighlightIndex = null;
       _showErrorsOnly = false;
+      _nextCourseTarget = null;
+      _isResolvingNextLesson = false;
+      _courseFinished = false;
+      _testSaveEndpointMissing = false;
+      _nextLessonResolutionError = null;
+      _questionReviewKeys = [];
     });
     _syncBackGuard();
     _startTestAttempt(forceNew: true);
@@ -503,12 +744,14 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
             questions.add({
               'id': q.id,
               'prompt': q.prompt,
-              'options': q.options.isNotEmpty ? q.options : ['A', 'B', 'C', 'D'],
+              'options':
+                  q.options.isNotEmpty ? q.options : ['A', 'B', 'C', 'D'],
               'correctAnswer': q.correctAnswer,
               'explanation': q.explanation,
             });
           }
-        } else if (data['sections'] != null && (data['sections'] as List).isNotEmpty) {
+        } else if (data['sections'] != null &&
+            (data['sections'] as List).isNotEmpty) {
           for (final sec in data['sections']) {
             if (sec['questions'] != null &&
                 (sec['questions'] as List).isNotEmpty) {
@@ -529,6 +772,9 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
         if (questions.isEmpty) {
           questions.addAll(_generateFallbackQuiz(lesson));
         }
+        _lessonTestAnswerKey = questions
+            .map((question) => Map<String, dynamic>.from(question))
+            .toList();
 
         final localActive = await StorageService.getActiveLessonTest(
           userId: _currentUserId,
@@ -574,14 +820,18 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
   }
 
   void _loadFallbackLesson() {
-    final isG1 = widget.lessonId.contains('g1') || widget.lessonId.contains('k1');
+    final isG1 =
+        widget.lessonId.contains('g1') || widget.lessonId.contains('k1');
     final lesson = LessonModel(
       id: widget.lessonId,
       courseId: isG1 ? 'course-g1' : 'course-g4-math',
       grade: isG1 ? 1 : 4,
       mode: 'KIDS',
-      chapterTitle: isG1 ? 'Narsalar va ularning xossalari' : 'Kasrlar va Bo‘laklar',
-      title: isG1 ? 'Narsalarning xossalari' : 'Oddiy kasrlar: Butunning bo‘laklari',
+      chapterTitle:
+          isG1 ? 'Narsalar va ularning xossalari' : 'Kasrlar va Bo‘laklar',
+      title: isG1
+          ? 'Narsalarning xossalari'
+          : 'Oddiy kasrlar: Butunning bo‘laklari',
       topicKey: isG1 ? 'objects_properties' : 'fractions_intro',
       description: isG1
           ? 'Shakl, rang va o‘lcham bo‘yicha taqqoslash va katak daftarga chizish.'
@@ -615,9 +865,13 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
     );
 
     if (mounted) {
+      final fallbackQuestions = _generateFallbackQuiz(lesson);
       setState(() {
         _lesson = lesson;
-        _quizQuestions = _generateFallbackQuiz(lesson);
+        _quizQuestions = fallbackQuestions;
+        _lessonTestAnswerKey = fallbackQuestions
+            .map((question) => Map<String, dynamic>.from(question))
+            .toList();
         _isLoading = false;
       });
     }
@@ -886,7 +1140,8 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
           backgroundColor: colors.card,
           elevation: 0,
           leading: IconButton(
-            icon: Icon(Icons.arrow_back_ios_new_rounded, size: 20, color: colors.ink),
+            icon: Icon(Icons.arrow_back_ios_new_rounded,
+                size: 20, color: colors.ink),
             tooltip: 'Orqaga',
             onPressed: () {
               if (_isInActiveMiniTest) {
@@ -933,14 +1188,17 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
                         ? _buildExpandedTwoPanel(colors, lesson)
                         : DecoratedBox(
                             decoration: mathCityWideBackdropDecoration(
-                                Theme.of(context).brightness == Brightness.dark),
+                                Theme.of(context).brightness ==
+                                    Brightness.dark),
                             child: Center(
                               child: ConstrainedBox(
-                                constraints: const BoxConstraints(maxWidth: 680),
+                                constraints:
+                                    const BoxConstraints(maxWidth: 680),
                                 child: SingleChildScrollView(
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 24, vertical: 16),
-                                  child: _buildCurrentStepContent(colors, lesson),
+                                  child:
+                                      _buildCurrentStepContent(colors, lesson),
                                 ),
                               ),
                             ),
@@ -948,7 +1206,7 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
               ),
 
               // Bottom Navigation Bar (Orqaga / Keyingi)
-              _buildBottomNav(colors),
+              _buildBottomNav(colors, lesson),
             ],
           ),
         ),
@@ -1187,14 +1445,18 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
                           shape: BoxShape.circle,
                           gradient: isCurrent || isPassed
                               ? const LinearGradient(
-                                  colors: [Color(0xFF6C3CE0), Color(0xFF7C4DFF)],
+                                  colors: [
+                                    Color(0xFF6C3CE0),
+                                    Color(0xFF7C4DFF)
+                                  ],
                                 )
                               : null,
                           color: isCurrent || isPassed ? null : colors.border,
                           boxShadow: isCurrent
                               ? [
                                   BoxShadow(
-                                    color: const Color(0xFF7C4DFF).withOpacity(0.5),
+                                    color: const Color(0xFF7C4DFF)
+                                        .withOpacity(0.5),
                                     blurRadius: 8,
                                     spreadRadius: 1,
                                   ),
@@ -1261,7 +1523,8 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
             'Misollarni qadam-baqadam ko‘rib chiqamiz.',
             'Mashqlarni mustaqil bajarib ko‘ramiz.'
           ];
-    final miniExample = lesson.miniExample ?? '🔴 (doira) va 🟦 (kvadrat) — har xil shakllar!';
+    final miniExample =
+        lesson.miniExample ?? '🔴 (doira) va 🟦 (kvadrat) — har xil shakllar!';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1290,7 +1553,8 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
             children: [
               // Chapter pill
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                 decoration: BoxDecoration(
                   color: Colors.white.withOpacity(0.2),
                   borderRadius: BorderRadius.circular(20),
@@ -1456,7 +1720,9 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen>
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: isDark ? const Color(0xFFFDE68A) : const Color(0xFF78350F),
+                            color: isDark
+                                ? const Color(0xFFFDE68A)
+                                : const Color(0xFF78350F),
                             height: 1.4,
                           ),
                         ),
@@ -1715,13 +1981,14 @@ Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimro
               child: Text(
                 'Ishlangan misollar',
                 style: TextStyle(
-                    fontSize: 18, fontWeight: FontWeight.w900, color: colors.ink),
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                    color: colors.ink),
               ),
             ),
           ],
         ),
         const SizedBox(height: 14),
-
         if (lesson.examples.isNotEmpty) ...[
           ...lesson.examples.asMap().entries.map((entry) {
             final idx = entry.key;
@@ -1754,7 +2021,8 @@ Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimro
           _buildExampleCard(
             number: '2',
             title: 'Amaliy masala',
-            problem: 'Kundalik hayotda "${lesson.title}" mavzusi qanday qo‘llaniladi?',
+            problem:
+                'Kundalik hayotda "${lesson.title}" mavzusi qanday qo‘llaniladi?',
             solution:
                 'Tushunchani real narsalar (taqsimot, o‘lchash, hisob) bilan solishtirib yechim topamiz.',
             colors: colors,
@@ -1857,12 +2125,10 @@ Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimro
             final q = entry.value;
             final selectedIdx = _practiceSelected[idx];
             final hasAnswered = selectedIdx != null;
-            final selectedText =
-                hasAnswered && selectedIdx < q.options.length
-                    ? q.options[selectedIdx]
-                    : null;
-            final isCorrect =
-                hasAnswered && selectedText == q.correctAnswer;
+            final selectedText = hasAnswered && selectedIdx < q.options.length
+                ? q.options[selectedIdx]
+                : null;
+            final isCorrect = hasAnswered && selectedText == q.correctAnswer;
 
             return Container(
               margin: const EdgeInsets.only(bottom: 14),
@@ -2046,7 +2312,7 @@ Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimro
 
   Widget _buildStepMiniTest(AppThemeColors colors, LessonModel lesson) {
     if (_quizSubmitted && _testResult != null) {
-      return _buildTestResultView(colors, lesson, _testResult!);
+      return _buildTestResultView(_testResult!);
     }
 
     final totalCount = _quizQuestions.length;
@@ -2168,9 +2434,7 @@ Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimro
               color: colors.card,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: isHighlighted
-                    ? const Color(0xFFE5484D)
-                    : colors.border,
+                color: isHighlighted ? const Color(0xFFE5484D) : colors.border,
                 width: isHighlighted ? 2.0 : 1.0,
               ),
               boxShadow: [
@@ -2195,10 +2459,14 @@ Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimro
                       decoration: BoxDecoration(
                         color: userSelectedIdx != null
                             ? colors.primary.withOpacity(0.12)
-                            : (isHighlighted ? const Color(0xFFFEE2E2) : colors.bg),
+                            : (isHighlighted
+                                ? const Color(0xFFFEE2E2)
+                                : colors.bg),
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: isHighlighted ? const Color(0xFFE5484D) : colors.border,
+                          color: isHighlighted
+                              ? const Color(0xFFE5484D)
+                              : colors.border,
                         ),
                       ),
                       alignment: Alignment.center,
@@ -2209,7 +2477,9 @@ Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimro
                           fontWeight: FontWeight.w800,
                           color: userSelectedIdx != null
                               ? colors.primary
-                              : (isHighlighted ? const Color(0xFFE5484D) : colors.muted),
+                              : (isHighlighted
+                                  ? const Color(0xFFE5484D)
+                                  : colors.muted),
                         ),
                       ),
                     ),
@@ -2261,7 +2531,8 @@ Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimro
                         _persistActiveTestProgress();
                       },
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 12),
                         decoration: BoxDecoration(
                           color: tileColor,
                           borderRadius: BorderRadius.circular(12),
@@ -2274,12 +2545,16 @@ Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimro
                               height: 24,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: isSelected ? colors.primary : Colors.transparent,
-                                border: Border.all(color: borderColor, width: 1.5),
+                                color: isSelected
+                                    ? colors.primary
+                                    : Colors.transparent,
+                                border:
+                                    Border.all(color: borderColor, width: 1.5),
                               ),
                               alignment: Alignment.center,
                               child: isSelected
-                                  ? const Icon(Icons.check, size: 14, color: Colors.white)
+                                  ? const Icon(Icons.check,
+                                      size: 14, color: Colors.white)
                                   : Text(
                                       optLetter,
                                       style: TextStyle(
@@ -2295,7 +2570,9 @@ Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimro
                                 optText,
                                 style: TextStyle(
                                   fontSize: 14,
-                                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w800
+                                      : FontWeight.w600,
                                   color: textColor,
                                 ),
                               ),
@@ -2314,493 +2591,239 @@ Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimro
     );
   }
 
-  Widget _buildTestResultView(
-    AppThemeColors colors,
-    LessonModel lesson,
-    Map<String, dynamic> result,
-  ) {
+  Widget _buildTestResultView(Map<String, dynamic> result) {
+    final colors = AppThemeColors.of(context);
     final percent = result['percent'] as int? ?? 0;
     final correctCount = result['correctCount'] as int? ?? 0;
     final totalCount = result['totalCount'] as int? ?? 20;
     final isPassed = result['isPassed'] as bool? ?? (percent >= 60);
     final xpAwarded = result['xpAwarded'] as int? ?? 0;
     final coinsAwarded = result['coinsAwarded'] as int? ?? 0;
-    final rawReviews = result['questions'] as List<dynamic>? ?? [];
-
-    Color ringColor;
-    String tierTitle;
-    if (percent >= 90) {
-      ringColor = const Color(0xFF2EB67D);
-      tierTitle = 'Ajoyib! 🏆';
-    } else if (percent >= 70) {
-      ringColor = const Color(0xFF6C3CE0);
-      tierTitle = 'Zo‘r! 👏';
-    } else if (percent >= 60) {
-      ringColor = const Color(0xFF3B82F6);
-      tierTitle = 'Yaxshi, mavzu o‘tildi ✅';
-    } else {
-      ringColor = const Color(0xFFE5484D);
-      tierTitle = 'Yana bir urinib ko‘ring 💪';
+    final rawReviews = (result['questions'] as List<dynamic>? ?? [])
+        .whereType<Map<String, dynamic>>()
+        .toList();
+    if (_questionReviewKeys.length != rawReviews.length) {
+      _questionReviewKeys =
+          List.generate(rawReviews.length, (_) => GlobalKey());
     }
-
-    final filteredReviews = _showErrorsOnly
-        ? rawReviews.where((r) => r['isCorrect'] != true).toList()
-        : rawReviews;
+    final visibleReviewIndexes =
+        List.generate(rawReviews.length, (index) => index)
+            .where((index) =>
+                !_showErrorsOnly || rawReviews[index]['isCorrect'] != true)
+            .toList();
+    final questionStatuses =
+        rawReviews.map((review) => review['isCorrect'] as bool?).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        // 1. Big Circular Percentage Ring
-        Container(
-          width: 140,
-          height: 140,
-          margin: const EdgeInsets.only(top: 8, bottom: 16),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              SizedBox(
-                width: 140,
-                height: 140,
-                child: CircularProgressIndicator(
-                  value: (percent / 100).clamp(0.0, 1.0),
-                  backgroundColor: colors.border.withOpacity(0.5),
-                  valueColor: AlwaysStoppedAnimation<Color>(ringColor),
-                  strokeWidth: 10,
-                ),
-              ),
-              Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    '$percent%',
-                    style: TextStyle(
-                      fontSize: 32,
-                      fontWeight: FontWeight.w900,
-                      color: ringColor,
-                      letterSpacing: -1,
-                    ),
-                  ),
-                  Text(
-                    '$correctCount / $totalCount',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: colors.muted,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-
-        // 2. Tier Title & Encouragement
-        Text(
-          tierTitle,
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w900,
-            color: colors.ink,
-          ),
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 6),
-        Text(
-          isPassed
-              ? 'Tabriklaymiz! Siz 60% dan yuqori natija bilan keyingi mavzuni ochdingiz!'
-              : 'O‘tish bali 60% (12 ta to‘g‘ri javob). Qaytadan urinib ko‘ring va yuqoriroq bal to‘plang!',
-          style: TextStyle(
-            fontSize: 13,
-            color: colors.muted,
-            height: 1.35,
-          ),
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 16),
-
-        // 2.5 Correct / Incorrect Count Chips
-        Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 10,
-          runSpacing: 8,
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: const Color(0xFFECFDF5),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFF2EB67D).withOpacity(0.35)),
-              ),
-              child: Text(
-                '✓ To‘g‘ri: $correctCount',
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF15803D),
-                ),
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFEF2F2),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE5484D).withOpacity(0.35)),
-              ),
-              child: Text(
-                '✕ Noto‘g‘ri: ${totalCount - correctCount}',
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFFB91C1C),
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-
-        // 3. Animated Rewards Banner
-        if (xpAwarded > 0 || coinsAwarded > 0)
-          TweenAnimationBuilder<double>(
-            tween: Tween<double>(begin: 0.0, end: 1.0),
-            duration: const Duration(milliseconds: 650),
-            curve: Curves.easeOut,
-            builder: (context, animVal, _) {
-              final animXp = (xpAwarded * animVal).round();
-              final animCoins = (coinsAwarded * animVal).round();
-              return Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                margin: const EdgeInsets.only(bottom: 16),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      const Color(0xFF6C3CE0).withOpacity(0.12),
-                      const Color(0xFFFFC83D).withOpacity(0.15),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: colors.primary.withOpacity(0.2)),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (xpAwarded > 0) ...[
-                      const Icon(Icons.bolt_rounded, color: Color(0xFF6C3CE0), size: 20),
-                      const SizedBox(width: 4),
-                      Text(
-                        '+$animXp XP',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w900,
-                          color: Color(0xFF6C3CE0),
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                    ],
-                    if (coinsAwarded > 0) ...[
-                      const Text('🪙', style: TextStyle(fontSize: 16)),
-                      const SizedBox(width: 5),
-                      Text(
-                        '+$animCoins tanga',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w900,
-                          color: Color(0xFFB45309),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              );
-            },
-          ),
-
-        // 4. Confetti notice for high performers
-        if (percent >= 80)
+        if (result['saveFailed'] == true) ...[
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            margin: const EdgeInsets.only(bottom: 16),
+            padding: const EdgeInsets.all(AppThemeMetrics.resultCardInset),
             decoration: BoxDecoration(
-              color: const Color(0xFFECFDF5),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFF10B981).withOpacity(0.3)),
-            ),
-            child: const Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text('🎉', style: TextStyle(fontSize: 18)),
-                SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    'Ajoyib yutuq! Maxsus mahorat ko‘rsatildi!',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF047857),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-        // 5. Action Buttons (Apple Style)
-        Row(
-          children: [
-            Expanded(
-              child: ElevatedButton.icon(
-                onPressed: _retryTest,
-                icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: const Text('Qayta urinish'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: isPassed ? colors.bg : const Color(0xFF6C3CE0),
-                  foregroundColor: isPassed ? colors.ink : Colors.white,
-                  elevation: 0,
-                  side: isPassed ? BorderSide(color: colors.border) : BorderSide.none,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                ),
+              color: AppColors.resultDanger.withOpacity(0.08),
+              borderRadius:
+                  BorderRadius.circular(AppThemeMetrics.resultControlRadius),
+              border: Border.all(
+                color: AppColors.resultDanger.withOpacity(0.25),
               ),
             ),
-            if (isPassed) ...[
-              const SizedBox(width: 10),
-              Expanded(
-                child: ElevatedButton.icon(
-                  onPressed: () {
-                    final apiNextId =
-                        result['nextLessonId']?.toString() ?? lesson.nextLessonId;
-                    if (apiNextId != null && apiNextId.isNotEmpty) {
-                      context.pushReplacement('/kids/lesson/$apiNextId');
-                      return;
-                    }
-                    final nextOrder = lesson.orderIndex + 1;
-                    if (lesson.id.startsWith('lesson-g2-p2-') && nextOrder <= 35) {
-                      final pad = nextOrder.toString().padLeft(2, '0');
-                      context.pushReplacement('/kids/lesson/lesson-g2-p2-$pad');
-                    } else if (lesson.id.startsWith('lesson-g2-') && nextOrder <= 44) {
-                      final pad = nextOrder.toString().padLeft(2, '0');
-                      context.pushReplacement('/kids/lesson/lesson-g2-$pad');
-                    } else {
-                      final nextBookNum = lesson.bookNumber + 1;
-                      if (lesson.grade == 1 && nextBookNum <= 74) {
-                        final pad = nextBookNum < 10 ? '0$nextBookNum' : '$nextBookNum';
-                        context.pushReplacement('/kids/lesson/lesson-g1-$pad');
-                      } else {
-                        context.pop();
-                      }
-                    }
-                  },
-                  icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                  label: const Text('Keyingi mavzu'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2EB67D),
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                  ),
-                ),
+            child: Text(
+              'Natija saqlanmadi, qayta urinib ko‘ring.',
+              textAlign: TextAlign.center,
+              style: AppTextStyles.resultBody.copyWith(
+                color: AppColors.resultDanger,
               ),
-            ],
-          ],
-        ),
-        const SizedBox(height: 8),
-
-        OutlinedButton.icon(
-          onPressed: () => context.pop(),
-          icon: const Icon(Icons.list_alt_rounded, size: 18),
-          label: const Text('Mavzularga qaytish'),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: colors.muted,
-            side: BorderSide(color: colors.border),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            ),
+          ),
+          const SizedBox(height: AppThemeMetrics.resultCardInset),
+        ],
+        ResultStaggeredItem(
+          index: 0,
+          child: ResultHeader(
+            percent: percent,
+            correctCount: correctCount,
+            totalCount: totalCount,
+            isPassed: isPassed,
           ),
         ),
-        const SizedBox(height: 24),
-
-        // 6. "Xatolarni ko‘rish" (Answers Review)
+        const SizedBox(height: AppThemeMetrics.resultSectionGap),
+        ResultStaggeredItem(
+          index: 1,
+          child: ResultStatsRow(
+            correctCount: correctCount,
+            incorrectCount: (totalCount - correctCount).clamp(0, totalCount),
+          ),
+        ),
+        const SizedBox(height: AppThemeMetrics.resultSectionGap),
+        ResultStaggeredItem(
+          index: 2,
+          child: XpCard(
+            xpAwarded: xpAwarded,
+            coinsAwarded: coinsAwarded,
+            isPassed: isPassed,
+          ),
+        ),
+        const SizedBox(height: 18),
+        if (rawReviews.isNotEmpty)
+          ResultStaggeredItem(
+            index: 3,
+            child: QuestionProgressChips(
+              statuses: questionStatuses,
+              onSelected: (index) {
+                if (_showErrorsOnly && questionStatuses[index] == true) {
+                  setState(() => _showErrorsOnly = false);
+                }
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  final reviewContext = index < _questionReviewKeys.length
+                      ? _questionReviewKeys[index].currentContext
+                      : null;
+                  if (reviewContext != null) {
+                    Scrollable.ensureVisible(
+                      reviewContext,
+                      duration: const Duration(milliseconds: 350),
+                      curve: Curves.easeInOut,
+                      alignment: 0.08,
+                    );
+                  }
+                });
+              },
+            ),
+          ),
+        const SizedBox(height: AppThemeMetrics.resultWideGap),
+        const SizedBox(height: AppThemeMetrics.resultLargeGap),
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Expanded(
               child: Text(
-                'Savollar tahlili (${filteredReviews.length})',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w900,
-                  color: colors.ink,
-                ),
-                overflow: TextOverflow.ellipsis,
+                'Savollar tahlili (${visibleReviewIndexes.length}/${rawReviews.length})',
+                style: AppTextStyles.resultSectionTitle
+                    .copyWith(color: colors.ink),
               ),
             ),
-            TextButton.icon(
-              onPressed: () {
-                setState(() {
-                  _showErrorsOnly = !_showErrorsOnly;
-                });
-              },
-              icon: Icon(
-                _showErrorsOnly ? Icons.visibility_rounded : Icons.filter_alt_outlined,
-                size: 16,
-                color: colors.primary,
-              ),
-              label: Text(
-                _showErrorsOnly ? 'Barchasini ko‘rish' : 'Faqat xatolar',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  color: colors.primary,
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              decoration: BoxDecoration(
+                color: _showErrorsOnly ? colors.primary : colors.field,
+                borderRadius:
+                    BorderRadius.circular(AppThemeMetrics.resultChipRadius),
+                border: Border.all(
+                  color: _showErrorsOnly ? colors.primary : colors.border,
                 ),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-
-        ...filteredReviews.asMap().entries.map((revEntry) {
-          final rev = revEntry.value as Map<String, dynamic>;
-          final qNum = revEntry.key + 1;
-          final prompt = rev['text']?.toString() ?? '';
-          final options = List<String>.from(rev['options'] ?? []);
-          final selectedIdx = rev['selectedOption'] as int? ?? -1;
-          final correctIdx = rev['correctOption'] as int? ?? 0;
-          final isCorr = rev['isCorrect'] as bool? ?? false;
-          final explanation = rev['explanation']?.toString() ?? '';
-
-          return Container(
-            margin: const EdgeInsets.only(bottom: 14),
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: colors.card,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: isCorr ? const Color(0xFF10B981).withOpacity(0.4) : const Color(0xFFE5484D).withOpacity(0.4),
-                width: 1.2,
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      isCorr ? Icons.check_circle_rounded : Icons.cancel_rounded,
-                      color: isCorr ? const Color(0xFF10B981) : const Color(0xFFE5484D),
-                      size: 20,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        '$qNum. $prompt',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                          color: colors.ink,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-
-                // Options review
-                ...options.asMap().entries.map((optEntry) {
-                  final idx = optEntry.key;
-                  final text = optEntry.value;
-                  final wasSelected = selectedIdx == idx;
-                  final isAnswer = correctIdx == idx;
-
-                  Color optBg = colors.bg;
-                  Color optBorder = colors.border;
-                  Color optColor = colors.ink;
-                  IconData? optIcon;
-
-                  if (isAnswer) {
-                    optBg = const Color(0xFFECFDF5);
-                    optBorder = const Color(0xFF10B981);
-                    optColor = const Color(0xFF047857);
-                    optIcon = Icons.check_circle_rounded;
-                  } else if (wasSelected && !isAnswer) {
-                    optBg = const Color(0xFFFEF2F2);
-                    optBorder = const Color(0xFFE5484D);
-                    optColor = const Color(0xFFB91C1C);
-                    optIcon = Icons.cancel_rounded;
-                  }
-
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 6),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: optBg,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: optBorder),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius:
+                      BorderRadius.circular(AppThemeMetrics.resultChipRadius),
+                  onTap: () => setState(
+                    () => _showErrorsOnly = !_showErrorsOnly,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppThemeMetrics.resultFieldInset,
+                      vertical: AppThemeMetrics.resultInlineGap,
                     ),
                     child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (optIcon != null) ...[
-                          Icon(optIcon, size: 16, color: optBorder),
-                          const SizedBox(width: 8),
-                        ],
-                        Expanded(
-                          child: Text(
-                            text,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: isAnswer || wasSelected ? FontWeight.w800 : FontWeight.w600,
-                              color: optColor,
-                            ),
-                          ),
+                        Icon(
+                          _showErrorsOnly
+                              ? Icons.visibility_rounded
+                              : Icons.filter_alt_outlined,
+                          size: 16,
+                          color:
+                              _showErrorsOnly ? Colors.white : colors.primary,
                         ),
-                        if (wasSelected)
-                          Text(
-                            isAnswer ? '(Sizning javobingiz ✓)' : '(Sizning javobingiz ✗)',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: optColor,
-                            ),
-                          ),
-                      ],
-                    ),
-                  );
-                }),
-
-                if (explanation.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: colors.bg,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(Icons.lightbulb_outline_rounded, size: 15, color: Color(0xFFD97706)),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            explanation,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: colors.muted,
-                              height: 1.35,
-                            ),
+                        const SizedBox(width: 5),
+                        Text(
+                          _showErrorsOnly
+                              ? 'Barchasini ko‘rish'
+                              : 'Faqat xatolar',
+                          style: AppTextStyles.resultCaption.copyWith(
+                            color:
+                                _showErrorsOnly ? Colors.white : colors.primary,
                           ),
                         ),
                       ],
                     ),
                   ),
-                ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppThemeMetrics.resultCardInset),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeInOut,
+          alignment: Alignment.topCenter,
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            transitionBuilder: (child, animation) => SizeTransition(
+              sizeFactor: animation,
+              axisAlignment: -1,
+              child: FadeTransition(opacity: animation, child: child),
+            ),
+            layoutBuilder: (currentChild, previousChildren) =>
+                currentChild ?? const SizedBox.shrink(),
+            child: Column(
+              key: ValueKey(_showErrorsOnly),
+              children: [
+                for (var visibleIndex = 0;
+                    visibleIndex < visibleReviewIndexes.length;
+                    visibleIndex++)
+                  Builder(
+                    builder: (context) {
+                      final reviewIndex = visibleReviewIndexes[visibleIndex];
+                      final review = rawReviews[reviewIndex];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: ResultStaggeredItem(
+                          key: ValueKey(
+                            'review-$reviewIndex-$_showErrorsOnly',
+                          ),
+                          index: visibleIndex + 4,
+                          child: QuestionReviewCard(
+                            key: _questionReviewKeys[reviewIndex],
+                            questionNumber: reviewIndex + 1,
+                            prompt: (review['text'] ?? review['prompt'] ?? '')
+                                .toString(),
+                            options: List<String>.from(
+                              review['options'] as List? ?? const [],
+                            ),
+                            selectedOptionIndex:
+                                review['selectedOption'] as int? ?? -1,
+                            correctOptionIndex:
+                                review['correctOption'] as int? ?? 0,
+                            isCorrect: review['isCorrect'] as bool? ?? false,
+                            explanation:
+                                review['explanation']?.toString() ?? '',
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                if (visibleReviewIndexes.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppThemeMetrics.resultLargeGap,
+                    ),
+                    child: Text(
+                      _showErrorsOnly
+                          ? 'Xatolar topilmadi — ajoyib natija!'
+                          : 'Savollar tahlili mavjud emas.',
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.resultBody.copyWith(
+                        color: colors.muted,
+                      ),
+                    ),
+                  ),
               ],
             ),
-          );
-        }),
+          ),
+        ),
       ],
     );
   }
@@ -2928,19 +2951,41 @@ Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimro
     }
   }
 
-  Widget _buildBottomNav(AppThemeColors colors) {
+  Widget _buildBottomNav(AppThemeColors colors, LessonModel lesson) {
     if (_currentStep == 0) {
       return const SizedBox.shrink();
     }
 
     final isLastStep = _currentStep == _stepTitles.length - 1;
     final inActiveTest = isLastStep && !_quizSubmitted;
-    final allQuestionsAnswered =
-        _quizQuestions.isNotEmpty &&
+    final allQuestionsAnswered = _quizQuestions.isNotEmpty &&
         _selectedAnswerIndices.length >= _quizQuestions.length;
 
     if (isLastStep && _quizSubmitted && _testResult != null) {
-      return const SizedBox.shrink();
+      final result = _testResult!;
+      final percent = result['percent'] as int? ?? 0;
+      final isPassed = result['isPassed'] as bool? ?? percent >= 60;
+      final target = _nextCourseTarget;
+      final nextLabel =
+          target == null ? null : 'Keyingi: ${target.lesson.title}';
+
+      return ResultActionBar(
+        resultSaved: result['saveFailed'] != true,
+        isSavingResult: _isSavingProgress && result['saveFailed'] == true,
+        isPassed: isPassed,
+        isResolvingNext: _isResolvingNextLesson,
+        courseFinished: _courseFinished,
+        nextLessonTitle: nextLabel,
+        nextLessonId: target?.lesson.id,
+        resolutionError: _nextLessonResolutionError,
+        onRetry: _retryTest,
+        onRetrySave: () => unawaited(_submitTestAttempt()),
+        onBackToTopics: () => context.pop(),
+        onNext: _isResolvingNextLesson || _nextLessonResolutionError != null
+            ? null
+            : _navigateToNextCourseLesson,
+        onResolveNext: () => _resolveNextCourseLesson(lesson),
+      );
     }
 
     return Container(
@@ -2967,8 +3012,10 @@ Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimro
               style: OutlinedButton.styleFrom(
                 foregroundColor: colors.ink,
                 side: BorderSide(color: colors.border),
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14)),
               ),
               child: Text(
                 _lesson?.isReview == true ? 'Chiqish' : 'Orqaga',
@@ -2983,7 +3030,8 @@ Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimro
             child: SizedBox(
               height: 48,
               child: ElevatedButton(
-                onPressed: (_isSavingProgress || (inActiveTest && !allQuestionsAnswered))
+                onPressed: (_isSavingProgress ||
+                        (inActiveTest && !allQuestionsAnswered))
                     ? null
                     : () {
                         if (!isLastStep) {
@@ -3009,14 +3057,18 @@ Qoidalarni yodlashdan ko‘ra, ularning kelib chiqish sababini tushunish muhimro
                   disabledBackgroundColor: colors.border,
                   foregroundColor: Colors.white,
                   disabledForegroundColor: colors.muted,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14)),
                   elevation: 0,
                 ),
                 child: Text(
                   !isLastStep
                       ? 'Keyingi bosqich'
-                      : (!_quizSubmitted ? 'Testni tekshirish' : 'Darsni yakunlash'),
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                      : (!_quizSubmitted
+                          ? 'Testni tekshirish'
+                          : 'Darsni yakunlash'),
+                  style: const TextStyle(
+                      fontSize: 15, fontWeight: FontWeight.w800),
                 ),
               ),
             ),

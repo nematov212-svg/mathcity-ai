@@ -218,9 +218,9 @@ class HouseGameScene {
     this.scene.add(shadowPlane);
 
     // 3. Main Floating Diorama Pedestal Slice (height: 1.4, width: 22.4, depth: 22.4)
-    const grassMat = new THREE.MeshLambertMaterial({ color: 0x65A30D, flatShading: true });
-    const sideMat = new THREE.MeshLambertMaterial({ color: 0x57534E, flatShading: true });
-    const bottomMat = new THREE.MeshLambertMaterial({ color: 0x292524, flatShading: true });
+    const grassMat = new THREE.MeshLambertMaterial({ color: 0x65A30D });
+    const sideMat = new THREE.MeshLambertMaterial({ color: 0x57534E });
+    const bottomMat = new THREE.MeshLambertMaterial({ color: 0x292524 });
 
     const pedestalBox = new THREE.Mesh(
       new THREE.BoxGeometry(22.4, 1.4, 22.4),
@@ -247,7 +247,7 @@ class HouseGameScene {
     dioramaGroup.add(this.baseLedMesh);
 
     // 6. Corner Intersection Roadway
-    const roadMat = new THREE.MeshLambertMaterial({ color: 0x1E293B, flatShading: true });
+    const roadMat = new THREE.MeshLambertMaterial({ color: 0x1E293B });
     const roadFront = new THREE.Mesh(new THREE.BoxGeometry(22.4, 0.04, 3.4), roadMat);
     roadFront.position.set(0, 0.02, 8.7);
     roadFront.receiveShadow = true;
@@ -282,7 +282,7 @@ class HouseGameScene {
     dioramaGroup.add(curbFront, curbLeft);
 
     // 8. Low perimeter hedge along the curb
-    const hedgeMat = new THREE.MeshLambertMaterial({ color: 0x15803D, flatShading: true });
+    const hedgeMat = new THREE.MeshLambertMaterial({ color: 0x15803D });
     for (let x = -5.8; x <= 9.6; x += 1.4) {
       const bush = new THREE.Mesh(new THREE.SphereGeometry(0.35, 6, 6), hedgeMat);
       bush.scale.set(1.3, 0.85, 1.1);
@@ -300,7 +300,7 @@ class HouseGameScene {
 
     // 9. Perimeter Trees
     const treeMatTrunk = new THREE.MeshLambertMaterial({ color: 0x78350F });
-    const treeMatLeaves = new THREE.MeshLambertMaterial({ color: 0x16A34A, flatShading: true });
+    const treeMatLeaves = new THREE.MeshLambertMaterial({ color: 0x16A34A });
     const treePositions = [
       { x: 9.2, z: -9.2 },
       { x: 9.4, z: -6.4 },
@@ -329,7 +329,6 @@ class HouseGameScene {
       color: 0xFFFFFF,
       transparent: true,
       opacity: 0.85,
-      flatShading: true,
     });
 
     const cloudDefs = [
@@ -369,23 +368,22 @@ class HouseGameScene {
       wireframe: true,
     });
 
-    const concreteMat = new THREE.MeshLambertMaterial({ color: 0xE2E8F0, flatShading: true });
-    const gravelMat = new THREE.MeshLambertMaterial({ color: 0x94A3B8, flatShading: true });
-    const wallPlasterMat = new THREE.MeshLambertMaterial({ color: 0xF8FAFC, flatShading: true });
-    const wallAccentMat = new THREE.MeshLambertMaterial({ color: 0x334155, flatShading: true });
-    const roofTileMat = new THREE.MeshLambertMaterial({ color: 0x1E3A8A, flatShading: true }); // Luxury Navy Blue Tiles
-    const chimneyMat = new THREE.MeshLambertMaterial({ color: 0xB91C1C, flatShading: true });
-    const woodDoorMat = new THREE.MeshLambertMaterial({ color: 0x92400E, flatShading: true });
+    const concreteMat = new THREE.MeshLambertMaterial({ color: 0xE2E8F0 });
+    const gravelMat = new THREE.MeshLambertMaterial({ color: 0x94A3B8 });
+    const wallPlasterMat = new THREE.MeshLambertMaterial({ color: 0xF8FAFC });
+    const wallAccentMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+    const roofTileMat = new THREE.MeshLambertMaterial({ color: 0x1E3A8A }); // Luxury Navy Blue Tiles
+    const chimneyMat = new THREE.MeshLambertMaterial({ color: 0xB91C1C });
+    const woodDoorMat = new THREE.MeshLambertMaterial({ color: 0x92400E });
     const glassMat = new THREE.MeshLambertMaterial({
       color: 0x38BDF8,
       transparent: true,
       opacity: 0.75,
-      flatShading: true,
     });
-    const sofaMat = new THREE.MeshLambertMaterial({ color: 0x6366F1, flatShading: true });
-    const tableMat = new THREE.MeshLambertMaterial({ color: 0xB45309, flatShading: true });
-    const fenceMat = new THREE.MeshLambertMaterial({ color: 0xF1F5F9, flatShading: true });
-    const carMat = new THREE.MeshLambertMaterial({ color: 0xDC2626, flatShading: true }); // Red family car
+    const sofaMat = new THREE.MeshLambertMaterial({ color: 0x6366F1 });
+    const tableMat = new THREE.MeshLambertMaterial({ color: 0xB45309 });
+    const fenceMat = new THREE.MeshLambertMaterial({ color: 0xF1F5F9 });
+    const carMat = new THREE.MeshLambertMaterial({ color: 0xDC2626 }); // Red family car
 
     // ==========================================
     // STAGE 1: POYDEVOR (Concrete Slab & Lot)
@@ -539,13 +537,13 @@ class HouseGameScene {
     // Traditional colorful rug
     const rug = new THREE.Mesh(
       new THREE.BoxGeometry(2.6, 0.04, 1.8),
-      new THREE.MeshLambertMaterial({ color: 0x7C3AED, flatShading: true })
+      new THREE.MeshLambertMaterial({ color: 0x7C3AED })
     );
     rug.position.set(-1.8, 0.44, 1.8);
     // Bedroom bed
     const bed = new THREE.Mesh(
       new THREE.BoxGeometry(2.0, 0.6, 2.4),
-      new THREE.MeshLambertMaterial({ color: 0x0284C7, flatShading: true })
+      new THREE.MeshLambertMaterial({ color: 0x0284C7 })
     );
     bed.position.set(2.2, 0.7, -1.8);
     s5Solid.add(sofaBase, sofaBack, table, rug, bed);
@@ -578,7 +576,7 @@ class HouseGameScene {
     const yTrunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 1.6, 5), new THREE.MeshLambertMaterial({ color: 0x78350F }));
     yTrunk.position.y = 0.8;
     yTrunk.castShadow = true;
-    const yCanopy = new THREE.Mesh(new THREE.SphereGeometry(1.0, 6, 6), new THREE.MeshLambertMaterial({ color: 0x22C55E, flatShading: true }));
+    const yCanopy = new THREE.Mesh(new THREE.SphereGeometry(1.0, 6, 6), new THREE.MeshLambertMaterial({ color: 0x22C55E }));
     yCanopy.position.y = 2.0;
     yCanopy.castShadow = true;
     yTree.add(yTrunk, yCanopy);
@@ -590,7 +588,7 @@ class HouseGameScene {
     carBody.castShadow = true;
     const carCabin = new THREE.Mesh(
       new THREE.BoxGeometry(2.0, 0.65, 1.4),
-      new THREE.MeshLambertMaterial({ color: 0x1E293B, flatShading: true })
+      new THREE.MeshLambertMaterial({ color: 0x1E293B })
     );
     carCabin.position.set(-0.2, 1.25, 0);
     carCabin.castShadow = true;

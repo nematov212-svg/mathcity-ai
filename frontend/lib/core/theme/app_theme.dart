@@ -213,6 +213,90 @@ class AppThemeColors extends ThemeExtension<AppThemeColors> {
   }
 }
 
+class AppTextStyles {
+  static const TextStyle resultHeadline = TextStyle(
+    fontSize: 22,
+    fontWeight: FontWeight.w900,
+    height: 1.15,
+  );
+  static const TextStyle resultBody = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    height: 1.4,
+  );
+  static const TextStyle resultScore = TextStyle(
+    fontSize: 34,
+    fontWeight: FontWeight.w900,
+    letterSpacing: -1,
+  );
+  static const TextStyle resultStatValue = TextStyle(
+    fontSize: 22,
+    fontWeight: FontWeight.w900,
+  );
+  static const TextStyle resultStatLabel = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w700,
+  );
+  static const TextStyle resultSectionTitle = TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w900,
+  );
+  static const TextStyle resultQuestion = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w800,
+    height: 1.35,
+  );
+  static const TextStyle resultOption = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w700,
+    height: 1.35,
+  );
+  static const TextStyle resultCaption = TextStyle(
+    fontSize: 11,
+    fontWeight: FontWeight.w700,
+  );
+  static const TextStyle resultAction = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w900,
+    height: 1.2,
+  );
+  static const TextStyle resultActionCompact = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w900,
+    height: 1.2,
+  );
+  static const TextStyle resultXpValue = TextStyle(
+    fontSize: 24,
+    fontWeight: FontWeight.w900,
+  );
+}
+
+class AppThemeMetrics {
+  static const double resultTightGap = 6;
+  static const double resultInlineGap = 8;
+  static const double resultCardInset = 12;
+  static const double resultFieldInset = 10;
+  static const double resultWideGap = 18;
+  static const double resultLargeGap = 20;
+  static const double resultPagePadding = 16;
+  static const double resultSectionGap = 14;
+  static const double resultCardPadding = 16;
+  static const double resultCardRadius = 20;
+  static const double resultControlRadius = 14;
+  static const double resultChipRadius = 12;
+  static const double resultButtonHeight = 52;
+  static const double resultRingSize = 168;
+  static const double resultRingStroke = 12;
+  static const double resultRingInset = 9;
+  static const double resultRingMarkerExtent = 7;
+  static const double resultStatMinHeight = 92;
+  static const double resultProgressHeight = 40;
+  static const double resultProgressChipSize = 36;
+  static const double resultIconSmall = 18;
+  static const double resultIconMedium = 23;
+  static const double resultIconLarge = 30;
+}
+
 /// ThemeData Factory for MathCity AI
 class AppTheme {
   static const List<String> fallbackFonts = [
