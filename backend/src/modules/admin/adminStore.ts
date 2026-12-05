@@ -69,7 +69,15 @@ class AdminStore {
   verifyCredentials(
     identifier: string,
     password: string
-  ): { success: boolean; admin?: AdminPublicAccount; error?: string } {
+  ): { success: boolean; admin?: AdminPublicAccount; error?: string; notConfigured?: boolean } {
+    if (!config.isAdminConfigured || !this.admin.username || !this.admin.passwordHash) {
+      return {
+        success: false,
+        notConfigured: true,
+        error: 'Administrator hisobi server muhitida (ADMIN_LOGIN va ADMIN_PASSWORD_HASH yoki ADMIN_PASSWORD) sozlanmagan.',
+      };
+    }
+
     const cleanId = (identifier || '').trim().toLowerCase();
     const loginMatches =
       cleanId === this.admin.username.toLowerCase() ||

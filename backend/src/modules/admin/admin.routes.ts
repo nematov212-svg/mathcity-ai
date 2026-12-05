@@ -145,6 +145,12 @@ adminRouter.post('/login', (req: Request, res: Response) => {
   }
 
   const result = adminStore.verifyCredentials(identifier.trim(), password);
+  if (result.notConfigured) {
+    return res.status(503).json({
+      success: false,
+      error: result.error || 'Administrator hisobi server muhitida sozlanmagan.',
+    });
+  }
   if (!result.success || !result.admin) {
     const failStatus = securityStore.recordFailedLogin(clientIp);
     return res.status(401).json({

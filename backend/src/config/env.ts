@@ -23,7 +23,7 @@ const envSchema = z
     ALLOWED_ORIGINS: z
       .string()
       .default(
-        'http://localhost:8085,http://localhost:3000,http://localhost:5173,https://mathcity-ai-admin.onrender.com,https://mathcity-ai-web.onrender.com,https://mathcityais.netlify.app,https://mathcity-admin.netlify.app,https://mathcity.uz,https://mathcity.ai'
+        'http://localhost:8085,http://localhost:3000,http://localhost:5173,https://mathcity-ai-admin.onrender.com,https://mathcity-ai-web.onrender.com,https://mathcityais.netlify.app,https://mathcity-admin.netlify.app,https://mathcity-admin-nemagov.netlify.app,https://mathcity.uz,https://mathcity.ai'
       ),
     ALLOW_LOCALHOST_ORIGINS: z
       .string()
@@ -40,29 +40,12 @@ const envSchema = z
     APP_VERSION: z.string().default('1.0.0'),
   })
   .superRefine((data, ctx) => {
-    const resolvedLogin = (data.ADMIN_LOGIN || data.ADMIN_USERNAME || data.ADMIN_EMAIL || '').trim();
-    if (!resolvedLogin) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['ADMIN_LOGIN'],
-        message: 'ADMIN_LOGIN (or ADMIN_USERNAME / ADMIN_EMAIL) must be configured.',
-      });
-    }
     const rawHash = (data.ADMIN_PASSWORD_HASH || '').trim();
-    const rawPlain = data.ADMIN_PASSWORD || '';
-    if (rawHash) {
-      if (!bcryptRegex.test(rawHash)) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['ADMIN_PASSWORD_HASH'],
-          message: 'ADMIN_PASSWORD_HASH must be a valid bcrypt hash.',
-        });
-      }
-    } else if (!rawPlain) {
+    if (rawHash && !bcryptRegex.test(rawHash)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['ADMIN_PASSWORD_HASH'],
-        message: 'ADMIN_PASSWORD_HASH or ADMIN_PASSWORD must be configured.',
+        message: 'ADMIN_PASSWORD_HASH must be a valid bcrypt hash.',
       });
     }
     if (data.NODE_ENV === 'production') {
@@ -82,6 +65,16 @@ if (!parsed.success) {
 }
 
 const env = parsed.data;
+const resolvedAdminLogin = (env.ADMIN_LOGIN || env.ADMIN_USERNAME || env.ADMIN_EMAIL || '').trim();
+const resolvedAdminHash = (env.ADMIN_PASSWORD_HASH || '').trim()
+  || (env.ADMIN_PASSWORD ? bcrypt.hashSync(env.ADMIN_PASSWORD, 10) : '');
+const isAdminConfigured = Boolean(resolvedAdminLogin && resolvedAdminHash);
+
+if (!isAdminConfigured) {
+  console.warn(
+    '⚠️ [SECURITY WARNING] ADMIN_LOGIN (yoki ADMIN_USERNAME) va ADMIN_PASSWORD_HASH (yoki ADMIN_PASSWORD) muhitda sozlanmagan. Admin kirish endpointi fail-closed holatda o‘chirildi.'
+  );
+}
 
 export const config = {
   port: env.PORT,
@@ -92,9 +85,9 @@ export const config = {
       ? ''
       : 'postgresql://postgres:postgres@localhost:5432/mathcity_db?schema=public'),
   jwtSecret: env.JWT_SECRET,
-  adminLogin: (env.ADMIN_LOGIN || env.ADMIN_USERNAME || env.ADMIN_EMAIL || '').trim(),
-  adminPasswordHash:
-    (env.ADMIN_PASSWORD_HASH || '').trim() || bcrypt.hashSync(env.ADMIN_PASSWORD!, 10),
+  adminLogin: resolvedAdminLogin,
+  adminPasswordHash: resolvedAdminHash,
+  isAdminConfigured,
   adminOrigin: process.env.ADMIN_ORIGIN || env.ADMIN_ORIGIN || '',
   jwtExpiresIn: env.JWT_EXPIRES_IN,
   corsOrigins: [
