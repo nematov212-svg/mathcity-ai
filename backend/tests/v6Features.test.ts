@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { app } from '../src/app.js';
+import { repository } from '../src/utils/repository.js';
 import crypto from 'crypto';
 
 describe('MathCity AI — Master Test Suite: Payments, Pro Rewards, Ziyo AI & Quota', () => {
@@ -10,6 +11,14 @@ describe('MathCity AI — Master Test Suite: Payments, Pro Rewards, Ziyo AI & Qu
   let adminToken = '';
 
   beforeAll(async () => {
+    process.env.CLICK_SECRET_KEY = 'test-click-secret';
+    process.env.BILLING_CLICK_ENABLED = 'true';
+    process.env.CLICK_MERCHANT_ID = 'click-test-merchant';
+    process.env.CLICK_MERCHANT_USER_ID = 'click-test-user';
+    process.env.CLICK_SERVICE_ID_PRO_MONTHLY = 'test-pro-monthly';
+    process.env.CLICK_SERVICE_ID_PRO_YEARLY = 'test-pro-yearly';
+    process.env.CLICK_SERVICE_ID_MAX_MONTHLY = 'test-max-monthly';
+    process.env.CLICK_SERVICE_ID_MAX_YEARLY = 'test-max-yearly';
     const adminLogin = await request(app).post('/api/admin/login').send({
       login: process.env.ADMIN_LOGIN,
       password: process.env.TEST_ADMIN_PASSWORD,
@@ -20,6 +29,7 @@ describe('MathCity AI — Master Test Suite: Payments, Pro Rewards, Ziyo AI & Qu
     // 1. Register Free student
     const freeRes = await request(app).post('/api/auth/register').send({
       email: `free_student_${Date.now()}@mathcity.ai`,
+      username: `free_student_${Date.now()}`,
       password: 'StrongPassword123!',
       displayName: 'Free Student',
       dateOfBirth: '2014-06-15',
@@ -30,6 +40,7 @@ describe('MathCity AI — Master Test Suite: Payments, Pro Rewards, Ziyo AI & Qu
     // 2. Register Pro student
     const proRes = await request(app).post('/api/auth/register').send({
       email: `pro_student_${Date.now()}@mathcity.ai`,
+      username: `pro_student_${Date.now()}`,
       password: 'StrongPassword123!',
       displayName: 'Pro Student',
       dateOfBirth: '2013-05-10',
@@ -37,30 +48,48 @@ describe('MathCity AI — Master Test Suite: Payments, Pro Rewards, Ziyo AI & Qu
     proStudentToken = proRes.body.data.token;
     proStudentId = proRes.body.data.user.id;
 
-    // Upgrade pro student via signed Click Complete or direct repository activation
-    const CLICK_SECRET_KEY = process.env.CLICK_SECRET_KEY!;
-    const clickTransId = `clk_pro_setup_${Date.now()}`;
-    const amount = 29000;
+    const orderResponse = await request(app)
+      .post('/api/payments/create-order')
+      .set('Authorization', `Bearer ${proStudentToken}`)
+      .send({ provider: 'CLICK', planType: 'MONTHLY', tier: 'PRO', applyDiscount: false });
+    expect(orderResponse.status).toBe(200);
+    const { orderId, amountUzs } = orderResponse.body.data;
+    const clickTransactionId = `v6-click-${Date.now()}`;
+    const serviceId = process.env.CLICK_SERVICE_ID_PRO_MONTHLY!;
+    const merchantUserId = process.env.CLICK_MERCHANT_USER_ID!;
     const signTime = '2026-11-16 12:00:05';
-    const merchantPrepareId = '1001';
-    const completeSign = `${clickTransId}10001${CLICK_SECRET_KEY}${proStudentId}${merchantPrepareId}${amount}1${signTime}`;
-    const completeHash = crypto.createHash('md5').update(completeSign).digest('hex');
-
-    const clickRes = await request(app).post('/api/payments/click/complete').send({
-      click_trans_id: clickTransId,
-      service_id: 10001,
-      click_paydoc_id: 999123,
-      merchant_trans_id: proStudentId,
-      merchant_prepare_id: merchantPrepareId,
-      amount: amount,
-      action: 1,
-      error: 0,
-      error_note: 'Success',
+    const prepareSignature = crypto.createHash('md5').update(
+      `${clickTransactionId}${serviceId}${process.env.CLICK_SECRET_KEY}${orderId}${amountUzs}0${signTime}`
+    ).digest('hex');
+    const prepareResponse = await request(app).post('/api/payments/click/prepare').send({
+      click_trans_id: clickTransactionId,
+      service_id: serviceId,
+      merchant_user_id: merchantUserId,
+      merchant_trans_id: orderId,
+      amount: String(amountUzs),
+      action: '0',
       sign_time: signTime,
-      sign_string: completeHash,
+      sign_string: prepareSignature,
     });
+    expect(prepareResponse.body.error).toBe(0);
 
-    expect(clickRes.body.error).toBe(0);
+    const prepareId = prepareResponse.body.merchant_prepare_id;
+    const completeSignature = crypto.createHash('md5').update(
+      `${clickTransactionId}${serviceId}${process.env.CLICK_SECRET_KEY}${orderId}${prepareId}${amountUzs}1${signTime}`
+    ).digest('hex');
+    const completeResponse = await request(app).post('/api/payments/click/complete').send({
+      click_trans_id: clickTransactionId,
+      service_id: serviceId,
+      merchant_user_id: merchantUserId,
+      merchant_trans_id: orderId,
+      merchant_prepare_id: prepareId,
+      amount: String(amountUzs),
+      action: '1',
+      error: '0',
+      sign_time: signTime,
+      sign_string: completeSignature,
+    });
+    expect(completeResponse.body.error).toBe(0);
   });
 
   describe('1. Free +1 vs Pro +3 Coin Rewards (Priority 4)', () => {

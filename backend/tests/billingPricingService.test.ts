@@ -17,14 +17,17 @@ describe('billing pricing service', () => {
 
   it('enforces the 168-hour discount boundary to the second', () => {
     const createdAt = new Date('2026-01-01T00:00:00.000Z');
+    const expiryMs = createdAt.getTime() + 168 * 60 * 60 * 1000;
     const user = {
       id: 'discount-test',
       createdAt: createdAt.toISOString(),
       plan: 'FREE',
+      discountEligible: true,
+      discountExpiresAt: new Date(expiryMs).toISOString(),
+      newUserDiscountUsedAt: null,
       subscription: { status: 'FREE_TRIAL_ACTIVE' },
     } as any;
 
-    const expiryMs = createdAt.getTime() + 168 * 60 * 60 * 1000;
     expect(calculatePricing(user, 'pro_monthly', expiryMs - 1).discount_available).toBe(true);
     expect(calculatePricing(user, 'pro_monthly', expiryMs).discount_available).toBe(false);
   });

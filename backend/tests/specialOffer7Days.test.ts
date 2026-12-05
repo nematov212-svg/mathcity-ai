@@ -10,6 +10,7 @@ function createTestUser(overrides: Partial<UserAccount>): UserAccount {
   const now = new Date();
   const defaultUser: UserAccount = {
     id: `user_offer_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+    username: `offer_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
     email: `offer_test_${Date.now()}_${Math.random().toString(36).substring(2, 5)}@mathcity.ai`,
     displayName: 'Test O‘quvchi',
     dateOfBirth: '2016-01-01',
@@ -50,6 +51,16 @@ function createTestUser(overrides: Partial<UserAccount>): UserAccount {
 }
 
 describe('Maxsus taklif • 30% chegirma (7 kunlik qoida & Server Authority)', () => {
+  beforeAll(() => {
+    process.env.BILLING_CLICK_ENABLED = 'true';
+    process.env.CLICK_MERCHANT_ID = 'click-test-merchant';
+    process.env.CLICK_MERCHANT_USER_ID = 'click-test-user';
+    process.env.CLICK_SERVICE_ID_PRO_MONTHLY = 'test-pro-monthly';
+    process.env.CLICK_SERVICE_ID_PRO_YEARLY = 'test-pro-yearly';
+    process.env.CLICK_SERVICE_ID_MAX_MONTHLY = 'test-max-monthly';
+    process.env.CLICK_SERVICE_ID_MAX_YEARLY = 'test-max-yearly';
+  });
+
   beforeEach(() => {
     discountStore.updateSettings({
       enabled: true,
@@ -60,7 +71,7 @@ describe('Maxsus taklif • 30% chegirma (7 kunlik qoida & Server Authority)', (
   });
 
   // 1. Yangi foydalanuvchi (ro'yxatdan o'tganiga 1 soat bo'lgan) -> eligible: true
-  it('1. Yangi foydalanuvchida (1 soat oldin ochilgan) 30% chegirma faol, narxlar 20 300 va 175 000 so‘m', async () => {
+  it('1. Yangi foydalanuvchida (1 soat oldin ochilgan) 30% chegirma faol, narxlar 20 300 va 243 600 so‘m', async () => {
     const oneHourAgo = new Date(Date.now() - 3600 * 1000).toISOString();
     const user = createTestUser({ createdAt: oneHourAgo });
     const token = jwt.sign({ userId: user.id }, config.jwtSecret);
@@ -85,7 +96,7 @@ describe('Maxsus taklif • 30% chegirma (7 kunlik qoida & Server Authority)', (
   });
 
   // 2. 7 kundan oshgan foydalanuvchi (7 kun + 1 daqiqa) -> eligible: false, narxlar oddiy
-  it('2. 7 kundan oshgan foydalanuvchida chegirma yo‘qoladi, narxlar 29 000 va 250 000 so‘m bo‘ladi', async () => {
+  it('2. 168 soatdan oshgan foydalanuvchida chegirma yo‘qoladi, narxlar 29 000 va 348 000 so‘m bo‘ladi', async () => {
     const sevenDaysAgo = new Date(Date.now() - (7 * 86400 * 1000 + 60 * 1000)).toISOString();
     const user = createTestUser({ createdAt: sevenDaysAgo });
     const token = jwt.sign({ userId: user.id }, config.jwtSecret);
@@ -183,7 +194,7 @@ describe('Maxsus taklif • 30% chegirma (7 kunlik qoida & Server Authority)', (
   });
 
   // 7. Yangi foydalanuvchi chegirma bilan to'lov qilsa, buyurtma 20 300 so'm bilan yaratiladi
-  it('7. Yangi eligible foydalanuvchi chegirma bilan to‘lov yarata oladi (20 300 so‘m oylik, 175 000 so‘m yillik)', async () => {
+  it('7. Yangi eligible foydalanuvchi chegirma bilan to‘lov yarata oladi (20 300 so‘m oylik, 243 600 so‘m yillik)', async () => {
     const newUser = createTestUser({
       createdAt: new Date().toISOString(),
     });

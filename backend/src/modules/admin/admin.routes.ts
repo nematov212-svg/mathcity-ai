@@ -1,4 +1,5 @@
 import { randomInt } from 'node:crypto';
+import { Prisma } from '@prisma/client';
 import { Router, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
@@ -2308,6 +2309,138 @@ adminRouter.get('/finance/summary', adminAuth, (req: Request, res: Response) => 
   return res.json({ success: true, data: buildFinanceSummaryPayload(req) });
 });
 
+adminRouter.get('/finance/billing', adminAuth, async (req: Request, res: Response) => {
+  if (!isDatabaseHealthy()) {
+    return res.status(503).json({ success: false, error: 'Billing database is unavailable.' });
+  }
+  const provider = String(req.query.provider || '').toUpperCase();
+  const status = String(req.query.status || '').toUpperCase();
+  const discount = String(req.query.discount || '').toLowerCase();
+  const search = String(req.query.search || '').trim().slice(0, 100);
+  const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 50));
+  const offset = Math.max(0, Number(req.query.offset) || 0);
+  const where: Prisma.PaymentTransactionWhereInput = {};
+  if (provider === 'CLICK' || provider === 'PAYME') where.provider = provider;
+  if (status) where.status = status;
+  if (discount === 'discounted') where.discountAmountUzs = { gt: 0 };
+  if (discount === 'regular') where.discountAmountUzs = 0;
+  if (search) {
+    where.OR = [
+      { providerTransactionId: { contains: search, mode: 'insensitive' } },
+      { id: { contains: search, mode: 'insensitive' } },
+      { user: { is: { username: { contains: search, mode: 'insensitive' } } } },
+    ];
+  }
+  const completed = { ...where, status: 'COMPLETED' };
+  const now = new Date();
+  const [
+    revenue,
+    transactionCount,
+    providerGroups,
+    discountedRevenue,
+    regularRevenue,
+    activeDiscounts,
+    expiredDiscounts,
+    usedDiscounts,
+    transactions,
+  ] = await Promise.all([
+    prisma.paymentTransaction.aggregate({
+      where: completed,
+      _sum: { amountUzs: true },
+      _count: { id: true },
+    }),
+    prisma.paymentTransaction.count({ where }),
+    prisma.paymentTransaction.groupBy({
+      by: ['provider'],
+      where: completed,
+      _sum: { amountUzs: true },
+      _count: { id: true },
+    }),
+    prisma.paymentTransaction.aggregate({
+      where: { ...completed, discountAmountUzs: { gt: 0 } },
+      _sum: { amountUzs: true },
+      _count: { id: true },
+    }),
+    prisma.paymentTransaction.aggregate({
+      where: { ...completed, discountAmountUzs: 0 },
+      _sum: { amountUzs: true },
+      _count: { id: true },
+    }),
+    prisma.userDiscount.count({
+      where: { discountEligible: true, discountExpiresAt: { gt: now } },
+    }),
+    prisma.userDiscount.count({
+      where: { discountEligible: true, discountExpiresAt: { lte: now } },
+    }),
+    prisma.paymentTransaction.findMany({
+      where: { status: 'COMPLETED', discountAmountUzs: { gt: 0 } },
+      distinct: ['userId'],
+      select: { userId: true },
+    }),
+    prisma.paymentTransaction.findMany({
+      where,
+      include: {
+        user: { select: { username: true } },
+        plan: { select: { tier: true, billingCycle: true } },
+        quote: { select: { checkoutUrl: true, discountExpiresAt: true } },
+        events: { select: { method: true, createdAt: true }, orderBy: { createdAt: 'asc' } },
+      },
+      orderBy: { createdAt: 'desc' },
+      skip: offset,
+      take: limit,
+    }),
+  ]);
+  return res.json({
+    success: true,
+    data: {
+      summary: {
+        revenueUzs: revenue._sum.amountUzs || 0,
+        completedTransactions: revenue._count.id,
+        matchingTransactions: transactionCount,
+        byProvider: providerGroups.map((group) => ({
+          provider: group.provider,
+          revenueUzs: group._sum.amountUzs || 0,
+          transactionCount: group._count.id,
+        })),
+        discounted: {
+          revenueUzs: discountedRevenue._sum.amountUzs || 0,
+          transactionCount: discountedRevenue._count.id,
+        },
+        regular: {
+          revenueUzs: regularRevenue._sum.amountUzs || 0,
+          transactionCount: regularRevenue._count.id,
+        },
+      },
+      discounts: {
+        active: activeDiscounts,
+        expired: expiredDiscounts,
+        used: usedDiscounts.length,
+      },
+      transactions: transactions.map((transaction) => ({
+        id: transaction.id,
+        username: transaction.user.username,
+        provider: transaction.provider,
+        providerTransactionId: transaction.providerTransactionId,
+        plan: transaction.plan.tier,
+        billingCycle: transaction.plan.billingCycle,
+        status: transaction.status,
+        amountUzs: transaction.amountUzs,
+        baseAmountUzs: transaction.baseAmountUzs,
+        discountPercent: transaction.discountPercent,
+        discountAmountUzs: transaction.discountAmountUzs,
+        currency: transaction.currency,
+        createdAt: transaction.createdAt,
+        paidAt: transaction.paidAt,
+        expiresAt: transaction.expiresAt,
+        checkoutUrl: transaction.quote?.checkoutUrl,
+        discountExpiresAt: transaction.quote?.discountExpiresAt,
+        events: transaction.events,
+      })),
+      pagination: { offset, limit, total: transactionCount },
+    },
+  });
+});
+
 adminRouter.get('/finance/subscriptions', adminAuth, (req: Request, res: Response) => {
   repository.expireElapsedTariffs();
   const tierFilter = String(req.query.tier || 'ALL').toUpperCase();
@@ -4525,8 +4658,8 @@ adminRouter.get('/settings/discount', adminAuth, (_req: Request, res: Response) 
 
 const updateDiscountSchema = z.object({
   enabled: z.boolean().optional(),
-  discountPercent: z.number().min(0).max(100).optional(),
-  durationDays: z.number().min(1).max(365).optional(),
+  discountPercent: z.literal(30).optional(),
+  durationDays: z.literal(7).optional(),
   applicablePlans: z.array(z.enum(['monthly', 'yearly'])).optional(),
 });
 

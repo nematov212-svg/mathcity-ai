@@ -47,7 +47,7 @@ describe('Pro Lessons Security & 3 New Games Daily Limit Test Suite', () => {
       subscription: {
         status: 'PRO_ACTIVE',
         planName: 'MathCity Pro Yillik',
-        priceMonthlyUzs: 243600,
+        priceMonthlyUzs: 175000,
         proStartedAt: new Date().toISOString(),
         proExpiresAt: new Date(Date.now() + 30 * 86400000).toISOString(),
         isProActive: true,

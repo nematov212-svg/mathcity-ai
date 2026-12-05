@@ -11,6 +11,7 @@ import { ragKnowledgeStore } from './modules/admin/ragKnowledgeStore.js';
 import { aiAnalyticsStore } from './modules/admin/aiAnalyticsStore.js';
 import { bonusStore } from './modules/admin/bonusStore.js';
 import { paymentDataStore } from './modules/payments/paymentStore.js';
+import { expirePendingPaymeTransactions } from './billing/billing.persistence.js';
 import { exec } from 'child_process';
 import util from 'util';
 
@@ -311,8 +312,12 @@ server.listen(port, host, async () => {
   initSmsReminderScheduler();
 
   // Background subscription scheduler: automatically transitions expired Pro and Max to FREE
-  setInterval(() => {
+  setInterval(async () => {
     try {
+      const expiredPaymeCount = await expirePendingPaymeTransactions();
+      if (expiredPaymeCount > 0) {
+        console.log(`⏱️ Payme: ${expiredPaymeCount} ta 12 soatlik muddati o‘tgan tranzaksiya bekor qilindi.`);
+      }
       const allUsers = repository.getAllUsers();
       const now = new Date();
       for (const u of allUsers) {
@@ -326,6 +331,15 @@ server.listen(port, host, async () => {
               isProActive: false,
               isMaxActive: false,
               message: 'Obuna muddati tugaganligi sababli tarifingiz Bepul (FREE) ga qaytdi.',
+            });
+            supportSocketManager.sendToUser(u.id, {
+              type: 'subscription_updated',
+              data: {
+                plan: 'FREE',
+                status: 'PRO_EXPIRED',
+                planExpiresAt: null,
+                proExpiresAt: null,
+              },
             });
             console.log(`⏱️ Foydalanuvchi ${u.id} (${u.username || 'user'}) tarifi muddati tugadi, avtomatik bepul (FREE) tarifiga o‘tkazildi.`);
           }

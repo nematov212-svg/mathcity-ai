@@ -54,6 +54,7 @@ CREATE TABLE IF NOT EXISTS "payment_transactions" (
   "planId" TEXT NOT NULL,
   "provider" TEXT NOT NULL,
   "providerTransactionId" TEXT NOT NULL,
+  "quoteId" TEXT,
   "status" TEXT NOT NULL,
   "amountUzs" INTEGER NOT NULL,
   "baseAmountUzs" INTEGER NOT NULL,
@@ -110,9 +111,25 @@ CREATE TABLE IF NOT EXISTS "payment_quotes" (
   "discountAmountUzs" INTEGER NOT NULL,
   "finalAmountUzs" INTEGER NOT NULL,
   "discountExpiresAt" TIMESTAMP(3),
+  "status" TEXT NOT NULL DEFAULT 'PENDING',
+  "checkoutUrl" TEXT,
   "expiresAt" TIMESTAMP(3) NOT NULL,
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "payment_quotes_pkey" PRIMARY KEY ("id"),
   CONSTRAINT "payment_quotes_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
 CREATE INDEX IF NOT EXISTS "payment_quotes_userId_expiresAt_idx" ON "payment_quotes"("userId","expiresAt");
+ALTER TABLE "payment_transactions"
+  ADD CONSTRAINT "payment_transactions_planId_fkey"
+  FOREIGN KEY ("planId") REFERENCES "subscription_plans"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "payment_quotes"
+  ADD CONSTRAINT "payment_quotes_planId_fkey"
+  FOREIGN KEY ("planId") REFERENCES "subscription_plans"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "subscription_history"
+  ADD CONSTRAINT "subscription_history_planId_fkey"
+  FOREIGN KEY ("planId") REFERENCES "subscription_plans"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "payment_transactions"
+  ADD CONSTRAINT "payment_transactions_quoteId_key" UNIQUE ("quoteId");
+ALTER TABLE "payment_transactions"
+  ADD CONSTRAINT "payment_transactions_quoteId_fkey"
+  FOREIGN KEY ("quoteId") REFERENCES "payment_quotes"("id") ON DELETE SET NULL ON UPDATE CASCADE;

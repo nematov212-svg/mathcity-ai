@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 import '../../core/network/api_client.dart';
 import '../../core/pricing/pricing_provider.dart';
 import '../../core/pricing/pricing_model.dart';
@@ -20,7 +22,7 @@ class MathCityProScreen extends ConsumerStatefulWidget {
 }
 
 class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
-  with TickerProviderStateMixin {
+  with TickerProviderStateMixin, WidgetsBindingObserver {
   late AnimationController _mascotController;
   late AnimationController _starController;
   late AnimationController _pulseController;
@@ -37,6 +39,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
 
     if (widget.initialPlan != null) {
       final p = widget.initialPlan!.toUpperCase();
@@ -70,7 +73,16 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(ref.read(studentProvider.notifier).refreshProfile());
+      unawaited(ref.read(pricingProvider.notifier).refreshPricing());
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _mascotController.dispose();
     _starController.dispose();
     _pulseController.dispose();
@@ -382,7 +394,6 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                                     final success = await _executePayment(
                                       selectedProvider,
                                       planType,
-                                      amountUzs,
                                       targetPlan: targetPlan,
                                     );
 
@@ -622,10 +633,9 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
   }
 
   Future<bool> _executePayment(
-      String provider, String planType, int amountUzs,
+      String provider, String planType,
       {String targetPlan = 'PRO'}) async {
     setState(() => _isLoading = true);
-    final isMax = targetPlan.toUpperCase() == 'MAX';
     try {
       final orderRes =
           await ApiClient().dio.post('/payments/create-order', data: {
@@ -635,58 +645,81 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
       });
 
       if (orderRes.data['success'] == true && orderRes.data['data'] != null) {
-        final orderId = orderRes.data['data']['orderId'] as String;
+        final data = orderRes.data['data'] as Map<String, dynamic>;
+        final orderId = data['orderId'] as String?;
+        final checkoutUrl = data['checkoutUrl'] as String?;
+        final uri = checkoutUrl == null ? null : Uri.tryParse(checkoutUrl);
+        final safeCheckoutHost = uri != null &&
+            uri.scheme == 'https' &&
+            (uri.host == 'click.uz' ||
+                uri.host.endsWith('.click.uz') ||
+                uri.host == 'paycom.uz' ||
+                uri.host.endsWith('.paycom.uz'));
+        if (orderId == null || !safeCheckoutHost) return false;
 
-        final confirmRes =
-            await ApiClient().dio.post('/payments/confirm-order', data: {
-          'orderId': orderId,
-          'provider': provider,
-        });
+        final controller = WebViewController()
+          ..setJavaScriptMode(JavaScriptMode.unrestricted)
+          ..loadRequest(uri);
+        await Navigator.of(context).push<void>(
+          MaterialPageRoute<void>(
+            builder: (context) => Scaffold(
+              appBar: AppBar(
+                title: const Text('Xavfsiz to‘lov'),
+                leading: IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ),
+              body: WebViewWidget(controller: controller),
+            ),
+          ),
+        );
 
-        if (confirmRes.data['success'] == true) {
-          await ref.read(studentProvider.notifier).refreshProfile();
-          await ref.read(pricingProvider.notifier).refreshPricing();
-          if (!mounted) return true;
+        for (var attempt = 0; attempt < 15; attempt++) {
+          final statusRes =
+              await ApiClient().dio.get('/payments/status/$orderId');
+          final statusData = statusRes.data;
+          final nestedStatus = statusData is Map ? statusData['data'] : null;
+          final status = nestedStatus is Map
+              ? nestedStatus['status']?.toString()
+              : null;
+          if (status == 'PAID') {
+            await ref.read(studentProvider.notifier).refreshProfile();
+            await ref.read(pricingProvider.notifier).refreshPricing();
+            if (!mounted) return true;
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('To‘lov tasdiqlandi va obuna faollashtirildi.'),
+                backgroundColor: Color(0xFF10B981),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+            return true;
+          }
+          if (status == 'CANCELED' || status == 'FAILED' || status == 'REFUNDED') {
+            return false;
+          }
+          await Future<void>.delayed(const Duration(seconds: 2));
+        }
+        if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                  'Tabriklaymiz! MathCity ${isMax ? "Max" : "Pro"} faollashtirildi 🎉'),
-              backgroundColor: const Color(0xFF10B981),
+            const SnackBar(
+              content: Text('To‘lov tasdiqlanishi kutilmoqda. Profil keyinroq yangilanadi.'),
               behavior: SnackBarBehavior.floating,
             ),
           );
-          return true;
         }
       }
-
-      // Direct fallback
-      final res = await ref.read(studentProvider.notifier).activatePlanWithResult(
-            planType: planType,
-            provider: provider,
-            targetPlan: targetPlan,
-          );
-      final success = res['success'] == true;
-      if (!mounted) return success;
-      if (success) {
+      return false;
+    } catch (_) {
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-                'Tabriklaymiz! MathCity ${isMax ? "Max" : "Pro"} faollashtirildi 🎉'),
-            backgroundColor: const Color(0xFF10B981),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      } else if (res['error'] != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(res['error'].toString()),
-            backgroundColor: const Color(0xFFEF4444),
+          const SnackBar(
+            content: Text('To‘lov sahifasini ochib bo‘lmadi. Keyinroq qayta urinib ko‘ring.'),
             behavior: SnackBarBehavior.floating,
           ),
         );
       }
-      return success;
-    } catch (_) {
       return false;
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -1401,7 +1434,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                                         ),
                                         const SizedBox(height: 3),
                                         const Text(
-                                          '12 oy (Tejov: 75 000 so‘m)',
+                                          '12 oy (Tejov: 104 400 so‘m)',
                                           style: TextStyle(
                                             color: Color(0xFFA9A4CF),
                                             fontSize: 10,
@@ -1412,7 +1445,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                                         const FittedBox(
                                           fit: BoxFit.scaleDown,
                                           child: Text(
-                                            '250 000 so‘m',
+                                            '348 000 so‘m',
                                             style: TextStyle(
                                               color: Colors.white,
                                               fontSize: 19,
@@ -2396,7 +2429,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
     } else if (_selectedPlanIndex == 1) {
       planPrice = (hasActiveDiscount && pricing.yearlyPlan.isDiscounted)
           ? '${_formatNumber(pricing.yearlyPlan.finalPrice)} so‘m'
-          : '250 000 so‘m';
+          : '348 000 so‘m';
     } else if (_selectedPlanIndex == 2) {
       planPrice = (hasActiveDiscount && pricing.maxMonthlyPlan.isDiscounted)
           ? '${_formatNumber(pricing.maxMonthlyPlan.finalPrice)} so‘m'
@@ -2768,15 +2801,15 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                         price: (hasActiveDiscount &&
                                 pricing.yearlyPlan.isDiscounted)
                             ? '${_formatNumber(pricing.yearlyPlan.finalPrice)} so‘m'
-                            : '250 000 so‘m',
+                            : '348 000 so‘m',
                         originalPrice: (hasActiveDiscount &&
                                 pricing.yearlyPlan.isDiscounted)
                             ? '${_formatNumber(pricing.yearlyPlan.basePrice)} so‘m'
                             : null,
                         subtitle: (hasActiveDiscount &&
                                 pricing.yearlyPlan.isDiscounted)
-                            ? '12 oylik obuna (Tejov: 75 000 so‘m)'
-                            : '≈20 833 so‘m/oy (12 oy)',
+                            ? '12 oylik obuna (Tejov: 104 400 so‘m)'
+                            : '≈29 000 so‘m/oy (12 oy)',
                         badge: (hasActiveDiscount &&
                                 pricing.yearlyPlan.isDiscounted)
                             ? 'Eng tejamkor • -30%'
@@ -3063,15 +3096,15 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                     title: '1 yillik',
                     price: (hasActiveDiscount && pricing.yearlyPlan.isDiscounted)
                         ? '${_formatNumber(pricing.yearlyPlan.finalPrice)} so‘m'
-                        : '250 000 so‘m',
+                        : '348 000 so‘m',
                     originalPrice: (hasActiveDiscount &&
                             pricing.yearlyPlan.isDiscounted)
                         ? '${_formatNumber(pricing.yearlyPlan.basePrice)} so‘m'
                         : null,
                     subtitle:
                         (hasActiveDiscount && pricing.yearlyPlan.isDiscounted)
-                            ? '12 oylik obuna (Tejov: 75 000 so‘m)'
-                            : '≈20 833 so‘m/oy (12 oy)',
+                            ? '12 oylik obuna (Tejov: 104 400 so‘m)'
+                            : '≈29 000 so‘m/oy (12 oy)',
                     badge: (hasActiveDiscount && pricing.yearlyPlan.isDiscounted)
                         ? 'Eng tejamkor • -30%'
                         : 'Eng tejamkor',

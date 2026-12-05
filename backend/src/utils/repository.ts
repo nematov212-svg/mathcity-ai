@@ -271,6 +271,8 @@ export interface UserAccount {
   };
   createdAt: string;
   newUserDiscountUsedAt?: string | null;
+  discountEligible?: boolean;
+  discountExpiresAt?: string;
   dismissedAnnouncements?: { [announcementId: string]: string };
 }
 
@@ -951,6 +953,16 @@ class DataRepository {
           totalDays,
         },
       });
+      supportSocketManager.sendToUser(user.id, {
+        type: 'subscription_updated',
+        data: {
+          plan: targetPlan,
+          status: 'PRO_ACTIVE',
+          proStartedAt: activatedAt,
+          proExpiresAt: newExpiresAt,
+          planExpiresAt: newExpiresAt,
+        },
+      });
     } catch (_) { }
 
     return {
@@ -1036,6 +1048,7 @@ class DataRepository {
           subscription: true,
           coinWallet: true,
           studentXP: true,
+          discounts: true,
         },
       });
       if (!u) return undefined;
@@ -1069,6 +1082,9 @@ class DataRepository {
         reminderSmsEnabled: (u as any).reminderSmsEnabled ?? false,
         reminderSmsTime: (u as any).reminderSmsTime || undefined,
         phone: (u as any).phone || undefined,
+        newUserDiscountUsedAt: u.newUserDiscountUsedAt?.toISOString() || null,
+        discountEligible: u.discounts[0]?.discountEligible ?? false,
+        discountExpiresAt: u.discounts[0]?.discountExpiresAt?.toISOString(),
         subscription: {
           status: rawPlan === 'PRO' || rawPlan === 'MAX' ? 'PRO_ACTIVE' : ((sub?.status as any) || 'FREE_TRIAL_ACTIVE'),
           trialStartedAt: sub?.trialStartedAt ? sub.trialStartedAt.toISOString() : new Date().toISOString(),
@@ -1099,6 +1115,29 @@ class DataRepository {
     } catch (_) {
       return undefined;
     }
+  }
+
+  public async refreshUserFromDatabase(userId: string): Promise<UserAccount | undefined> {
+    if (!isDatabaseHealthy()) return this.getUserById(userId);
+    for (const [key, cached] of this.users.entries()) {
+      if (cached.id === userId) this.users.delete(key);
+    }
+    return this.ensureUserLoaded(userId);
+  }
+
+  public async syncVerifiedSubscription(userId: string): Promise<void> {
+    const user = await this.refreshUserFromDatabase(userId);
+    if (!user) return;
+    supportSocketManager.sendToUser(userId, {
+      type: 'subscription_updated',
+      data: {
+        plan: user.plan || 'FREE',
+        status: user.subscription.status,
+        planExpiresAt: user.planExpiresAt || user.subscription.proExpiresAt || null,
+        proStartedAt: user.subscription.proStartedAt || null,
+        proExpiresAt: user.subscription.proExpiresAt || null,
+      },
+    });
   }
 
   private getOrCreateMemoryThread(userId: string): {
@@ -1816,6 +1855,33 @@ class DataRepository {
     return undefined;
   }
 
+  getUserByUsername(username: string): UserAccount | undefined {
+    const clean = username.trim().toLowerCase();
+    if (!clean) return undefined;
+    for (const user of this.users.values()) {
+      if ((user.usernameLower || user.username || '').trim().toLowerCase() === clean) return user;
+    }
+    return undefined;
+  }
+
+  async getUserByUsernameAsync(username: string): Promise<UserAccount | undefined> {
+    const clean = username.trim().toLowerCase();
+    if (!clean) return undefined;
+    const cached = this.getUserByUsername(clean);
+    if (cached) return cached;
+    if (!isDatabaseHealthy()) return undefined;
+    const record = await prisma.user.findFirst({
+      where: {
+        OR: [
+          { usernameLower: clean },
+          { username: { equals: username.trim(), mode: 'insensitive' } },
+        ],
+      },
+      select: { id: true },
+    });
+    return record ? this.ensureUserLoaded(record.id) : undefined;
+  }
+
   getUserByResetToken(token: string): UserAccount | undefined {
     const nowIso = new Date().toISOString();
     for (const user of this.users.values()) {
@@ -1890,6 +1956,14 @@ class DataRepository {
   }
 
   createUser(user: UserAccount): UserAccount {
+    if (user.discountEligible === undefined) {
+      const createdAtMs = new Date(user.createdAt).getTime();
+      user.discountEligible =
+        (user.plan || 'FREE') === 'FREE' && Number.isFinite(createdAtMs);
+      user.discountExpiresAt = Number.isFinite(createdAtMs)
+        ? new Date(createdAtMs + 168 * 60 * 60 * 1000).toISOString()
+        : undefined;
+    }
     if (user.username) {
       user.usernameLower = user.username.trim().toLowerCase();
     }
@@ -1989,7 +2063,11 @@ class DataRepository {
   async persistUserToDatabase(user: UserAccount): Promise<void> {
     if (!isDatabaseHealthy()) return;
     try {
-      await prisma.user.upsert({
+      const existingDbUser = await prisma.user.findUnique({
+        where: { id: user.id },
+        select: { id: true, createdAt: true },
+      });
+      const persistedUser = await prisma.user.upsert({
         where: { id: user.id },
         update: {
           email: user.email.toLowerCase(),
@@ -2021,6 +2099,20 @@ class DataRepository {
           phone: user.phone || null,
         },
       });
+      const discountStartedAt = existingDbUser?.createdAt || persistedUser.createdAt;
+      const persistedDiscount = await prisma.userDiscount.upsert({
+        where: { userId: user.id },
+        update: {},
+        create: {
+          userId: user.id,
+          discountPercent: 30,
+          discountStartedAt,
+          discountExpiresAt: new Date(discountStartedAt.getTime() + 168 * 60 * 60 * 1000),
+          discountEligible: !existingDbUser && (user.plan || 'FREE') === 'FREE',
+        },
+      });
+      user.discountEligible = persistedDiscount.discountEligible;
+      user.discountExpiresAt = persistedDiscount.discountExpiresAt.toISOString();
 
       const dob = user.dateOfBirth ? new Date(user.dateOfBirth) : new Date('2015-05-15');
       await prisma.studentProfile.upsert({
@@ -3567,10 +3659,16 @@ class DataRepository {
     const planPeriod: 'MONTHLY' | 'YEARLY' = isYearly ? 'YEARLY' : 'MONTHLY';
     const totalDays = isYearly ? 365 : 30;
 
-    // 7-day new user 30% discount calculation (from user.createdAt)
-    const userCreatedAt = user.createdAt ? new Date(user.createdAt).getTime() : now.getTime();
-    const discountExpiresAtMs = userCreatedAt + 7 * 24 * 60 * 60 * 1000;
-    const isNewUserDiscountActive = now.getTime() < discountExpiresAtMs && status !== 'PRO_ACTIVE';
+    // Discount eligibility is copied from user_discounts when the user is loaded.
+    const discountExpiresAtMs = user.discountExpiresAt
+      ? new Date(user.discountExpiresAt).getTime()
+      : Number.NaN;
+    const isNewUserDiscountActive =
+      user.discountEligible === true &&
+      !user.newUserDiscountUsedAt &&
+      activePlan === 'FREE' &&
+      Number.isFinite(discountExpiresAtMs) &&
+      now.getTime() < discountExpiresAtMs;
     const discountSecondsRemaining = isNewUserDiscountActive
       ? Math.max(0, Math.floor((discountExpiresAtMs - now.getTime()) / 1000))
       : 0;
@@ -3985,15 +4083,22 @@ class DataRepository {
     if (user.subscription && user.subscription.status === 'PRO_ACTIVE') {
       return { eligible: false, expiresAt: null, discountPercent, reason: 'MathCity Pro allaqachon faol.' };
     }
-
-    const createdAtMs = new Date(user.createdAt).getTime();
-    if (isNaN(createdAtMs)) {
-      return { eligible: false, expiresAt: null, discountPercent, reason: 'Foydalanuvchi yaratilgan sana noto‘g‘ri.' };
+    if (user.plan && user.plan !== 'FREE') {
+      return { eligible: false, expiresAt: null, discountPercent, reason: 'Chegirma faqat bepul tarif uchun amal qiladi.' };
     }
 
-    const expiryMs = createdAtMs + 7 * 24 * 3600 * 1000;
+    const expiryMs = user.discountExpiresAt
+      ? new Date(user.discountExpiresAt).getTime()
+      : Number.NaN;
+    if (user.discountEligible !== true || !Number.isFinite(expiryMs)) {
+      return { eligible: false, expiresAt: null, discountPercent, reason: 'Chegirma ushbu foydalanuvchi uchun faol emas.' };
+    }
+    const createdAtMs = new Date(user.createdAt).getTime();
+    if (!Number.isFinite(createdAtMs) || nowMs < createdAtMs) {
+      return { eligible: false, expiresAt: null, discountPercent, reason: 'Foydalanuvchi yaratilgan sana noto‘g‘ri.' };
+    }
     if (nowMs >= expiryMs) {
-      return { eligible: false, expiresAt: null, discountPercent, reason: '7 kunlik muddat tugagan.' };
+      return { eligible: false, expiresAt: null, discountPercent, reason: '168 soatlik muddat tugagan.' };
     }
 
     return {
@@ -4009,12 +4114,17 @@ class DataRepository {
     const nowIso = new Date().toISOString();
     if (user) {
       user.newUserDiscountUsedAt = nowIso;
+      user.discountEligible = false;
     }
     if (isDatabaseHealthy()) {
       try {
         await (prisma as any).user.update({
           where: { id: userId },
           data: { newUserDiscountUsedAt: new Date() },
+        });
+        await prisma.userDiscount.updateMany({
+          where: { userId, discountEligible: true },
+          data: { discountEligible: false },
         });
       } catch (err) {
         console.warn(`[Repository] Failed to update newUserDiscountUsedAt in DB: ${err}`);

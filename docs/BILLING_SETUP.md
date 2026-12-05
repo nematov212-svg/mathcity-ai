@@ -1,84 +1,76 @@
 # Click and Payme Billing Setup
 
-## Production defaults
-- `BILLING_CLICK_ENABLED=false`
-- `BILLING_PAYME_ENABLED=false`
-- Keep both disabled until merchant credentials and sandbox callbacks are verified.
-- Never put merchant keys in Flutter or Git.
+## Current state
+
+- Both providers are off by default. Keep them disabled until merchant confirmation and sandbox tests are complete.
+- No production payment or database operation has been performed.
+- Exact Click Shop API details and Payme custom account-field configuration are listed as **TASDIQLANMAGAN** in [BILLING_REPORT.md](../BILLING_REPORT.md).
 
 ## Backend environment
-Set these in Render:
+
+Set values only in the backend deployment environment. Do not put keys in Flutter or source control.
 
 ```text
-BILLING_CLICK_ENABLED=true
-CLICK_MERCHANT_ID=<approved merchant ID>
-CLICK_SERVICE_ID_PRO_MONTHLY=<approved service ID>
-CLICK_SERVICE_ID_PRO_YEARLY=<approved service ID>
-CLICK_SERVICE_ID_MAX_MONTHLY=<approved service ID>
-CLICK_SERVICE_ID_MAX_YEARLY=<approved service ID>
-CLICK_SECRET_KEY=<approved secret>
-CLICK_MERCHANT_USER_ID=<approved merchant user ID>
+BILLING_CLICK_ENABLED=false
+CLICK_MERCHANT_ID=
+CLICK_SECRET_KEY=
+CLICK_MERCHANT_USER_ID=
+CLICK_SERVICE_ID_PRO_MONTHLY=
+CLICK_SERVICE_ID_PRO_YEARLY=
+CLICK_SERVICE_ID_MAX_MONTHLY=
+CLICK_SERVICE_ID_MAX_YEARLY=
 
-BILLING_PAYME_ENABLED=true
-PAYME_MERCHANT_ID=<approved merchant ID>
-PAYME_KEY=<approved production key>
-PAYME_TEST_KEY=<approved test key>
-PAYME_ENDPOINT_PATH=/api/payments/payme
+BILLING_PAYME_ENABLED=false
+PAYME_MODE=production
+PAYME_MERCHANT_ID=
+PAYME_KEY=
+PAYME_TEST_KEY=
+PAYME_ENDPOINT_PATH=/api/billing/payme
 ```
 
-Use `PAYME_TEST_KEY` for sandbox callback authentication and `PAYME_KEY` for production. Provider callbacks are rejected when the corresponding feature flag is false.
+Click expects four distinct service IDs in this implementation. Obtain and validate the catalog mapping with Click; do not reuse invented IDs. `PAYME_MODE=sandbox` selects `PAYME_TEST_KEY`; production uses `PAYME_KEY`. The Payme checkout URL is not generated without `PAYME_MERCHANT_ID`.
 
-## Click Business
-1. Open the approved merchant account in Click Business.
-2. Configure one of four catalog services or have each plan approved. Available plan IDs are `pro_monthly`, `pro_yearly`, `max_monthly`, and `max_yearly`.
-3. Configure the username field supplied from MathCity AI as `merchant_trans_id` or as an order identifier mapped back to the user.
-4. Configure callbacks:
-   - Prepare: `https://mathcity-ai-api.onrender.com/api/payments/click/prepare`
-   - Complete: `https://mathcity-ai-api.onrender.com/api/payments/click/complete`
-5. Verify Prepare/Complete signatures and the exact locked order amount.
-6. Dynamic 30% discounts require provider catalog support. If the cabinet cannot supply dynamic prices, expose fixed catalog options only after owner approval and keep this integration disabled.
+## Click
 
-## Payme Business
-1. Open the approved merchant account in Payme Business.
-2. Configure a merchant account field for MathCity username, such as `account.username` or `account.order_id`.
-3. Configure the Merchant API endpoint:
-   `https://mathcity-ai-api.onrender.com/api/payments/payme`
-4. Implement Basic authentication with the merchant key.
-5. Supported methods: `CheckPerformTransaction`, `CreateTransaction`, `PerformTransaction`, `CancelTransaction`, `CheckTransaction`, and `GetStatement`.
-6. Confirm whether dynamic prices and fiscal/detail fields are supported by the merchant cabinet. Unconfirmed catalog behavior remains disabled.
+- Callback routes:
+  - `POST /api/payments/click/prepare`
+  - `POST /api/payments/click/complete`
+- App-created orders lock the username, plan, and price before checkout. Catalog callbacks can use a case-insensitive username in `merchant_trans_id`; the matching plan is selected by the configured service ID.
+- Click signatures are checked with a timing-safe comparison. Only a verified Complete callback with `error = 0` can activate a subscription.
+- The public [Click documentation](https://docs.click.uz/) landing page confirms Shop API Prepare/Complete. Its detailed pages were not retrievable in this task, so the exact signature formula, error mapping, username catalog behavior, and four-service setup must be confirmed with Click and a sandbox callback before enabling the flag.
 
-## Payment activation
-Subscriptions activate only after a provider callback:
-- Click: valid signed Action `1` Complete callback.
-- Payme: valid authenticated `PerformTransaction`.
+## Payme
 
-The `/confirm-order` endpoint is status-only and never activates a plan. `/create-order` is disabled when its provider flag is false.
+- Default endpoint: `POST /api/billing/payme`; set `PAYME_ENDPOINT_PATH` to the approved route if Payme requires another path. Legacy `/api/payments/payme` aliases remain.
+- Methods: `CheckPerformTransaction`, `CreateTransaction`, `PerformTransaction`, `CancelTransaction`, `CheckTransaction`, and `GetStatement`.
+- Authentication is HTTP Basic with username `Paycom` and the selected server-side key. Never send provider keys to the client.
+- Amounts are compared in tiyin against the backend quote. Create locks the quote and transaction; Perform is idempotent and is the only method that activates a subscription.
+- A created transaction times out after 12 hours with state `-1` and reason `4`. Cancelling a completed, fully delivered transaction returns `-31007`. Refunds are not automated; official Payme docs direct refunds through the merchant cabinet.
+- **Confirm before onboarding:** official docs show generic account fields, but do not confirm this integration's custom `account.username` and `account.order_id` fields or the response's `jsonrpc` member. Ask Payme's technical representative to approve the exact account fields and validate them in the sandbox.
+
+Official references:
+
+- [Merchant API protocol](https://developer.help.paycom.uz/protokol-merchant-api/)
+- [Common errors](https://developer.help.paycom.uz/protokol-merchant-api/obschie-oshibki/)
+- [CreateTransaction](https://developer.help.paycom.uz/metody-merchant-api/createtransaction/)
+- [CancelTransaction](https://developer.help.paycom.uz/metody-merchant-api/canceltransaction/)
+- [GetStatement](https://developer.help.paycom.uz/metody-merchant-api/getstatement/)
 
 ## Price lock
+
 | Plan | Base UZS | 30% discounted UZS |
 |---|---:|---:|
-| Pro monthly | 29000 | 20300 |
-| Pro yearly | 348000 | 243600 |
-| Max monthly | 56000 | 39200 |
-| Max yearly | 672000 | 470400 |
-
-Payme tiyin values are UZS multiplied by 100.
-
-## Sandbox and production
-1. Run local database migrations.
-2. Run Jest pricing/provider tests.
-3. Configure sandbox credentials and callback URLs.
-4. Make a real sandbox payment for every plan.
-5. Verify idempotent repeat callbacks and cancellation/refund behavior.
-6. Set the provider flag only after real callback verification.
-7. Set production keys only in Render environment variables.
+| Pro monthly | 29,000 | 20,300 |
+| Pro yearly | 348,000 | 243,600 |
+| Max monthly | 56,000 | 39,200 |
+| Max yearly | 672,000 | 470,400 |
 
 ## Operator checklist
-- [ ] Signed provider contract or approved merchant account.
-- [ ] Click/Payme catalog moderation complete.
-- [ ] Username field confirmed.
-- [ ] Four plan mappings confirmed.
-- [ ] Sandbox callback account approved.
-- [ ] Test payments completed.
-- [ ] Render environment values set.
-- [ ] Production flags enabled one provider at a time.
+
+- [ ] Confirm signed merchant agreements and approved service/merchant IDs.
+- [ ] Confirm Click's four service mappings and run sandbox Prepare → Complete callbacks.
+- [ ] Confirm Payme's account fields, endpoint, and Basic-auth key in the sandbox.
+- [ ] Verify amount mismatch, duplicate callbacks, cancellation, and timeout behavior.
+- [ ] Resolve the earlier migration-chain requirement for `payments` before targeting a pristine database.
+- [ ] Keep provider flags off until the sandbox flow succeeds and the owner/operator approves.
+- [ ] Enable one provider at a time; monitor callback events and billing transactions.

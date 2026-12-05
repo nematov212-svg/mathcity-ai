@@ -1,10 +1,9 @@
 import type { UserAccount } from '../../utils/repository.js';
-import { paymentDataStore, PaymentTransaction } from '../payments/paymentStore.js';
 
 export interface DiscountSettings {
   enabled: boolean;
   discountPercent: number; // default: 30
-  durationDays: number; // default: 7
+  durationDays: number; // fixed 168-hour discount window
   applicablePlans: ('monthly' | 'yearly')[]; // default: ['monthly']
   updatedAt: string;
   updatedBy: string;
@@ -14,7 +13,7 @@ class DiscountStore {
   private settings: DiscountSettings = {
     enabled: true,
     discountPercent: 30,
-    durationDays: 7, // Strictly 7 days for new users
+    durationDays: 7,
     applicablePlans: ['monthly', 'yearly'],
     updatedAt: new Date().toISOString(),
     updatedBy: 'system',
@@ -27,12 +26,6 @@ class DiscountStore {
   updateSettings(data: Partial<DiscountSettings>, adminUsername: string = 'admin'): DiscountSettings {
     if (typeof data.enabled === 'boolean') {
       this.settings.enabled = data.enabled;
-    }
-    if (typeof data.discountPercent === 'number' && data.discountPercent >= 0 && data.discountPercent <= 100) {
-      this.settings.discountPercent = Math.round(data.discountPercent);
-    }
-    if (typeof data.durationDays === 'number' && data.durationDays > 0) {
-      this.settings.durationDays = Math.round(data.durationDays);
     }
     if (Array.isArray(data.applicablePlans)) {
       const valid = data.applicablePlans.filter((p): p is 'monthly' | 'yearly' => p === 'monthly' || p === 'yearly');
@@ -62,41 +55,38 @@ export function calculatePricing(user?: UserAccount, nowMs: number = Date.now())
     isEligible = false;
     reason = 'Chegirma tizimi vaqtincha o‘chirilgan.';
   } else if (!user) {
-    // Unauthenticated guest / prospective user
-    isEligible = true;
-    reason = `Yangi foydalanuvchilar uchun ${settings.discountPercent}% chegirma`;
-    secondsRemaining = settings.durationDays * 86400;
-    daysRemaining = settings.durationDays;
+    reason = 'Chegirma ro‘yxatdan o‘tgan yangi foydalanuvchi uchun amal qiladi.';
   } else {
-    // Authenticated user checks
     const isPro = user.subscription && user.subscription.status === 'PRO_ACTIVE';
     if (isPro) {
       isEligible = false;
       reason = 'Siz allaqachon PRO obunasiga egasiz.';
     } else {
-      const hasPriorPaidOrder = paymentDataStore
-        .getUserTransactions(user.id)
-        .some((t: PaymentTransaction) => t.status === 'SUCCESS' || (t.status as string) === 'COMPLETED' || (t.status as string) === 'PAID');
-      const hasPriorPro = !!user.subscription?.proStartedAt;
-
-      if (hasPriorPaidOrder || hasPriorPro || user.newUserDiscountUsedAt) {
+      const expiryMs = user.discountExpiresAt
+        ? new Date(user.discountExpiresAt).getTime()
+        : Number.NaN;
+      if (user.newUserDiscountUsedAt) {
         isEligible = false;
-        reason = 'Chegirma bitta foydalanuvchi uchun faqat bir marta amal qiladi.';
+        reason = 'Chegirma faqat bir marta amal qiladi.';
+      } else if (
+        user.discountEligible !== true ||
+        user.plan && user.plan !== 'FREE' ||
+        !Number.isFinite(expiryMs)
+      ) {
+        isEligible = false;
+        reason = 'Chegirma ushbu foydalanuvchi uchun faol emas.';
+      } else if (nowMs < new Date(user.createdAt).getTime()) {
+        isEligible = false;
+        reason = 'Chegirma muddati hali boshlanmagan.';
+      } else if (nowMs >= expiryMs) {
+        isEligible = false;
+        reason = 'Chegirma muddati tugagan (168 soat o‘tgan).';
       } else {
-        const createdAtMs = new Date(user.createdAt).getTime();
-        const durationMs = settings.durationDays * 86400 * 1000;
-        const expiryMs = (isNaN(createdAtMs) ? nowMs : createdAtMs) + durationMs;
-
-        if (nowMs >= expiryMs) {
-          isEligible = false;
-          reason = `Chegirma muddati tugagan (${settings.durationDays} kun o‘tgan).`;
-        } else {
-          isEligible = true;
-          reason = `Yangi foydalanuvchi uchun ${settings.discountPercent}% chegirma`;
-          discountEndsAt = new Date(expiryMs).toISOString();
-          secondsRemaining = Math.max(0, Math.floor((expiryMs - nowMs) / 1000));
-          daysRemaining = Math.ceil(secondsRemaining / 86400);
-        }
+        isEligible = true;
+        reason = `Yangi foydalanuvchi uchun ${settings.discountPercent}% chegirma`;
+        discountEndsAt = user.discountExpiresAt!;
+        secondsRemaining = Math.max(0, Math.floor((expiryMs - nowMs) / 1000));
+        daysRemaining = Math.ceil(secondsRemaining / 86400);
       }
     }
   }

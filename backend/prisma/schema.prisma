@@ -896,14 +896,17 @@ model PaymentRecord {
 }
 
 model SubscriptionPlan {
-  id              String   @id
+  id              String                @id
   tier            Plan
   billingCycle    String
   basePriceUzs    Int
-  discountPercent Int      @default(30)
-  isActive        Boolean  @default(true)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  discountPercent Int                   @default(30)
+  isActive        Boolean               @default(true)
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+  transactions    PaymentTransaction[]
+  quotes          PaymentQuote[]
+  history         SubscriptionHistory[]
 
   @@unique([tier, billingCycle])
   @@map("subscription_plans")
@@ -924,23 +927,26 @@ model UserDiscount {
 }
 
 model PaymentTransaction {
-  id                    String         @id @default(uuid())
+  id                    String           @id @default(uuid())
   userId                String
-  user                  User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user                  User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   planId                String
+  plan                  SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Restrict)
+  quoteId               String?          @unique
+  quote                 PaymentQuote?    @relation(fields: [quoteId], references: [id], onDelete: SetNull)
   provider              String
   providerTransactionId String
   status                String
   amountUzs             Int
   baseAmountUzs         Int
-  discountPercent       Int            @default(0)
-  discountAmountUzs     Int            @default(0)
-  currency              String         @default("UZS")
+  discountPercent       Int              @default(0)
+  discountAmountUzs     Int              @default(0)
+  currency              String           @default("UZS")
   expiresAt             DateTime?
   paidAt                DateTime?
   metadata              Json?
-  createdAt             DateTime       @default(now())
-  updatedAt             DateTime       @updatedAt
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
   events                PaymentEvent[]
 
   @@unique([provider, providerTransactionId])
@@ -965,33 +971,38 @@ model PaymentEvent {
 }
 
 model SubscriptionHistory {
-  id        String   @id @default(uuid())
+  id        String           @id @default(uuid())
   userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   planId    String
+  plan      SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Restrict)
   status    String
   startedAt DateTime
   expiresAt DateTime
   source    String
   metadata  Json?
-  createdAt DateTime @default(now())
+  createdAt DateTime         @default(now())
 
   @@index([userId, createdAt])
   @@map("subscription_history")
 }
 
 model PaymentQuote {
-  id                String    @id @default(uuid())
+  id                String              @id @default(uuid())
   userId            String
-  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user              User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   planId            String
+  plan              SubscriptionPlan    @relation(fields: [planId], references: [id], onDelete: Restrict)
   provider          String
   baseAmountUzs     Int
   discountAmountUzs Int
   finalAmountUzs    Int
   discountExpiresAt DateTime?
+  status            String              @default("PENDING")
+  checkoutUrl       String?
   expiresAt         DateTime
-  createdAt         DateTime  @default(now())
+  createdAt         DateTime            @default(now())
+  transaction       PaymentTransaction?
 
   @@index([userId, expiresAt])
   @@map("payment_quotes")

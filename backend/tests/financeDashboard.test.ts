@@ -5,6 +5,12 @@ import { repository } from '../src/utils/repository.js';
 import { paymentDataStore } from '../src/modules/payments/paymentStore.js';
 
 describe('Moliya va Karta Dashboard, Click/Payme Webhooks & Subscriptions', () => {
+  const paymeKey = 'finance-payme-test-key';
+  const paymeAuth = `Basic ${Buffer.from(`Paycom:${paymeKey}`).toString('base64')}`;
+
+  const paymeRequest = () =>
+    request(app).post('/api/billing/payme').set('Authorization', paymeAuth);
+
   let adminToken: string;
   let userPaymeToken: string;
   let userPaymeId: string;
@@ -17,6 +23,16 @@ describe('Moliya va Karta Dashboard, Click/Payme Webhooks & Subscriptions', () =
   let userExpiredId: string;
 
   beforeAll(async () => {
+    process.env.BILLING_CLICK_ENABLED = 'true';
+    process.env.CLICK_MERCHANT_ID = 'click-test-merchant';
+    process.env.CLICK_MERCHANT_USER_ID = 'click-test-user';
+    process.env.CLICK_SERVICE_ID_PRO_MONTHLY = 'test-pro-monthly';
+    process.env.CLICK_SERVICE_ID_PRO_YEARLY = 'test-pro-yearly';
+    process.env.CLICK_SERVICE_ID_MAX_MONTHLY = 'test-max-monthly';
+    process.env.CLICK_SERVICE_ID_MAX_YEARLY = 'test-max-yearly';
+    process.env.BILLING_PAYME_ENABLED = 'true';
+    process.env.PAYME_TEST_KEY = paymeKey;
+    process.env.PAYME_MERCHANT_ID = 'finance-payme-test-merchant';
     const adminRes = await request(app)
       .post('/api/admin/login')
       .send({ username: process.env.ADMIN_LOGIN!, password: process.env.TEST_ADMIN_PASSWORD! });
@@ -103,25 +119,25 @@ describe('Moliya va Karta Dashboard, Click/Payme Webhooks & Subscriptions', () =
     expect(amountUzs).toBe(20300); // 30% off 29 000
 
     const paycomId = `paycom_tx_${Date.now()}`;
-    const checkPerf = await request(app).post('/api/payments/payme/webhook').send({
+    const checkPerf = await paymeRequest().send({
       jsonrpc: '2.0',
       id: 1,
       method: 'CheckPerformTransaction',
-      params: { amount: amountUzs * 100, account: { order_id: orderId } },
+      params: { amount: amountUzs * 100, account: { order_id: orderId, username: userPaymeName } },
     });
     expect(checkPerf.status).toBe(200);
     expect(checkPerf.body.result.allow).toBe(true);
 
-    const createTx = await request(app).post('/api/payments/payme/webhook').send({
+    const createTx = await paymeRequest().send({
       jsonrpc: '2.0',
       id: 2,
       method: 'CreateTransaction',
-      params: { id: paycomId, time: Date.now(), amount: amountUzs * 100, account: { order_id: orderId } },
+      params: { id: paycomId, time: Date.now(), amount: amountUzs * 100, account: { order_id: orderId, username: userPaymeName } },
     });
     expect(createTx.status).toBe(200);
     expect(createTx.body.result.state).toBe(1);
 
-    const performTx = await request(app).post('/api/payments/payme/webhook').send({
+    const performTx = await paymeRequest().send({
       jsonrpc: '2.0',
       id: 3,
       method: 'PerformTransaction',
@@ -148,53 +164,75 @@ describe('Moliya va Karta Dashboard, Click/Payme Webhooks & Subscriptions', () =
     const proRevBefore = before.body.data.proRevenueUzs;
     const maxRevBefore = before.body.data.maxRevenueUzs;
 
-    // PRO 29 000 via Click complete
-    const clickTransPro = `clk_pro_${Date.now()}`;
-    const serviceId = process.env.CLICK_SERVICE_ID || '32840';
-    const secretKey = process.env.CLICK_SECRET_KEY || 'mathcity_click_secret_key_mock';
-    const signTime = new Date().toISOString();
-    const prepId = `prep_${userClickId}_${clickTransPro}`;
-    const signPro = crypto
-      .createHash('md5')
-      .update(`${clickTransPro}${serviceId}${secretKey}${userClickId}${prepId}290001${signTime}`)
-      .digest('hex');
+    const settleClickOrder = async (
+      orderId: string,
+      amount: number,
+      serviceId: string,
+      transactionSuffix: string,
+    ) => {
+      const clickTransId = `clk_${transactionSuffix}_${Date.now()}`;
+      const signTime = new Date().toISOString();
+      const secretKey = process.env.CLICK_SECRET_KEY!;
+      const prepareSignature = crypto.createHash('md5')
+        .update(`${clickTransId}${serviceId}${secretKey}${orderId}${amount}0${signTime}`)
+        .digest('hex');
+      const prepared = await request(app).post('/api/payments/click/prepare').send({
+        click_trans_id: clickTransId,
+        service_id: serviceId,
+        merchant_user_id: process.env.CLICK_MERCHANT_USER_ID,
+        merchant_trans_id: orderId,
+        amount,
+        action: 0,
+        sign_time: signTime,
+        sign_string: prepareSignature,
+      });
+      expect(prepared.body.error).toBe(0);
 
-    const proComplete = await request(app).post('/api/payments/click/complete').send({
-      click_trans_id: clickTransPro,
-      service_id: serviceId,
-      merchant_trans_id: userClickId,
-      merchant_prepare_id: prepId,
-      amount: '29000',
-      action: '1',
-      error: '0',
-      sign_time: signTime,
-      sign_string: signPro,
-    });
-    expect(proComplete.status).toBe(200);
-    expect(proComplete.body.error).toBe(0);
+      const prepareId = prepared.body.merchant_prepare_id;
+      const completeSignature = crypto.createHash('md5')
+        .update(`${clickTransId}${serviceId}${secretKey}${orderId}${prepareId}${amount}1${signTime}`)
+        .digest('hex');
+      const completed = await request(app).post('/api/payments/click/complete').send({
+        click_trans_id: clickTransId,
+        service_id: serviceId,
+        merchant_user_id: process.env.CLICK_MERCHANT_USER_ID,
+        merchant_trans_id: orderId,
+        merchant_prepare_id: prepareId,
+        amount,
+        action: 1,
+        error: 0,
+        sign_time: signTime,
+        sign_string: completeSignature,
+      });
+      expect(completed.body.error).toBe(0);
+    };
+
+    // PRO 29 000 via Click Prepare -> Complete
+    const proOrder = await request(app)
+      .post('/api/payments/create-order')
+      .set('Authorization', `Bearer ${userClickToken}`)
+      .send({ provider: 'CLICK', planType: 'MONTHLY', tier: 'PRO', applyDiscount: false, username: userClickName });
+    expect(proOrder.status).toBe(200);
+    await settleClickOrder(
+      proOrder.body.data.orderId,
+      29000,
+      process.env.CLICK_SERVICE_ID_PRO_MONTHLY!,
+      'pro',
+    );
     expect(repository.getUserPlan(repository.getUserById(userClickId)!)).toBe('PRO');
 
     // Upgrade same user to MAX (56 000) -> MUST replace PRO with fresh 30d (NOT ~60d!)
-    const clickTransMax = `clk_max_${Date.now()}`;
-    const prepMax = `prep_${userClickId}_${clickTransMax}`;
-    const signMax = crypto
-      .createHash('md5')
-      .update(`${clickTransMax}${serviceId}${secretKey}${userClickId}${prepMax}560001${signTime}`)
-      .digest('hex');
-
-    const maxComplete = await request(app).post('/api/payments/click/complete').send({
-      click_trans_id: clickTransMax,
-      service_id: serviceId,
-      merchant_trans_id: userClickId,
-      merchant_prepare_id: prepMax,
-      amount: '56000',
-      action: '1',
-      error: '0',
-      sign_time: signTime,
-      sign_string: signMax,
-    });
-    expect(maxComplete.status).toBe(200);
-    expect(maxComplete.body.error).toBe(0);
+    const maxOrder = await request(app)
+      .post('/api/payments/create-order')
+      .set('Authorization', `Bearer ${userClickToken}`)
+      .send({ provider: 'CLICK', planType: 'MAX_MONTHLY', tier: 'MAX', applyDiscount: false, username: userClickName });
+    expect(maxOrder.status).toBe(200);
+    await settleClickOrder(
+      maxOrder.body.data.orderId,
+      56000,
+      process.env.CLICK_SERVICE_ID_MAX_MONTHLY!,
+      'max',
+    );
 
     const uClick = repository.getUserById(userClickId)!;
     expect(repository.getUserPlan(uClick)).toBe('MAX');
@@ -309,5 +347,11 @@ describe('Moliya va Karta Dashboard, Click/Payme Webhooks & Subscriptions', () =
     expect(repository.getUserPlan(repository.getUserById(userExpiredId)!)).toBe('FREE');
     const expHist = repository.getUserTariffHistory(userExpiredId);
     expect(expHist.some((h) => h.status === 'EXPIRED')).toBe(true);
+  });
+
+  afterAll(() => {
+    delete process.env.BILLING_CLICK_ENABLED;
+    delete process.env.BILLING_PAYME_ENABLED;
+    delete process.env.PAYME_TEST_KEY;
   });
 });

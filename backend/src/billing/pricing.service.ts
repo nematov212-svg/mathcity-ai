@@ -1,4 +1,6 @@
 import type { UserAccount } from '../utils/repository.js';
+import { prisma, isDatabaseHealthy } from '../db/client.js';
+import { discountStore } from '../modules/pricing/discountStore.js';
 
 export type BillingPlanId = 'pro_monthly' | 'pro_yearly' | 'max_monthly' | 'max_yearly';
 
@@ -33,7 +35,7 @@ export function normalizePlanId(planId: string): BillingPlanId {
   throw new Error('Unknown subscription plan');
 }
 
-export function calculateDiscount(basePrice: number, percent: number = 30): number {
+export function calculateDiscount(basePrice: number, percent = 30): number {
   if (!Number.isInteger(basePrice) || basePrice < 0) throw new Error('Invalid base price');
   if (!Number.isInteger(percent) || percent < 0 || percent > 100) throw new Error('Invalid discount percent');
   return Math.floor((basePrice * percent) / 100);
@@ -42,28 +44,29 @@ export function calculateDiscount(basePrice: number, percent: number = 30): numb
 export function calculatePricing(
   user: UserAccount | undefined,
   planId: string,
-  nowMs: number = Date.now()
+  nowMs = Date.now()
 ): BillingPrice {
   const normalizedPlanId = normalizePlanId(planId);
+  const discountSettings = discountStore.getSettings();
+  const billingCycle = normalizedPlanId.endsWith('_yearly') ? 'yearly' : 'monthly';
   const basePrice = BASE_PRICES[normalizedPlanId];
-  let eligible = false;
-  let expiresAt: string | null = null;
-
-  if (user) {
-    const usedAt = (user as any).newUserDiscountUsedAt;
-    const plan = (user as any).plan;
-    const activeSubscription = (user as any).subscription?.status === 'PRO_ACTIVE';
-    const createdAtMs = new Date((user as any).createdAt).getTime();
-    if (!usedAt && !activeSubscription && (plan === undefined || plan === 'FREE')) {
-      if (Number.isFinite(createdAtMs)) {
-        const expiryMs = createdAtMs + 7 * 24 * 60 * 60 * 1000;
-        expiresAt = new Date(expiryMs).toISOString();
-        eligible = nowMs >= createdAtMs && nowMs < expiryMs;
-      }
-    }
-  }
-
-  if (!eligible) expiresAt = null;
+  const discountStartedAtMs = user ? new Date(user.createdAt).getTime() : Number.NaN;
+  const expiresAtMs = user?.discountExpiresAt
+    ? new Date(user.discountExpiresAt).getTime()
+    : Number.NaN;
+  const eligible = Boolean(
+    user &&
+    user.discountEligible === true &&
+    discountSettings.enabled &&
+    discountSettings.applicablePlans.includes(billingCycle) &&
+    Number.isFinite(discountStartedAtMs) &&
+    nowMs >= discountStartedAtMs &&
+    Number.isFinite(expiresAtMs) &&
+    nowMs < expiresAtMs &&
+    !user.newUserDiscountUsedAt &&
+    (!user.plan || user.plan === 'FREE') &&
+    user.subscription.status !== 'PRO_ACTIVE'
+  );
   const discountPercent = eligible ? 30 : 0;
   const discountAmount = eligible ? calculateDiscount(basePrice, discountPercent) : 0;
 
@@ -72,8 +75,81 @@ export function calculatePricing(
     discount_available: eligible,
     discount_percent: discountPercent,
     discount_amount: discountAmount,
-    final_amount: eligible ? basePrice - discountAmount : basePrice,
-    discount_expires_at: expiresAt,
+    final_amount: basePrice - discountAmount,
+    discount_expires_at: eligible ? new Date(expiresAtMs).toISOString() : null,
+    currency: 'UZS',
+  };
+}
+
+export async function getAuthoritativeBillingPrice(
+  user: UserAccount,
+  planId: string,
+  now = new Date()
+): Promise<BillingPrice> {
+  const normalizedPlanId = normalizePlanId(planId);
+  const discountSettings = discountStore.getSettings();
+  const billingCycle = normalizedPlanId.endsWith('_yearly') ? 'yearly' : 'monthly';
+  const databaseAvailable = isDatabaseHealthy();
+  const plan = databaseAvailable
+    ? await prisma.subscriptionPlan.findUnique({ where: { id: normalizedPlanId } })
+    : null;
+  if (databaseAvailable && !plan) throw new Error(`Billing plan ${normalizedPlanId} is not configured`);
+  const basePrice = plan?.basePriceUzs ?? BASE_PRICES[normalizedPlanId];
+
+  let discountPercent = 0;
+  let discountExpiresAt: string | null = null;
+  let eligible = false;
+  if (databaseAvailable) {
+    const discount = await prisma.userDiscount.findUnique({ where: { userId: user.id } });
+    const priorPaidTransaction = await prisma.paymentTransaction.findFirst({
+      where: { userId: user.id, status: { in: ['COMPLETED', 'SUCCESS'] } },
+      select: { id: true },
+    });
+    eligible = Boolean(
+      discount?.discountEligible &&
+      discountSettings.enabled &&
+      discountSettings.applicablePlans.includes(billingCycle) &&
+      discount.discountStartedAt <= now &&
+      !priorPaidTransaction &&
+      discount.discountExpiresAt > now &&
+      user.plan === 'FREE' &&
+      user.subscription.status !== 'PRO_ACTIVE'
+    );
+    if (eligible && discount) {
+      discountPercent = 30;
+      discountExpiresAt = discount.discountExpiresAt.toISOString();
+    }
+  } else {
+    const discountStartedAtMs = new Date(user.createdAt).getTime();
+    const expiresAtMs = user.discountExpiresAt
+      ? new Date(user.discountExpiresAt).getTime()
+      : Number.NaN;
+    eligible = Boolean(
+      Number.isFinite(discountStartedAtMs) &&
+      now.getTime() >= discountStartedAtMs &&
+      Number.isFinite(expiresAtMs) &&
+      now.getTime() < expiresAtMs &&
+      discountSettings.enabled &&
+      discountSettings.applicablePlans.includes(billingCycle) &&
+      user.discountEligible === true &&
+      !user.newUserDiscountUsedAt &&
+      (!user.plan || user.plan === 'FREE') &&
+      user.subscription.status !== 'PRO_ACTIVE'
+    );
+    if (eligible) {
+      discountPercent = 30;
+      discountExpiresAt = user.discountExpiresAt!;
+    }
+  }
+
+  const discountAmount = eligible ? calculateDiscount(basePrice, discountPercent) : 0;
+  return {
+    base_price: basePrice,
+    discount_available: eligible,
+    discount_percent: eligible ? discountPercent : 0,
+    discount_amount: discountAmount,
+    final_amount: basePrice - discountAmount,
+    discount_expires_at: discountExpiresAt,
     currency: 'UZS',
   };
 }

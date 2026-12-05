@@ -11,6 +11,7 @@ function createTestUser(overrides: Partial<UserAccount>): UserAccount {
   const trialExpiry = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
   const defaultUser: UserAccount = {
     id: `user_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+    username: `billing_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
     email: `test_${Date.now()}_${Math.random().toString(36).substring(2, 5)}@mathcity.ai`,
     displayName: 'Test O‘quvchi',
     dateOfBirth: '2015-05-10',
@@ -54,6 +55,13 @@ describe('1-BOSQICH: Chegirma Tizimi (Server-side Authoritative Pricing & Rules)
   let adminToken = '';
 
   beforeAll(async () => {
+    process.env.BILLING_CLICK_ENABLED = 'true';
+    process.env.CLICK_MERCHANT_ID = 'click-test-merchant';
+    process.env.CLICK_MERCHANT_USER_ID = 'click-test-user';
+    process.env.CLICK_SERVICE_ID_PRO_MONTHLY = 'test-pro-monthly';
+    process.env.CLICK_SERVICE_ID_PRO_YEARLY = 'test-pro-yearly';
+    process.env.CLICK_SERVICE_ID_MAX_MONTHLY = 'test-max-monthly';
+    process.env.CLICK_SERVICE_ID_MAX_YEARLY = 'test-max-yearly';
     const login = await request(app).post('/api/admin/login').send({
       login: process.env.ADMIN_LOGIN,
       password: process.env.TEST_ADMIN_PASSWORD,
@@ -174,6 +182,7 @@ describe('1-BOSQICH: Chegirma Tizimi (Server-side Authoritative Pricing & Rules)
       maskedCard: '8600 **** **** 1234',
       settled: true,
     });
+    repository.markNewUserDiscountUsed(user.id);
 
     const res = await request(app)
       .get('/api/pricing')
@@ -217,27 +226,43 @@ describe('1-BOSQICH: Chegirma Tizimi (Server-side Authoritative Pricing & Rules)
     expect(rejectedRes.body.error).toContain('Chegirma muddati tugagan');
   });
 
-  it('6. Admin panel > Sozlamalar: chegirma foizi, muddati va tariflarni o‘zgartirish auditga yoziladi', async () => {
+  it('6. Discount duration and rate stay fixed at 168 hours and 30 percent', async () => {
+    const invalidDuration = await request(app)
+      .put('/api/admin/settings/discount')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ durationDays: 14 });
+    expect(invalidDuration.status).toBe(400);
+
+    const invalidPercent = await request(app)
+      .put('/api/admin/settings/discount')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ discountPercent: 40 });
+    expect(invalidPercent.status).toBe(400);
+
     const updateRes = await request(app)
       .put('/api/admin/settings/discount')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
         enabled: true,
-        discountPercent: 40,
-        durationDays: 14,
+        discountPercent: 30,
+        durationDays: 7,
         applicablePlans: ['monthly', 'yearly'],
       });
 
     expect(updateRes.status).toBe(200);
-    expect(updateRes.body.data.discountPercent).toBe(40);
-    expect(updateRes.body.data.durationDays).toBe(14);
+    expect(updateRes.body.data.discountPercent).toBe(30);
+    expect(updateRes.body.data.durationDays).toBe(7);
     expect(updateRes.body.data.applicablePlans).toEqual(['monthly', 'yearly']);
 
-    // Check pricing reflects updated 40% discount
-    const pricingRes = await request(app).get('/api/pricing');
+    // Eligible plan selection is configurable, but the discounted price remains 30%.
+    const updatedUser = createTestUser({ createdAt: new Date().toISOString() });
+    const token = jwt.sign({ userId: updatedUser.id }, config.jwtSecret);
+    const pricingRes = await request(app)
+      .get('/api/pricing')
+      .set('Authorization', `Bearer ${token}`);
     const data = pricingRes.body.data;
-    expect(data.discountPercent).toBe(40);
+    expect(data.discountPercent).toBe(30);
     const monthly = data.plans.find((p: any) => p.planId === 'monthly');
-    expect(monthly.finalPrice).toBe(Math.round(29000 * 0.6)); // 17400
+    expect(monthly.finalPrice).toBe(20300);
   });
 });

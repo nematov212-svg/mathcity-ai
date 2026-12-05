@@ -1,62 +1,22 @@
 # Billing Integration Progress
 
-## Working rules
-- Branch: `feature/click-payme-billing`
-- Production billing remains disabled until merchant credentials, provider approval, and sandbox verification are available.
-- No production data is deleted.
-- Existing app behavior is preserved outside billing changes.
+Branch: `feature/click-payme-billing`
 
-| Stage | Status | Notes |
+Production was not accessed. No push or merge was performed.
+
+| Area | Status | Verified state |
 |---|---|---|
-| 0 Audit | doing | Repository and existing billing behavior inspected; billing fixes in progress |
-| 1 Database | done | Additive billing Prisma models, unique provider constraints, rollback script, and existing-user discount backfill |
-| 2 Pricing and discount | done | Added integer-only pricing service, exact 8 prices/discounts, and 168-hour boundary tests |
-| 3 Username | done | Existing case-insensitive username lookup retained and Payme account username resolution added |
-| 4 Click | done | Production flag, exact order amount, signature validation, and test-mode compatibility added; live cabinet mapping pending |
-| 5 Payme | done | Production flag, auth-key requirement, username account lookup, six methods, and test-mode compatibility added; live cabinet verification pending |
-| 6 Subscription activation | done | Existing same/MAX rules retained; callback-only activation and status-only confirm endpoint implemented |
-| 7 Flutter realtime sync | doing | Existing WebSocket/polling retained; 168-hour fallback and 348k/243.6k prices synchronized |
-| 8 Admin panel | doing | Existing finance/admin surfaces retained; billing plan source integration pending final data wiring |
-| 9 Security | done | Feature flags, exact amount validation, callback auth, idempotency surfaces, and providerless activation removal implemented |
-| 10 Testing | doing | Backend build, pricing tests, Flutter analyze, and billing-focused Jest suites pass; full suite has legacy confirm-status expectations |
-| 11 Setup documentation | done | Added `docs/BILLING_SETUP.md` |
-| 12 Final report | doing | Writing actual validation and pending items |
-| 3 Username | todo | |
-| 4 Click | todo | |
-| 5 Payme | todo | |
-| 6 Subscription activation | todo | |
-| 7 Flutter realtime sync | todo | |
-| 8 Admin panel | todo | |
-| 9 Security | todo | |
-| 10 Testing | todo | |
-| 11 Setup documentation | todo | |
-| 12 Final report | todo | |
+| Branch audit | Complete | Reviewed the full change set against `main`. No unrelated coin, reward, or game-limit substitutions remain. |
+| Click | Implemented; provider verification pending | Prepare/Complete routes, timing-safe signature comparison, four service IDs, username/order resolution, locked quotes, callback event recording, and atomic settlement are implemented. Exact Shop API details could not be verified from Click's docs pages. |
+| Payme | Implemented; provider verification pending | Six Merchant API methods, Basic auth on requests, JSON-RPC validation, persistent quote/transaction handling, 12-hour timeout, and atomic/idempotent Perform are implemented. Account-field configuration still needs Payme confirmation. |
+| Persistence | Implemented and locally tested | PostgreSQL quote/transaction/event tables, unique provider transaction key, and single-transaction settlement are present. Two DB integration tests passed on isolated local PostgreSQL. |
+| Pricing/discount | Implemented | Four plan prices use integer UZS values; `user_discounts` is authoritative when DB is healthy, existing users are ineligible, and eligibility expires after 168 server-time hours. |
+| Username lookup | Implemented | Case-insensitive username-only lookup is rate-limited and returns the required exact not-found text without account PII. |
+| Flutter | Implemented; widget/analyzer checks passed | Username copy, four-plan pricing display, checkout/status refresh, resume sync, and subscription update handling are present. Yearly fallbacks now show 348,000 / 243,600 UZS. |
+| Admin finance | Partial | The existing finance UI remains; `/api/admin/finance/billing` provides a billing report API, but the UI is not wired to the new provider/discount filters and details. |
+| Expiry/reconciliation | Partial | Subscription expiry and Payme's 12-hour transaction expiry run on the scheduler. Provider-side delayed-payment reconciliation is not implemented. |
+| Migration | Tested with workaround | Fresh local `migrate deploy` exposed missing legacy `payments`; after supplying legacy `payments` and `announcements` placeholders in the isolated DB, all 16 migrations deployed. Billing rollback removed all six billing tables. A pristine empty DB remains blocked by the earlier migration chain. |
+| Tests/build | Passed with opt-in DB suite separately | Full `npm test`: 47 suites passed, 1 skipped; 1,273 tests passed, 2 skipped. Backend build passed. Flutter analyze and 105 targeted widget tests passed. The two DB tests also passed separately against isolated PostgreSQL. |
+| Production readiness | Not ready | Click protocol/sandbox verification, Payme account-field confirmation/sandbox, provider reconciliation, and admin UI integration remain. |
 
-## Stage 0 audit
-
-### Existing implementation found
-- Prisma already has `username_lower` unique, `User.plan`, `Subscription`, `PaymentRecord`, `PurchaseEvent`, and `TariffHistory`.
-- Existing Click Prepare/Complete and Payme JSON-RPC endpoints exist, but some callback paths rely on amount heuristics and in-memory state.
-- Existing discount logic uses the 7-day registration window and `newUserDiscountUsedAt`, with an inconsistency: it blocks active PRO but does not consistently block MAX.
-- Existing monthly and yearly subscription behavior is mostly centralized in `repository.applyTariff()`: same-tier renewals extend expiry; MAX->PRO is blocked; PRO->MAX replaces the period.
-- Existing Google Play/App Store purchase state may exist, so preserve store flows and only route verified external store purchases through existing verification logic.
-
-### ZIDDiyatlar
-- Hardcoded old yearly price `250000 UZS` and old discounted yearly price `175000 UZS` conflict with required `348000/243600` for PRO yearly.
-- Multiple frontend fallback and popup values duplicate prices instead of using the backend pricing source.
-- `/api/payments/confirm-order` and the create-invoice flow can create success-shaped results without a provder callback. Default: disable as a production activation path; retain only as a pending verification status endpoint.
-- Payme state is process-memory only, so restart loses transaction state. Database-backed payment records and unique provider transaction constraints are required.
-- Click callback amount is partly inferred by amount thresholds instead of the locked order/quote plan.
-
-### Default decisions
-- Authoritative prices: `pro_monthly=29000`, `pro_yearly=348000`, `max_monthly=56000`, `max_yearly=672000`.
-- Existing users: `discount_eligible=false` after migration/backfill.
-- New registrations receive a server timestamp and 168-hour UTC discount window.
-- Discount applies to all plan purchases within the 7-day window. Owner approval for this interpretation is pending.
-- Calendar-month/calendar-year semantics remain.
-- Existing MAX cannot be downgraded to PRO. Same-tier purchases extend existing expiry.
-- Production Click and Payme flags default to false.
-
-## Owner approval pending
-- “TASDIQ KUTILMOQDA”: whether the 7-day window allows all purchases rather than only the first purchase.
-- “TASDIQ KUTILMOQDA”: provider cabinet service/catalog/dynamic-price capabilities must be confirmed by Click and Payme.
+Detailed evidence and known limitations: [BILLING_REPORT.md](./BILLING_REPORT.md).

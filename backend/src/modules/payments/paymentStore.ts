@@ -535,9 +535,10 @@ class PaymentDataStore {
     checkoutUrl: string,
     provider: PaymentProvider = 'CLICK_BUSINESS',
     planType: PlanType = 'MONTHLY',
-    isDiscountApplied: boolean = false
+    isDiscountApplied: boolean = false,
+    requestedId?: string
   ): PaymentOrder {
-    const id = `order_${randomUUID().slice(0, 8)}_${Date.now()}`;
+    const id = requestedId || `order_${randomUUID().slice(0, 8)}_${Date.now()}`;
     const now = new Date().toISOString();
     const order: PaymentOrder = {
       id,

@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import request from 'supertest';
 import { app } from '../src/app.js';
 import { repository } from '../src/utils/repository.js';
@@ -9,9 +10,18 @@ describe('Task 8 — Complete User Data Isolation Tests', () => {
   let user2Id: string;
 
   beforeAll(async () => {
+    process.env.BILLING_CLICK_ENABLED = 'true';
+    process.env.CLICK_MERCHANT_ID = 'click-test-merchant';
+    process.env.CLICK_MERCHANT_USER_ID = 'click-test-user';
+    process.env.CLICK_SERVICE_ID_PRO_MONTHLY = 'test-pro-monthly';
+    process.env.CLICK_SERVICE_ID_PRO_YEARLY = 'test-pro-yearly';
+    process.env.CLICK_SERVICE_ID_MAX_MONTHLY = 'test-max-monthly';
+    process.env.CLICK_SERVICE_ID_MAX_YEARLY = 'test-max-yearly';
+    process.env.CLICK_SECRET_KEY = process.env.CLICK_SECRET_KEY || 'click-test-secret';
     // 1. Register User 1 (Alisher)
     const res1 = await request(app).post('/api/auth/register').send({
       email: 'user_alisher@mathcity.ai',
+      username: 'user_alisher',
       password: 'StrongPassword123!',
       displayName: 'Alisher Navoiy',
       dateOfBirth: '2015-02-09',
@@ -24,6 +34,7 @@ describe('Task 8 — Complete User Data Isolation Tests', () => {
     // 2. Register User 2 (Bobur)
     const res2 = await request(app).post('/api/auth/register').send({
       email: 'user_bobur@mathcity.ai',
+      username: 'user_bobur',
       password: 'StrongPassword123!',
       displayName: 'Zahiriddin Bobur',
       dateOfBirth: '2014-02-14',
@@ -153,27 +164,60 @@ describe('Task 8 — Complete User Data Isolation Tests', () => {
 
   describe('4. MathCity Pro Subscription Isolation', () => {
     it('User 1 activating Pro leaves User 2 strictly on Free status', async () => {
-      // Activate Pro for User 1 via payments order
+      // Activate Pro for User 1 through the signed Click Shop callback.
       const orderRes = await request(app)
         .post('/api/payments/create-order')
         .set('Authorization', `Bearer ${tokenUser1}`)
         .send({
           planType: 'MONTHLY',
-          amount: 29000,
           provider: 'CLICK',
+          username: 'user_alisher',
         });
 
       expect(orderRes.status).toBe(200);
       const orderId = orderRes.body.data.orderId;
+      const amount = orderRes.body.data.amountUzs;
+      const clickTransactionId = `click_isolation_${Date.now()}`;
+      const serviceId = process.env.CLICK_SERVICE_ID_PRO_MONTHLY!;
+      const signTime = new Date().toISOString();
+      const prepareSignature = crypto.createHash('md5')
+        .update(`${clickTransactionId}${serviceId}${process.env.CLICK_SECRET_KEY}${orderId}${amount}0${signTime}`)
+        .digest('hex');
+      const prepareRes = await request(app).post('/api/payments/click/prepare').send({
+        click_trans_id: clickTransactionId,
+        service_id: serviceId,
+        merchant_user_id: process.env.CLICK_MERCHANT_USER_ID,
+        merchant_trans_id: orderId,
+        amount,
+        action: 0,
+        sign_time: signTime,
+        sign_string: prepareSignature,
+      });
+      expect(prepareRes.body.error).toBe(0);
+      const prepareId = prepareRes.body.merchant_prepare_id;
+      const completeSignature = crypto.createHash('md5')
+        .update(`${clickTransactionId}${serviceId}${process.env.CLICK_SECRET_KEY}${orderId}${prepareId}${amount}1${signTime}`)
+        .digest('hex');
+
+      const completeRes = await request(app).post('/api/payments/click/complete').send({
+        click_trans_id: clickTransactionId,
+        service_id: serviceId,
+        merchant_user_id: process.env.CLICK_MERCHANT_USER_ID,
+        merchant_trans_id: orderId,
+        merchant_prepare_id: prepareId,
+        amount,
+        action: 1,
+        error: 0,
+        sign_time: signTime,
+        sign_string: completeSignature,
+      });
+
+      expect(completeRes.body.error).toBe(0);
 
       const confirmRes = await request(app)
         .post('/api/payments/confirm-order')
         .set('Authorization', `Bearer ${tokenUser1}`)
-        .send({
-          orderId,
-          transactionId: 'click_tx_test_user1_99',
-        });
-
+        .send({ orderId });
       expect(confirmRes.status).toBe(200);
       expect(confirmRes.body.data.isProActive).toBe(true);
 
