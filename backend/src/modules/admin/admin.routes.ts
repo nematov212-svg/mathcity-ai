@@ -2316,25 +2316,43 @@ adminRouter.get('/finance/billing', adminAuth, async (req: Request, res: Respons
   const provider = String(req.query.provider || '').toUpperCase();
   const status = String(req.query.status || '').toUpperCase();
   const discount = String(req.query.discount || '').toLowerCase();
+  const tier = String(req.query.tier || '').toUpperCase();
   const search = String(req.query.search || '').trim().slice(0, 100);
   const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 50));
-  const offset = Math.max(0, Number(req.query.offset) || 0);
+  const offset = Math.min(100000, Math.max(0, Number(req.query.offset) || 0));
   const where: Prisma.PaymentTransactionWhereInput = {};
   if (provider === 'CLICK' || provider === 'PAYME') where.provider = provider;
-  if (status) where.status = status;
+  if (status && status !== 'ALL') where.status = status;
   if (discount === 'discounted') where.discountAmountUzs = { gt: 0 };
   if (discount === 'regular') where.discountAmountUzs = 0;
+  if (tier === 'PRO' || tier === 'MAX') where.plan = { is: { tier } };
   if (search) {
     where.OR = [
       { providerTransactionId: { contains: search, mode: 'insensitive' } },
       { id: { contains: search, mode: 'insensitive' } },
-      { user: { is: { username: { contains: search, mode: 'insensitive' } } } },
+      {
+        user: {
+          is: {
+            OR: [
+              { username: { contains: search, mode: 'insensitive' } },
+              { id: { contains: search, mode: 'insensitive' } },
+            ],
+          },
+        },
+      },
     ];
   }
-  const completed = { ...where, status: 'COMPLETED' };
+  const completed: Prisma.PaymentTransactionWhereInput = { status: 'COMPLETED' };
   const now = new Date();
+  const todayStart = new Date(now);
+  todayStart.setUTCHours(0, 0, 0, 0);
+  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const yearStart = new Date(Date.UTC(now.getUTCFullYear(), 0, 1));
   const [
     revenue,
+    todayRevenue,
+    monthRevenue,
+    yearRevenue,
     transactionCount,
     providerGroups,
     discountedRevenue,
@@ -2342,10 +2360,27 @@ adminRouter.get('/finance/billing', adminAuth, async (req: Request, res: Respons
     activeDiscounts,
     expiredDiscounts,
     usedDiscounts,
+    activeProUsers,
+    activeMaxUsers,
     transactions,
   ] = await Promise.all([
     prisma.paymentTransaction.aggregate({
       where: completed,
+      _sum: { amountUzs: true },
+      _count: { id: true },
+    }),
+    prisma.paymentTransaction.aggregate({
+      where: { ...completed, createdAt: { gte: todayStart } },
+      _sum: { amountUzs: true },
+      _count: { id: true },
+    }),
+    prisma.paymentTransaction.aggregate({
+      where: { ...completed, createdAt: { gte: monthStart } },
+      _sum: { amountUzs: true },
+      _count: { id: true },
+    }),
+    prisma.paymentTransaction.aggregate({
+      where: { ...completed, createdAt: { gte: yearStart } },
       _sum: { amountUzs: true },
       _count: { id: true },
     }),
@@ -2377,10 +2412,24 @@ adminRouter.get('/finance/billing', adminAuth, async (req: Request, res: Respons
       distinct: ['userId'],
       select: { userId: true },
     }),
+    prisma.user.count({
+      where: {
+        isActive: true,
+        plan: 'PRO',
+        OR: [{ planExpiresAt: null }, { planExpiresAt: { gt: now } }],
+      },
+    }),
+    prisma.user.count({
+      where: {
+        isActive: true,
+        plan: 'MAX',
+        OR: [{ planExpiresAt: null }, { planExpiresAt: { gt: now } }],
+      },
+    }),
     prisma.paymentTransaction.findMany({
       where,
       include: {
-        user: { select: { username: true } },
+        user: { select: { id: true, username: true } },
         plan: { select: { tier: true, billingCycle: true } },
         quote: { select: { checkoutUrl: true, discountExpiresAt: true } },
         events: { select: { method: true, createdAt: true }, orderBy: { createdAt: 'asc' } },
@@ -2397,6 +2446,25 @@ adminRouter.get('/finance/billing', adminAuth, async (req: Request, res: Respons
         revenueUzs: revenue._sum.amountUzs || 0,
         completedTransactions: revenue._count.id,
         matchingTransactions: transactionCount,
+        revenueByPeriod: {
+          today: {
+            revenueUzs: todayRevenue._sum.amountUzs || 0,
+            transactionCount: todayRevenue._count.id,
+          },
+          month: {
+            revenueUzs: monthRevenue._sum.amountUzs || 0,
+            transactionCount: monthRevenue._count.id,
+          },
+          year: {
+            revenueUzs: yearRevenue._sum.amountUzs || 0,
+            transactionCount: yearRevenue._count.id,
+          },
+          total: {
+            revenueUzs: revenue._sum.amountUzs || 0,
+            transactionCount: revenue._count.id,
+          },
+        },
+        activeSubscribers: { pro: activeProUsers, max: activeMaxUsers },
         byProvider: providerGroups.map((group) => ({
           provider: group.provider,
           revenueUzs: group._sum.amountUzs || 0,
@@ -2418,6 +2486,7 @@ adminRouter.get('/finance/billing', adminAuth, async (req: Request, res: Respons
       },
       transactions: transactions.map((transaction) => ({
         id: transaction.id,
+        userId: transaction.userId,
         username: transaction.user.username,
         provider: transaction.provider,
         providerTransactionId: transaction.providerTransactionId,
@@ -2426,12 +2495,14 @@ adminRouter.get('/finance/billing', adminAuth, async (req: Request, res: Respons
         status: transaction.status,
         amountUzs: transaction.amountUzs,
         baseAmountUzs: transaction.baseAmountUzs,
+        ordinaryPriceUzs: transaction.baseAmountUzs,
         discountPercent: transaction.discountPercent,
         discountAmountUzs: transaction.discountAmountUzs,
         currency: transaction.currency,
         createdAt: transaction.createdAt,
         paidAt: transaction.paidAt,
         expiresAt: transaction.expiresAt,
+        subscriptionExpiresAt: transaction.expiresAt,
         checkoutUrl: transaction.quote?.checkoutUrl,
         discountExpiresAt: transaction.quote?.discountExpiresAt,
         events: transaction.events,

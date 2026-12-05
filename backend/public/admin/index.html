@@ -2766,6 +2766,67 @@
             </div>
           </div>
 
+          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+            <div class="p-4 border-b border-slate-200 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 class="text-sm font-extrabold text-slate-900">Click / Payme billing hisobi</h4>
+                  <p class="text-[11px] text-slate-500">Provider tranzaksiyalari va serverdagi chegirma holati. Komissiya kiritilmagan.</p>
+                </div>
+                <span id="billingTxTotal" class="text-xs font-bold text-slate-500">0 ta tranzaksiya</span>
+              </div>
+              <div class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 gap-2 text-xs">
+                <div class="rounded-xl bg-slate-50 p-3"><span class="text-slate-500">Bugun</span><b id="billingRevenueToday" class="block text-slate-900">0 so‘m</b></div>
+                <div class="rounded-xl bg-slate-50 p-3"><span class="text-slate-500">Shu oy</span><b id="billingRevenueMonth" class="block text-slate-900">0 so‘m</b></div>
+                <div class="rounded-xl bg-slate-50 p-3"><span class="text-slate-500">Shu yil</span><b id="billingRevenueYear" class="block text-slate-900">0 so‘m</b></div>
+                <div class="rounded-xl bg-slate-50 p-3"><span class="text-slate-500">Jami</span><b id="billingRevenueTotal" class="block text-slate-900">0 so‘m</b></div>
+                <div class="rounded-xl bg-indigo-50 p-3"><span class="text-indigo-600">Faol PRO / MAX</span><b id="billingActivePlans" class="block text-indigo-900">0 / 0</b></div>
+                <div class="rounded-xl bg-emerald-50 p-3"><span class="text-emerald-700">Faol / tugagan chegirma</span><b id="billingDiscountCounts" class="block text-emerald-900">0 / 0</b></div>
+                <div class="rounded-xl bg-sky-50 p-3"><span class="text-sky-700">Click daromadi</span><b id="billingRevenueClick" class="block text-sky-900">0 so‘m</b></div>
+                <div class="rounded-xl bg-teal-50 p-3"><span class="text-teal-700">Payme daromadi</span><b id="billingRevenuePayme" class="block text-teal-900">0 so‘m</b></div>
+                <div class="rounded-xl bg-violet-50 p-3"><span class="text-violet-700">Chegirmali xaridlar</span><b id="billingDiscountedRevenue" class="block text-violet-900">0 so‘m</b><small id="billingDiscountedCount" class="text-violet-700">0 ta</small></div>
+                <div class="rounded-xl bg-amber-50 p-3"><span class="text-amber-700">Oddiy narxdagi xaridlar</span><b id="billingRegularRevenue" class="block text-amber-900">0 so‘m</b><small id="billingRegularCount" class="text-amber-700">0 ta</small></div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 text-xs">
+                <input type="search" id="billingTxSearch" oninput="debounceProviderBillingSearch()" placeholder="Username, user ID yoki tranzaksiya ID"
+                  class="border border-slate-300 rounded-xl px-3 py-2 min-h-[42px] font-medium lg:col-span-2">
+                <select id="billingProviderFilter" onchange="loadProviderBilling(1)" class="border border-slate-300 rounded-xl px-3 py-2 min-h-[42px] font-semibold">
+                  <option value="">Click + Payme</option><option value="CLICK">Click</option><option value="PAYME">Payme</option>
+                </select>
+                <select id="billingDiscountFilter" onchange="loadProviderBilling(1)" class="border border-slate-300 rounded-xl px-3 py-2 min-h-[42px] font-semibold">
+                  <option value="">Chegirma: barchasi</option><option value="discounted">Chegirmali</option><option value="regular">Oddiy narx</option>
+                </select>
+                <select id="billingStatusFilter" onchange="loadProviderBilling(1)" class="border border-slate-300 rounded-xl px-3 py-2 min-h-[42px] font-semibold">
+                  <option value="">Holat: barchasi</option><option value="COMPLETED">To‘langan</option><option value="PENDING">Kutilmoqda</option><option value="CANCELED">Bekor</option><option value="FAILED">Xato</option>
+                </select>
+                <select id="billingTierFilter" onchange="loadProviderBilling(1)" class="border border-slate-300 rounded-xl px-3 py-2 min-h-[42px] font-semibold">
+                  <option value="">Tarif: barchasi</option><option value="PRO">PRO</option><option value="MAX">MAX</option>
+                </select>
+                <button type="button" onclick="loadProviderBilling(1)" class="rounded-xl bg-indigo-600 px-3 py-2 min-h-[42px] text-white font-bold">Filtrni qo‘llash</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full min-w-[1450px] text-left text-[11px]">
+                <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wide font-bold">
+                  <tr>
+                    <th class="px-3 py-3">Sana</th><th class="px-3 py-3">Username / User ID</th><th class="px-3 py-3">Tarif</th>
+                    <th class="px-3 py-3">Oddiy narx</th><th class="px-3 py-3">Chegirma</th><th class="px-3 py-3">To‘langan</th>
+                    <th class="px-3 py-3">Provider</th><th class="px-3 py-3">Provider tranzaksiya ID</th>
+                    <th class="px-3 py-3">Obuna tugashi</th><th class="px-3 py-3">Holat</th>
+                  </tr>
+                </thead>
+                <tbody id="providerBillingTableBody" class="divide-y divide-slate-100 text-slate-700"></tbody>
+              </table>
+            </div>
+            <div class="p-3 border-t border-slate-200 flex items-center justify-between text-xs">
+              <span id="providerBillingPageInfo" class="text-slate-500 font-semibold">Sahifa 1</span>
+              <div class="flex gap-2">
+                <button type="button" onclick="changeProviderBillingPage(-1)" id="providerBillingPrev" class="px-3 py-2 min-h-[40px] rounded-lg border border-slate-300 font-bold disabled:opacity-40">← Oldingi</button>
+                <button type="button" onclick="changeProviderBillingPage(1)" id="providerBillingNext" class="px-3 py-2 min-h-[40px] rounded-lg border border-slate-300 font-bold disabled:opacity-40">Keyingi →</button>
+              </div>
+            </div>
+          </div>
+
           <!-- Active Subscriptions & Tariff Cancellation Section -->
           <div id="finSubscriptionsSection" class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
             <div class="p-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -8232,6 +8293,10 @@
     let currentFinanceTxList = [];
     let finSearchTimer = null;
     let finSubSearchTimer = null;
+    let providerBillingSearchTimer = null;
+    let currentProviderBillingPage = 1;
+    let providerBillingTotalPages = 1;
+    let providerBillingRequestSequence = 0;
     let finBonusUserTimer = null;
     let finHighlightTxId = null;
 
@@ -8336,6 +8401,117 @@
     function debounceFinSubSearch() {
       clearTimeout(finSubSearchTimer);
       finSubSearchTimer = setTimeout(() => loadFinanceSubscriptions(), 280);
+    }
+
+    function debounceProviderBillingSearch() {
+      clearTimeout(providerBillingSearchTimer);
+      providerBillingSearchTimer = setTimeout(() => loadProviderBilling(1), 280);
+    }
+
+    function changeProviderBillingPage(delta) {
+      loadProviderBilling(currentProviderBillingPage + delta);
+    }
+
+    async function loadProviderBilling(page = 1) {
+      currentProviderBillingPage = Math.max(1, page);
+      const requestSequence = ++providerBillingRequestSequence;
+      const params = new URLSearchParams({
+        limit: '15',
+        offset: String((currentProviderBillingPage - 1) * 15),
+      });
+      const search = document.getElementById('billingTxSearch')?.value?.trim();
+      const provider = document.getElementById('billingProviderFilter')?.value;
+      const discount = document.getElementById('billingDiscountFilter')?.value;
+      const status = document.getElementById('billingStatusFilter')?.value;
+      const tier = document.getElementById('billingTierFilter')?.value;
+      if (search) params.set('search', search);
+      if (provider) params.set('provider', provider);
+      if (discount) params.set('discount', discount);
+      if (status) params.set('status', status);
+      if (tier) params.set('tier', tier);
+
+      const tbody = document.getElementById('providerBillingTableBody');
+      try {
+        const response = await apiFetch(`/api/admin/finance/billing?${params.toString()}`, {
+          headers: { 'Authorization': `Bearer ${currentToken}` },
+        });
+        const json = await response.json();
+        if (requestSequence !== providerBillingRequestSequence) return;
+        if (!response.ok || !json.success || !json.data) {
+          throw new Error(json.error || `Billing report request failed (${response.status})`);
+        }
+
+        const data = json.data;
+        const summary = data.summary || {};
+        const periods = summary.revenueByPeriod || {};
+        const providers = Object.fromEntries((summary.byProvider || []).map((item) => [item.provider, item]));
+        const setBillingValue = (id, value) => {
+          const element = document.getElementById(id);
+          if (element) element.textContent = value;
+        };
+        setBillingValue('billingRevenueToday', formatUzsInt(periods.today?.revenueUzs || 0));
+        setBillingValue('billingRevenueMonth', formatUzsInt(periods.month?.revenueUzs || 0));
+        setBillingValue('billingRevenueYear', formatUzsInt(periods.year?.revenueUzs || 0));
+        setBillingValue('billingRevenueTotal', formatUzsInt(periods.total?.revenueUzs || 0));
+        setBillingValue('billingActivePlans', `${summary.activeSubscribers?.pro || 0} / ${summary.activeSubscribers?.max || 0}`);
+        setBillingValue('billingDiscountCounts', `${data.discounts?.active || 0} / ${data.discounts?.expired || 0}`);
+        setBillingValue('billingRevenueClick', formatUzsInt(providers.CLICK?.revenueUzs || 0));
+        setBillingValue('billingRevenuePayme', formatUzsInt(providers.PAYME?.revenueUzs || 0));
+        setBillingValue('billingDiscountedRevenue', formatUzsInt(summary.discounted?.revenueUzs || 0));
+        setBillingValue('billingDiscountedCount', `${summary.discounted?.transactionCount || 0} ta xarid`);
+        setBillingValue('billingRegularRevenue', formatUzsInt(summary.regular?.revenueUzs || 0));
+        setBillingValue('billingRegularCount', `${summary.regular?.transactionCount || 0} ta xarid`);
+
+        const transactions = data.transactions || [];
+        if (tbody) {
+          tbody.innerHTML = transactions.length ? transactions.map((transaction) => {
+            const discountText = transaction.discountAmountUzs > 0
+              ? `-${Number(transaction.discountPercent) || 0}% (${formatUzsInt(transaction.discountAmountUzs)})`
+              : '—';
+            const planText = `${transaction.plan || '—'} ${transaction.billingCycle || ''}`.trim();
+            const statusLabels = {
+              COMPLETED: 'To‘langan',
+              PENDING: 'Kutilmoqda',
+              CANCELED: 'Bekor',
+              FAILED: 'Xato',
+              SUCCESS: 'To‘langan',
+            };
+            const createdAt = transaction.createdAt
+              ? new Date(transaction.createdAt).toLocaleString('uz-UZ')
+              : '—';
+            const expiresAt = transaction.subscriptionExpiresAt
+              ? new Date(transaction.subscriptionExpiresAt).toLocaleString('uz-UZ')
+              : '—';
+            return `<tr>
+              <td class="px-3 py-3 whitespace-nowrap">${escapeHtml(createdAt)}</td>
+              <td class="px-3 py-3"><b>${escapeHtml(transaction.username || '—')}</b><span class="block text-slate-400 break-all">${escapeHtml(transaction.userId || '')}</span></td>
+              <td class="px-3 py-3 whitespace-nowrap">${escapeHtml(planText)}</td>
+              <td class="px-3 py-3 whitespace-nowrap">${formatUzsInt(transaction.ordinaryPriceUzs || transaction.baseAmountUzs || 0)}</td>
+              <td class="px-3 py-3 whitespace-nowrap">${escapeHtml(discountText)}</td>
+              <td class="px-3 py-3 whitespace-nowrap font-bold">${formatUzsInt(transaction.amountUzs || 0)}</td>
+              <td class="px-3 py-3 font-bold">${escapeHtml(transaction.provider || '—')}</td>
+              <td class="px-3 py-3 max-w-xs break-all">${escapeHtml(transaction.providerTransactionId || '—')}</td>
+              <td class="px-3 py-3 whitespace-nowrap">${escapeHtml(expiresAt)}</td>
+              <td class="px-3 py-3">${escapeHtml(statusLabels[transaction.status] || transaction.status || '—')}</td>
+            </tr>`;
+          }).join('') : '<tr><td colspan="10" class="px-3 py-8 text-center text-slate-400">Tranzaksiya topilmadi.</td></tr>';
+        }
+
+        const pagination = data.pagination || {};
+        const total = Number(pagination.total) || 0;
+        providerBillingTotalPages = Math.max(1, Math.ceil(total / (Number(pagination.limit) || 15)));
+        setBillingValue('billingTxTotal', `${total.toLocaleString()} ta tranzaksiya`);
+        setBillingValue('providerBillingPageInfo', `Sahifa ${currentProviderBillingPage} / ${providerBillingTotalPages}`);
+        const previousButton = document.getElementById('providerBillingPrev');
+        const nextButton = document.getElementById('providerBillingNext');
+        if (previousButton) previousButton.disabled = currentProviderBillingPage <= 1;
+        if (nextButton) nextButton.disabled = currentProviderBillingPage >= providerBillingTotalPages;
+      } catch (error) {
+        console.error('loadProviderBilling error:', error);
+        if (tbody) {
+          tbody.innerHTML = `<tr><td colspan="10" class="px-3 py-8 text-center text-rose-600">${escapeHtml(error.message || 'Billing ma’lumotlarini yuklab bo‘lmadi.')}</td></tr>`;
+        }
+      }
     }
 
     async function loadFinance(silent = false) {
@@ -8459,6 +8635,7 @@
         loadFinanceTransactions(currentFinancePage),
         loadFinanceSubscriptions(),
         loadBonusHistory(),
+        loadProviderBilling(currentProviderBillingPage),
       ]);
     }
 
