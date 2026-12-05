@@ -61,7 +61,11 @@ export const corsOptions: cors.CorsOptions = {
     }
 
     // 4. Allow specific authorized admin Netlify domains
-    if (origin === 'https://mathcityais.netlify.app' || origin === 'https://mathcity-admin.netlify.app') {
+    if (
+      origin === 'https://mathcityais.netlify.app' ||
+      origin === 'https://mathcity-admin.netlify.app' ||
+      origin === 'https://mathcity-admin-nemagov.netlify.app'
+    ) {
       return callback(null, true);
     }
 
