@@ -9,8 +9,8 @@
 | Stage | Status | Notes |
 |---|---|---|
 | 0 Audit | doing | Repository and existing billing behavior inspected; billing fixes in progress |
-| 1 Database | todo | |
-| 2 Pricing and discount | todo | |
+| 1 Database | done | Additive billing Prisma models, unique provider constraints, rollback script, and existing-user discount backfill |
+| 2 Pricing and discount | doing | Centralize required integer prices and 168-hour server eligibility |
 | 3 Username | todo | |
 | 4 Click | todo | |
 | 5 Payme | todo | |
