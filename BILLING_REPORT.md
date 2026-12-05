@@ -62,12 +62,13 @@
 | `npm run build` | **Passed** (`tsc`) |
 | `cd frontend && flutter analyze --no-pub` | **Passed**, issues 0 |
 | `cd frontend && flutter test --no-pub` | **451 test passed; 0 failed** |
+| Clean `main` baseline (`flutter pub get && flutter test`) | **444 passed, 4 failed / 448 jami**. Main’dagi 3 ta Home golden (360/390/430 px) va 1 ta dars mini-test failure’i feature branch’da 451/451 bilan o‘tdi. |
 | `flutter build appbundle --release --flavor play` | **Passed**, `frontend/build/app/outputs/bundle/release/app-release.aab`, 73.7 MB |
 | `flutter build apk --release --flavor standalone` | **Passed**, `frontend/build/app/outputs/flutter-apk/app-standalone-release.apk`, 84.0 MB |
 | `cd frontend && flutter build web --release` | **Passed**; `privacy.html`, `terms.html`, `account-deletion.html` included. Wasm dry-run reports existing `flutter_secure_storage_web`/`flutter_tts_web` incompatibilities; JavaScript web build succeeds. |
 | Play `applicationId` | Gradle config’da `com.mathcityai.mathcity_ai` |
 
-Flutter testlari 451/451 o‘tdi. Foydalanish shartlari havolasi qo‘shilgach 768 px login golden’ida faqat footer o‘zgarishi vizual tekshirildi va shu golden yangilandi. Responsive va flavor testlari bor, ammo barcha qurilma, OS versiyasi, dark/light mode va real billing holatlari to‘liq qamrab olingan deb bo‘lmaydi.
+Toza `main` worktree’da Flutter baseline 444 passed / 4 failed bo‘ldi: Home 360, 390 va 430 px golden’lari hamda LessonReader mini-test. Feature branch’da to‘liq suite **451/451** o‘tdi. Foydalanish shartlari havolasi qo‘shilgach 768 px login golden’ida faqat footer o‘zgarishi vizual tekshirildi va shu golden yangilandi. Responsive va flavor testlari bor, ammo barcha qurilma, OS versiyasi, dark/light mode va real billing holatlari to‘liq qamrab olingan deb bo‘lmaydi.
 
 ## Bajarilmagan yoki tasdiqlanmagan ishlar
 
