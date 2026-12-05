@@ -51,7 +51,16 @@ function createTestUser(overrides: Partial<UserAccount>): UserAccount {
 }
 
 describe('1-BOSQICH: Chegirma Tizimi (Server-side Authoritative Pricing & Rules)', () => {
-  const adminSecret = process.env.ADMIN_API_KEY || 'mathcity_admin_master_secret_2026';
+  let adminToken = '';
+
+  beforeAll(async () => {
+    const login = await request(app).post('/api/admin/login').send({
+      login: process.env.ADMIN_LOGIN,
+      password: process.env.TEST_ADMIN_PASSWORD,
+    });
+    expect(login.status).toBe(200);
+    adminToken = login.body.data.token;
+  });
 
   beforeEach(() => {
     // Reset discount settings to defaults: 30%, 7 days, monthly only
@@ -211,7 +220,7 @@ describe('1-BOSQICH: Chegirma Tizimi (Server-side Authoritative Pricing & Rules)
   it('6. Admin panel > Sozlamalar: chegirma foizi, muddati va tariflarni o‘zgartirish auditga yoziladi', async () => {
     const updateRes = await request(app)
       .put('/api/admin/settings/discount')
-      .set('x-admin-key', adminSecret)
+      .set('Authorization', `Bearer ${adminToken}`)
       .send({
         enabled: true,
         discountPercent: 40,

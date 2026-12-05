@@ -16,9 +16,11 @@ MathCity AI mustaqil administrator paneli ikki xil rejimda ishlashi mumkin:
 
 ## 2. Administrator Autentifikatsiyasi
 
-- **Maxfiy kalit (API Key):** `mathcity_admin_master_secret_2026` (yoki `.env` faylidagi `ADMIN_API_KEY`).
-- Tizimga kirishda ushbu kalit kiritiladi va brauzerning xavfsiz saqlagichida (`localStorage`) saqlanadi.
-- Har bir API so‘rovida `Authorization: Bearer <ADMIN_API_KEY>` yuboriladi.
+- Administrator login va bcrypt parol hash'i server muhitida `ADMIN_LOGIN` va `ADMIN_PASSWORD_HASH` orqali sozlanadi.
+- Parol brauzerda saqlanmaydi; u HTTPS orqali `POST /api/admin/login` endpointiga yuboriladi.
+- Muvaffaqiyatli kirish qisqa muddatli JWT sessiyasini qaytaradi; admin API so‘rovlari `Authorization: Bearer <token>` yuboradi.
+- Render'da parolni o‘zgartirish uchun `ADMIN_PASSWORD_HASH` muhit o‘zgaruvchisini yangilang va backend servisni qayta deploy qiling. Parol yoki hash'ni repoga qo‘shmang.
+- Noto‘g‘ri parol besh marta kiritilsa, IP manzil 15 daqiqaga bloklanadi.
 
 ---
 

@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { z } from 'zod';
 import jwt from 'jsonwebtoken';
-import crypto, { randomUUID } from 'crypto';
+import crypto, { randomInt, randomUUID } from 'crypto';
 import { OAuth2Client } from 'google-auth-library';
 import { config } from '../../config/env.js';
 import { repository, UserAccount } from '../../utils/repository.js';
@@ -740,8 +740,8 @@ authRouter.post('/forgot-password', authRateLimiter, (req: Request, res: Respons
   const user = repository.getUserByUsernameOrEmail(email);
 
   // Secure 6-digit verification code
-  const resetCode = Math.floor(100000 + Math.random() * 900000).toString();
-  const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+  const resetCode = randomInt(100000, 1_000_000).toString();
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
 
   if (user) {
     repository.setResetToken(user.email, resetCode, expiresAt);
@@ -758,7 +758,7 @@ authRouter.post('/forgot-password', authRateLimiter, (req: Request, res: Respons
 // POST /api/auth/reset-password - Verify token and set new password
 const resetPasswordSchema = z.object({
   email: z.string().min(1, 'Email yoki login kiritilishi shart.'),
-  resetToken: z.string().min(4, 'Tiklash kodi noto‘g‘ri.'),
+  resetToken: z.string().regex(/^\d{6}$/, 'Tiklash kodi 6 xonali bo‘lishi kerak.'),
   newPassword: z.string().min(8, 'Yangi parol kamida 8 ta belgidan iborat bo‘lishi kerak.'),
 });
 

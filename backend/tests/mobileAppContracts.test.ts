@@ -8,7 +8,7 @@ describe('Mobile App API Contracts & Compatibility Tests', () => {
   beforeAll(async () => {
     const res = await request(app)
       .post('/api/admin/login')
-      .send({ username: 'admin', password: 'mirzobek507230475' });
+      .send({ username: process.env.ADMIN_LOGIN!, password: process.env.TEST_ADMIN_PASSWORD! });
     adminToken = res.body.data.token;
   });
 

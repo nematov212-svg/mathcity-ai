@@ -12,7 +12,7 @@ describe('Block 9: Admin Lessons CRUD, Immediate Visibility & Student Block/Unbl
     // 1. Admin login to get JWT
     const adminRes = await request(app)
       .post('/api/admin/login')
-      .send({ username: 'mirzobek', password: 'mirzobek' });
+      .send({ username: process.env.ADMIN_LOGIN!, password: process.env.TEST_ADMIN_PASSWORD! });
 
     expect(adminRes.status).toBe(200);
     expect(adminRes.body.success).toBe(true);

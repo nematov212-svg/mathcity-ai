@@ -11,7 +11,7 @@ describe('MathCity AI — 3D House Store & Finance / Card / Bonus Integration Te
   beforeAll(async () => {
     const loginRes = await request(app)
       .post('/api/admin/login')
-      .send({ username: 'mirzobek', password: 'mirzobek' });
+      .send({ username: process.env.ADMIN_LOGIN!, password: process.env.TEST_ADMIN_PASSWORD! });
     adminToken = loginRes.body.data.token;
 
     // Complete mandatory password change if active in test env so all admin endpoints work seamlessly
@@ -258,8 +258,7 @@ describe('MathCity AI — 3D House Store & Finance / Card / Bonus Integration Te
       });
     expect(wrongPass.status).toBe(403);
 
-    const admin = adminStore.getAdmin();
-    const passToUse = admin.mustChangePassword ? 'mirzobek' : 'AdminStrongPassword2026!';
+    const passToUse = process.env.TEST_ADMIN_PASSWORD!;
     const okCard = await request(app)
       .put('/api/admin/finance/owner-card')
       .set('Authorization', `Bearer ${adminToken}`)

@@ -19,7 +19,7 @@ describe('Moliya va Karta Dashboard, Click/Payme Webhooks & Subscriptions', () =
   beforeAll(async () => {
     const adminRes = await request(app)
       .post('/api/admin/login')
-      .send({ username: 'admin', password: 'mirzobek507230475' });
+      .send({ username: process.env.ADMIN_LOGIN!, password: process.env.TEST_ADMIN_PASSWORD! });
     expect(adminRes.status).toBe(200);
     adminToken = adminRes.body.data.token;
 

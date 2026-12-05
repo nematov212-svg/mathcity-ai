@@ -19,8 +19,7 @@ Ushbu hisobot platformaning barcha funksiyalari bo‘yicha o‘tkazilgan haqiqiy
 ## 2. Tekshirilgan va Tasdiqlangan Funksiyalar (VERIFIED)
 
 1. **Admin Panel Autentifikatsiyasi (VERIFIED):**
-   - Foydalanuvchi: `mirzobek`
-   - Parol: `mirzobek`
+    - Administrator test hisob ma’lumotlari runtime’da tasodifiy yaratiladi va hisobotga yozilmaydi.
    - Tizimga muvaffaqiyatli kirish, 24 soatlik xavfsiz JWT sessiya yaratilishi va ma’lumotlarni yuklash sinovdan o‘tdi.
 2. **Nol Boshlang‘ich Kontent (VERIFIED):**
    - Faol savollar: **0** ta (barcha demo savollar xavfsiz arxivlandi).

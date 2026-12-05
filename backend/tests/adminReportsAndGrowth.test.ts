@@ -8,7 +8,7 @@ describe('Admin Reports and User Growth Endpoints', () => {
     // Authenticate as admin
     const res = await request(app)
       .post('/api/admin/login')
-      .send({ username: 'admin', password: 'mirzobek507230475' });
+      .send({ username: process.env.ADMIN_LOGIN!, password: process.env.TEST_ADMIN_PASSWORD! });
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
     adminToken = res.body.data.token;

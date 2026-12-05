@@ -24,7 +24,6 @@ class SecurityStore {
 
   // 2FA settings for Admin
   public is2FAEnabled = false;
-  public twoFactorSecret = 'JBSWY3DPEHPK3PXP'; // Base32 TOTP demo/setup secret
   public telegramChatId = process.env.ADMIN_TELEGRAM_CHAT_ID || '';
   public telegramBotToken = process.env.TELEGRAM_BOT_TOKEN || '';
 

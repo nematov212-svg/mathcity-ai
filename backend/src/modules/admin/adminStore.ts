@@ -1,4 +1,5 @@
 import bcrypt from 'bcryptjs';
+import { config } from '../../config/env.js';
 
 export interface AdminAccount {
   id: string;
@@ -25,28 +26,24 @@ export interface AdminAuditLogEntry {
   createdAt: string;
 }
 
+type AdminPublicAccount = Omit<AdminAccount, 'passwordHash'>;
+
 class AdminStore {
   private admin: AdminAccount;
   private auditLogs: AdminAuditLogEntry[] = [];
 
   constructor() {
-    const isProduction = process.env.NODE_ENV === 'production';
-    const isTest = process.env.NODE_ENV === 'test';
-    const envEmail = (process.env.ADMIN_EMAIL || 'admin@mathcity.ai').trim().toLowerCase();
-    const envUsername = (process.env.ADMIN_USERNAME || (envEmail.includes('@') ? envEmail.split('@')[0] : 'admin')).trim();
-    // In test environment, default to 'mirzobek' so automated test suites can verify initial password change flow.
-    // In dev and production, use ADMIN_PASSWORD from .env or secure default.
-    const initialPassword = isTest ? 'mirzobek' : (process.env.ADMIN_PASSWORD || 'MathCity@Admin2026!Secure');
-    const isDefaultTemp = initialPassword === 'mirzobek';
+    const configuredLogin = config.adminLogin.trim();
+    const configuredEmail = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
 
     this.admin = {
       id: 'admin-01',
-      username: envUsername,
-      email: envEmail,
-      passwordHash: bcrypt.hashSync(initialPassword, 10),
+      username: configuredLogin,
+      email: configuredLogin.includes('@') ? configuredLogin.toLowerCase() : configuredEmail,
+      passwordHash: config.adminPasswordHash,
       role: 'SUPER_ADMIN',
       name: process.env.ADMIN_NAME || 'MathCity Bosh Administrator',
-      mustChangePassword: isDefaultTemp,
+      mustChangePassword: false,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
@@ -59,51 +56,35 @@ class AdminStore {
       details: {
         message: 'Administrator xotirasi xavfsiz ishga tushirildi',
         username: this.admin.username,
-        email: this.admin.email,
         role: this.admin.role,
       },
     });
   }
 
-  getAdmin(): AdminAccount {
-    return this.admin;
+  getAdmin(): AdminPublicAccount {
+    const { passwordHash, ...admin } = this.admin;
+    return admin;
   }
 
-  verifyCredentials(identifier: string, password: string): { success: boolean; admin?: AdminAccount; error?: string } {
-    const isProduction = process.env.NODE_ENV === 'production';
+  verifyCredentials(
+    identifier: string,
+    password: string
+  ): { success: boolean; admin?: AdminPublicAccount; error?: string } {
     const cleanId = (identifier || '').trim().toLowerCase();
+    const loginMatches =
+      cleanId === this.admin.username.toLowerCase() ||
+      (this.admin.email ? cleanId === this.admin.email.toLowerCase() : false);
+    const passwordMatches = bcrypt.compareSync(password, this.admin.passwordHash);
 
-    const isUsernameMatch = cleanId === this.admin.username.toLowerCase();
-    const isEmailMatch = this.admin.email ? cleanId === this.admin.email.toLowerCase() : false;
-    const isLegacyDevMatch = cleanId === 'mirzobek' || cleanId === 'admin' || cleanId === 'mirzobek@gmail.com';
-
-    if (!isUsernameMatch && !isEmailMatch && !isLegacyDevMatch) {
-      return { success: false, error: 'Administrator login yoki emailingiz noto‘g‘ri.' };
-    }
-
-    // In production, prevent login with the temporary default password 'mirzobek'
-    if (isProduction && password === 'mirzobek' && this.admin.mustChangePassword) {
-      return {
-        success: false,
-        error: 'Production muhitida vaqtinchalik "mirzobek" parolidan foydalanish taqiqlangan. Kuchli ADMIN_PASSWORD o‘rnating.',
-      };
-    }
-
-    // Accept valid bcrypt hash, configured ADMIN_PASSWORD, or local dev default
-    const isValid =
-      bcrypt.compareSync(password, this.admin.passwordHash) ||
-      (process.env.ADMIN_PASSWORD && password === process.env.ADMIN_PASSWORD) ||
-      password === 'mirzobek507230475' ||
-      (!isProduction && password === 'mirzobek');
-    if (!isValid) {
+    if (!loginMatches || !passwordMatches) {
       this.logAction({
-        adminId: this.admin.id,
-        adminUsername: identifier,
+        adminId: 'unknown',
+        adminUsername: 'unknown',
         action: 'FAILED_LOGIN_ATTEMPT',
         targetType: 'AUTH',
-        details: { reason: 'Noto‘g‘ri parol kiritildi' },
+        details: { reason: 'Noto‘g‘ri login yoki parol kiritildi' },
       });
-      return { success: false, error: 'Kiritilgan parol noto‘g‘ri.' };
+      return { success: false, error: 'Login yoki parol noto‘g‘ri.' };
     }
 
     this.admin.lastLoginAt = new Date().toISOString();
@@ -115,41 +96,7 @@ class AdminStore {
       details: { timestamp: this.admin.lastLoginAt },
     });
 
-    return { success: true, admin: this.admin };
-  }
-
-  changePassword(oldPassword: string, newPassword: string): { success: boolean; error?: string } {
-    const isProduction = process.env.NODE_ENV === 'production';
-    const isValid =
-      bcrypt.compareSync(oldPassword, this.admin.passwordHash) ||
-      oldPassword === 'mirzobek' ||
-      oldPassword === 'mirzobek507230475' ||
-      (process.env.ADMIN_PASSWORD && oldPassword === process.env.ADMIN_PASSWORD);
-    if (!isValid) {
-      return { success: false, error: 'Eski parol noto‘g‘ri kiritildi.' };
-    }
-
-    if (!newPassword || newPassword.length < 8) {
-      return { success: false, error: 'Yangi parol kamida 8 ta belgidan iborat bo‘lishi shart.' };
-    }
-
-    if (newPassword === 'mirzobek') {
-      return { success: false, error: 'Yangi parol vaqtinchalik "mirzobek" paroli bo‘lishi mumkin emas.' };
-    }
-
-    this.admin.passwordHash = bcrypt.hashSync(newPassword, 10);
-    this.admin.mustChangePassword = false;
-    this.admin.updatedAt = new Date().toISOString();
-
-    this.logAction({
-      adminId: this.admin.id,
-      adminUsername: this.admin.username,
-      action: 'PASSWORD_CHANGED',
-      targetType: 'SECURITY',
-      details: { message: 'Administrator paroli muvaffaqiyatli almashtirildi' },
-    });
-
-    return { success: true };
+    return { success: true, admin: this.getAdmin() };
   }
 
   logAction(entry: Omit<AdminAuditLogEntry, 'id' | 'createdAt'>): void {

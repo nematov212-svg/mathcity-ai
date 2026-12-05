@@ -8,8 +8,8 @@ describe('Ads Studio Backend API & Tracking', () => {
 
   beforeAll(async () => {
     const adminRes = await request(app).post('/api/admin/login').send({
-      username: 'mirzobek',
-      password: 'mirzobek',
+      username: process.env.ADMIN_LOGIN!,
+      password: process.env.TEST_ADMIN_PASSWORD!,
     });
     adminToken = adminRes.body?.data?.token || '';
 

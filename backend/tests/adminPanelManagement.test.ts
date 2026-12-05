@@ -1,10 +1,17 @@
 import request from 'supertest';
+import { randomBytes } from 'node:crypto';
 import { app } from '../src/app.js';
 import { mathQuestionBank, getActiveQuestions } from '../src/utils/questionBank.js';
+
+const adminLogin = process.env.ADMIN_LOGIN!;
+const adminPassword = process.env.TEST_ADMIN_PASSWORD!;
+const wrongPassword = randomBytes(32).toString('base64url');
+const newAdminPassword = randomBytes(32).toString('base64url');
 
 describe('MathCity AI — Complete Admin Panel Management System Tests', () => {
   let adminToken: string;
   let studentToken: string;
+  let studentId: string;
 
   beforeAll(async () => {
     // 1. Create a regular student to test unauthorized access
@@ -17,29 +24,88 @@ describe('MathCity AI — Complete Admin Panel Management System Tests', () => {
       dateOfBirth: '2014-06-15',
     });
     studentToken = regRes.body.data.token;
+    studentId = regRes.body.data.user.id;
   });
 
   describe('1. Admin Authentication & Role Protection', () => {
     it('Rejects invalid administrator credentials', async () => {
       const res = await request(app).post('/api/admin/login').send({
-        username: 'mirzobek',
-        password: 'wrong_password_999',
+        username: adminLogin,
+        password: wrongPassword,
       });
       expect(res.status).toBe(401);
       expect(res.body.success).toBe(false);
     });
 
-    it('Successfully authenticates with development credentials: mirzobek / mirzobek', async () => {
+    it('Blocks an IP after five incorrect login attempts', async () => {
+      const clientIp = `198.51.100.${Math.floor(Math.random() * 254) + 1}`;
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const res = await request(app)
+          .post('/api/admin/login')
+          .set('X-Forwarded-For', clientIp)
+          .send({ username: adminLogin, password: wrongPassword });
+        expect(res.status).toBe(401);
+      }
+
+      const blockedRes = await request(app)
+        .post('/api/admin/login')
+        .set('X-Forwarded-For', clientIp)
+        .send({ username: adminLogin, password: adminPassword });
+      expect(blockedRes.status).toBe(403);
+      expect(blockedRes.body.error).toContain('15 daqiqadan');
+    });
+
+    it('Does not accept a direct admin API key', async () => {
+      const res = await request(app)
+        .get('/api/admin/dashboard')
+        .set('x-admin-key', randomBytes(32).toString('base64url'));
+      expect(res.status).toBe(401);
+    });
+
+    it('Authenticates with credentials supplied by the test environment', async () => {
       const res = await request(app).post('/api/admin/login').send({
-        username: 'mirzobek',
-        password: 'mirzobek',
+        login: adminLogin,
+        password: adminPassword,
       });
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
       expect(res.body.data.role).toBe('SUPER_ADMIN');
       expect(res.body.data.token).toBeDefined();
-      expect(res.body.data.mustChangePassword).toBe(true); // First login security requirement
+      expect(res.body.data.mustChangePassword).toBe(false);
+      expect(res.body.data.expiresIn).toBe('15m');
       adminToken = res.body.data.token;
+    });
+
+    it('Creates a reset code that the password-reset endpoint accepts', async () => {
+      const resetResponse = await request(app)
+        .post(`/api/admin/students/${studentId}/reset-password`)
+        .set('Authorization', `Bearer ${adminToken}`);
+
+      expect(resetResponse.status).toBe(200);
+      expect(resetResponse.body.data.tempCode).toMatch(/^\d{6}$/);
+      const expiryMs = Date.parse(resetResponse.body.data.expiresAt);
+      expect(expiryMs).toBeGreaterThan(Date.now());
+      expect(expiryMs).toBeLessThanOrEqual(Date.now() + 10 * 60 * 1000);
+
+      const passwordResetResponse = await request(app)
+        .post('/api/auth/reset-password')
+        .send({
+          email: 'student_tester@mathcity.ai',
+          resetToken: resetResponse.body.data.tempCode,
+          newPassword: randomBytes(32).toString('base64url'),
+        });
+
+      expect(passwordResetResponse.status).toBe(200);
+      expect(passwordResetResponse.body.success).toBe(true);
+
+      const reusedCodeResponse = await request(app)
+        .post('/api/auth/reset-password')
+        .send({
+          email: 'student_tester@mathcity.ai',
+          resetToken: resetResponse.body.data.tempCode,
+          newPassword: randomBytes(32).toString('base64url'),
+        });
+      expect(reusedCodeResponse.status).toBe(400);
     });
 
     it('Strictly denies ordinary student accounts from accessing admin endpoints', async () => {
@@ -50,18 +116,16 @@ describe('MathCity AI — Complete Admin Panel Management System Tests', () => {
       expect(res.body.success).toBe(false);
     });
 
-    it('Allows changing admin password to a strong new password', async () => {
+    it('Requires admin password rotation through the configured environment hash', async () => {
       const res = await request(app)
         .post('/api/admin/change-password')
         .set('Authorization', `Bearer ${adminToken}`)
         .send({
-          oldPassword: 'mirzobek',
-          newPassword: 'MyNewSecureAdminPass2026!',
+          oldPassword: adminPassword,
+          newPassword: newAdminPassword,
         });
-      expect(res.status).toBe(200);
-      expect(res.body.success).toBe(true);
-      expect(res.body.data.mustChangePassword).toBe(false);
-      adminToken = res.body.data.token;
+      expect(res.status).toBe(409);
+      expect(res.body.error).toContain('ADMIN_PASSWORD_HASH');
     });
   });
 

@@ -1,15 +1,22 @@
+import bcrypt from 'bcryptjs';
 import dotenv from 'dotenv';
 import { z } from 'zod';
 
 dotenv.config();
+
+const bcryptRegex = /^\$2[aby]\$(0[4-9]|[12]\d|3[1])\$[./A-Za-z0-9]{53}$/;
 
 const envSchema = z
   .object({
     PORT: z.string().default(process.env.NODE_ENV === 'production' ? '10000' : '4000').transform((val) => parseInt(val, 10)),
     NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
     DATABASE_URL: z.string().optional(),
-    JWT_SECRET: z.string().optional(),
-    ADMIN_API_KEY: z.string().optional(),
+    JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters long.'),
+    ADMIN_LOGIN: z.string().trim().optional(),
+    ADMIN_USERNAME: z.string().trim().optional(),
+    ADMIN_EMAIL: z.string().trim().optional(),
+    ADMIN_PASSWORD_HASH: z.string().optional(),
+    ADMIN_PASSWORD: z.string().optional(),
     ADMIN_ORIGIN: z.string().optional(),
     JWT_EXPIRES_IN: z.string().default('7d'),
     CORS_ORIGINS: z.string().optional(),
@@ -33,15 +40,35 @@ const envSchema = z
     APP_VERSION: z.string().default('1.0.0'),
   })
   .superRefine((data, ctx) => {
+    const resolvedLogin = (data.ADMIN_LOGIN || data.ADMIN_USERNAME || data.ADMIN_EMAIL || '').trim();
+    if (!resolvedLogin) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['ADMIN_LOGIN'],
+        message: 'ADMIN_LOGIN (or ADMIN_USERNAME / ADMIN_EMAIL) must be configured.',
+      });
+    }
+    const rawHash = (data.ADMIN_PASSWORD_HASH || '').trim();
+    const rawPlain = data.ADMIN_PASSWORD || '';
+    if (rawHash) {
+      if (!bcryptRegex.test(rawHash)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['ADMIN_PASSWORD_HASH'],
+          message: 'ADMIN_PASSWORD_HASH must be a valid bcrypt hash.',
+        });
+      }
+    } else if (!rawPlain) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['ADMIN_PASSWORD_HASH'],
+        message: 'ADMIN_PASSWORD_HASH or ADMIN_PASSWORD must be configured.',
+      });
+    }
     if (data.NODE_ENV === 'production') {
       if (!data.DATABASE_URL || data.DATABASE_URL.includes('localhost') || data.DATABASE_URL.includes('127.0.0.1')) {
         console.warn(
           '⚠️ [OGOHLANTIRISH / WARNING]: Production muhitida DATABASE_URL ko‘rsatilmagan yoki localhost ko‘rsatilgan! Server in-memory rejimiga o‘tadi (PostgreSQL ulanmagan).'
-        );
-      }
-      if (!data.JWT_SECRET || data.JWT_SECRET === 'mathcity-ai-super-secret-jwt-key-32-chars-long' || data.JWT_SECRET.length < 16) {
-        console.warn(
-          '⚠️ [OGOHLANTIRISH / WARNING]: Production muhitida xavfsiz JWT_SECRET o‘rnatilmagan. Standart kalit xavfsizlik uchun tavsiya etilmaydi.'
         );
       }
     }
@@ -51,12 +78,10 @@ const parsed = envSchema.safeParse(process.env);
 
 if (!parsed.success) {
   console.error('❌ Noto‘g‘ri muhit o‘zgaruvchilari (Environment Variables):', parsed.error.format());
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('Ishlab chiqarish muhitida konfiguratsiya xatosi.');
-  }
+  throw new Error('Environment configuration is invalid.');
 }
 
-const env = parsed.success ? parsed.data : envSchema.parse({});
+const env = parsed.data;
 
 export const config = {
   port: env.PORT,
@@ -66,16 +91,10 @@ export const config = {
     (env.NODE_ENV === 'production'
       ? ''
       : 'postgresql://postgres:postgres@localhost:5432/mathcity_db?schema=public'),
-  jwtSecret:
-    env.JWT_SECRET ||
-    (env.NODE_ENV === 'production'
-      ? ''
-      : 'mathcity-ai-super-secret-jwt-key-32-chars-long'),
-  adminApiKey:
-    env.ADMIN_API_KEY ||
-    (env.NODE_ENV === 'production'
-      ? 'mathcity_admin_master_secret_2026'
-      : 'mathcity_admin_master_secret_2026'),
+  jwtSecret: env.JWT_SECRET,
+  adminLogin: (env.ADMIN_LOGIN || env.ADMIN_USERNAME || env.ADMIN_EMAIL || '').trim(),
+  adminPasswordHash:
+    (env.ADMIN_PASSWORD_HASH || '').trim() || bcrypt.hashSync(env.ADMIN_PASSWORD!, 10),
   adminOrigin: process.env.ADMIN_ORIGIN || env.ADMIN_ORIGIN || '',
   jwtExpiresIn: env.JWT_EXPIRES_IN,
   corsOrigins: [

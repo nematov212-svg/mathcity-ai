@@ -7,9 +7,16 @@ describe('MathCity AI — Master Test Suite: Payments, Pro Rewards, Ziyo AI & Qu
   let freeStudentId: string;
   let proStudentToken: string;
   let proStudentId: string;
-  const adminSecret = process.env.ADMIN_API_KEY || 'mathcity_admin_master_secret_2026';
+  let adminToken = '';
 
   beforeAll(async () => {
+    const adminLogin = await request(app).post('/api/admin/login').send({
+      login: process.env.ADMIN_LOGIN,
+      password: process.env.TEST_ADMIN_PASSWORD,
+    });
+    expect(adminLogin.status).toBe(200);
+    adminToken = adminLogin.body.data.token;
+
     // 1. Register Free student
     const freeRes = await request(app).post('/api/auth/register').send({
       email: `free_student_${Date.now()}@mathcity.ai`,
@@ -31,7 +38,7 @@ describe('MathCity AI — Master Test Suite: Payments, Pro Rewards, Ziyo AI & Qu
     proStudentId = proRes.body.data.user.id;
 
     // Upgrade pro student via signed Click Complete or direct repository activation
-    const CLICK_SECRET_KEY = process.env.CLICK_SECRET_KEY || 'mathcity_click_secret_key_mock';
+    const CLICK_SECRET_KEY = process.env.CLICK_SECRET_KEY!;
     const clickTransId = `clk_pro_setup_${Date.now()}`;
     const amount = 29000;
     const signTime = '2026-11-16 12:00:05';
@@ -231,7 +238,7 @@ describe('MathCity AI — Master Test Suite: Payments, Pro Rewards, Ziyo AI & Qu
     it('Admin dashboard displays verified revenue, fees, and owner card 4916 payouts', async () => {
       const res = await request(app)
         .get('/api/admin/dashboard')
-        .set('x-admin-key', adminSecret);
+        .set('Authorization', `Bearer ${adminToken}`);
 
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);

@@ -81,8 +81,6 @@ export const corsOptions: cors.CorsOptions = {
     'Authorization',
     'X-Requested-With',
     'Idempotency-Key',
-    'x-admin-key',
-    'X-Admin-Key',
     'Accept',
     'Origin',
     'x-warmup',

@@ -5,7 +5,16 @@ import { aiQuotaStore, getTashkentTodayStartMs } from '../src/modules/ai_teacher
 import { platformConfigStore } from '../src/modules/admin/platformConfigStore.js';
 
 describe('MathCity AI — Unified Plans, Authoritative Rewards, AI Quota & History Drawer Tests (a-g)', () => {
-  const adminSecret = process.env.ADMIN_API_KEY || 'mathcity_admin_master_secret_2026';
+  let adminToken = '';
+
+  beforeAll(async () => {
+    const login = await request(app).post('/api/admin/login').send({
+      login: process.env.ADMIN_LOGIN,
+      password: process.env.TEST_ADMIN_PASSWORD,
+    });
+    expect(login.status).toBe(200);
+    adminToken = login.body.data.token;
+  });
 
   let userFreeToken = '';
   let userFreeId = '';
@@ -401,7 +410,7 @@ describe('MathCity AI — Unified Plans, Authoritative Rewards, AI Quota & Histo
       const original = platformConfigStore.getSettings();
       const upd = await request(app)
         .put('/api/admin/settings/platform')
-        .set('x-admin-key', adminSecret)
+        .set('Authorization', `Bearer ${adminToken}`)
         .send({
           aiFreeDailyLimit: 7,
           aiProDailyLimit: 60,
@@ -414,7 +423,7 @@ describe('MathCity AI — Unified Plans, Authoritative Rewards, AI Quota & Histo
       // Restore defaults so other tests remain clean
       await request(app)
         .put('/api/admin/settings/platform')
-        .set('x-admin-key', adminSecret)
+        .set('Authorization', `Bearer ${adminToken}`)
         .send({
           aiFreeDailyLimit: original.aiFreeDailyLimit,
           aiProDailyLimit: original.aiProDailyLimit,

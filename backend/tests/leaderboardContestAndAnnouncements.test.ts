@@ -10,10 +10,10 @@ describe('Leaderboard Contest & Announcements System Tests', () => {
   let adminToken: string = '';
 
   beforeAll(async () => {
-    // Admin login with development credentials
+    // Admin login with configured test credentials
     const adminRes = await request(app).post('/api/admin/login').send({
-      username: 'mirzobek',
-      password: 'mirzobek',
+      username: process.env.ADMIN_LOGIN!,
+      password: process.env.TEST_ADMIN_PASSWORD!,
     });
     if (adminRes.body && adminRes.body.data && adminRes.body.data.token) {
       adminToken = adminRes.body.data.token;

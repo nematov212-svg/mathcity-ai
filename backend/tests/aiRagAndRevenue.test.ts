@@ -13,8 +13,8 @@ describe('MathCity AI — RAG Knowledge, Vision Limit, Review Queue & PRO/MAX Re
 
   beforeAll(async () => {
     const admRes = await request(app).post('/api/admin/login').send({
-      username: 'mirzobek',
-      password: 'mirzobek',
+      username: process.env.ADMIN_LOGIN!,
+      password: process.env.TEST_ADMIN_PASSWORD!,
     });
     expect(admRes.status).toBe(200);
     adminToken = admRes.body.data.token;

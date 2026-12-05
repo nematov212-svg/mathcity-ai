@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import { Router, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
@@ -57,8 +58,7 @@ const uploadModel = multer({
 });
 
 export const adminRouter = Router();
-
-const ADMIN_API_KEY = process.env.ADMIN_API_KEY || 'mathcity_admin_master_secret_2026';
+const ADMIN_SESSION_TTL = '15m';
 
 export interface AuthenticatedAdminRequest extends Request {
   adminUser?: {
@@ -71,11 +71,11 @@ export interface AuthenticatedAdminRequest extends Request {
 
 // ---------------------------------------------------------------------------
 // ADMIN AUTHORIZATION MIDDLEWARE
-// Supports JWT session token and master secret fallback
+// Admin endpoints accept only short-lived JWT sessions.
 // Rejects ordinary student accounts
 // ---------------------------------------------------------------------------
 export function adminAuth(req: AuthenticatedAdminRequest, res: Response, next: Function) {
-  const authHeader = req.headers['authorization'] || req.headers['x-admin-key'];
+  const authHeader = req.headers['authorization'];
   if (!authHeader) {
     return res.status(401).json({
       success: false,
@@ -83,27 +83,25 @@ export function adminAuth(req: AuthenticatedAdminRequest, res: Response, next: F
     });
   }
 
-  const rawToken = authHeader.toString().replace('Bearer ', '').trim();
-
-  // 1. Direct API Key check (for CLI / legacy automation)
-  if (rawToken === ADMIN_API_KEY) {
-    const admin = adminStore.getAdmin();
-    req.adminUser = {
-      id: admin.id,
-      username: admin.username,
-      role: admin.role,
-      mustChangePassword: admin.mustChangePassword,
-    };
-    return next();
+  const [scheme, rawToken] = authHeader.toString().trim().split(/\s+/, 2);
+  if (scheme?.toLowerCase() !== 'bearer' || !rawToken) {
+    return res.status(401).json({
+      success: false,
+      error: 'Administrator ruxsati talab qilinadi. Iltimos, tizimga kiring.',
+    });
   }
 
-  // 2. JWT Admin Session verification
   try {
-    const decoded = jwt.verify(rawToken, config.jwtSecret) as any;
+    const decoded = jwt.verify(rawToken, config.jwtSecret) as jwt.JwtPayload & {
+      id?: string;
+      username?: string;
+      role?: string;
+      mustChangePassword?: boolean;
+    };
     if (decoded && (decoded.role === 'SUPER_ADMIN' || decoded.role === 'ADMIN')) {
       req.adminUser = {
-        id: decoded.id || 'admin-mirzobek-01',
-        username: decoded.username || 'mirzobek',
+        id: decoded.id || 'admin-session',
+        username: decoded.username || 'system',
         role: decoded.role,
         mustChangePassword: !!decoded.mustChangePassword,
       };
@@ -125,10 +123,9 @@ export function adminAuth(req: AuthenticatedAdminRequest, res: Response, next: F
 
 // ---------------------------------------------------------------------------
 // 0. ADMIN AUTHENTICATION (Login, Password Change, Session)
-// Default development login: mirzobek / mirzobek
 // ---------------------------------------------------------------------------
 adminRouter.post('/login', (req: Request, res: Response) => {
-  const clientIp = ((req.headers['x-forwarded-for'] as string) || req.ip || '127.0.0.1').split(',')[0].trim();
+  const clientIp = req.ip || '127.0.0.1';
   if (securityStore.isIpBlocked(clientIp)) {
     return res.status(403).json({
       success: false,
@@ -136,42 +133,20 @@ adminRouter.post('/login', (req: Request, res: Response) => {
     });
   }
 
-  const { username, login, email, password, apiKey, twoFactorCode } = req.body;
+  const { username, login, email, password, twoFactorCode } = req.body || {};
   const identifier = username || login || email;
 
-  // Legacy API Key direct login
-  if (apiKey && apiKey.trim() === ADMIN_API_KEY) {
-    const admin = adminStore.getAdmin();
-    const token = jwt.sign(
-      { id: admin.id, username: admin.username, email: admin.email, role: admin.role, mustChangePassword: admin.mustChangePassword },
-      config.jwtSecret,
-      { expiresIn: '24h' }
-    );
-    return res.json({
-      success: true,
-      data: {
-        token,
-        role: admin.role,
-        username: admin.username,
-        email: admin.email,
-        name: admin.name,
-        mustChangePassword: admin.mustChangePassword,
-        expiresIn: '24h',
-      },
-    });
-  }
-
   // Username/email and password login
-  if (!identifier || !password) {
+  if (typeof identifier !== 'string' || !identifier.trim() || typeof password !== 'string' || !password || password.length > 128) {
     return res.status(400).json({
       success: false,
       error: 'Administrator foydalanuvchi nomi (yoki email) va parolini kiriting.',
     });
   }
 
-  const result = adminStore.verifyCredentials(identifier.toString().trim(), password.toString().trim());
+  const result = adminStore.verifyCredentials(identifier.trim(), password);
   if (!result.success || !result.admin) {
-    const failStatus = securityStore.recordFailedLogin(clientIp, identifier.toString().trim());
+    const failStatus = securityStore.recordFailedLogin(clientIp);
     return res.status(401).json({
       success: false,
       error: failStatus.isNowBlocked
@@ -194,7 +169,7 @@ adminRouter.post('/login', (req: Request, res: Response) => {
   const token = jwt.sign(
     { id: admin.id, username: admin.username, email: admin.email, role: admin.role, mustChangePassword: admin.mustChangePassword },
     config.jwtSecret,
-    { expiresIn: '24h' }
+    { expiresIn: ADMIN_SESSION_TTL }
   );
 
   return res.json({
@@ -206,49 +181,22 @@ adminRouter.post('/login', (req: Request, res: Response) => {
       email: admin.email,
       name: admin.name,
       mustChangePassword: admin.mustChangePassword,
-      expiresIn: '24h',
+      expiresIn: ADMIN_SESSION_TTL,
     },
   });
 });
 
-adminRouter.post('/change-password', adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
-  const { oldPassword, newPassword } = req.body;
-  if (!oldPassword || !newPassword) {
-    return res.status(400).json({
-      success: false,
-      error: 'Eski parol va yangi parolni kiriting.',
-    });
-  }
-
-  const result = adminStore.changePassword(oldPassword, newPassword);
-  if (!result.success) {
-    return res.status(400).json({
-      success: false,
-      error: result.error || 'Parolni o‘zgartirishda xatolik yuz berdi.',
-    });
-  }
-
-  const admin = adminStore.getAdmin();
-  const newToken = jwt.sign(
-    { id: admin.id, username: admin.username, role: admin.role, mustChangePassword: false },
-    config.jwtSecret,
-    { expiresIn: '24h' }
-  );
-
-  return res.json({
-    success: true,
-    message: 'Administrator paroli muvaffaqiyatli yangilandi.',
-    data: {
-      token: newToken,
-      mustChangePassword: false,
-    },
+adminRouter.post('/change-password', adminAuth, (_req: AuthenticatedAdminRequest, res: Response) => {
+  return res.status(409).json({
+    success: false,
+    error: 'Administrator paroli Render Environment dagi ADMIN_PASSWORD_HASH orqali boshqariladi.',
   });
 });
 
 adminRouter.post('/logout', adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
   adminStore.logAction({
     adminId: req.adminUser?.id || 'admin',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     action: 'ADMIN_LOGOUT',
     targetType: 'AUTH',
   });
@@ -855,7 +803,7 @@ adminRouter.get(['/students/:id', '/users/:id'], adminAuth, async (req: Authenti
   // Audit logging: Viewing sensitive personal information
   adminStore.logAction({
     adminId: req.adminUser?.id || 'admin',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     action: 'VIEW_STUDENT_PRIVATE_DATA',
     targetType: 'STUDENT',
     targetId: user.id,
@@ -1003,7 +951,7 @@ adminRouter.post('/students/:id/bonus', adminAuth, (req: AuthenticatedAdminReque
     studentName: user.displayName || user.username || 'O‘quvchi',
     studentUsername: user.username || '—',
     adminId: req.adminUser?.id || 'admin-01',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     adminName,
     bonusType: resolvedType,
     amount: coinsAdded || xpAdded || maxDaysAdded || proDaysAdded,
@@ -1016,7 +964,7 @@ adminRouter.post('/students/:id/bonus', adminAuth, (req: AuthenticatedAdminReque
 
   adminStore.logAction({
     adminId: req.adminUser?.id || 'admin-01',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     action: 'GRANT_STUDENT_BONUS',
     targetType: 'STUDENT',
     targetId: user.id,
@@ -1118,7 +1066,7 @@ adminRouter.post(['/students/:id/grant-plan', '/users/:id/subscription'], adminA
     studentName: user.displayName,
     studentUsername: user.username || '—',
     adminId: req.adminUser?.id || 'admin',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     coinsGranted: 0,
     xpGranted: 0,
     proDaysGranted: targetPlan === 'PRO' ? days : 0,
@@ -1128,7 +1076,7 @@ adminRouter.post(['/students/:id/grant-plan', '/users/:id/subscription'], adminA
 
   adminStore.logAction({
     adminId: req.adminUser?.id || 'admin',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     action: targetPlan === 'MAX' ? 'GRANT_MAX_PLAN' : 'GRANT_PRO_PLAN',
     targetType: 'USER',
     targetId: user.id,
@@ -1193,7 +1141,7 @@ adminRouter.post('/students/:id/grant-coins', adminAuth, (req: AuthenticatedAdmi
     studentName: user.displayName,
     studentUsername: user.username || '—',
     adminId: req.adminUser?.id || 'admin',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     coinsGranted: coinsNum,
     xpGranted: 0,
     proDaysGranted: 0,
@@ -1202,7 +1150,7 @@ adminRouter.post('/students/:id/grant-coins', adminAuth, (req: AuthenticatedAdmi
 
   adminStore.logAction({
     adminId: req.adminUser?.id || 'admin',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     action: 'GRANT_COINS',
     targetType: 'USER',
     targetId: user.id,
@@ -1246,7 +1194,7 @@ adminRouter.post('/students/bulk-grant-coins', adminAuth, (req: AuthenticatedAdm
       studentName: u.displayName,
       studentUsername: u.username || '—',
       adminId: req.adminUser?.id || 'admin',
-      adminUsername: req.adminUser?.username || 'mirzobek',
+      adminUsername: req.adminUser?.username || 'system',
       coinsGranted: coinsNum,
       xpGranted: 0,
       proDaysGranted: 0,
@@ -1256,7 +1204,7 @@ adminRouter.post('/students/bulk-grant-coins', adminAuth, (req: AuthenticatedAdm
 
   adminStore.logAction({
     adminId: req.adminUser?.id || 'admin',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     action: 'BULK_GRANT_COINS',
     targetType: 'ALL_USERS',
     details: { usersCount: allUsers.length, coins: coinsNum, reason: effectiveReason },
@@ -1931,7 +1879,7 @@ adminRouter.post(['/users/:id/gift-plan', '/students/:id/gift-plan'], adminAuth,
     studentName: user.displayName,
     studentUsername: user.username || '—',
     adminId: req.adminUser?.id || 'admin',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     coinsGranted: 0,
     xpGranted: 0,
     proDaysGranted: days,
@@ -1940,7 +1888,7 @@ adminRouter.post(['/users/:id/gift-plan', '/students/:id/gift-plan'], adminAuth,
 
   adminStore.logAction({
     adminId: req.adminUser?.id || 'admin',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     action: 'GIFT_PLAN',
     targetType: 'USER',
     targetId: user.id,
@@ -2162,19 +2110,18 @@ adminRouter.post('/students/:id/reset-password', adminAuth, (req: AuthenticatedA
     return res.status(404).json({ success: false, error: 'O‘quvchi hisobi topilmadi.' });
   }
 
-  const resetToken = `rst-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  const tempCode = Math.floor(100000 + Math.random() * 900000).toString();
-  const expiresAt = new Date(Date.now() + 24 * 3600 * 1000).toISOString();
+  const tempCode = randomInt(100000, 1_000_000).toString();
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
 
-  repository.setResetToken(user.email, resetToken, expiresAt);
+  repository.setResetToken(user.email, tempCode, expiresAt);
 
   adminStore.logAction({
     adminId: req.adminUser?.id || 'admin',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     action: 'RESET_STUDENT_PASSWORD',
     targetType: 'STUDENT',
     targetId: user.id,
-    details: { username: user.username, email: user.email, tempCode },
+    details: { username: user.username, method: 'admin-generated-reset-link' },
   });
 
   return res.json({
@@ -2182,8 +2129,7 @@ adminRouter.post('/students/:id/reset-password', adminAuth, (req: AuthenticatedA
     message: 'Parolni tiklash kodi va havolasi yaratildi.',
     data: {
       tempCode,
-      resetToken,
-      resetLink: `https://mathcity.ai/reset-password?token=${resetToken}`,
+      resetLink: `https://mathcity.ai/reset-password?token=${tempCode}`,
       expiresAt,
     },
   });
@@ -2204,7 +2150,7 @@ adminRouter.delete('/students/:id', adminAuth, (req: AuthenticatedAdminRequest, 
 
   adminStore.logAction({
     adminId: req.adminUser?.id || 'admin',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     action: 'DELETE_STUDENT',
     targetType: 'STUDENT',
     targetId: studentId,
@@ -2227,7 +2173,7 @@ adminRouter.patch('/students/:id/block', adminAuth, (req: AuthenticatedAdminRequ
   user.isBlocked = true;
   adminStore.logAction({
     adminId: req.adminUser?.id || 'admin',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     action: 'BLOCK_STUDENT',
     targetType: 'STUDENT',
     targetId: user.id,
@@ -2249,7 +2195,7 @@ adminRouter.patch('/students/:id/unblock', adminAuth, (req: AuthenticatedAdminRe
   user.isBlocked = false;
   adminStore.logAction({
     adminId: req.adminUser?.id || 'admin',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     action: 'UNBLOCK_STUDENT',
     targetType: 'STUDENT',
     targetId: user.id,
@@ -2838,7 +2784,7 @@ adminRouter.post('/finance/transactions/:id/refund', adminAuth, (req: Authentica
 
   adminStore.logAction({
     adminId: req.adminUser?.id || 'admin-01',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     action: 'REFUND_PAYMENT_TRANSACTION',
     targetType: 'PAYMENT',
     targetId: txId,
@@ -2874,7 +2820,7 @@ adminRouter.put('/finance/owner-card', adminAuth, async (req: AuthenticatedAdmin
     return res.status(403).json({ success: false, error: 'Administrator paroli noto‘g‘ri!' });
   }
 
-  const adminName = admin.name || req.adminUser?.username || 'mirzobek';
+  const adminName = admin.name || req.adminUser?.username || 'system';
   const updated = await paymentDataStore.updateOwnerCard({
     rawCardNumber: String(cardNumber || ''),
     holderName: String(holderName || ''),
@@ -3064,7 +3010,7 @@ adminRouter.post('/questions', adminAuth, (req: AuthenticatedAdminRequest, res: 
 
   adminStore.logAction({
     adminId: req.adminUser?.id || 'admin',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     action: 'CREATE_QUESTION',
     targetType: 'QUESTION',
     targetId: newQuestion.id,
@@ -3096,7 +3042,7 @@ adminRouter.put('/questions/:id', adminAuth, (req: AuthenticatedAdminRequest, re
 
   adminStore.logAction({
     adminId: req.adminUser?.id || 'admin',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     action: 'UPDATE_QUESTION',
     targetType: 'QUESTION',
     targetId: id,
@@ -3132,7 +3078,7 @@ adminRouter.delete('/questions/:id', adminAuth, (req: AuthenticatedAdminRequest,
 
   adminStore.logAction({
     adminId: req.adminUser?.id || 'admin',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     action: 'DELETE_QUESTION',
     targetType: 'QUESTION',
     targetId: id,
@@ -3285,7 +3231,7 @@ adminRouter.post('/questions/import', adminAuth, (req: AuthenticatedAdminRequest
 
   adminStore.logAction({
     adminId: req.adminUser?.id || 'admin',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     action: 'CREATE_QUESTION',
     targetType: 'QUESTION',
     targetId: `bulk-import-${Date.now()}`,
@@ -3456,7 +3402,7 @@ adminRouter.post('/lessons', adminAuth, (req: AuthenticatedAdminRequest, res: Re
 
   adminStore.logAction({
     adminId: req.adminUser?.id || 'admin',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     action: 'CREATE_LESSON',
     targetType: 'LESSON',
     targetId: newLesson.id,
@@ -3567,7 +3513,7 @@ adminRouter.put('/lessons/:id', adminAuth, (req: AuthenticatedAdminRequest, res:
 
   adminStore.logAction({
     adminId: req.adminUser?.id || 'admin',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     action: 'UPDATE_LESSON',
     targetType: 'LESSON',
     targetId: id,
@@ -3611,7 +3557,7 @@ adminRouter.delete('/lessons/:id', adminAuth, (req: AuthenticatedAdminRequest, r
 
   adminStore.logAction({
     adminId: req.adminUser?.id || 'admin',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     action: 'DELETE_LESSON',
     targetType: 'LESSON',
     targetId: id,
@@ -3852,7 +3798,7 @@ adminRouter.post(['/announcements', '/ads'], adminAuth, (req: AuthenticatedAdmin
 
   adminStore.logAction({
     adminId: req.adminUser?.id || 'admin',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     action: 'CREATE_ANNOUNCEMENT',
     targetType: 'ANNOUNCEMENT',
     targetId: item.id,
@@ -3878,7 +3824,7 @@ adminRouter.put(['/announcements/:id', '/ads/:id'], adminAuth, (req: Authenticat
     const item = repository.updateAnnouncement(annId, cleanPatch);
     adminStore.logAction({
       adminId: req.adminUser?.id || 'admin',
-      adminUsername: req.adminUser?.username || 'mirzobek',
+      adminUsername: req.adminUser?.username || 'system',
       action: 'UPDATE_ANNOUNCEMENT',
       targetType: 'ANNOUNCEMENT',
       targetId: item.id,
@@ -3899,7 +3845,7 @@ adminRouter.delete(['/announcements/:id', '/ads/:id'], adminAuth, (req: Authenti
   }
   adminStore.logAction({
     adminId: req.adminUser?.id || 'admin',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     action: 'DELETE_ANNOUNCEMENT',
     targetType: 'ANNOUNCEMENT',
     targetId: annId,
@@ -3917,7 +3863,7 @@ adminRouter.patch(['/announcements/:id/toggle', '/ads/:id/toggle'], adminAuth, (
   const updated = repository.updateAnnouncement(annId, { isActive: !item.isActive, isDraft: false });
   adminStore.logAction({
     adminId: req.adminUser?.id || 'admin',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     action: 'TOGGLE_ANNOUNCEMENT',
     targetType: 'ANNOUNCEMENT',
     targetId: annId,
@@ -3942,7 +3888,7 @@ adminRouter.put('/contest', adminAuth, (req: AuthenticatedAdminRequest, res: Res
   const updated = repository.updateLeaderboardContest(req.body);
   adminStore.logAction({
     adminId: req.adminUser?.id || 'admin',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     action: 'UPDATE_CONTEST',
     targetType: 'CONTEST',
     targetId: updated.id,
@@ -3955,7 +3901,7 @@ adminRouter.post('/contest/finalize', adminAuth, (req: AuthenticatedAdminRequest
   const result = repository.finalizeContestManually();
   adminStore.logAction({
     adminId: req.adminUser?.id || 'admin',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     action: 'FINALIZE_CONTEST',
     targetType: 'CONTEST',
     targetId: 'contest-season-1',
@@ -4159,7 +4105,7 @@ adminRouter.post('/ai/knowledge', adminAuth, (req: AuthenticatedAdminRequest, re
 
   adminStore.logAction({
     adminId: req.adminUser?.id || 'admin',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     action: 'ADD_RAG_KNOWLEDGE',
     targetType: 'AI_KNOWLEDGE',
     targetId: created.id,
@@ -4299,7 +4245,7 @@ adminRouter.delete('/ai/knowledge/:id', adminAuth, (req: AuthenticatedAdminReque
 
   adminStore.logAction({
     adminId: req.adminUser?.id || 'admin',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     action: 'DELETE_RAG_KNOWLEDGE',
     targetType: 'AI_KNOWLEDGE',
     targetId: id,
@@ -4433,7 +4379,7 @@ adminRouter.post('/finance/bonuses', adminAuth, (req: AuthenticatedAdminRequest,
     studentName: user.displayName || user.username || 'O‘quvchi',
     studentUsername: user.username || '—',
     adminId: req.adminUser?.id || 'admin-01',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     adminName,
     bonusType: normalizedType,
     amount: numAmount,
@@ -4446,7 +4392,7 @@ adminRouter.post('/finance/bonuses', adminAuth, (req: AuthenticatedAdminRequest,
 
   adminStore.logAction({
     adminId: req.adminUser?.id || 'admin-01',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     action: 'GRANT_FINANCE_BONUS',
     targetType: 'BONUS',
     targetId: record.id,
@@ -4490,7 +4436,6 @@ adminRouter.get('/security/status', adminAuth, (_req: Request, res: Response) =>
     success: true,
     data: {
       is2FAEnabled: securityStore.is2FAEnabled,
-      twoFactorSecret: securityStore.twoFactorSecret,
       telegramConfigured: !!(process.env.ADMIN_TELEGRAM_CHAT_ID && process.env.TELEGRAM_BOT_TOKEN),
     },
   });
@@ -4549,7 +4494,7 @@ adminRouter.post('/security/2fa/toggle', adminAuth, (req: AuthenticatedAdminRequ
 
   adminStore.logAction({
     adminId: req.adminUser?.id || 'admin',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     action: 'TOGGLE_2FA',
     targetType: 'SECURITY',
     details: { is2FAEnabled: securityStore.is2FAEnabled },
@@ -4560,7 +4505,6 @@ adminRouter.post('/security/2fa/toggle', adminAuth, (req: AuthenticatedAdminRequ
     message: securityStore.is2FAEnabled ? '2FA autentifikatsiya muvaffaqiyatli yoqildi.' : '2FA autentifikatsiya o‘chirildi.',
     data: {
       is2FAEnabled: securityStore.is2FAEnabled,
-      twoFactorSecret: securityStore.twoFactorSecret,
     },
   });
 });
@@ -4758,7 +4702,7 @@ adminRouter.post(
 
       adminStore.logAction({
         adminId: req.adminUser?.id || 'admin-01',
-        adminUsername: req.adminUser?.username || 'mirzobek',
+        adminUsername: req.adminUser?.username || 'system',
         action: 'UPLOAD_HOUSE_3D_MODEL',
         targetType: 'GAME_CATALOG',
         details: {
@@ -4963,7 +4907,7 @@ adminRouter.post('/games/house/catalog', adminAuth, (req: AuthenticatedAdminRequ
 
   adminStore.logAction({
     adminId: req.adminUser?.id || 'admin-01',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     action: 'CREATE_HOUSE_CATALOG_ITEM',
     targetType: 'GAME_CATALOG',
     targetId: newItem.id,
@@ -4989,7 +4933,7 @@ adminRouter.put('/games/house/catalog/reorder', adminAuth, (req: AuthenticatedAd
   const updated = repository.reorderHouseCatalogItems(orderedIds);
   adminStore.logAction({
     adminId: req.adminUser?.id || 'admin-01',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     action: 'REORDER_HOUSE_CATALOG',
     targetType: 'GAME_CATALOG',
     details: { count: orderedIds.length },
@@ -5015,7 +4959,7 @@ adminRouter.post('/games/house/catalog/bulk', adminAuth, async (req: Authenticat
 
   adminStore.logAction({
     adminId: req.adminUser?.id || 'admin-01',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     action: 'BULK_UPDATE_HOUSE_CATALOG',
     targetType: 'GAME_CATALOG',
     details: { idsCount: ids.length, action, percent, result },
@@ -5157,7 +5101,7 @@ adminRouter.post('/games/house/catalog/import', adminAuth, (req: AuthenticatedAd
 
   adminStore.logAction({
     adminId: req.adminUser?.id || 'admin-01',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     action: 'IMPORT_HOUSE_CATALOG',
     targetType: 'GAME_CATALOG',
     details: { created, updated, errorCount: errors.length },
@@ -5232,7 +5176,7 @@ adminRouter.put('/games/house/catalog/:id', adminAuth, (req: AuthenticatedAdminR
 
   adminStore.logAction({
     adminId: req.adminUser?.id || 'admin-01',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     action: 'UPDATE_HOUSE_CATALOG_ITEM',
     targetType: 'GAME_CATALOG',
     targetId: id,
@@ -5257,7 +5201,7 @@ adminRouter.post('/games/house/catalog/:id/duplicate', adminAuth, (req: Authenti
   }
   adminStore.logAction({
     adminId: req.adminUser?.id || 'admin-01',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     action: 'DUPLICATE_HOUSE_CATALOG_ITEM',
     targetType: 'GAME_CATALOG',
     targetId: clone.id,
@@ -5283,7 +5227,7 @@ adminRouter.delete('/games/house/catalog/:id', adminAuth, async (req: Authentica
 
   adminStore.logAction({
     adminId: req.adminUser?.id || 'admin-01',
-    adminUsername: req.adminUser?.username || 'mirzobek',
+    adminUsername: req.adminUser?.username || 'system',
     action: 'DELETE_HOUSE_CATALOG_ITEM',
     targetType: 'GAME_CATALOG',
     targetId: id,

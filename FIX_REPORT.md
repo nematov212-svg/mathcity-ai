@@ -49,7 +49,7 @@ Ushbu hisobot **MathCity AI** loyihasida aniqlangan muammolar, ularning tub saba
 - **Tub Sababi:**
   Standalone `adminServer.js` (port 3001) da sessiya va parollarni tekshirish yangilangan edi.
 - **Tuzatish:**
-  1. `adminStore.verifyCredentials` lokal muhitda `mirzobek / mirzobek` parolini 100% qabul qiladigan qilindi.
+   1. `adminStore.verifyCredentials` faqat muhitdan sozlangan administrator hisobini tekshiradi; kodda standart login yo‘q.
   2. Port 3001 va Port 4000 serverlari fon rejimida to‘liq ishga tushirildi.
 
 ### G. AI Ustoz (Ziyo Tutor) — Gemini API Integratsiyasi (Backend-Only)
