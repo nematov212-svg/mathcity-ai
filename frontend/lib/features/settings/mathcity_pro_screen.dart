@@ -19,7 +19,12 @@ import '../../shared/providers/student_provider.dart';
 
 class MathCityProScreen extends ConsumerStatefulWidget {
   final String? initialPlan;
-  const MathCityProScreen({super.key, this.initialPlan});
+  final bool? googlePlayBuildOverride;
+  const MathCityProScreen({
+    super.key,
+    this.initialPlan,
+    this.googlePlayBuildOverride,
+  });
 
   @override
   ConsumerState<MathCityProScreen> createState() => _MathCityProScreenState();
@@ -38,7 +43,9 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
   final Set<String> _processingPurchaseIds = {};
 
   bool get _isGooglePlayBuild =>
-      appFlavor == 'play' && defaultTargetPlatform == TargetPlatform.android;
+      widget.googlePlayBuildOverride ??
+      (appFlavor == 'play' &&
+          defaultTargetPlatform == TargetPlatform.android);
 
   String _formatNumber(int number) {
     final str = number.toString();
@@ -2106,7 +2113,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                 border:
                     Border.all(color: const Color(0xFF6C47FF).withOpacity(0.4)),
               ),
-              child: const Row(
+              child: Row(
                 children: [
                   Icon(Icons.info_outline_rounded,
                       color: Color(0xFFFFD66B), size: 14),
@@ -2951,7 +2958,7 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                   borderRadius: BorderRadius.circular(18),
                   border: Border.all(color: Colors.white.withOpacity(0.1)),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
                     Icon(Icons.shield_outlined,
                         color: Color(0xFFFFD66B), size: 30),
@@ -2969,13 +2976,22 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                             ),
                           ),
                           SizedBox(height: 3),
-                          Text(
-                            'Payme va Click rasmiy shlyuzlari orqali xavfsiz himoyalangan to‘lov.',
-                            style: TextStyle(
-                              color: Color(0xFFA9A4CF),
-                              fontSize: 12,
+                          if (!_isGooglePlayBuild)
+                            const Text(
+                              'Payme va Click rasmiy shlyuzlari orqali xavfsiz himoyalangan to‘lov.',
+                              style: TextStyle(
+                                color: Color(0xFFA9A4CF),
+                                fontSize: 12,
+                              ),
+                            )
+                          else
+                            const Text(
+                              'Google Play rasmiy shlyuzi orqali xavfsiz himoyalangan to‘lov.',
+                              style: TextStyle(
+                                color: Color(0xFFA9A4CF),
+                                fontSize: 12,
+                              ),
                             ),
-                          ),
                         ],
                       ),
                     ),
@@ -3189,9 +3205,11 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
                             const Icon(Icons.lock_outline_rounded,
                                 color: Color(0xFF9C96C8), size: 14),
                             const SizedBox(width: 6),
-                            const Text(
-                              'Payme va Click orqali xavfsiz to‘lov',
-                              style: TextStyle(
+                            Text(
+                              _isGooglePlayBuild
+                                  ? 'Google Play orqali xavfsiz to‘lov'
+                                  : 'Payme va Click orqali xavfsiz to‘lov',
+                              style: const TextStyle(
                                 color: Color(0xFF9C96C8),
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,

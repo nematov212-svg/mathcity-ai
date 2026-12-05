@@ -95,7 +95,29 @@ describe('Production Authentication System Tests', () => {
 
     expect(res.status).toBe(401);
     expect(res.body.success).toBe(false);
+    expect(res.body.code).toBe('INVALID_CREDENTIALS');
     expect(res.body.error).toBe('Login yoki parol noto‘g‘ri.');
+  });
+
+  it('Login response exposes a stable code and never echoes the password', async () => {
+    const wrongPassword = 'DefinitelyWrongPassword123!';
+    const correct = await request(app)
+      .post('/api/auth/login')
+      .send({ identifier: testUsername, password: testPassword });
+    const invalid = await request(app)
+      .post('/api/auth/login')
+      .send({ identifier: testUsername, password: wrongPassword });
+    const missingIdentifier = await request(app)
+      .post('/api/auth/login')
+      .send({ password: testPassword });
+
+    expect(correct.status).toBe(200);
+    expect(correct.body.data.token).toBeDefined();
+    expect(invalid.status).toBe(401);
+    expect(invalid.body.code).toBe('INVALID_CREDENTIALS');
+    expect(JSON.stringify(invalid.body)).not.toContain(wrongPassword);
+    expect(missingIdentifier.status).toBe(400);
+    expect(missingIdentifier.body.code).toBe('LOGIN_IDENTIFIER_REQUIRED');
   });
 
   it('Test 7: Token refresh endpoint succeeds with valid session token', async () => {

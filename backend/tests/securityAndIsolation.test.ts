@@ -201,6 +201,17 @@ describe('MathCity AI — Security, Authorization & Data Isolation Tests', () =>
   });
 
   describe('4. Subscription Security & Purchase Replay Protection (Phase 10)', () => {
+    it('rejects provider-trustless direct web purchase activation', async () => {
+      const res = await request(app)
+        .post('/api/subscriptions/purchase')
+        .set('Authorization', `Bearer ${studentAToken}`)
+        .send({ platform: 'web', plan: 'PRO', planType: 'MONTHLY' });
+
+      expect(res.status).toBe(410);
+      expect(res.body.success).toBe(false);
+      expect(repository.getUserPlan(repository.getUserById(studentAId)!)).toBe('FREE');
+    });
+
     it('rejects client-claimed purchase tokens without granting subscriptions', async () => {
       const uniqueToken = 'google_play_token_xyz_998877';
 

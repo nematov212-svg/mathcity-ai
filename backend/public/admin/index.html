@@ -6273,34 +6273,43 @@
     }
 
     async function apiFetch(endpoint, options = {}) {
+      let response;
       if (endpoint.startsWith('http')) {
-        return fetch(endpoint, options);
-      }
-
-      // If served directly from backend (e.g. port 4000 or local /admin/ mount)
-      if (
+        response = await fetch(endpoint, options);
+      } else if (
+        // If served directly from backend (e.g. port 4000 or local /admin/ mount)
         window.location.port === '4000' ||
         window.location.origin.includes('4000') ||
         (isLocalhost && window.location.pathname.startsWith('/admin'))
       ) {
-        return fetch(endpoint, options);
-      }
-
-      // If running on local dev static server, connect to local port 4000
-      if (isLocalhost) {
+        response = await fetch(endpoint, options);
+      } else if (isLocalhost) {
+        // If running on local dev static server, connect to local port 4000
         try {
-          const res = await fetch(`http://localhost:4000${endpoint}`, options);
-          return res;
+          response = await fetch(`http://localhost:4000${endpoint}`, options);
         } catch (_) {
-          // fallback to PROD_API_BASE below if local backend is offline
+          // Fall back to PROD_API_BASE below if local backend is offline.
         }
       }
 
-      const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-      return fetch(`${PROD_API_BASE}${cleanEndpoint}`, options);
+      if (!response) {
+        const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+        response = await fetch(`${PROD_API_BASE}${cleanEndpoint}`, options);
+      }
+
+      const requestAuthorization = new Headers(options.headers || {}).get('Authorization');
+      if (
+        response.status === 401 &&
+        currentToken &&
+        requestAuthorization === `Bearer ${currentToken}`
+      ) {
+        handleExpiredAdminSession();
+      }
+      return response;
     }
 
     let currentToken = localStorage.getItem('mathcity_admin_token') || '';
+    let handlingExpiredAdminSession = false;
     let currentAdminUser = null;
     let currentView = 'overview';
     let questionAudienceFilter = 'ALL';
@@ -6344,6 +6353,35 @@
         loginModal.classList.remove('hidden');
         loginModal.classList.add('flex');
         loginModal.style.display = 'flex';
+      }
+    }
+
+    function handleExpiredAdminSession() {
+      if (handlingExpiredAdminSession || !currentToken) return;
+      handlingExpiredAdminSession = true;
+      currentToken = '';
+      currentAdminUser = null;
+      localStorage.removeItem('mathcity_admin_token');
+
+      [realtimePollingInterval, revenueBackupInterval, supportPollingInterval].forEach((timer) => {
+        if (timer) clearInterval(timer);
+      });
+      realtimePollingInterval = null;
+      revenueBackupInterval = null;
+      supportPollingInterval = null;
+
+      if (adminSupportWs) {
+        adminSupportWs.onclose = null;
+        adminSupportWs.onerror = null;
+        adminSupportWs.close();
+        adminSupportWs = null;
+      }
+
+      showLoginModal();
+      const loginError = document.getElementById('loginError');
+      if (loginError) {
+        loginError.textContent = 'Administrator sessiyasi yaroqsiz yoki muddati tugagan. Qaytadan kiring.';
+        loginError.classList.remove('hidden');
       }
     }
 
@@ -6716,6 +6754,7 @@
         let json = await res.json();
 
         if (json.success && json.data) {
+          handlingExpiredAdminSession = false;
           currentToken = json.data.token;
           currentAdminUser = json.data;
           localStorage.setItem('mathcity_admin_token', currentToken);

@@ -767,14 +767,28 @@ export async function verifyGooglePlayPurchase(
     now
   );
   const encryptedToken = encryptGooglePlayToken(input.purchaseToken);
-  const result = await saveVerifiedPurchase(
-    verified,
-    tokenHash,
-    encryptedToken,
-    intent?.id,
-    response,
-    now
-  );
+  let result: { purchaseId: string; idempotent: boolean } | undefined;
+  let saveError: unknown;
+  for (let attempt = 0; attempt < 3 && !result; attempt++) {
+    try {
+      result = await saveVerifiedPurchase(
+        verified,
+        tokenHash,
+        encryptedToken,
+        intent?.id,
+        response,
+        now
+      );
+    } catch (error) {
+      saveError = error;
+      const prismaWriteConflict =
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        (error.code === 'P2034' || error.message.includes('40001'));
+      if (!prismaWriteConflict || attempt === 2) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 25 * (attempt + 1)));
+    }
+  }
+  if (!result) throw saveError;
 
   let acknowledgementPending = false;
   if (verified.acknowledgementState === 'ACKNOWLEDGEMENT_STATE_PENDING') {

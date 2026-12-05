@@ -59,6 +59,7 @@ export function createRateLimiter(options: {
       res.setHeader('Retry-After', retryAfterSeconds);
       return res.status(429).json({
         success: false,
+        code: 'AUTH_RATE_LIMITED',
         error: message,
         retryAfterSeconds,
       });

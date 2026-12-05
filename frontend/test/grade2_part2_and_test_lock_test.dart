@@ -171,8 +171,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
 
       // Result view shows correct/incorrect & exit button
-      expect(find.textContaining('To‘g‘ri: 3'), findsOneWidget);
-      expect(find.textContaining('Noto‘g‘ri: 0'), findsOneWidget);
+      expect(find.text('3'), findsWidgets);
+      expect(find.text('To‘g‘ri javob'), findsOneWidget);
+      expect(find.text('0'), findsWidgets);
+      expect(find.text('Noto‘g‘ri javob'), findsOneWidget);
       expect(find.text('Mavzularga qaytish'), findsOneWidget);
     });
   });

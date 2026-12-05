@@ -615,7 +615,11 @@ const loginSchema = z.object({
 authRouter.post('/login', authRateLimiter, (req: Request, res: Response) => {
   const parse = loginSchema.safeParse(req.body);
   if (!parse.success) {
-    return res.status(400).json({ success: false, error: parse.error.errors[0].message });
+    return res.status(400).json({
+      success: false,
+      code: 'INVALID_LOGIN_PAYLOAD',
+      error: parse.error.errors[0].message,
+    });
   }
 
   const { identifier, email, password } = parse.data;
@@ -624,6 +628,7 @@ authRouter.post('/login', authRateLimiter, (req: Request, res: Response) => {
   if (!loginInput) {
     return res.status(400).json({
       success: false,
+      code: 'LOGIN_IDENTIFIER_REQUIRED',
       error: 'Login yoki emailingizni kiriting.',
     });
   }
@@ -633,6 +638,7 @@ authRouter.post('/login', authRateLimiter, (req: Request, res: Response) => {
   if (!user || !repository.verifyPassword(user, password)) {
     return res.status(401).json({
       success: false,
+      code: 'INVALID_CREDENTIALS',
       error: 'Login yoki parol noto‘g‘ri.',
     });
   }
