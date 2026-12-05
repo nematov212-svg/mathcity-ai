@@ -48,8 +48,14 @@ databaseTest('Google Play purchase verification persistence', () => {
       await import('../src/db/client.js');
     const { createGooglePlayAccountId } =
       await import('../src/billing/googlePlay.crypto.js');
-    const { createGooglePlayPurchaseIntent, verifyGooglePlayPurchase } =
+    const {
+      createGooglePlayPurchaseIntent,
+      syncUserGooglePlayPurchases,
+      verifyGooglePlayPurchase,
+    } =
       await import('../src/billing/googlePlay.billing.js');
+    const { googlePlayPublisher } =
+      await import('../src/billing/googlePlay.client.js');
     const database = await checkDatabaseConnection();
     if (!database.connected) {
       throw new Error(`Billing test database is unavailable: ${database.error}`);
@@ -118,6 +124,26 @@ databaseTest('Google Play purchase verification persistence', () => {
         where: { userId, eventType: 'PURCHASE_VERIFIED' },
       })).toBe(2);
       expect((await prisma.user.findUniqueOrThrow({ where: { id: userId } })).plan).toBe('PRO');
+
+      jest.spyOn(googlePlayPublisher, 'getSubscription').mockResolvedValue({
+        subscriptionState: 'SUBSCRIPTION_STATE_ON_HOLD',
+        acknowledgementState: 'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED',
+        startTime: purchaseTime.toISOString(),
+        externalAccountIdentifiers: {
+          obfuscatedExternalAccountId: createGooglePlayAccountId(userId),
+        },
+        lineItems: [{
+          productId: 'test.pro.monthly',
+          expiryTime: expiresAt.toISOString(),
+          offerDetails: { basePlanId: 'monthly' },
+        }],
+      });
+      await syncUserGooglePlayPurchases(userId);
+
+      expect((await prisma.googlePlayPurchase.findFirstOrThrow({ where: { userId } }))
+        .subscriptionState).toBe('SUBSCRIPTION_STATE_ON_HOLD');
+      expect((await prisma.user.findUniqueOrThrow({ where: { id: userId } })).plan)
+        .toBe('FREE');
     } finally {
       await prisma.googlePlayEvent.deleteMany({ where: { userId } });
       await prisma.user.deleteMany({ where: { id: userId } });

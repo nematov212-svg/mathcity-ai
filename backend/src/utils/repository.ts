@@ -2047,6 +2047,34 @@ class DataRepository {
   deleteUser(id: string): boolean {
     const user = this.getUserById(id);
     if (!user) return false;
+    this.removeUserFromMemory(user);
+
+    if (isDatabaseHealthy()) {
+      prisma.user.delete({ where: { id } }).catch((err) => {
+        console.error(`❌ [PERSISTENCE ERROR] Error deleting user ${id} in PostgreSQL:`, err?.message);
+      });
+    } else if (config.isProduction) {
+      console.error(`🚨 [CRITICAL ALERT] Cannot delete user ${id} in PostgreSQL: Database connection is not healthy!`);
+    }
+
+    return true;
+  }
+
+  async deleteUserPersisted(id: string): Promise<boolean> {
+    const user = this.getUserById(id);
+    if (!user) return false;
+
+    if (isDatabaseHealthy()) {
+      await prisma.user.delete({ where: { id } });
+    } else if (config.isProduction) {
+      throw new Error('Account deletion requires a healthy database connection.');
+    }
+
+    this.removeUserFromMemory(user);
+    return true;
+  }
+
+  private removeUserFromMemory(user: UserAccount): void {
     this.users.delete(user.id);
     this.users.delete(user.email.toLowerCase());
     if (user.username) {
@@ -2058,16 +2086,6 @@ class DataRepository {
     if (user.appleId) {
       this.users.delete(user.appleId);
     }
-
-    if (isDatabaseHealthy()) {
-      prisma.user.delete({ where: { id } }).catch((err) => {
-        console.error(`❌ [PERSISTENCE ERROR] Error deleting user ${id} in PostgreSQL:`, err?.message);
-      });
-    } else if (config.isProduction) {
-      console.error(`🚨 [CRITICAL ALERT] Cannot delete user ${id} in PostgreSQL: Database connection is not healthy!`);
-    }
-
-    return true;
   }
 
   async persistUserToDatabase(user: UserAccount): Promise<void> {

@@ -158,7 +158,18 @@ class _MathCityProScreenState extends ConsumerState<MathCityProScreen>
     String purchaseId,
   ) async {
     try {
-      if (purchase.status == PurchaseStatus.pending) return;
+      if (purchase.status == PurchaseStatus.pending) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'To‘lov tasdiqlanishi kutilmoqda. Google Play tasdiqlagach obuna faollashadi.',
+              ),
+            ),
+          );
+        }
+        return;
+      }
       if (purchase.status == PurchaseStatus.canceled ||
           purchase.status == PurchaseStatus.error) {
         _pendingPlayIntentId = null;

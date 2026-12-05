@@ -65,7 +65,7 @@ settingsRouter.get(['/export', '/export-data'], authMiddleware, (req: Authentica
  * DELETE /api/settings/account & DELETE /api/me
  * Permanently deletes user account and personal data after confirmation.
  */
-settingsRouter.delete(['/', '/account'], authMiddleware, (req: AuthenticatedRequest, res: Response) => {
+settingsRouter.delete(['/', '/account'], authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
   const user = req.user!;
   const { username } = req.body || {};
 
@@ -76,7 +76,24 @@ settingsRouter.delete(['/', '/account'], authMiddleware, (req: AuthenticatedRequ
     });
   }
 
-  const deleted = repository.deleteUser(user.id);
+  let deleted: boolean;
+  try {
+    deleted = await repository.deleteUserPersisted(user.id);
+  } catch (error) {
+    console.error('[Settings] Account deletion failed:', error);
+    return res.status(503).json({
+      success: false,
+      error: 'Hisobni o‘chirish vaqtincha bajarilmadi.',
+      code: 'ACCOUNT_DELETION_FAILED',
+    });
+  }
+  if (!deleted) {
+    return res.status(404).json({
+      success: false,
+      error: 'Foydalanuvchi hisobi topilmadi.',
+      code: 'ACCOUNT_NOT_FOUND',
+    });
+  }
   return res.json({
     success: true,
     message: 'Hisob va barcha shaxsiy ma’lumotlar butunlay o‘chirildi.',

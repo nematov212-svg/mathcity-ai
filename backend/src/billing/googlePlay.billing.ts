@@ -427,6 +427,7 @@ async function updateUserProjection(
   if (
     candidates.length === 0 &&
     (user.plan === 'PRO' || user.plan === 'MAX') &&
+    user.subscription?.platform !== 'GOOGLE_PLAY' &&
     currentExpiry &&
     currentExpiry > now
   ) {
@@ -950,9 +951,7 @@ async function refreshStoredGooglePlayPurchase(
   ) {
     throw new GooglePlayBillingError('Google Play reconciliation javobi yaroqsiz.', 502);
   }
-  const storedState = ENTITLED_STATES.has(state) && expiry > now
-    ? state
-    : 'SUBSCRIPTION_STATE_EXPIRED';
+  const storedState = expiry > now ? state : 'SUBSCRIPTION_STATE_EXPIRED';
   await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "users" WHERE "id" = ${userId} FOR UPDATE`;
     await tx.googlePlayPurchase.update({

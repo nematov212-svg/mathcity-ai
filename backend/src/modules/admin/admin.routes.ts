@@ -2142,7 +2142,7 @@ adminRouter.post('/students/:id/reset-password', adminAuth, (req: AuthenticatedA
   });
 });
 
-adminRouter.delete('/students/:id', adminAuth, (req: AuthenticatedAdminRequest, res: Response) => {
+adminRouter.delete('/students/:id', adminAuth, async (req: AuthenticatedAdminRequest, res: Response) => {
   const studentId = String(req.params.id);
   const user = repository.getUserById(studentId);
   if (!user) {
@@ -2150,7 +2150,17 @@ adminRouter.delete('/students/:id', adminAuth, (req: AuthenticatedAdminRequest, 
   }
 
   const username = user.username || user.email;
-  const deleted = repository.deleteUser(studentId);
+  let deleted: boolean;
+  try {
+    deleted = await repository.deleteUserPersisted(studentId);
+  } catch (error) {
+    console.error('[Admin] Student deletion failed:', error);
+    return res.status(503).json({
+      success: false,
+      error: 'Foydalanuvchini o‘chirish vaqtincha bajarilmadi.',
+      code: 'ACCOUNT_DELETION_FAILED',
+    });
+  }
   if (!deleted) {
     return res.status(500).json({ success: false, error: 'Foydalanuvchini o‘chirishda xatolik yuz berdi.' });
   }

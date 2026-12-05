@@ -1605,7 +1605,24 @@ authRouter.delete('/account', authMiddleware, async (req: AuthenticatedRequest, 
     }
   }
 
-  repository.deleteUser(user.id);
+  let deleted: boolean;
+  try {
+    deleted = await repository.deleteUserPersisted(user.id);
+  } catch (error) {
+    console.error('[Auth] Account deletion failed:', error);
+    return res.status(503).json({
+      success: false,
+      error: 'Hisobni o‘chirish vaqtincha bajarilmadi.',
+      code: 'ACCOUNT_DELETION_FAILED',
+    });
+  }
+  if (!deleted) {
+    return res.status(404).json({
+      success: false,
+      error: 'Foydalanuvchi hisobi topilmadi.',
+      code: 'ACCOUNT_NOT_FOUND',
+    });
+  }
 
   return res.json({
     success: true,

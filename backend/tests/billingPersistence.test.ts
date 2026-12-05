@@ -31,6 +31,23 @@ databaseTest('database-backed billing settlement', () => {
     await prisma.user.create({
       data: { id: userId, email: `${userId}@billing-test.mathcity.ai` },
     });
+    await prisma.subscriptionPlan.upsert({
+      where: { id: 'pro_monthly' },
+      create: {
+        id: 'pro_monthly',
+        tier: 'PRO',
+        billingCycle: 'MONTHLY',
+        basePriceUzs: 29000,
+        discountPercent: 30,
+      },
+      update: {
+        tier: 'PRO',
+        billingCycle: 'MONTHLY',
+        basePriceUzs: 29000,
+        discountPercent: 30,
+        isActive: true,
+      },
+    });
     await persistPaymentQuote({
       id: quoteId,
       userId,

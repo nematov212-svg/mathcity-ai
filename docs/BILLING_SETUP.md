@@ -1,14 +1,15 @@
-# Click and Payme Billing Setup
+# Billing sozlash va migration xavfsizligi
 
-## Current state
+## Joriy holat
 
-- Both providers are off by default. Keep them disabled until merchant confirmation and sandbox tests are complete.
-- No production payment or database operation has been performed.
-- Exact Click Shop API details and Payme custom account-field configuration are listed as **TASDIQLANMAGAN** in [BILLING_REPORT.md](../BILLING_REPORT.md).
+- Click va Payme flag’lari standart holatda o‘chiq. Merchant sandbox tasdiqlanmaguncha yoqilmasin.
+- Google Play billing ham `PLAY_BILLING_ENABLED=false` va `PLAY_ALLOW_TEST_PURCHASES=false` holatida qoladi.
+- Production database, to‘lov va deploy bajarilmadi. O‘zbekiston merchant eligibility va Play UZS narxlari **TASDIQLANMAGAN**.
+- Batafsil test natijasi va bajarilmagan ishlar: [BILLING_REPORT.md](../BILLING_REPORT.md). Play Console operator qadamlari: [PLAY_CONSOLE_SETUP.md](../PLAY_CONSOLE_SETUP.md).
 
-## Backend environment
+## Backend maxfiy sozlamalari
 
-Set values only in the backend deployment environment. Do not put keys in Flutter or source control.
+Quyidagi qiymatlarni faqat backend hosting’ning secret/environment boshqaruvida kiriting. Flutter, Git, `.env.example`, log yoki hujjatga maxfiy qiymatlarni yozmang.
 
 ```text
 BILLING_CLICK_ENABLED=false
@@ -26,87 +27,7 @@ PAYME_MERCHANT_ID=
 PAYME_KEY=
 PAYME_TEST_KEY=
 PAYME_ENDPOINT_PATH=/api/billing/payme
-```
 
-Click expects four distinct service IDs in this implementation. Obtain and validate the catalog mapping with Click; do not reuse invented IDs. `PAYME_MODE=sandbox` selects `PAYME_TEST_KEY`; production uses `PAYME_KEY`. The Payme checkout URL is not generated without `PAYME_MERCHANT_ID`.
-
-## Click
-
-- Callback routes:
-  - `POST /api/payments/click/prepare`
-  - `POST /api/payments/click/complete`
-- App-created orders lock the username, plan, and price before checkout. Catalog callbacks can use a case-insensitive username in `merchant_trans_id`; the matching plan is selected by the configured service ID.
-- Click signatures are checked with a timing-safe comparison. Only a verified Complete callback with `error = 0` can activate a subscription.
-- The public [Click documentation](https://docs.click.uz/) landing page confirms Shop API Prepare/Complete. Its detailed pages were not retrievable in this task, so the exact signature formula, error mapping, username catalog behavior, and four-service setup must be confirmed with Click and a sandbox callback before enabling the flag.
-
-## Payme
-
-- Default endpoint: `POST /api/billing/payme`; set `PAYME_ENDPOINT_PATH` to the approved route if Payme requires another path. Legacy `/api/payments/payme` aliases remain.
-- Methods: `CheckPerformTransaction`, `CreateTransaction`, `PerformTransaction`, `CancelTransaction`, `CheckTransaction`, and `GetStatement`.
-- Authentication is HTTP Basic with username `Paycom` and the selected server-side key. Never send provider keys to the client.
-- Amounts are compared in tiyin against the backend quote. Create locks the quote and transaction; Perform is idempotent and is the only method that activates a subscription.
-- A created transaction times out after 12 hours with state `-1` and reason `4`. Cancelling a completed, fully delivered transaction returns `-31007`. Refunds are not automated; official Payme docs direct refunds through the merchant cabinet.
-- **Confirm before onboarding:** official docs show generic account fields, but do not confirm this integration's custom `account.username` and `account.order_id` fields or the response's `jsonrpc` member. Ask Payme's technical representative to approve the exact account fields and validate them in the sandbox.
-
-Official references:
-
-- [Merchant API protocol](https://developer.help.paycom.uz/protokol-merchant-api/)
-- [Common errors](https://developer.help.paycom.uz/protokol-merchant-api/obschie-oshibki/)
-- [CreateTransaction](https://developer.help.paycom.uz/metody-merchant-api/createtransaction/)
-- [CancelTransaction](https://developer.help.paycom.uz/metody-merchant-api/canceltransaction/)
-- [GetStatement](https://developer.help.paycom.uz/metody-merchant-api/getstatement/)
-
-## Price lock
-
-| Plan | Base UZS | 30% discounted UZS |
-|---|---:|---:|
-| Pro monthly | 29,000 | 20,300 |
-| Pro yearly | 348,000 | 243,600 |
-| Max monthly | 56,000 | 39,200 |
-| Max yearly | 672,000 | 470,400 |
-
-## Operator checklist
-
-- [ ] Confirm signed merchant agreements and approved service/merchant IDs.
-- [ ] Confirm Click's four service mappings and run sandbox Prepare → Complete callbacks.
-- [ ] Confirm Payme's account fields, endpoint, and Basic-auth key in the sandbox.
-- [ ] Verify amount mismatch, duplicate callbacks, cancellation, and timeout behavior.
-- [ ] Resolve the tracked migration-chain gap on a restored staging copy before targeting production.
-- [ ] Keep provider flags off until the sandbox flow succeeds and the owner/operator approves.
-- [ ] Enable one provider at a time; monitor callback events and billing transactions.
-
-## Migration history mismatch and production-safe handling
-
-The tracked migration chain is not currently deployable to a pristine database: the initial migration does not create the legacy `payments` and `announcements` tables, while a later migration attempts to alter them. This is a repository migration-history defect. It does **not** establish how the production schema was originally created. Since production was not inspected, whether it was initialized with `prisma db push` or has missing migration history is **unknown**.
-
-Do not edit migrations that may already have been applied, run `db push` against production, or mark migrations applied based only on their names. Before any production migration:
-
-1. Take a verified PostgreSQL backup and test restoring it to an isolated staging database.
-2. On the restored copy, record `npx prisma migrate status` and inspect `_prisma_migrations`.
-3. Compare the restored schema with the Prisma schema and each migration's expected objects. Confirm whether `payments` and `announcements` exist and whether their columns/indexes match the later migrations.
-4. Rehearse the chosen repair on the restored copy. If the schema already contains a migration's complete effects, use `prisma migrate resolve --applied <migration>` only for that verified migration. If required objects are absent or only partly applied, use a reviewed forward-only migration/repair in staging; do not baseline or resolve unverified migrations.
-5. Run `prisma migrate deploy` on the restored copy and verify the resulting schema and application smoke tests. Review any rollback SQL separately: it drops billing tables/data and is not an automatic Prisma rollback.
-6. Only after owner approval and a successful rehearsal, schedule the equivalent change with a fresh backup and a recovery plan. Do not connect this procedure to production during sandbox work.
-
-For a disposable empty database, the current clean deploy failure is expected until the migration chain is repaired in a separately reviewed change. Do not work around it by manually fabricating the legacy tables in production.
-
-## Google Play Billing
-
-### Current implementation and safeguards
-
-- Google Play Billing is available only in the Android `play` flavor. The `standalone` flavor retains Click/Payme; neither provider secret is shipped to Flutter.
-- Backend routes are mounted under `/api/subscriptions/google-play`: `GET /catalog`, `POST /intent`, `POST /verify`, `POST /restore`, `POST /sync`, and `POST /rtdn`.
-- `PLAY_BILLING_ENABLED=false` and `PLAY_ALLOW_TEST_PURCHASES=false` are the defaults. Keep the billing flag off until the Play Console products, backend credentials, isolated database migration, and sandbox purchases have all been verified.
-- Purchase entitlement is based on the authenticated user's obfuscated account identifier plus a server-side Google Play Developer API lookup. A client callback alone cannot activate a plan. The purchase row, audit event, subscription history, discount consumption, and entitlement projection are persisted in one database transaction.
-- Purchase tokens are stored encrypted with AES-256-GCM; token lookup uses a separate keyed HMAC fingerprint. Do not log, export, or put raw purchase tokens in reports.
-- The admin panel shows verified Play subscriptions separately from provider cash revenue. Google Play order/quote information is not a payout, net-revenue, or commission figure.
-- Before checkout, Flutter requires the Play product/base-plan/offer to match the server catalog and the Play `ProductDetails` first price phase to be UZS and equal to the server quote. Configure offers without a free first phase unless that behavior has been separately implemented and tested.
-
-### Backend-only environment
-
-Configure these only in the backend deployment's secret/environment manager. Never add service-account JSON, encryption keys, or billing credentials to Flutter, `.env.example`, or Git:
-
-```text
 PLAY_BILLING_ENABLED=false
 PLAY_ALLOW_TEST_PURCHASES=false
 GOOGLE_PLAY_PACKAGE_NAME=
@@ -130,23 +51,64 @@ GOOGLE_PLAY_BASE_PLAN_MAX_YEARLY=
 GOOGLE_PLAY_OFFER_MAX_YEARLY=
 ```
 
-Generate three independent 32-byte keys and encode each as base64 for the `*_KEY` variables. Do not reuse the HMAC keys for encryption. `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` must be a service account authorized for the Android Publisher API and the exact Play Console app. Product IDs, base-plan IDs, and offer IDs must be copied from the actual Play Console; this repository does not supply or verify them.
+Google Play encryption, token HMAC va account ID uchun uchta alohida 32-byte kalit yarating; bitta kalitni turli maqsadlarda ishlatmang. Product, base plan va offer ID’larni faqat haqiqiy Play Console’dan oling. Hosting hozir Render sifatida ko‘rsatilgan; Railway sozlamasi ushbu loyihada tasdiqlanmagan.
 
-### Console, Pub/Sub, and Android operator steps
+## Click
 
-1. Confirm Play Console developer-account eligibility, the exact Android package name, subscriptions/products, base plans, regional UZS pricing, offer phases, and subscription acknowledgement settings. These account- and product-specific facts are **TASDIQLANMAGAN** until the owner checks the console.
-2. Link the authorized Google Cloud service account to the Play Console app and grant only the Publisher API access needed for subscription read and acknowledge operations. Store its JSON only in the backend secret manager.
-3. Configure RTDN from the Play Console to a Pub/Sub topic and an authenticated push subscription. The push audience and service-account email must exactly match `GOOGLE_PLAY_PUBSUB_AUDIENCE` and `GOOGLE_PLAY_PUBSUB_SERVICE_ACCOUNT_EMAIL`; the endpoint is `POST /api/subscriptions/google-play/rtdn`. RTDN is a refresh signal, not entitlement proof.
-4. Provide separate test encryption/HMAC keys and configure the product/base-plan/offer map in a staging backend. Set `PLAY_ALLOW_TEST_PURCHASES=true` only in this test environment.
-5. Apply the new additive migration only to an isolated disposable/staging database first. Temporary PostgreSQL port `55439` migration deploy, Play migration rollback/redeploy, and 7 billing/Play DB tests passed. Production DB was not changed.
-6. Build an Android package with `cd frontend && flutter build appbundle --flavor play --release`. Play release tasks require the existing local `frontend/android/key.properties` and a valid keystore; never substitute a debug key for a Play release. The other distribution build is `flutter build apk --flavor standalone --debug`.
-7. Test a Play license-tester purchase, pending/declined states, restore, duplicate verification, acknowledgement retry, RTDN authentication/delivery, expiry, and account mismatch. Verify the Play localized price matches the configured server price. No live purchase was made for this work.
-8. After isolated tests and owner approval, deploy the migration using the approved production migration procedure above, deploy the backend with the flag still off, verify health/configuration, then enable `PLAY_BILLING_ENABLED` separately. Monitor the Play events and Developer API reconciliation before broad rollout.
+- Callback endpoint’lar: `POST /api/payments/click/prepare` va `POST /api/payments/click/complete`.
+- `merchant_trans_id` order ID yoki catalog oqimida username bo‘lishi mumkin. Tarif `CLICK_SERVICE_ID_*` orqali aniqlanadi; server amaldagi narxni tekshirip quote’ga qulflaydi.
+- Faqat signature tekshiruvdan o‘tgan va Click `error=0` qaytargan Complete obunani faollashtiradi.
+- Click’ning rasmiy sahifasi Prepare/Complete Shop API’ni tasvirlaydi. Aniq signature formulasi, error mapping va username catalog oqimini merchant sandbox’ida tasdiqlash kerak. Bu integration sandbox’da **Bajarilmadi**.
 
-### Known limitations and confirmation
+## Payme
 
-- Rasmiy Google Play hujjati: yangi app/app update uchun API 36 target talabi `2026-08-31` dan kuchga kirishi tasdiqlangan. Play app build uchun `targetSdk=36` konfiguratsiyasi mavjud.
-- O‘zbekistonda Google Play to‘lovlari va UZS narxlash mavjudligi faqat Play Console merchant country/settlement/reporting sozlamalari bilan tasdiqlanishi kerak; ushbu ishda Play Console hisobiga ulanilmagan, shuning uchun bu **TASDIQLANMAGAN**.
-- The Google Developer API validates package, product, base plan, offer, linked account, subscription state, and expiry. It does not provide a universal proof of the initial amount charged in every offer configuration. The app checks Play's first pricing phase against the server quote, but exact offer pricing and tax/localization must be confirmed against the real Play Console and license-tester flow. Do not treat the quoted price as verified cash revenue.
-- Google Play availability for the merchant's country/account, the app's target-audience/Families policy declarations, Play review status, product configuration, and actual UZS regional prices are **TASDIQLANMAGAN**. The owner/operator must confirm each in Play Console before rollout.
-- Google Cloud/Pub/Sub authentication, Developer API permissions, store purchase UI, and end-to-end subscription activation were not tested against a real Play Console account.
+- Endpoint: `POST /api/billing/payme` (legacy `/api/payments/payme` alias ham bor).
+- JSON-RPC method’lar: `CheckPerformTransaction`, `CreateTransaction`, `PerformTransaction`, `CancelTransaction`, `CheckTransaction`, `GetStatement`.
+- HTTP Basic server-side merchant key bilan tekshiriladi. Summa tiyin’da keladi; account username va narx backend user/PricingService bilan solishtiriladi. Create vaqtida tarif va narx quote/tranzaksiyaga qulflanadi.
+- Obunani faqat `PerformTransaction` tasdiqlaydi. U idempotent va DB transaction ichida bajariladi. Created transaksiya 12 soatda timeout bo‘ladi.
+- `account.username`, `account.order_id` hamda JSON-RPC response mosligini Payme texnik aloqa/sandbox’i bilan tasdiqlang. Bu tekshiruv **Bajarilmadi**. Completed transaction refund’i avtomatlashtirilmagan.
+
+## Narxlar va chegirma
+
+| Tarif | Oddiy narx | 30% chegirmali narx |
+|---|---:|---:|
+| Pro oyiga | 29 000 UZS | 20 300 UZS |
+| Pro yiliga | 348 000 UZS | 243 600 UZS |
+| Max oyiga | 56 000 UZS | 39 200 UZS |
+| Max yiliga | 672 000 UZS | 470 400 UZS |
+
+Server `user_discounts` va server vaqtidan boshlangan 168 soatni yagona manba sifatida ishlatadi. Eski foydalanuvchilar chegirmaga yaroqli emas. Play’dagi localized product va offer phase Console/license tester orqali alohida tasdiqlanmaguncha haqiqiy narx deb qabul qilinmaydi.
+
+## PostgreSQL migration holati
+
+Toza, bo‘sh DB’da `prisma migrate deploy` `20261202150000_add_house_store_finance_card_bonuses` migration’ida `"payments"` jadvali yo‘qligi sabab to‘xtaydi. Keyingi migration’lar `payments` va `announcements` kabi avvaldan mavjud jadvallarni kutadi. Bu migration chain muammosi; production jadvali `db push` orqali yaratilganmi yoki migration tarixi to‘liq emasmi — **noma’lum**, chunki production tekshirilmadi.
+
+Production uchun:
+
+1. Yangi migration’dan oldin backup oling va uni alohida DB’ga restore qilib ko‘ring.
+2. Faqat restore qilingan staging DB’da `npx prisma migrate status` natijasini saqlang; `_prisma_migrations` va schema’ni tekshiring.
+3. Migration kutgan har bir table/column/index’ni amaldagisi bilan solishtiring. Nomiga qarab `migrate resolve` ishlatmang.
+4. Repair yoki forward-only migration bo‘lsa, backup nusxada deploy va application smoke test’ni takrorlang. Eski migration SQL fayllarini o‘zgartirmang; `db push` bilan production schema’ni majburlamang.
+5. Faqat owner roziligi, tiklanishi tekshirilgan backup va muvaffaqiyatli rehearsal’dan so‘ng production uchun alohida change window belgilang.
+
+Billing migration Play testlaridan oldin disposable local database’da sinovdan o‘tkazilgan va rollback SQL ishlatilgan; ammo bu eski migration chain toza DB’dan o‘tadi degani emas. Joriy toza DB xatosini yashirish uchun production’da jadval qo‘lda yaratish yoki migration tarixini soxtalashtirish mumkin emas.
+
+Rollback fayli: `backend/prisma/migrations/20261205200000_google_play_billing/rollback.sql`. U Play billing jadvallarini o‘chirib, ulardagi ma’lumotlarni yo‘qotishi mumkin; faqat disposable/test DB’da ishlating. Prisma migration’larda avtomatik rollback yo‘q.
+
+## Google Play Console
+
+- Android `play` flavor `com.mathcityai.mathcity_ai` package ID va `targetSdk=36` bilan quriladi; `standalone` flavor Click/Payme uchun ajratilgan.
+- `frontend/android/key.properties` va release keystore repo’dan tashqarida bo‘lishi kerak; maxfiy qiymatlarni ulashmang.
+- Google Play service account, Publisher API ruxsatlari, subscriptions/base plans/offers, regional UZS pricing, Pub/Sub RTDN va test purchase hozircha **Bajarilmadi**.
+- Google billing bo‘yicha amaldagi qadamlarda Play Console’dagi `ProductDetails` narxi backend offer bilan mosligi, subscription renewal/cancel shartlari, Data Safety, Families/target audience, account deletion va AI/privacy ma’lumotlarini tekshirish shart.
+- O‘zbekistonda merchant registration, UZS regional price, payout currency va eligibility **TASDIQLANMAGAN**.
+- Provider flags’ni staging purchase, replay/idempotency, cancellation/expiry, RTDN va Data Safety review muvaffaqiyatli o‘tgandan keyingina yoqish haqida owner qaror qiladi.
+
+## Rasmiy manbalar
+
+- [Payme Merchant API](https://developer.help.paycom.uz/protokol-merchant-api/)
+- [Google Play Payments policy](https://support.google.com/googleplay/android-developer/answer/9858738?hl=en)
+- [Google Play Developer API sozlamasi](https://developers.google.com/android-publisher/getting_started)
+- [Real-time Developer Notifications](https://developer.android.com/google/play/billing/rtdn-reference)
+- [Google Play Data Safety](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en)
+- [Play Console sozlash bosqichlari](../PLAY_CONSOLE_SETUP.md)
