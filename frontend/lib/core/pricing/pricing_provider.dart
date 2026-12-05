@@ -62,7 +62,7 @@ class PricingNotifier extends StateNotifier<PricingState> {
     return PricingData(
       serverNow: now,
       serverOffset: Duration.zero,
-      discountEndsAt: now.add(const Duration(hours: 24)),
+      discountEndsAt: now.add(const Duration(hours: 168)),
       isEligible: true,
       eligibilityReason: 'Yangi foydalanuvchilar uchun 30% chegirma',
       monthlyPlan: const PricingPlan(

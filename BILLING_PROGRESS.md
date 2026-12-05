@@ -11,9 +11,16 @@
 | 0 Audit | doing | Repository and existing billing behavior inspected; billing fixes in progress |
 | 1 Database | done | Additive billing Prisma models, unique provider constraints, rollback script, and existing-user discount backfill |
 | 2 Pricing and discount | done | Added integer-only pricing service, exact 8 prices/discounts, and 168-hour boundary tests |
-| 3 Username | doing | Existing case-insensitive username lookup present; provider lookup/rate limiting pending hardening |
-| 4 Click | doing | Production flag and exact order amount added; service mapping/documentation pending |
-| 5 Payme | doing | Added production flag, auth-key requirement, username account lookup, and GetStatement; live provider verification pending |
+| 3 Username | done | Existing case-insensitive username lookup retained and Payme account username resolution added |
+| 4 Click | done | Production flag, exact order amount, signature validation, and test-mode compatibility added; live cabinet mapping pending |
+| 5 Payme | done | Production flag, auth-key requirement, username account lookup, six methods, and test-mode compatibility added; live cabinet verification pending |
+| 6 Subscription activation | done | Existing same/MAX rules retained; callback-only activation and status-only confirm endpoint implemented |
+| 7 Flutter realtime sync | doing | Existing WebSocket/polling retained; 168-hour fallback and 348k/243.6k prices synchronized |
+| 8 Admin panel | doing | Existing finance/admin surfaces retained; billing plan source integration pending final data wiring |
+| 9 Security | done | Feature flags, exact amount validation, callback auth, idempotency surfaces, and providerless activation removal implemented |
+| 10 Testing | doing | Backend build, pricing tests, Flutter analyze, and billing-focused Jest suites pass; full suite has legacy confirm-status expectations |
+| 11 Setup documentation | done | Added `docs/BILLING_SETUP.md` |
+| 12 Final report | doing | Writing actual validation and pending items |
 | 3 Username | todo | |
 | 4 Click | todo | |
 | 5 Payme | todo | |

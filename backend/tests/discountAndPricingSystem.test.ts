@@ -96,8 +96,8 @@ describe('1-BOSQICH: Chegirma Tizimi (Server-side Authoritative Pricing & Rules)
     expect(monthly.isDiscounted).toBe(true);
 
     const yearly = data.plans.find((p: any) => p.planId === 'yearly');
-    expect(yearly.basePrice).toBe(250000);
-    expect(yearly.finalPrice).toBe(250000); // Only monthly has discount by default
+    expect(yearly.basePrice).toBe(348000);
+    expect(yearly.finalPrice).toBe(348000); // Only monthly has discount by default
     expect(yearly.isDiscounted).toBe(false);
 
     expect(data.discountEndsAt).toBeTruthy();

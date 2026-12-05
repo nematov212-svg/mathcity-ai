@@ -68,7 +68,7 @@ describe('MathCity AI — Games Daily Limit, Anti-Cheat & Rewards System Tests',
       subscription: {
         status: 'PRO_ACTIVE',
         planName: 'MathCity Pro Yillik',
-        priceMonthlyUzs: 175000,
+        priceMonthlyUzs: 243600,
         trialStartedAt: new Date().toISOString(),
         trialExpiresAt: new Date().toISOString(),
         proStartedAt: new Date().toISOString(),

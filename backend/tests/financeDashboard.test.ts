@@ -221,9 +221,9 @@ describe('Moliya va Karta Dashboard, Click/Payme Webhooks & Subscriptions', () =
     expect(d.revenueSeries.length).toBeGreaterThanOrEqual(6);
     expect(d.pricingCatalog.proMonthlyUzs).toBe(29000);
     expect(d.pricingCatalog.maxMonthlyUzs).toBe(56000);
-    expect(d.pricingCatalog.proYearlyUzs).toBe(250000);
+    expect(d.pricingCatalog.proYearlyUzs).toBe(348000);
     expect(d.pricingCatalog.discountedProMonthlyUzs).toBe(20300);
-    expect(d.pricingCatalog.discountedProYearlyUzs).toBe(175000);
+    expect(d.pricingCatalog.discountedProYearlyUzs).toBe(243600);
   });
 
   it('4. Admin gifts add 0 UZS to revenue, increment gift counter, and filterable in /transactions', async () => {

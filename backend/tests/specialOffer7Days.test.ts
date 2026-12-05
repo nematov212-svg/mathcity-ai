@@ -73,9 +73,9 @@ describe('Maxsus taklif • 30% chegirma (7 kunlik qoida & Server Authority)', (
     expect(res.body.eligible).toBe(true);
     expect(res.body.discountPercent).toBe(30);
     expect(res.body.monthlyPrice).toBe(20300);
-    expect(res.body.yearlyPrice).toBe(175000);
+    expect(res.body.yearlyPrice).toBe(243600);
     expect(res.body.baseMonthlyPrice).toBe(29000);
-    expect(res.body.baseYearlyPrice).toBe(250000);
+    expect(res.body.baseYearlyPrice).toBe(348000);
     expect(res.body.expiresAt).toBeTruthy();
 
     const expiry = new Date(res.body.expiresAt).getTime();
@@ -98,7 +98,7 @@ describe('Maxsus taklif • 30% chegirma (7 kunlik qoida & Server Authority)', (
     expect(res.body.eligible).toBe(false);
     expect(res.body.expiresAt).toBeNull();
     expect(res.body.monthlyPrice).toBe(29000);
-    expect(res.body.yearlyPrice).toBe(250000);
+    expect(res.body.yearlyPrice).toBe(348000);
   });
 
   // 3. Pro sotib olgan foydalanuvchi -> eligible: false
@@ -124,7 +124,7 @@ describe('Maxsus taklif • 30% chegirma (7 kunlik qoida & Server Authority)', (
     expect(res.status).toBe(200);
     expect(res.body.eligible).toBe(false);
     expect(res.body.monthlyPrice).toBe(29000);
-    expect(res.body.yearlyPrice).toBe(250000);
+    expect(res.body.yearlyPrice).toBe(348000);
   });
 
   // 4. Chegirmani allaqachon ishlatgan foydalanuvchi -> eligible: false
@@ -162,7 +162,7 @@ describe('Maxsus taklif • 30% chegirma (7 kunlik qoida & Server Authority)', (
     // Server rejects eligibility regardless of client clock
     expect(res.body.eligible).toBe(false);
     expect(res.body.monthlyPrice).toBe(29000);
-    expect(res.body.yearlyPrice).toBe(250000);
+    expect(res.body.yearlyPrice).toBe(348000);
   });
 
   // 6. To'lovda chegirmali narxni tekshirish (eligible bo'lmasa 400 rad etiladi)
@@ -205,6 +205,6 @@ describe('Maxsus taklif • 30% chegirma (7 kunlik qoida & Server Authority)', (
       .send({ planType: 'YEARLY', applyDiscount: true });
 
     expect(resYearly.status).toBe(200);
-    expect(resYearly.body.data.amountUzs).toBe(175000);
+    expect(resYearly.body.data.amountUzs).toBe(243600);
   });
 });
